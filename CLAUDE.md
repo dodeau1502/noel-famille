@@ -15,6 +15,18 @@ vue publique, prix vérifiés, comparateurs, radar, balayage) sont HISTORIQUES :
   à la création. Journalisé. Règle 1 inchangée. Essai : `supabase/tests/vues.sql` (copie jetable seulement).
 - L'administrateur voit toutes les listes et peut y ajouter, modifier, retirer (même avant activation du compte), via « Gérer la famille » (migration `2026-11-30`).
   Sur sa propre liste il ne voit rien, comme tout le monde.
+- Profils enfants et listes cachées (29 novembre, demande de Dorian ; migration `2026-12-05-noel-enfants`, EN PRODUCTION le 29 novembre, pas sur `noel-dev-db` ; essai
+  `supabase/tests/enfants.sql`). Profil enfant = compte SANS code avec au moins un gestionnaire (`noel_member_managers`), réglé par l'administrateur
+  seul (« Ajouter un profil enfant », ou « Géré par » sur un compte jamais activé). Le gestionnaire remplit la liste, voit « Pris par X » et peut
+  prendre (choix de Dorian). Un compte activé ne peut jamais être géré (règle 1) ; sans gestionnaire il redevient invitable. Page : « Les listes
+  que tu gères », choix « Quelle liste ? » / « Sur quelle liste ? » (`whoSwitch`). « Cacher sa liste à » (`noel_member_hidden`, administrateur seul,
+  personnes choisies) : s'applique via `noel_sees` et `noel_home`, jamais aux gestionnaires ni à l'administrateur (qui la retrouve par « Gérer la
+  famille ») ; ce qui était déjà pris reste dans « J'offre ». Mise en ligne : migration AVANT la page.
+- Gestion refaite (29 novembre, demande de Dorian : trop lourde ; REMPLACE les mentions de formulaires et de boutons « Enregistrer » ci-dessus) :
+  `#famille` (personnes en lignes), `#famille/<id>` (une fiche, chaque réglage enregistré au toucher, `adminChange`), `#famille/ajouter`
+  (adulte ou enfant), `#famille/groupes` (membres d'un groupe cochés sur place). « Qui voit sa liste ? » : coché = la voit, décoché = cachée.
+  Les 3 validations des actions sensibles sont gardées. « J'offre » : un volet fermé par personne (nombre, montant, achetés, alerte si un cadeau
+  a changé), `ownerId` dans `noel_home`.
 - Sur la liste d'un autre : « Je l'offre » ou « Participer à plusieurs » avec un montant (`noel_shares`, exclusif avec la prise seule), « Pris par X »
   (nom visible même d'un autre groupe), « Ce que j'offre » sur le menu, avec une alerte si le cadeau a été modifié (`changed_at`) ou retiré.
 - Profil et interface (28 novembre, demande de Dorian ; migration `2026-12-04-noel-profil`, EN PRODUCTION le 28 novembre, pas sur `noel-dev-db`) : chacun change son

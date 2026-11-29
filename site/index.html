@@ -74,6 +74,31 @@
   .ava{display:inline-grid; place-items:center; flex:none; width:64px; height:64px; border-radius:50%; overflow:hidden; background:var(--c); color:#14101f; font:400 2rem/1 var(--f-display); font-style:normal}
   .ava img{width:100%; height:100%; object-fit:cover; display:block}
   .ava.s{width:44px; height:44px; font-size:1.4rem}
+  .ava.xs{width:28px; height:28px; font-size:1rem}
+  /* Lignes à toucher, volets et pastilles à cocher (gestion et « J'offre ») */
+  .rows{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+  .navrow{display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 14px; background:var(--surface); border:1px solid var(--line); border-radius:16px; text-align:left; cursor:pointer}
+  .navrow > i:last-child{font-style:normal; font-size:1.6rem; color:var(--muted)}
+  .grow{flex:1; min-width:0; display:flex; flex-direction:column; overflow-wrap:anywhere}
+  .grow small{color:var(--muted); font-weight:400; font-size:.88rem}
+  .todo, .grow small.todo{color:var(--gold); font-weight:600}
+  .grow small.err{color:var(--err); font-weight:600}
+  .fold > summary{gap:12px; list-style:none}
+  .fold > summary::-webkit-details-marker{display:none}
+  .fold > summary::after{content:"›"; font-size:1.6rem; color:var(--muted); transform:rotate(90deg)}
+  .fold[open] > summary::after{transform:rotate(-90deg)}
+  .pills{display:flex; flex-wrap:wrap; gap:8px}
+  label.pill{flex-direction:row; align-items:center; gap:8px; min-height:44px; padding:6px 14px; border:1.5px solid var(--line); border-radius:99px; cursor:pointer; font-weight:600}
+  label.pill:has(:checked){border-color:var(--main); background:var(--soft)}
+  label.pill:has(:disabled){opacity:.45; cursor:default}
+  label.pill input{width:20px; height:20px; accent-color:var(--main); margin:0}
+  label.choice{flex-direction:row; align-items:center; gap:12px; padding:12px 14px; border:1.5px solid var(--line); border-radius:14px; cursor:pointer}
+  label.choice:has(:checked){border-color:var(--main); background:var(--soft)}
+  label.choice input{width:22px; height:22px; accent-color:var(--main); flex:none}
+  label.choice span{display:flex; flex-direction:column}
+  label.choice small{color:var(--muted); font-weight:400}
+  .who{display:flex; flex-direction:column; gap:6px}
+  .who .btn{min-width:0; overflow-wrap:anywhere}
   .ava.xl{width:128px; height:128px; font-size:4rem; align-self:center}
   .head{display:flex; align-items:center; gap:14px}
   .head > div{min-width:0; display:flex; flex-direction:column; gap:4px}
@@ -166,7 +191,7 @@
     .gift .chips li{font-size:.88rem; padding:2px 8px}
   }
   textarea{width:100%; min-height:120px; padding:10px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:inherit; font:inherit; font-size:.95rem}
-.steps{padding-left:1.4em;margin:0 0 14px}.mview{margin-top:14px;padding-top:12px;border-top:1px solid var(--line, #2a3342)}.peers{padding-left:1.6em}.steps li{margin:8px 0}
+.steps{padding-left:1.4em;margin:0 0 14px}.steps li{margin:8px 0}
 
   /* Sapins et cadeaux, discrets : en bas de page sur petit écran, de chaque côté quand l'écran est large */
   :root{--sapin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 150'%3E%3Cpath d='M54 116h12v20H54z' fill='%238a5a35'/%3E%3Cpath d='M60 14L88 56H32z' fill='%233f9468'/%3E%3Cpath d='M60 36L98 90H22z' fill='%2334825b'/%3E%3Cpath d='M60 62L108 122H12z' fill='%232a704e'/%3E%3Cpath d='M60 2l3.4 7 7.6 1-5.5 5.4 1.4 7.6-6.9-3.7-6.9 3.7 1.4-7.6-5.5-5.4 7.6-1z' fill='%23eeb52f'/%3E%3Cg fill='%23d9505a'%3E%3Ccircle cx='50' cy='50' r='4'/%3E%3Ccircle cx='76' cy='82' r='4'/%3E%3Ccircle cx='34' cy='110' r='4'/%3E%3C/g%3E%3Cg fill='%23eeb52f'%3E%3Ccircle cx='68' cy='47' r='3.5'/%3E%3Ccircle cx='44' cy='80' r='3.5'/%3E%3Ccircle cx='76' cy='111' r='3.5'/%3E%3C/g%3E%3Crect x='8' y='126' width='30' height='22' rx='2' fill='%23c0434d'/%3E%3Cpath d='M21.0 126h4v22h-4z' fill='%23f2d27a'/%3E%3Cpath d='M23.0 126q-9-9-7-1zM23.0 126q9-9 7-1z' fill='%23f2d27a' stroke='%23f2d27a' stroke-width='1.5' stroke-linejoin='round'/%3E%3Crect x='40' y='134' width='20' height='14' rx='2' fill='%23d9a62e'/%3E%3Cpath d='M48.0 134h4v14h-4z' fill='%23fff4d6'/%3E%3Cpath d='M50.0 134q-9-9-7-1zM50.0 134q9-9 7-1z' fill='%23fff4d6' stroke='%23fff4d6' stroke-width='1.5' stroke-linejoin='round'/%3E%3Crect x='82' y='129' width='26' height='19' rx='2' fill='%234a84b8'/%3E%3Cpath d='M93.0 129h4v19h-4z' fill='%23f6f3ea'/%3E%3Cpath d='M95.0 129q-9-9-7-1zM95.0 129q9-9 7-1z' fill='%23f6f3ea' stroke='%23f6f3ea' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E"); --sapin2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 150'%3E%3Cpath d='M54 116h12v20H54z' fill='%238a5a35'/%3E%3Cpath d='M60 14L88 56H32z' fill='%233f9468'/%3E%3Cpath d='M60 36L98 90H22z' fill='%2334825b'/%3E%3Cpath d='M60 62L108 122H12z' fill='%232a704e'/%3E%3Cpath d='M60 2l3.4 7 7.6 1-5.5 5.4 1.4 7.6-6.9-3.7-6.9 3.7 1.4-7.6-5.5-5.4 7.6-1z' fill='%23eeb52f'/%3E%3Cg fill='%23d9505a'%3E%3Ccircle cx='50' cy='50' r='4'/%3E%3Ccircle cx='76' cy='82' r='4'/%3E%3Ccircle cx='34' cy='110' r='4'/%3E%3C/g%3E%3Cg fill='%23eeb52f'%3E%3Ccircle cx='68' cy='47' r='3.5'/%3E%3Ccircle cx='44' cy='80' r='3.5'/%3E%3Ccircle cx='76' cy='111' r='3.5'/%3E%3C/g%3E%3Crect x='18' y='132' width='22' height='16' rx='2' fill='%234a84b8'/%3E%3Cpath d='M27.0 132h4v16h-4z' fill='%23f6f3ea'/%3E%3Cpath d='M29.0 132q-9-9-7-1zM29.0 132q9-9 7-1z' fill='%23f6f3ea' stroke='%23f6f3ea' stroke-width='1.5' stroke-linejoin='round'/%3E%3Crect x='70' y='124' width='28' height='24' rx='2' fill='%23d9a62e'/%3E%3Cpath d='M82.0 124h4v24h-4z' fill='%23c0434d'/%3E%3Cpath d='M84.0 124q-9-9-7-1zM84.0 124q9-9 7-1z' fill='%23c0434d' stroke='%23c0434d' stroke-width='1.5' stroke-linejoin='round'/%3E%3Crect x='100' y='134' width='22' height='14' rx='2' fill='%23c0434d'/%3E%3Cpath d='M109.0 134h4v14h-4z' fill='%23f2d27a'/%3E%3Cpath d='M111.0 134q-9-9-7-1zM111.0 134q9-9 7-1z' fill='%23f2d27a' stroke='%23f2d27a' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")}
@@ -212,6 +237,7 @@ const MSG = {
   taken:"Quelqu'un vient de prendre ce cadeau.", exists:"Ce nom ou cet identifiant existe déjà.",
   invalid:"Vérifie les champs puis réessaie.", full:"La liste est pleine (100 cadeaux).",
   session:"Reconnecte-toi.", pin:"Écris ton code à 4 chiffres.", oldpin:"L'ancien code n'est pas le bon.",
+  activated:"Ce compte a déjà son code : il ne peut pas être géré par quelqu'un d'autre.",
   shared:"Des personnes participent déjà à ce cadeau : tu peux participer aussi.",
   nametaken:"Quelqu'un porte déjà ce prénom : ajoute une initiale, par exemple."
 };
@@ -318,6 +344,15 @@ function tip(){
   if(store.get("tip") || matchMedia("(display-mode: standalone)").matches || navigator.standalone) return "";
   return `<section class="card"><p><b>Astuce :</b> mets le site sur l'écran d'accueil de ton téléphone. iPhone : bouton Partager puis « Sur l'écran d'accueil ». Android : menu ⋮ puis « Ajouter à l'écran d'accueil ».</p><button type="button" class="btn ghost" data-tip="tip">J'ai compris</button></section>`;
 }
+// Les listes que je gère (enfants), et le choix « pour qui » : ma liste d'abord, puis les leurs
+const managed = () => home.managed || [];
+const mineOrManaged = () => [...(home.me.hasList === false ? [] : [{id:home.me.id, name:"Moi", face:home.me.name}]), ...managed()];
+function whoSwitch(current, attr, label){
+  const people = mineOrManaged();
+  if(!managed().length || people.length < 2 || !people.some(p => p.id === current)) return "";
+  return `<div class="who" role="group" aria-label="${label}"><span class="muted">${label}</span><div class="row">${people.map(p =>
+    `<button type="button" class="btn small${p.id === current ? "" : " ghost"}" ${attr(p.id)} aria-pressed="${p.id === current}">${avatar(p.id, p.face || p.name, "xs")}${esc(p.name)}</button>`).join("")}</div></div>`;
+}
 function homeView(){
   const me = home.me;
   const groups = home.groups.filter(g => g.members.length).map(g => `<h2>${home.groups.length > 1 ? esc(g.name) : "Les listes de la famille"}</h2><ul class="people">${g.members.map(personBtn).join("")}</ul>`).join("");
@@ -326,7 +361,8 @@ function homeView(){
   ${errHtml()}
   ${me.hasList === false ? `<p class="muted">Ici, tu choisis ce que tu offres sur les listes des autres.</p>`
     : me.count ? "" : `<section class="card sum"><p><b>Ta liste est vide.</b> Ajoute ta première idée : les autres sauront quoi t'offrir.</p><button type="button" class="btn" data-go="ajouter">+ Ajouter un cadeau</button></section>`}
-  ${groups || `<p class="muted">Les listes des autres apparaîtront ici.</p>`}
+  ${managed().length ? `<h2>Les listes que tu gères</h2><ul class="people">${managed().map(personBtn).join("")}</ul>` : ""}
+  ${groups || (managed().length ? "" : `<p class="muted">Les listes des autres apparaîtront ici.</p>`)}
   ${tip()}`;
 }
 
@@ -342,12 +378,24 @@ function offerView(){
       ${o.amount != null ? sharesHtml(o.shares, o.price) : `<label class="check"><input type="checkbox" data-bought="${o.id}"${o.bought ? " checked" : ""}> C'est acheté</label>`}
       <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
     </div>`;
-  const people = [...new Set(all.map(o => o.ownerName))];
+  // Un volet fermé par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
+  const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))];
+  const person = key => {
+    const gifts = all.filter(o => (o.ownerId ?? o.ownerName) === key), on = gifts.filter(o => !o.removed), name = gifts[0].ownerName;
+    const money = on.reduce((n, o) => n + (mine(o) || 0), 0), noPrice = on.filter(o => mine(o) == null).length;
+    const alone = on.filter(o => o.amount == null), done = alone.filter(o => o.bought).length;
+    const alert = gifts.some(o => o.removed || o.changed), k = "o" + key;
+    const bits = [on.length > 1 ? on.length + " cadeaux" : on.length + " cadeau", money ? "environ " + eur(money) : "",
+      noPrice ? noPrice + " sans prix" : "", alone.length ? (done === alone.length ? "✓ tout acheté" : `${done} sur ${alone.length} acheté${done > 1 ? "s" : ""}`) : ""].filter(Boolean);
+    return `<details class="card fold" data-k="${esc(k)}"${opened.has(k) ? " open" : ""}><summary>${avatar(typeof key === "number" ? key : 0, name, "s")}
+      <span class="grow"><b>${esc(name)}</b><small>${bits.join(" · ")}</small>${alert ? `<small class="err">⚠ Un cadeau a changé : à vérifier</small>` : ""}</span></summary>
+      ${gifts.map(card).join("")}</details>`;
+  };
   return `<h1>Ce que j'offre</h1>
   ${errHtml()}
   ${live.length ? `<section class="card sum"><p><b>${eur(sum)}</b></p><p>${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}${solo.length ? ` · ${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}` : ""}</p>
     <p class="muted">Total à peu près, d'après les prix des listes et tes participations.${unknown ? ` Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.` : ""}</p></section>` : ""}
-  ${all.length ? people.map(n => `<section class="card"><h2>Pour ${esc(n)}</h2>${all.filter(o => o.ownerName === n).map(card).join("")}</section>`).join("")
+  ${all.length ? people.map(person).join("")
     : `<section class="card"><p>Rien pour l'instant. Ouvre la liste de quelqu'un et touche « Je l'offre ».</p><button type="button" class="btn" data-go="">Voir les listes</button></section>`}`;
 }
 
@@ -377,12 +425,16 @@ function profileView(){
 function tabsHtml(){
   const r = route(), me = home.me, own = "liste/" + me.id;
   if(r.startsWith("ajouter") || r.startsWith("modifier/")) return "";   // pendant une saisie : pas de sortie par mégarde
-  const here = r === "offre" ? "offre" : r === own ? own : ["profil","code","famille"].includes(r) ? "profil" : "";
+  // Sans liste à soi, « Sa liste » et « Ajouter » mènent à la première liste gérée
+  const noList = me.hasList === false, kid = managed()[0];
+  const mineTo = noList ? kid && "liste/" + kid.id : own;
+  const isMine = r === own || managed().some(m => r === "liste/" + m.id);
+  const here = r === "offre" ? "offre" : isMine ? mineTo : ["profil","code","famille"].includes(r.split("/")[0]) ? "profil" : "";
   const tab = (to, label, pic, extra = "") => `<button type="button" data-go="${to}"${here === to ? ' aria-current="page"' : ""}>${pic}<span>${label}</span>${extra}</button>`;
   const n = home.offering.filter(o => !o.removed).length;
   return `<nav class="tabs" aria-label="Menu">
     ${tab("", "Listes", ICONS.home)}
-    ${me.hasList === false ? "" : tab(own, "Ma liste", ICONS.list) + tab("ajouter", "Ajouter", `<span class="plus">${ICONS.plus}</span>`)}
+    ${!mineTo ? "" : tab(mineTo, managed().length ? "Mes listes" : "Ma liste", ICONS.list) + tab(noList ? "ajouter/" + kid.id : "ajouter", "Ajouter", `<span class="plus">${ICONS.plus}</span>`)}
     ${tab("offre", "J'offre", ICONS.gift, n ? `<span class="badge">${n}</span>` : "")}
     ${tab("profil", "Profil", avatar(me.id, me.name))}
   </nav>`;
@@ -390,7 +442,7 @@ function tabsHtml(){
 
 /* ---------- Une liste ---------- */
 function giftHtml(g, mine){
-  const editBtn = mine || !home.me.admin ? "" : `<button type="button" class="link" data-go="modifier/${g.id}/${list.member.id}">Modifier ce cadeau</button>`;
+  const editBtn = mine || !(home.me.admin || list.manage) ? "" : `<button type="button" class="link" data-go="modifier/${g.id}/${list.member.id}">Modifier ce cadeau</button>`;
   const url = webUrl(g.url), shares = mine ? [] : g.shares, my = shares.find(x => x.mine), taken = !mine && g.taken && !g.mine;
   const tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
   const chips = [g.size ? "Taille : " + g.size : "", g.color ? "Couleur : " + g.color : "", g.note].filter(Boolean);
@@ -415,14 +467,16 @@ function giftHtml(g, mine){
     <div class="acts">${acts}${editBtn}</div></li>`;
 }
 function listView(){
-  const mine = list.mine, name = list.member.name;
+  const mine = list.mine, name = list.member.name, manage = !!list.manage;
   // Liste d'un autre : les cadeaux pris passent à la fin de leur groupe (« Très envie », puis le reste).
   // Jamais sur sa propre liste : l'ordre y trahirait la surprise.
   const gifts = mine ? list.gifts : [...list.gifts].sort((a, b) => !!b.top - !!a.top || !!a.taken - !!b.taken);
   return `${mine ? "" : backBtn("", "Les listes")}
+  ${whoSwitch(list.member.id, id => `data-go="liste/${id}"`, "Quelle liste ?")}
   <div class="head">${avatar(list.member.id, name)}<div><h1>${mine ? "Ma liste" : "La liste de " + esc(name)}</h1>${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}</span>` : ""}</div></div>
   ${mine ? `<button type="button" class="btn" data-go="ajouter">+ Ajouter un cadeau</button><p class="muted">Tu ne vois pas qui a pris quoi : c'est la surprise.</p>` : ""}
-  ${!mine && home.me.admin ? `<button type="button" class="btn ghost" data-go="ajouter/${list.member.id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
+  ${manage ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
+  ${!mine && (home.me.admin || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${list.member.id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${errHtml()}
   ${list.gifts.length ? `<ul class="gifts">${gifts.map(g => giftHtml(g, mine)).join("")}</ul>`
     : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
@@ -462,7 +516,9 @@ function progStop(){
 const other = () => draft.owner && draft.owner !== home.me.id ? draft.ownerName : "";
 const listBack = () => "liste/" + (draft.owner || home.me.id);
 function editView(){
+  const who = draft.id ? "" : whoSwitch(draft.owner || home.me.id, id => `data-who="${id}"`, "Sur quelle liste ?");
   if(draft.step === 1) return `${other() ? backBtn(listBack(), "Sa liste") : backBtn("", "Accueil")}<h1>Nouveau cadeau${other() ? " pour " + esc(other()) : ""}</h1>
+    ${who}
     <form class="card" data-form="start">
       <label>${other() ? "Quelle est l'idée ?" : "Qu'est-ce qui te ferait plaisir ?"}<input type="text" name="q" required maxlength="2000" placeholder="Colle un lien, ou écris le nom" autocomplete="off" autofocus></label>
       <p class="muted">Astuce : sur le site du magasin, copie l'adresse du produit puis colle-la ici.${PHONE ? "" : ` Encore plus simple : <button type="button" class="link" data-go="favori">le favori « Ma liste de Noël »</button>.`}</p>
@@ -474,6 +530,7 @@ function editView(){
   const d = draft;
   const field = (name, label, max, ph, extra = "") => `<label>${label}<input type="text" name="${name}" maxlength="${max}" placeholder="${ph}" value="${esc(d[name])}"${extra}></label>`;
   return `${backBtn(listBack(), other() ? "Sa liste" : "Ma liste")}<h1>${d.id ? "Modifier" : "Nouveau cadeau"}${other() ? " · " + esc(other()) : ""}</h1>
+    ${who}
     <form class="card" data-form="gift">
       <p class="muted" data-hint${d.hint ? "" : " hidden"}>${esc(d.hint)}</p>
       <div data-progress="link"></div>
@@ -767,7 +824,7 @@ function dangerBox(key, o){
     <button type="button" class="btn danger hold" data-hold="${key}"><i></i><span>${o.hold}</span></button>${stop}</div>`;
 }
 const DANGER = {
-  mdel: id => api("noel_admin_member_remove", {p_member:id}).then(()=>{ invite = null; }),
+  mdel: id => api("noel_admin_member_remove", {p_member:id}).then(()=>{ invite = null; location.hash = "famille"; }),
   gdel: id => api("noel_admin_group_remove", {p_group:id}),
   reset: id => api("noel_admin_reset", {p_member:id})
 };
@@ -795,61 +852,188 @@ window.addEventListener("blur", holdStop);
 document.addEventListener("visibilitychange", holdStop);
 window.addEventListener("hashchange", holdStop);
 
-/* ---------- Gérer la famille (administrateur) ---------- */
-const groupChecks = (selected, attrs) => admin.groups.map(g => `<label class="check"><input type="checkbox" ${attrs} value="${g.id}"${selected.includes(g.id) ? " checked" : ""}> ${esc(g.name)}</label>`).join("");
-// Réglages « a une liste » et « listes visibles » d'un compte (noel_admin_views)
-const viewOf = id => (admin.views || []).find(v => v.id === id) || {hasList:true, seesAll:true, sees:[]};
-function viewForm(m, vw){
-  // Personnes qui partagent un groupe avec m et qui ont une liste
-  const peers = admin.members.filter(o => o.id !== m.id && viewOf(o.id).hasList && o.groups.some(g => m.groups.includes(g)));
-  return `<form class="mview" data-form="mview" data-id="${m.id}">
-    <label class="check"><input type="checkbox" name="hasList"${vw.hasList ? " checked" : ""}> A sa propre liste de Noël</label>
-    <p class="muted">Sans liste, la personne peut seulement offrir : les autres ne la voient pas dans les listes.</p>
-    <p><b>Listes visibles</b></p>
-    <label class="check"><input type="radio" name="all" value="1"${vw.seesAll ? " checked" : ""}> Toutes celles de ses groupes</label>
-    <label class="check"><input type="radio" name="all" value="0"${vw.seesAll ? "" : " checked"}> Seulement celles cochées :</label>
-    <div class="peers">${peers.length ? peers.map(o => `<label class="check"><input type="checkbox" name="sees" value="${o.id}"${vw.sees.includes(o.id) ? " checked" : ""}> ${esc(o.name)}</label>`).join("")
-      : `<p class="muted">Personne d'autre avec une liste dans ses groupes.</p>`}</div>
-    <button class="btn ghost small">Enregistrer ces réglages</button></form>`;
+/* ---------- Gérer la famille (administrateur) : #famille, #famille/ajouter, #famille/groupes, #famille/<id> ---------- */
+// Chaque réglage s'enregistre dès qu'on le touche : pas de bouton « Enregistrer » à chercher.
+const viewOf = id => (admin.views || []).find(v => v.id === id) || {hasList:true, seesAll:true, sees:[], hiddenFrom:[], managers:[]};
+const memberOf = id => admin.members.find(m => m.id === id);
+const nameOf = id => (memberOf(id) || {}).name;
+const managersOf = id => viewOf(id).managers || [];
+const isChild = id => managersOf(id).length > 0;
+const names = ids => ids.map(nameOf).filter(Boolean).join(" et ");
+// Qui peut gérer un enfant : les comptes qui ne sont pas eux-mêmes gérés
+const adults = id => admin.members.filter(o => o.id !== id && !isChild(o.id));
+const peersOf = m => admin.members.filter(o => o.id !== m.id && o.groups.some(g => m.groups.includes(g)));
+const pill = (label, attrs, on, off) => `<label class="pill"><input type="checkbox" ${attrs}${on ? " checked" : ""}${off ? " disabled" : ""}><span>${label}</span></label>`;
+const navRow = (to, pic, title, sub, attention) => `<li><button type="button" class="navrow" data-go="${to}">${pic}<span class="grow"><b>${title}</b><small${attention ? ' class="todo"' : ""}>${sub}</small></span><i aria-hidden="true">›</i></button></li>`;
+function statusOf(m){
+  if(isChild(m.id)) return {text:"Enfant · géré par " + esc(names(managersOf(m.id)) || "personne")};
+  if(m.admin) return {text:"Administrateur"};
+  if(m.active) return {text:"Connexion active"};
+  if(m.reset === "pending") return {text:"Doit choisir un nouveau code", todo:true};
+  if(m.reset) return {text:"Délai du nouveau code dépassé", todo:true};
+  return {text:"Invitation pas encore utilisée", todo:true};
 }
 const inviteText = i => `Bonjour ${i.name} ! Voici ton accès aux listes de Noël :\n${location.origin}/#inv=${i.token}\nTon identifiant : ${i.login}\nÀ la première ouverture, choisis ton code à 4 chiffres.`;
+const inviteCard = () => `<section class="card sum"><h2>Message pour ${esc(invite.name)}</h2><textarea readonly id="inviteText">${esc(inviteText(invite))}</textarea>
+  <button type="button" class="btn" data-share>${navigator.share ? "Envoyer le message" : "Copier le message"}</button>
+  <p class="muted">Le lien ne marche qu'une fois. Envoie-le seulement à ${esc(invite.name)}.</p></section>`;
+
 function adminView(){
-  const members = admin.members.map(m => {
-    const k = "m" + m.id, status = m.active ? "compte activé" : m.reset === "pending" ? "choisit un nouveau code" : m.reset ? "réinitialisation expirée" : "pas encore activé";
-    const vw = viewOf(m.id);
-    return `<details class="card" data-k="${k}"${opened.has(k) ? " open" : ""}><summary>${avatar(m.id, m.name, "s")}&nbsp; ${esc(m.name)} <span class="muted">&nbsp;· ${status}${vw.hasList ? "" : " · sans liste"}${vw.seesAll ? "" : " · voit certaines listes"}</span></summary>
-      <p class="muted">Identifiant : ${esc(m.login)}</p>
-      ${vw.hasList ? `<button type="button" class="btn" data-go="liste/${m.id}">${m.id === home.me.id ? "Voir ma liste" : "Voir et remplir sa liste"}</button>` : ""}
-      <div>${groupChecks(m.groups, `data-mgroup="${m.id}"`)}</div>
-      ${viewForm(m, vw)}
-      ${m.admin ? "" : !m.active && !m.reset ? `<button type="button" class="btn ghost" data-reinvite="${m.id}">Nouveau lien d'invitation</button>`
-        : dangerBox("reset:" + m.id, {label:"Réinitialiser le code", cls:"btn ghost", question:`Réinitialiser le code de ${esc(m.name)} ?`,
-            effect:`${esc(m.name)} sera déconnecté de ses téléphones et devra choisir un nouveau code dans les 48 heures.`, hold:"Maintenir pour réinitialiser"})}
-      ${m.admin ? "" : dangerBox("mdel:" + m.id, {label:"Supprimer ce compte", question:`Supprimer le compte de ${esc(m.name)} ?`,
-          effect:`${esc(m.name)} ne pourra plus se connecter. Sa liste est gardée et le compte pourra être restauré. Ce que ${esc(m.name)} offrait redevient libre.`, hold:"Maintenir pour supprimer"})}
-    </details>`; }).join("");
+  const sub = route().split("/")[1] || "";
+  if(sub === "ajouter") return addPersonView();
+  if(sub === "groupes") return groupsView();
+  const m = memberOf(+sub);
+  return m ? personView(m) : familyView();
+}
+function familyView(){
+  const rows = admin.members.map(m => {
+    const st = statusOf(m), hidden = (viewOf(m.id).hiddenFrom || []).filter(nameOf).length;
+    const extra = (viewOf(m.id).hasList ? "" : " · sans liste") + (hidden ? ` · cachée à ${hidden}` : "");
+    return navRow("famille/" + m.id, avatar(m.id, m.name, "s"), esc(m.name), st.text + extra, st.todo);
+  }).join("");
   return `${backBtn("profil", "Profil")}<h1>La famille</h1>
   ${errHtml()}
-  ${invite ? `<section class="card"><h2>Message pour ${esc(invite.name)}</h2><textarea readonly id="inviteText">${esc(inviteText(invite))}</textarea>
-      <button type="button" class="btn" data-share>${navigator.share ? "Envoyer le message" : "Copier le message"}</button>
-      <p class="muted">Le lien ne marche qu'une fois. Envoie-le seulement à ${esc(invite.name)}.</p></section>` : ""}
-  <form class="card" data-form="member"><h2>Ajouter une personne</h2>
-    <label>Prénom<input type="text" name="name" required maxlength="40" autocomplete="off"></label>
-    <label>Identifiant (vide = le prénom)<input type="text" name="login" maxlength="30" autocapitalize="none" autocomplete="off"></label>
-    ${groupChecks(admin.groups.length === 1 ? [admin.groups[0].id] : [], 'name="g"')}
-    <label class="check"><input type="checkbox" name="nolist"> Pas de liste de Noël (offre seulement)</label>
-    <button class="btn">Créer et voir l'invitation</button></form>
-  <h2>Comptes</h2>${members}
+  <button type="button" class="btn" data-go="famille/ajouter">+ Ajouter une personne</button>
+  <ul class="rows">${navRow("famille/groupes", `<i class="ava s" aria-hidden="true" style="--c:var(--soft)">👪</i>`, "Les groupes", admin.groups.map(g => esc(g.name)).join(" · ") || "aucun groupe")}</ul>
+  <h2>Les personnes</h2><ul class="rows">${rows}</ul>
   ${admin.removed && admin.removed.length ? `<details class="card" data-k="removed"${opened.has("removed") ? " open" : ""}><summary>Comptes supprimés (${admin.removed.length})</summary>
     ${admin.removed.map(m => `<div class="row"><p class="state">${esc(m.name)}</p><button type="button" class="btn ghost small" data-mrestore="${m.id}">Restaurer</button></div>`).join("")}
-    <p class="muted">Après restauration, utilise « Réinitialiser le code » ou envoie un nouveau lien.</p></details>` : ""}
-  <form class="card" data-form="group"><h2>Groupes</h2>
-    <p class="muted">Chacun voit les listes des personnes de ses groupes.</p>
-    ${admin.groups.map(g => `<p class="state">${esc(g.name)}</p>${dangerBox("gdel:" + g.id, {label:`Supprimer le groupe « ${esc(g.name)} »`, question:`Supprimer le groupe « ${esc(g.name)} » ?`,
-        effect:"Les personnes de ce groupe ne verront plus les listes les unes des autres. Les comptes et les listes sont gardés, et le groupe pourra être restauré.", hold:"Maintenir pour supprimer"})}`).join("")}
-    ${(admin.removedGroups || []).map(g => `<div class="row"><p class="muted">Supprimé : ${esc(g.name)}</p><button type="button" class="btn ghost small" data-grestore="${g.entry}">Restaurer</button></div>`).join("")}
-    <label>Nouveau groupe<input type="text" name="name" required maxlength="40" autocomplete="off"></label>
-    <button class="btn ghost">Créer le groupe</button></form>`;
+    <p class="muted">Après restauration, ouvre la personne pour lui renvoyer un accès.</p></details>` : ""}`;
+}
+
+/* Une personne */
+const fold = (k, title, now, body) => `<details class="card fold" data-k="${k}"${opened.has(k) ? " open" : ""}><summary><span class="grow"><b>${title}</b><small>${now}</small></span></summary>${body}</details>`;
+function personView(m){
+  const vw = viewOf(m.id), child = isChild(m.id), n = esc(m.name), st = statusOf(m);
+  const peers = peersOf(m), mgr = vw.managers || [], hidden = vw.hiddenFrom || [];
+  // Connexion
+  let access;
+  if(child) access = `<p class="muted">Profil enfant : pas de connexion.</p>`;
+  else{
+    access = `<p>Identifiant : <b>${esc(m.login)}</b></p>` + (m.admin ? `<p class="muted">Pour changer ton code : Profil, « Changer mon code ».</p>`
+      : !m.active && !m.reset ? `<button type="button" class="btn${invite && invite.id === m.id ? " ghost" : ""}" data-reinvite="${m.id}">Nouveau lien d'invitation</button>`
+      : dangerBox("reset:" + m.id, {label:"Code oublié : réinitialiser", cls:"btn ghost", question:`Réinitialiser le code de ${n} ?`,
+          effect:`${n} sera déconnecté de ses téléphones et devra choisir un nouveau code dans les 48 heures.`, hold:"Maintenir pour réinitialiser"}));
+  }
+  // Qui voit sa liste (coché = la voit). Une personne limitée à certaines listes ne peut pas être cochée ici.
+  const viewers = peers.filter(o => !mgr.includes(o.id));
+  const limited = o => !viewOf(o.id).seesAll && !viewOf(o.id).sees.includes(m.id);
+  const hiddenNow = viewers.filter(o => hidden.includes(o.id) || limited(o)).length;
+  const whoSees = !viewers.length ? `<p class="muted">Personne d'autre dans ses groupes.</p>`
+    : fold("who", "Qui voit sa liste ?", hiddenNow ? `Cachée à ${hiddenNow} personne${hiddenNow > 1 ? "s" : ""}` : "Tout son groupe",
+      `<p class="muted">Décoche une personne pour lui cacher cette liste. Ce qu'elle avait déjà pris reste dans son « J'offre ».</p>
+       <div class="pills">${viewers.map(o => pill(esc(o.name), `data-adm="view" data-id="${m.id}" value="${o.id}"`, !hidden.includes(o.id) && !limited(o), limited(o))).join("")}</div>
+       ${viewers.some(limited) ? `<p class="muted">Grisé : cette personne ne voit que certaines listes (réglage sur sa fiche).</p>` : ""}
+       ${mgr.length ? `<p class="muted">${esc(names(mgr))} : voit toujours cette liste.</p>` : ""}`);
+  const listed = peers.filter(o => viewOf(o.id).hasList);
+  const whatSees = child ? "" : fold("sees", `Ce que ${n} voit`, vw.seesAll ? "Toutes les listes de ses groupes" : "Seulement certaines listes",
+    `<label class="check"><input type="checkbox" data-adm="seesAll" data-id="${m.id}"${vw.seesAll ? " checked" : ""}> Toutes les listes de ses groupes, nouvelles comprises</label>
+     ${vw.seesAll ? "" : listed.length ? `<div class="pills">${listed.map(o => pill(esc(o.name), `data-adm="sees" data-id="${m.id}" value="${o.id}"`, vw.sees.includes(o.id))).join("")}</div>`
+       : `<p class="muted">Personne d'autre avec une liste dans ses groupes.</p>`}`);
+  // Profil enfant : seulement pour un compte sans code, qui ne gère personne
+  const canBeChild = !m.admin && !m.active && !m.reset && !admin.members.some(o => managersOf(o.id).includes(m.id));
+  const childBox = !canBeChild ? "" : fold("mgr", "Profil enfant", child ? "Géré par " + esc(names(mgr)) : "Non",
+    `<p class="muted">${child ? "Les personnes cochées remplissent sa liste et voient qui offre quoi. Décoche tout pour pouvoir lui envoyer son propre lien."
+       : "Coche qui s'occupe de sa liste : le compte devient un profil enfant, sans connexion, et un lien d'invitation déjà envoyé ne marchera plus."}</p>
+     <div class="pills">${adults(m.id).map(o => pill(esc(o.name), `data-adm="mgr" data-id="${m.id}" value="${o.id}"`, mgr.includes(o.id))).join("")}</div>`);
+  return `${backBtn("famille", "La famille")}
+  <div class="head">${avatar(m.id, m.name)}<div><h1>${n}</h1><span class="${st.todo ? "todo" : "muted"}">${st.text}</span></div></div>
+  ${errHtml()}
+  ${invite && invite.id === m.id ? inviteCard() : ""}
+  ${vw.hasList ? `<button type="button" class="btn" data-go="liste/${m.id}">${m.id === home.me.id ? "Voir ma liste" : "Voir et remplir sa liste"}</button>` : ""}
+  <section class="card"><h2>Groupes</h2>
+    <div class="pills">${admin.groups.map(g => pill(esc(g.name), `data-adm="group" data-id="${m.id}" value="${g.id}"`, m.groups.includes(g.id))).join("")}</div>
+    ${m.groups.length ? "" : `<p class="err">Sans groupe : ne voit personne, et personne ne voit sa liste.</p>`}</section>
+  <section class="card"><h2>Liste de Noël</h2>
+    <label class="check"><input type="checkbox" data-adm="hasList" data-id="${m.id}"${vw.hasList ? " checked" : ""}> A sa propre liste</label>
+    ${vw.hasList ? "" : `<p class="muted">Sans liste : peut seulement offrir.</p>`}</section>
+  ${vw.hasList ? (viewers.length ? whoSees : "") : ""}
+  ${whatSees}
+  ${childBox}
+  <section class="card"><h2>Connexion</h2>${access}</section>
+  ${m.admin ? "" : dangerBox("mdel:" + m.id, {label:"Supprimer ce compte", question:`Supprimer le compte de ${n} ?`,
+      effect:`${n} ne pourra plus se connecter. Sa liste est gardée et le compte pourra être restauré. Ce que ${n} offrait redevient libre.`, hold:"Maintenir pour supprimer"})}`;
+}
+
+/* Ajouter une personne (la saisie est gardée si l'écran est redessiné) */
+const newPerson = () => ({child:false, name:"", login:"", groups:null, mgr:[], list:true});
+let person = newPerson();
+function addPersonView(){
+  const p = person, groups = p.groups ?? (admin.groups.length === 1 ? [admin.groups[0].id] : []);
+  const kind = (child, title, sub) => `<label class="choice"><input type="radio" name="child" value="${child ? 1 : 0}"${p.child === child ? " checked" : ""}><span><b>${title}</b><small>${sub}</small></span></label>`;
+  return `${backBtn("famille", "La famille")}<h1>Ajouter une personne</h1>
+  <form class="card" data-form="person">
+    <label>Prénom<input type="text" name="name" required maxlength="40" autocomplete="off" value="${esc(p.name)}"></label>
+    ${kind(false, "Avec sa propre connexion", "Tu lui envoies un lien d'invitation.")}
+    ${kind(true, "Enfant", "Sans connexion : quelqu'un gère sa liste.")}
+    ${p.child ? `<p><b>Qui gère sa liste ?</b></p><div class="pills">${adults(0).map(o => pill(esc(o.name), `name="mgr" value="${o.id}"`, p.mgr.includes(o.id))).join("")}</div>` : ""}
+    ${admin.groups.length ? `<p><b>Groupes</b></p><div class="pills">${admin.groups.map(g => pill(esc(g.name), `name="g" value="${g.id}"`, groups.includes(g.id))).join("")}</div>` : ""}
+    ${p.child ? "" : `<label class="check"><input type="checkbox" name="list"${p.list ? " checked" : ""}> A sa propre liste de Noël</label>
+      <details data-k="login"${opened.has("login") || p.login ? " open" : ""}><summary>Choisir son identifiant</summary>
+        <label>Identifiant (vide = le prénom)<input type="text" name="login" maxlength="30" autocapitalize="none" autocomplete="off" value="${esc(p.login)}"></label></details>`}
+    ${errHtml()}
+    <button class="btn">${p.child ? "Créer le profil" : "Créer et préparer l'invitation"}</button>
+  </form>`;
+}
+function readPerson(f){
+  const ticked = name => [...f.querySelectorAll(`input[name="${name}"]:checked`)].map(i => +i.value);
+  person.name = f.elements.name.value;
+  person.groups = ticked("g");
+  if(f.querySelector('input[name="mgr"]')) person.mgr = ticked("mgr");
+  if(f.elements.list){ person.list = f.elements.list.checked; person.login = f.elements.login.value; }
+  person.child = f.querySelector('input[name="child"]:checked').value === "1";
+}
+async function createPerson(){
+  const p = person, name = p.name.trim(), groups = p.groups || [];
+  let id;
+  if(p.child) id = (await api("noel_admin_child_add", {p_name:name, p_groups:groups, p_managers:p.mgr})).id;
+  else{
+    const d = await api("noel_admin_member_add", {p_name:name, p_login:p.login.trim() || name, p_groups:groups});
+    id = (await api("noel_admin")).members.find(x => x.login === d.login).id;
+    invite = {id, name, login:d.login, token:d.invite};
+    if(!p.list) await api("noel_admin_member_view", {p_member:id, p_has_list:false, p_sees_all:true, p_sees:[]});
+  }
+  person = newPerson();
+  location.hash = "famille/" + id;
+}
+
+/* Les groupes */
+function groupsView(){
+  return `${backBtn("famille", "La famille")}<h1>Les groupes</h1>
+  <p class="muted">Chacun voit les listes des personnes de ses groupes. Touche un groupe pour choisir qui en fait partie.</p>
+  ${errHtml()}
+  ${admin.groups.map(g => { const inside = admin.members.filter(m => m.groups.includes(g.id));
+    return fold("g" + g.id, esc(g.name), inside.length ? inside.map(m => esc(m.name)).join(", ") : "Personne",
+      `<div class="pills">${admin.members.map(m => pill(esc(m.name), `data-adm="member" data-id="${m.id}" value="${g.id}"`, m.groups.includes(g.id))).join("")}</div>
+       ${dangerBox("gdel:" + g.id, {label:"Supprimer ce groupe", question:`Supprimer le groupe « ${esc(g.name)} » ?`,
+          effect:"Les personnes de ce groupe ne verront plus les listes les unes des autres. Les comptes et les listes sont gardés, et le groupe pourra être restauré.", hold:"Maintenir pour supprimer"})}`); }).join("")}
+  <form class="card" data-form="group"><label>Nouveau groupe<input type="text" name="name" required maxlength="40" autocomplete="off"></label>
+    <button class="btn ghost">Créer le groupe</button></form>
+  ${(admin.removedGroups || []).map(g => `<div class="row"><p class="muted">Supprimé : ${esc(g.name)}</p><button type="button" class="btn ghost small" data-grestore="${g.entry}">Restaurer</button></div>`).join("")}`;
+}
+
+// Un réglage touché : on l'enregistre tout de suite, puis l'écran reprend ce que dit le serveur (même en cas de refus)
+function adminChange(i){
+  if(busy){ i.checked = !i.checked; return; }
+  const kind = i.dataset.adm, id = +i.dataset.id, value = +i.value, m = memberOf(id), vw = viewOf(id);
+  const toggle = (ids, v, on) => [...ids.filter(x => x !== v), ...(on ? [v] : [])];
+  let call;
+  if(kind === "group" || kind === "member") call = () => api("noel_admin_member_groups", {p_member:id, p_groups:toggle(m.groups, value, i.checked)});
+  else if(kind === "mgr") call = () => api("noel_admin_member_managers", {p_member:id, p_managers:toggle(vw.managers || [], value, i.checked)});
+  else{
+    const next = {hasList:vw.hasList, seesAll:vw.seesAll, sees:vw.sees, hidden:vw.hiddenFrom || []};
+    if(kind === "hasList") next.hasList = i.checked;
+    if(kind === "view") next.hidden = toggle(next.hidden, value, !i.checked);
+    if(kind === "sees") next.sees = toggle(next.sees, value, i.checked);
+    if(kind === "seesAll"){
+      next.seesAll = i.checked;
+      // En passant à « certaines listes », tout reste visible : on décoche ensuite
+      if(!i.checked && !next.sees.length) next.sees = peersOf(m).filter(o => viewOf(o.id).hasList).map(o => o.id);
+    }
+    call = () => api("noel_admin_member_view", {p_member:id, p_has_list:next.hasList, p_sees_all:next.seesAll, p_sees:next.sees, p_hidden_from:next.hidden});
+  }
+  lastHtml = "";
+  run(call, "Enregistré ✓");
 }
 
 /* ---------- Affichage ---------- */
@@ -873,7 +1057,7 @@ function render(){
 function screen(r){
   if(r.startsWith("liste/") && list) return listView();
   if((r.startsWith("ajouter") || r.startsWith("modifier/")) && draft) return editView();
-  if(r === "famille" && admin) return adminView();
+  if(r.split("/")[0] === "famille" && admin) return adminView();
   if(r === "offre") return offerView();
   if(r === "profil") return profileView();
   if(r === "code") return codeView();
@@ -890,9 +1074,9 @@ async function load(){
   // liste/3 · ajouter/3 · modifier/12/3 : le dernier nombre est la personne ; sans lui, c'est moi
   const [page, a1, a2] = r.split("/"), who = +(page === "modifier" ? a2 : a1) || h.me.id;
   if(page === "liste" || page === "modifier" || (page === "ajouter" && a1)) l = await api("noel_list", {p_member:who});
-  if(r === "famille" && h.me.admin){ a = await api("noel_admin"); a.views = (await api("noel_admin_views")).members; }
+  if(page === "famille" && h.me.admin){ a = await api("noel_admin"); a.views = (await api("noel_admin_views")).members; }
   let t = [];
-  if(page === "liste" && l && (l.mine || h.me.admin)) t = (await api("noel_trash", {p_member:who})).gifts;
+  if(page === "liste" && l && (l.mine || l.manage || h.me.admin)) t = (await api("noel_trash", {p_member:who})).gifts;
   if(r !== route()) return;                 // l'écran a changé pendant le chargement
   home = h; list = l; admin = a; trash = t;
   if(f){ faces = f.faces; myLogin = f.login; }
@@ -916,7 +1100,8 @@ async function show(){
   if(!token){ render(); return; }
   // Connexion faite après un envoi du favori : on reprend l'ajout
   if(r === "" && session.get()){ history.replaceState(null, "", location.pathname + "#ajouter"); return show(); }
-  if(r !== "famille") invite = null;
+  if(r.split("/")[0] !== "famille") invite = null;
+  if(r !== "famille/ajouter") person = newPerson();
   if(r.startsWith("ajouter") || r.startsWith("modifier/")) await checkCapture();
   if(r === "ajouter"){ const p = session.get(); session.del(); draft = p ? fromPage(p) : {step:1}; }
   else if(r.startsWith("ajouter")) draft = {step:1};
@@ -924,6 +1109,8 @@ async function show(){
   try{
     await load();
     if(r.startsWith("ajouter/")) Object.assign(draft, {owner:list.member.id, ownerName:list.member.name});
+    // Sans liste à soi (favori, adresse « #ajouter ») : la première liste gérée
+    if(r === "ajouter" && home.me.hasList === false && managed()[0]) Object.assign(draft, {owner:managed()[0].id, ownerName:managed()[0].name});
     if(r.startsWith("modifier/")){
       const g = list && list.gifts.find(x => x.id === +r.split("/")[1]);
       if(!g) return go("");
@@ -1022,23 +1209,13 @@ app.addEventListener("submit", async e=>{
     pname = name;
     return run(async()=>{ await api("noel_profile_save", {p_name:name}); pname = null; }, "Prénom enregistré ✓");
   }
-  if(kind === "member") return run(async()=>{
-    const name = v("name"), groups = [...f.querySelectorAll('input[name="g"]:checked')].map(i => +i.value);
-    const d = await api("noel_admin_member_add", {p_name:name, p_login:v("login") || name, p_groups:groups});
-    if(f.elements.nolist.checked){
-      const a = await api("noel_admin"), m = a.members.find(x => x.login === d.login);
-      if(m) await api("noel_admin_member_view", {p_member:m.id, p_has_list:false, p_sees_all:true, p_sees:[]});
-    }
-    f.reset();
-    invite = {name, login:d.login, token:d.invite};
-    window.scrollTo(0,0);
-  });
-  if(kind === "group") return run(async()=>{ await api("noel_admin_group_add", {p_name:v("name")}); f.reset(); });
-  if(kind === "mview") return run(async()=>{
-    const all = f.querySelector('input[name="all"]:checked').value === "1";
-    const sees = [...f.querySelectorAll('input[name="sees"]:checked')].map(i => +i.value);
-    await api("noel_admin_member_view", {p_member:+f.dataset.id, p_has_list:f.elements.hasList.checked, p_sees_all:all, p_sees:sees});
-  });
+  if(kind === "person"){
+    readPerson(f);
+    if(!person.name.trim()) return;
+    if(person.child && !person.mgr.length){ error = "Choisis au moins une personne qui gère sa liste."; render(); return; }
+    return run(createPerson, person.child ? "Profil créé ✓" : "Compte créé ✓");
+  }
+  if(kind === "group") return run(async()=>{ await api("noel_admin_group_add", {p_name:v("name")}); f.reset(); }, "Groupe créé ✓");
 });
 
 app.addEventListener("click", async e=>{
@@ -1047,6 +1224,12 @@ app.addEventListener("click", async e=>{
   const t = e.target.closest("button"); if(!t || t.disabled) return;
   const d = t.dataset;
   if("go" in d) return go(d.go);
+  if("who" in d){
+    if(busy || reading || !draft) return;       // une lecture en cours remplacerait le choix
+    const p = mineOrManaged().find(x => x.id === +d.who); if(!p) return;
+    readForm();                                 // ce qui est déjà écrit est gardé
+    Object.assign(draft, {owner:p.id, ownerName:p.name}); error = ""; return render();
+  }
   if("retry" in d) return show();
   if("pick" in d) return setPhoto(d.pick);
   if("favcopy" in d){
@@ -1080,7 +1263,7 @@ app.addEventListener("click", async e=>{
   if("reinvite" in d) return run(async()=>{
     const m = admin.members.find(x => x.id === +d.reinvite);
     const r = await api("noel_admin_invite", {p_member:m.id});
-    invite = {name:m.name, login:m.login, token:r.invite}; window.scrollTo(0,0);
+    invite = {id:m.id, name:m.name, login:m.login, token:r.invite}; window.scrollTo(0,0);
   });
   if("share" in d){
     const text = inviteText(invite);
@@ -1093,7 +1276,10 @@ app.addEventListener("toggle", e=>{
   const k = e.target.dataset && e.target.dataset.k; if(!k || !e.target.isConnected) return;
   e.target.open ? opened.add(k) : opened.delete(k);
 }, true);
-app.addEventListener("input", e=>{ if(e.target.closest('form[data-form="profile"]')) pname = e.target.value; });
+app.addEventListener("input", e=>{
+  if(e.target.closest('form[data-form="profile"]')) pname = e.target.value;
+  const f = e.target.closest('form[data-form="person"]'); if(f) readPerson(f);
+});
 app.addEventListener("change", e=>{
   const i = e.target;
   if("face" in i.dataset && i.files && i.files[0]){
@@ -1135,6 +1321,8 @@ app.addEventListener("change", e=>{
     usePhotoFile(i.files[0]); i.value = "";
     return;
   }
+  const pf = i.closest('form[data-form="person"]');
+  if(pf){ readPerson(pf); if(i.name === "child"){ error = ""; render(); } return; }
   if("understood" in i.dataset){ i.closest(".danger-zone").querySelector("[data-next]").disabled = !i.checked; return; }
   if(i.closest('form[data-form="gift"]')){
     if(i.name === "url") linkChanged();
@@ -1142,10 +1330,7 @@ app.addEventListener("change", e=>{
     return;
   }
   if(i.dataset.bought) return run(()=>api("noel_bought", {p_gift:+i.dataset.bought, p_bought:i.checked}));
-  if(i.dataset.mgroup){
-    const id = +i.dataset.mgroup, groups = [...app.querySelectorAll(`input[data-mgroup="${id}"]:checked`)].map(x => +x.value);
-    return run(()=>api("noel_admin_member_groups", {p_member:id, p_groups:groups}));
-  }
+  if(i.dataset.adm) return adminChange(i);
 });
 // Photo disparue du site du magasin : on la retire de l'écran (photo de profil : on revient à l'initiale)
 app.addEventListener("error", e=>{ const p = e.target.tagName === "IMG" && e.target.parentElement; if(p) p.innerHTML = p.dataset.letter ? esc(p.dataset.letter) : GIFT; }, true);
