@@ -7,6 +7,15 @@ vue publique, prix vérifiés, comparateurs, radar, balayage) sont HISTORIQUES :
   Session par jeton (`localStorage` `session`). Blocage après 5 codes faux (15 min, puis 1 h, puis 24 h). Chacun peut changer son code (`#code`).
   Code oublié : l'administrateur réinitialise (`noel_admin_reset`), la personne a 48 h pour entrer son identifiant, code vide, et en choisir un nouveau
   (pendant ce délai, quiconque connaît l'identifiant pourrait le faire à sa place). L'administrateur oublie le sien : `#installation` avec l'ancien code propriétaire.
+- PREMIÈRE CONNEXION PAR PRÉNOM (30 novembre, demande de Dorian ; REMPLACE les liens d'invitation ci-dessus ; migration `2026-12-06-noel-prenom`, EN PRODUCTION le 30 novembre,
+  pas sur `noel-dev-db` ; essai `supabase/tests/prenom.sql`) : le même lien `noel.dorianlab.fr` pour tous. Écran « Ton prénom » ; compte jamais activé
+  (`noel_is_new` : ni administrateur, ni supprimé, ni profil enfant) = choix du code tout de suite, sans délai ; sinon demande du code. La gestion propose
+  un message à envoyer (plus de lien à usage unique ; les `#inv=` déjà envoyés marchent toujours). Limite acceptée et affichée : avant que la personne
+  ait choisi son code, quiconque connaît l'adresse et son prénom peut le faire à sa place. Mise en ligne : migration AVANT la page.
+- Nouvelles idées (30 novembre, demande de Dorian : discret ; migration `2026-12-07-noel-nouveautes`, EN PRODUCTION le 30 novembre, pas sur `noel-dev-db` ; essai `supabase/tests/nouveautes.sql`) :
+  `noel_list_seen` note la dernière ouverture de chaque liste (`noel_seen`), `noel_news` compte les ajouts depuis. Accueil : « ● 2 nouvelles idées » sous la
+  personne ; sur la liste : « ● Nouveau » jusqu'au retour à l'accueil. Seuls les ajouts comptent (pas les modifications). Liste jamais ouverte : rien.
+  Jamais sur sa propre liste.
 - Plusieurs groupes (gérés par l'administrateur seul) : on voit les listes des personnes qui partagent un groupe. Chacun une seule liste, la sienne.
 - Comptes SANS liste et listes visibles (28 novembre, migration `2026-12-03-noel-vues`, en production) : `noel_members.has_list` (faux = la personne
   offre seulement : invisible des autres, liste refusée sauf à l'administrateur ; identifiant + code comme tout le monde) et `sees_all` (faux = ne voit,

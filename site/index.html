@@ -71,6 +71,7 @@
   .person b{overflow-wrap:anywhere}
   .person span{color:var(--muted); font-size:.85rem}
   .person em{font-style:normal; font-weight:700; font-size:.82rem; color:var(--main)}
+  .person em.news{color:var(--gold)}
   .ava{display:inline-grid; place-items:center; flex:none; width:64px; height:64px; border-radius:50%; overflow:hidden; background:var(--c); color:#14101f; font:400 2rem/1 var(--f-display); font-style:normal}
   .ava img{width:100%; height:100%; object-fit:cover; display:block}
   .ava.s{width:44px; height:44px; font-size:1.4rem}
@@ -225,7 +226,8 @@ let home = null, list = null, admin = null, trash = [];   // dernières réponse
 let faces = {}, myLogin = "";                       // photos de profil visibles, et mon identifiant
 let pname = null;                                  // prénom en cours de saisie sur le profil
 let draft = null;                                  // cadeau en cours d'ajout ou de modification
-let invite = null;                                 // lien d'activation affiché à l'administrateur
+let news = {};                                     // idées ajoutées depuis ma dernière ouverture, par personne
+let fresh = {owner:0, ids:new Set()};              // celles de la liste ouverte, marquées « Nouveau » jusqu'au retour à l'accueil
 let confirming = "", error = "", busy = false, lastHtml = "";
 const opened = new Set();                          // blocs dépliés, gardés ouverts quand l'écran est redessiné
 let danger = {key:"", step:0};                     // action sensible en cours de validation
@@ -233,7 +235,7 @@ let danger = {key:"", step:0};                     // action sensible en cours d
 const MSG = {
   denied:"Action impossible.", throttled:"Trop d'essais. Réessaie dans quelques minutes.",
   locked:"Trop d'erreurs : ce compte est bloqué un moment. Réessaie plus tard.",
-  used:"Ce lien a déjà servi. Connecte-toi avec ton identifiant et ton code.",
+  used:"Ce lien a déjà servi. Écris ton prénom pour te connecter.",
   taken:"Quelqu'un vient de prendre ce cadeau.", exists:"Ce nom ou cet identifiant existe déjà.",
   invalid:"Vérifie les champs puis réessaie.", full:"La liste est pleine (100 cadeaux).",
   session:"Reconnecte-toi.", pin:"Écris ton code à 4 chiffres.", oldpin:"L'ancien code n'est pas le bon.",
@@ -303,23 +305,30 @@ function loginView(note){
   return `<h1>🎄 Listes de Noël</h1>
   <form class="card" data-form="login">
     ${note ? `<p>${esc(note)}</p>` : ""}
-    <label>Ton identifiant<input type="text" name="login" autocomplete="username" autocapitalize="none" required maxlength="40" value="${esc(store.get("login"))}"></label>
-    <label>Ton code à 4 chiffres<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password"></label>
+    <label>Ton prénom<input type="text" name="login" autocomplete="username" autocapitalize="words" required maxlength="40" value="${esc(store.get("login"))}"></label>
     ${errHtml()}
-    <button class="btn">Entrer</button>
-    <details data-k="forgot"${opened.has("forgot") ? " open" : ""}><summary>Code oublié ?</summary><p>Demande à Dorian de le réinitialiser. Ensuite, écris ton identifiant ici, laisse le code vide et touche « Entrer » : tu pourras en choisir un nouveau.</p></details>
-    <p class="muted">Pas encore d'accès ? Demande ton lien d'invitation.</p>
+    <button class="btn">Continuer</button>
   </form>`;
 }
+const pinView = who => `<h1>🎄 Listes de Noël</h1>
+  <form class="card" data-form="pin">
+    <p>Bonjour <b>${esc(who.login)}</b> !</p>
+    <input type="text" name="username" autocomplete="username" value="${esc(who.login)}" hidden>
+    <label>Ton code à 4 chiffres<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label>
+    ${errHtml()}
+    <button class="btn">Entrer</button>
+    <details data-k="forgot"${opened.has("forgot") ? " open" : ""}><summary>Code oublié ?</summary><p>Demande à Dorian de le réinitialiser. Ensuite, écris ton prénom ici : tu pourras choisir un nouveau code.</p></details>
+    <button type="button" class="link" data-go="">Ce n'est pas moi</button>
+  </form>`;
 const activateView = who => `<h1>Bonjour ${esc(who.name)} !</h1>
   <form class="card" data-form="activate">
-    <p>Choisis ${who.reset ? "un nouveau" : "un"} code secret à 4 chiffres.</p>
-    <p>Ton identifiant : <b>${esc(who.login)}</b></p>
+    <p>Choisis ${who.reset && !who.first ? "un nouveau" : "un"} code secret à 4 chiffres. Il te sera demandé pour revenir.</p>
     <input type="text" name="username" autocomplete="username" value="${esc(who.login)}" hidden>
     <label>Ton code<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label>
     <label>Encore une fois<input class="pin" type="password" name="pin2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label>
     ${errHtml()}
     <button class="btn">C'est parti</button>
+    ${who.reset ? `<button type="button" class="link" data-go="">Ce n'est pas moi</button>` : ""}
   </form>`;
 const setupView = () => `<h1>Installation</h1>
   <form class="card" data-form="setup">
@@ -336,7 +345,7 @@ const days = () => {
   const now = new Date(), d = new Date(now.getFullYear(), 11, 25), n = Math.round((d - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
   return n > 1 ? `Noël dans ${n} jours` : n === 1 ? "Noël est demain" : n === 0 ? "Joyeux Noël !" : "";
 };
-const personBtn = m => `<li><button type="button" class="person" data-go="liste/${m.id}">${avatar(m.id, m.name)}<b>${esc(m.name)}</b><span>${plural(m.count)}</span>${m.offered ? `<em>✓ tu offres ${m.offered}</em>` : ""}</button></li>`;
+const personBtn = m => `<li><button type="button" class="person" data-go="liste/${m.id}">${avatar(m.id, m.name)}<b>${esc(m.name)}</b><span>${plural(m.count)}</span>${news[m.id] ? `<em class="news">● ${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</em>` : ""}${m.offered ? `<em>✓ tu offres ${m.offered}</em>` : ""}</button></li>`;
 // Un seul conseil à la fois : d'abord la photo de profil, puis l'écran d'accueil du téléphone
 function tip(){
   const me = home.me;
@@ -460,7 +469,7 @@ function giftHtml(g, mine){
   const byMe = !mine && g.mine;
   return `<li class="gift${taken ? " taken" : byMe ? " byme" : ""}">${byMe ? `<p class="ribbon">✓ C'est toi qui l'offres</p>` : ""}<${tag} class="top"${href}>
       ${picture(g.image)}
-      <div class="txt">${g.top ? `<span class="star">★ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
+      <div class="txt">${!mine && fresh.ids.has(g.id) ? `<span class="star">● Nouveau</span>` : ""}${g.top ? `<span class="star">★ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
       ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
       ${g.price != null ? `<p class="price">${eur(g.price)}${g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}
       ${url ? `<span class="see">Voir le produit ↗</span>` : ""}</div></${tag}>
@@ -824,7 +833,7 @@ function dangerBox(key, o){
     <button type="button" class="btn danger hold" data-hold="${key}"><i></i><span>${o.hold}</span></button>${stop}</div>`;
 }
 const DANGER = {
-  mdel: id => api("noel_admin_member_remove", {p_member:id}).then(()=>{ invite = null; location.hash = "famille"; }),
+  mdel: id => api("noel_admin_member_remove", {p_member:id}).then(()=>{ location.hash = "famille"; }),
   gdel: id => api("noel_admin_group_remove", {p_group:id}),
   reset: id => api("noel_admin_reset", {p_member:id})
 };
@@ -871,12 +880,14 @@ function statusOf(m){
   if(m.active) return {text:"Connexion active"};
   if(m.reset === "pending") return {text:"Doit choisir un nouveau code", todo:true};
   if(m.reset) return {text:"Délai du nouveau code dépassé", todo:true};
-  return {text:"Invitation pas encore utilisée", todo:true};
+  return {text:"Pas encore connecté", todo:true};
 }
-const inviteText = i => `Bonjour ${i.name} ! Voici ton accès aux listes de Noël :\n${location.origin}/#inv=${i.token}\nTon identifiant : ${i.login}\nÀ la première ouverture, choisis ton code à 4 chiffres.`;
-const inviteCard = () => `<section class="card sum"><h2>Message pour ${esc(invite.name)}</h2><textarea readonly id="inviteText">${esc(inviteText(invite))}</textarea>
-  <button type="button" class="btn" data-share>${navigator.share ? "Envoyer le message" : "Copier le message"}</button>
-  <p class="muted">Le lien ne marche qu'une fois. Envoie-le seulement à ${esc(invite.name)}.</p></section>`;
+// Le même lien pour tout le monde : chacun écrit son prénom (ou son identifiant s'il est différent) et choisit son code
+const nameKey = n => n.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
+const inviteText = m => `Bonjour ${m.name} ! Les listes de Noël sont ici : ${location.origin}\nÉcris « ${nameKey(m.name) === m.login ? m.name : m.login} », puis choisis ton code à 4 chiffres.`;
+const inviteCard = m => `<section class="card sum"><h2>Message pour ${esc(m.name)}</h2><textarea readonly id="inviteText">${esc(inviteText(m))}</textarea>
+  <button type="button" class="btn" data-share="${m.id}">${navigator.share ? "Envoyer le message" : "Copier le message"}</button>
+  <p class="muted">Tant que son code n'est pas choisi, quelqu'un qui écrit son prénom peut le choisir à sa place.</p></section>`;
 
 function adminView(){
   const sub = route().split("/")[1] || "";
@@ -911,7 +922,7 @@ function personView(m){
   if(child) access = `<p class="muted">Profil enfant : pas de connexion.</p>`;
   else{
     access = `<p>Identifiant : <b>${esc(m.login)}</b></p>` + (m.admin ? `<p class="muted">Pour changer ton code : Profil, « Changer mon code ».</p>`
-      : !m.active && !m.reset ? `<button type="button" class="btn${invite && invite.id === m.id ? " ghost" : ""}" data-reinvite="${m.id}">Nouveau lien d'invitation</button>`
+      : !m.active && !m.reset ? `<p class="muted">Choisira son code à la première visite.</p>`
       : dangerBox("reset:" + m.id, {label:"Code oublié : réinitialiser", cls:"btn ghost", question:`Réinitialiser le code de ${n} ?`,
           effect:`${n} sera déconnecté de ses téléphones et devra choisir un nouveau code dans les 48 heures.`, hold:"Maintenir pour réinitialiser"}));
   }
@@ -933,13 +944,13 @@ function personView(m){
   // Profil enfant : seulement pour un compte sans code, qui ne gère personne
   const canBeChild = !m.admin && !m.active && !m.reset && !admin.members.some(o => managersOf(o.id).includes(m.id));
   const childBox = !canBeChild ? "" : fold("mgr", "Profil enfant", child ? "Géré par " + esc(names(mgr)) : "Non",
-    `<p class="muted">${child ? "Les personnes cochées remplissent sa liste et voient qui offre quoi. Décoche tout pour pouvoir lui envoyer son propre lien."
-       : "Coche qui s'occupe de sa liste : le compte devient un profil enfant, sans connexion, et un lien d'invitation déjà envoyé ne marchera plus."}</p>
+    `<p class="muted">${child ? "Les personnes cochées remplissent sa liste et voient qui offre quoi. Décoche tout pour lui laisser sa propre connexion."
+       : "Coche qui s'occupe de sa liste : le compte devient un profil enfant, sans connexion, et ne pourra plus se connecter avec son prénom."}</p>
      <div class="pills">${adults(m.id).map(o => pill(esc(o.name), `data-adm="mgr" data-id="${m.id}" value="${o.id}"`, mgr.includes(o.id))).join("")}</div>`);
   return `${backBtn("famille", "La famille")}
   <div class="head">${avatar(m.id, m.name)}<div><h1>${n}</h1><span class="${st.todo ? "todo" : "muted"}">${st.text}</span></div></div>
   ${errHtml()}
-  ${invite && invite.id === m.id ? inviteCard() : ""}
+  ${!child && !m.admin && !m.active && (!m.reset || m.reset === "pending") ? inviteCard(m) : ""}
   ${vw.hasList ? `<button type="button" class="btn" data-go="liste/${m.id}">${m.id === home.me.id ? "Voir ma liste" : "Voir et remplir sa liste"}</button>` : ""}
   <section class="card"><h2>Groupes</h2>
     <div class="pills">${admin.groups.map(g => pill(esc(g.name), `data-adm="group" data-id="${m.id}" value="${g.id}"`, m.groups.includes(g.id))).join("")}</div>
@@ -964,7 +975,7 @@ function addPersonView(){
   return `${backBtn("famille", "La famille")}<h1>Ajouter une personne</h1>
   <form class="card" data-form="person">
     <label>Prénom<input type="text" name="name" required maxlength="40" autocomplete="off" value="${esc(p.name)}"></label>
-    ${kind(false, "Avec sa propre connexion", "Tu lui envoies un lien d'invitation.")}
+    ${kind(false, "Avec sa propre connexion", "Elle choisit son code à la première visite.")}
     ${kind(true, "Enfant", "Sans connexion : quelqu'un gère sa liste.")}
     ${p.child ? `<p><b>Qui gère sa liste ?</b></p><div class="pills">${adults(0).map(o => pill(esc(o.name), `name="mgr" value="${o.id}"`, p.mgr.includes(o.id))).join("")}</div>` : ""}
     ${admin.groups.length ? `<p><b>Groupes</b></p><div class="pills">${admin.groups.map(g => pill(esc(g.name), `name="g" value="${g.id}"`, groups.includes(g.id))).join("")}</div>` : ""}
@@ -972,7 +983,7 @@ function addPersonView(){
       <details data-k="login"${opened.has("login") || p.login ? " open" : ""}><summary>Choisir son identifiant</summary>
         <label>Identifiant (vide = le prénom)<input type="text" name="login" maxlength="30" autocapitalize="none" autocomplete="off" value="${esc(p.login)}"></label></details>`}
     ${errHtml()}
-    <button class="btn">${p.child ? "Créer le profil" : "Créer et préparer l'invitation"}</button>
+    <button class="btn">${p.child ? "Créer le profil" : "Créer le compte"}</button>
   </form>`;
 }
 function readPerson(f){
@@ -990,7 +1001,6 @@ async function createPerson(){
   else{
     const d = await api("noel_admin_member_add", {p_name:name, p_login:p.login.trim() || name, p_groups:groups});
     id = (await api("noel_admin")).members.find(x => x.login === d.login).id;
-    invite = {id, name, login:d.login, token:d.invite};
     if(!p.list) await api("noel_admin_member_view", {p_member:id, p_has_list:false, p_sees_all:true, p_sees:[]});
   }
   person = newPerson();
@@ -1041,14 +1051,14 @@ function paint(html){
   if(html === lastHtml) return;
   lastHtml = html; app.innerHTML = html;
 }
-function toLogin(note){ token = ""; store.del("session"); home = list = admin = draft = null; faces = {}; myLogin = ""; pname = null; paint(loginView(note)); }
+function toLogin(note){ token = ""; store.del("session"); home = list = admin = draft = null; faces = {}; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
 }
 let pre = null;   // écran avant connexion : {kind:"activate"|"setup", …}
 function render(){
-  if(pre) return paint(pre.kind === "setup" ? setupView() : activateView(pre));
+  if(pre) return paint(pre.kind === "setup" ? setupView() : pre.kind === "pin" ? pinView(pre) : activateView(pre));
   if(!token) return paint(loginView());
   const r = route();
   if(!home) return paint(error ? errHtml() + `<button type="button" class="btn" data-retry>Réessayer</button>` : `<p class="muted">Chargement…</p>`);
@@ -1077,7 +1087,17 @@ async function load(){
   if(page === "famille" && h.me.admin){ a = await api("noel_admin"); a.views = (await api("noel_admin_views")).members; }
   let t = [];
   if(page === "liste" && l && (l.mine || l.manage || h.me.admin)) t = (await api("noel_trash", {p_member:who})).gifts;
+  // Nouveautés : un échec ne doit pas empêcher d'afficher les listes
+  const seen = page === "liste" && l && !l.mine ? await api("noel_seen", {p_member:who}).catch(()=>null) : null;
+  const n = r ? null : await api("noel_news").catch(()=>null);
+  if(!r) fresh = {owner:0, ids:new Set()};
+  if(seen){
+    if(fresh.owner !== who) fresh = {owner:who, ids:new Set()};
+    seen.ids.forEach(id => fresh.ids.add(id));
+    delete news[who];
+  }
   if(r !== route()) return;                 // l'écran a changé pendant le chargement
+  if(n) news = n.news;
   home = h; list = l; admin = a; trash = t;
   if(f){ faces = f.faces; myLogin = f.login; }
 }
@@ -1100,7 +1120,6 @@ async function show(){
   if(!token){ render(); return; }
   // Connexion faite après un envoi du favori : on reprend l'ajout
   if(r === "" && session.get()){ history.replaceState(null, "", location.pathname + "#ajouter"); return show(); }
-  if(r.split("/")[0] !== "famille") invite = null;
   if(r !== "famille/ajouter") person = newPerson();
   if(r.startsWith("ajouter") || r.startsWith("modifier/")) await checkCapture();
   if(r === "ajouter"){ const p = session.get(); session.del(); draft = p ? fromPage(p) : {step:1}; }
@@ -1150,13 +1169,25 @@ app.addEventListener("submit", async e=>{
   const f = e.target, kind = f.dataset.form, v = n => f.elements.namedItem(n).value.trim();
   if(busy) return;
   if(kind === "login") return run(async()=>{
-    store.set("login", v("login"));
+    const login = v("login");
+    store.set("login", login);
     try{
-      const d = await rpc("noel_login", {p_login:v("login"), p_pin:v("pin")});
-      if(d.reset){ pre = {kind:"activate", reset:true, name:d.name, login:d.login}; return; }
+      const d = await rpc("noel_login", {p_login:login, p_pin:""});
+      if(d.reset) pre = {kind:"activate", reset:true, first:d.first, name:d.name, login:d.login};
+    }
+    catch(err){
+      if(err.code === "pin"){ pre = {kind:"pin", login}; return; }
+      if(err.code === "denied") err.message = "Je ne trouve pas ce prénom. Vérifie-le, ou demande à Dorian.";
+      throw err;
+    }
+  });
+  if(kind === "pin") return run(async()=>{
+    try{
+      const d = await rpc("noel_login", {p_login:pre.login, p_pin:v("pin")});
+      if(d.reset){ pre = {kind:"activate", reset:true, first:d.first, name:d.name, login:d.login}; return; }
       await signedIn(d.token);
     }
-    catch(err){ if(err.code === "denied") err.message = "Identifiant ou code incorrect."; throw err; }
+    catch(err){ if(err.code === "denied") err.message = "Code incorrect."; throw err; }
   });
   if(kind === "activate"){
     if(v("pin") !== v("pin2")){ error = "Les deux codes sont différents."; render(); return; }
@@ -1201,6 +1232,7 @@ app.addEventListener("submit", async e=>{
     return run(async()=>{
       await api("noel_gift_save", {p_id:d.id, p_title:d.title.trim(), p_url:url, p_size:d.size.trim(), p_color:d.color.trim(), p_note:d.note.trim(),
         p_image:image, p_price:price, p_store:url ? d.store : "", p_top:d.top, p_owner:d.owner || null});
+      if(!d.id && d.owner && d.owner !== home.me.id) await api("noel_seen", {p_member:d.owner}).catch(()=>{});
       const back = listBack(); draft = null; location.hash = back;
     }, "Cadeau enregistré ✓");
   }
@@ -1260,13 +1292,8 @@ app.addEventListener("click", async e=>{
   if("take" in d) return run(()=>api("noel_take", {p_gift:+d.take}), "C'est noté : il est dans « J'offre » ✓");
   if("release" in d) return run(()=>api("noel_release", {p_gift:+d.release}), "C'est annulé");
   if("delyes" in d) return run(async()=>{ const back = listBack(); await api("noel_gift_delete", {p_id:+d.delyes}); draft = null; location.hash = back; }, "Retiré (gardé dans la corbeille)");
-  if("reinvite" in d) return run(async()=>{
-    const m = admin.members.find(x => x.id === +d.reinvite);
-    const r = await api("noel_admin_invite", {p_member:m.id});
-    invite = {id:m.id, name:m.name, login:m.login, token:r.invite}; window.scrollTo(0,0);
-  });
   if("share" in d){
-    const text = inviteText(invite);
+    const text = inviteText(memberOf(+d.share));
     if(navigator.share){ try{ await navigator.share({text}); }catch(err){} return; }
     try{ await navigator.clipboard.writeText(text); t.textContent = "Copié ✓"; }catch(err){ document.getElementById("inviteText").select(); }
   }
@@ -1355,7 +1382,7 @@ function barColor(){ document.querySelector('meta[name="theme-color"]').content 
   // Ancien lien famille (#c=…) ou ancienne page de gestion : ils ne donnent plus accès à rien
   if(/^(c=|gestion|quitter)/.test(route())){
     history.replaceState(null, "", location.pathname);
-    if(!token){ paint(loginView("Le site a changé : chacun a maintenant son identifiant et son code. Demande ton lien d'invitation.")); return; }
+    if(!token){ paint(loginView("Le site a changé : chacun a maintenant son identifiant et son code. Écris ton prénom.")); return; }
   }
   show();
 })();
