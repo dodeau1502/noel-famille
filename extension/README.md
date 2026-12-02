@@ -16,6 +16,10 @@ Manifest V3, sans dépendance ni étape de compilation. Un même dossier sert à
 
 Sur la page d'un cadeau déjà dans la liste, choisis-le (il est présélectionné quand la page est reconnue), vérifie le champ « Prix », puis « Mettre à jour le prix ». C'est le moyen de rafraîchir les sites que le serveur ne peut pas lire (Amazon, Uniqlo, Decathlon, Fnac, Darty…). L'offre du même marchand est remplacée (sinon ajoutée) avec `noel_edit_offers`, « non vérifiée » et datée du jour : elle redevient « Ancien prix » après 48 h.
 
+### Relever tous les prix
+
+« Relever tous les prix de la liste » ouvre une page de l'extension. Au clic, chaque offre de la liste s'ouvre dans un onglet en arrière-plan (3 à la fois, 25 s au plus), le prix est lu puis l'onglet fermé. Les prix inchangés sont cochés ; un prix différent doit être vérifié et coché à la main (la lecture prend la déclinaison la moins chère et peut ignorer une remise). Demande l'autorisation de lire les sites `https`. Uniquement à la demande, jamais planifié. Certains sites (Amazon notamment) interdisent la lecture automatisée dans leurs conditions d'utilisation, ou peuvent afficher un contrôle anti-robot : ne pas le contourner.
+
 Règles reprises du site (CLAUDE.md, règle 4) :
 - places de marché, sites d'occasion et comparateurs : jamais enregistrés comme offre (listes `MARKET` / `COMPARATOR` de `lib.js`) ; sur ces pages, la recherche est imposée ;
 - l'offre lue sur la page est enregistrée **« non vérifiée »**, avec la date du jour ; la relecture serveur (`noel-refresh`) pourra la confirmer ;

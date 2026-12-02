@@ -83,3 +83,20 @@ console.log("lib.test.mjs : OK");
   assert.equal(updatedOffers(gifts[2], { url: "https://www.uniqlo.com/p/1", store: "U", price: null }), null);
   console.log("mise à jour du prix OK");
 }
+
+// Relevé groupé
+{
+  const { readingsFor, readingFrom, offersAfter } = await import("../lib.js");
+  const assert = (await import("node:assert/strict")).default;
+  const g = { id: 1, title: "Pull", offers: [{ store: "UNIQLO", price: 39.9, url: "https://www.uniqlo.com/p/1" }, { store: "eBay", price: 5, url: "https://www.ebay.fr/x" }] };
+  const [item, ...rest] = readingsFor([g]);
+  assert.equal(rest.length, 0);
+  assert.equal(readingFrom(item, { url: item.url, price: "39,90", currency: "EUR" }).same, true);
+  assert.equal(readingFrom(item, { url: item.url, price: "29.90" }).same, false);
+  assert.equal(readingFrom(item, { url: "https://geo.captcha.example/x", price: "1" }), null);
+  assert.equal(readingFrom(item, { url: item.url, price: "40", currency: "USD" }), null);
+  assert.equal(readingFrom(item, { url: item.url, price: null }), null);
+  const o = offersAfter(g, [readingFrom(item, { url: item.url, price: "29.90" })], "2026-11-26T10:00:00.000Z");
+  assert.deepEqual([o.length, o[0].price, o[0].url, o[0].via], [1, 29.9, item.url, "page"]);
+  console.log("relevé groupé OK");
+}

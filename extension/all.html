@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liste de Noël : relever tous les prix</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="page">
+<main class="card">
+  <h1>Relever tous les prix</h1>
+  <p class="muted">Chaque page de ta liste s'ouvre dans un onglet en arrière-plan, son prix est lu puis l'onglet se referme. Rien n'est enregistré avant que tu le demandes.</p>
+  <button class="btn big" type="button" id="go">Lancer le relevé</button>
+  <p class="msg" id="msg" role="alert"></p>
+  <ul id="rows"></ul>
+  <button class="btn big" type="button" id="save" hidden>Enregistrer les prix cochés</button>
+</main>
+<script src="extract.js"></script>
+<script type="module" src="all.js"></script>
+</body>
+</html>

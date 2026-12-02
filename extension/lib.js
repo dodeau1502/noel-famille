@@ -137,6 +137,30 @@ export function updatedOffers(gift, page, now = new Date().toISOString()) {
   return offers.length > 12 ? null : offers;
 }
 
+// Relevé groupé : les pages à ouvrir (une par offre https hors places de marché)
+export function readingsFor(gifts) {
+  return (gifts || []).flatMap(g => (g.offers || []).filter(o => o && /^https:\/\//.test(o.url || "") && +o.price > 0 && !isMarket(o.store, o.url))
+    .map(o => ({ giftId: g.id, title: g.title, store: o.store, url: o.url, old: +o.price })));
+}
+
+// Résultat d'une page lue, ou null : pas de prix, autre devise, ou redirection vers un autre site
+export function readingFrom(item, raw) {
+  if (!raw) return null;
+  const price = parsePrice(raw.price), cur = String(raw.currency || "").toUpperCase();
+  if (price == null || (cur && cur !== "EUR") || hostOf(raw.url) !== hostOf(item.url)) return null;
+  return { ...item, price, stockOut: !!raw.stockOut, same: Math.abs(price - item.old) < 0.005 };
+}
+
+// Offres d'un cadeau après application des prix relevés (l'adresse enregistrée est conservée)
+export function offersAfter(gift, readings, now) {
+  let offers = null;
+  for (const r of readings) {
+    const next = updatedOffers({ offers: offers || gift.offers }, { url: r.url, store: r.store, price: r.price, stockOut: r.stockOut }, now);
+    if (next) offers = next;
+  }
+  return offers;
+}
+
 export function normalizeSite(input) {
   let t = String(input || "").trim();
   if (!t) return "";

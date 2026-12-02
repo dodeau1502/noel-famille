@@ -159,6 +159,7 @@ $("vMain").addEventListener("submit", async e => {
   busy = false; $("add").disabled = false;
 });
 
+$("all").addEventListener("click", () => { api.tabs.create({ url: api.runtime.getURL("all.html") }); window.close(); });
 $("gear").addEventListener("click", () => { api.runtime.openOptionsPage(); window.close(); });
 $("openOpts").addEventListener("click", () => { api.runtime.openOptionsPage(); window.close(); });
 $("close").addEventListener("click", () => window.close());
