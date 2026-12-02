@@ -149,8 +149,22 @@ Saison : ce décor (et le titre « Listes de Noël », « Noël dans N jours »)
 `data-season="noel"` sur `<html>`, règles CSS préfixées) ; le reste de l'année page sobre, « Listes de la famille ». Les styles des listes ne changent pas. Thème sombre, clair ou
 automatique, texte agrandi. Gros boutons, téléphone d'abord.
 
+## Mise en page (refonte du 2 décembre 2026, choix de Dorian)
+- Titres en Fraunces (`--f-display` par défaut), texte en Figtree ; intertitres `h2` en petites capitales. Les polices des listes décorées
+  (`data-font`) gardent la main sur titre, noms de cadeaux et prix.
+- Accueil : bonjour + compte à rebours + petite scène (`SCENE`, saison seulement), filtre par groupe si plus d'un (`hgroup`, `localStorage` `hg`),
+  UNE grille en 2 colonnes sans doublon (listes gérées d'abord, « Tu gères sa liste »), une seule indication par tuile (nouveautés, sinon
+  anniversaire dans les 30 jours, sinon nombre d'idées), « ✓ N » si j'offre déjà quelque chose. REFUSÉ : accueil type tableau de bord.
+- Carte de cadeau : photo à gauche (92 px), tout le haut ouvre le produit (pas de fiche : refusé), « Je l'offre » + « Participer » côte à côte ;
+  pris par un autre → bloc « Déjà pris · N » en bas, lignes compactes (`miniHtml`) ; après « Je l'offre », message avec « Annuler » (`toast(text, undo)`).
+  Liste décorée avec stickers (`.pal.fixe`) : ancienne géométrie gardée (photo 112 px, boutons empilés, zone de 124 px) pour ne pas déplacer les stickers.
+- Ma liste : « Ajouter une idée » + « 🎨 Décorer » sur une ligne ; « Décorer » n'est PLUS dans le profil (choix de Dorian).
+- Profil en lignes groupées (Moi, Affichage avec fond Auto / Clair / Sombre `themeMode`, Administration). Pastille de « J'offre » = ce qui reste à acheter.
+- Ordinateur (≥ 900 px) : la barre du bas devient une barre en haut (nom du site, Listes, Ma liste, J'offre, bouton Ajouter, avatar) ; listes en 3 colonnes
+  à partir de 1180 px.
+
 ## Structure
-- `site/index.html` : la page (HTML, CSS, JS, sans build, ~147 Ko). `site/editeur.js` : éditeur de style. `site/favori.txt` : favori.
+- `site/index.html` : la page (HTML, CSS, JS, sans build, ~180 Ko). `site/editeur.js` : éditeur de style. `site/favori.txt` : favori.
   `site/ucp-agent.json` : profil lu par les boutiques Shopify (doit rester en ligne). `site/gestion.html` : ancienne adresse, redirige.
 - `server/main.ts` : serveur Deno (fichiers de `site/`, relais PostgREST, `/functions/v1/noel-link`, `/functions/v1/noel-capture`, `/photo/<id>.jpg`,
   `/healthz`). `/functions/v1/noel-refresh` répond « désactivé » tant que la tâche Coolify `price-refresh` existe (à supprimer par Dorian).
