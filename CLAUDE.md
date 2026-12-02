@@ -379,9 +379,10 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `noel_home`, `noel_style_clean`. `livraison.sql` passé sur PGlite.
 - `2026-12-25-noel-occasions` (seconde main, grand tri, occasions, fêtes des parents) : PAS encore appliquée ; remplace `noel_gift_save` (deux
   paramètres de plus, l'ancienne signature est supprimée), `noel_list`, `noel_home`, `noel_admin_views`. `occasions.sql` passé sur PGlite.
-- `2026-12-27-noel-beta` (mode bêta-testeur) : PAS encore appliquée ; redéfinit `noel_faces` (copie de `2026-12-24-noel-simple`).
-  `beta.sql` passé sur PGlite (avec `simple.sql`). À appliquer avec ou avant la page qui s'en sert.
-- Toutes les migrations sont appliquées en production jusqu'à `2026-12-17-noel-fiche` (le 2 décembre au soir, page `f5ae3aa`). Après une migration :
+- `2026-12-27-noel-beta` (mode bêta-testeur) : redéfinit `noel_faces` (copie de `2026-12-24-noel-simple`). Essai `beta.sql`.
+- **3 décembre, ~0 h 50 : les migrations 18 à 27 sont appliquées en production et sur le dev, page `0a73297` en ligne** (répétition sur une copie
+  de la production, 14 essais passés). Les « PAS encore appliquée » ci-dessus et dans `schema.sql` sont donc dépassés. Avant cela :
+  toutes les migrations étaient appliquées en production jusqu'à `2026-12-17-noel-fiche` (le 2 décembre au soir, page `f5ae3aa`). Après une migration :
   `notify pgrst, 'reload schema'`. Essais sur une copie : `comptes.sql` bute sur les données réelles ; `enfants.sql` et `vues.sql` laissent des
   comptes d'essai (pas de `rollback`), passer `prenom.sql` avant eux. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
   `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est à jour jusqu'à `2026-12-26-noel-livraison` (3 décembre, 0 h 25 ; la production reste à `2026-12-17-noel-fiche`) et contient une COPIE des données de la production du 3 décembre à 0 h 30 (sessions effacées ; ancienne base du dev gardée sous `noel_avant_copie`). Les migrations 18 à 26 sont passées sans erreur sur cette copie ;
