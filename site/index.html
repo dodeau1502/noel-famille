@@ -904,20 +904,20 @@ document.getElementById("toast").addEventListener("click", e=>{
    who "list" (a une liste à soi) ou "admin" (administrateur seul). Rien sur les réservations de sa propre liste (règle 1). */
 const NEWS = [
   {n:2, date:"Décembre 2026", items:[
-    {e:"🪪", t:"Ta fiche, à ton image", d:"Couleur, emoji, cadre : choisis dans ton profil comment tu apparais sur l'accueil de la famille.", go:"profil", v:"tile", who:"list", big:1, o:["🎨", "👑", "✨"]},
-    {e:"👀", t:"Ce que voit ta famille", d:"Sur ta liste, « Voir ce que voit ma famille » : ta liste comme les autres la voient. Aussi dans « Décorer », avec 👀.", go:"liste/me", who:"list", big:1, o:["🎁", "💚", "✨"]},
-    {e:"🎀", t:"Essaie l'effet d'ouverture", d:"Dans « Décorer » → Plus, touche un effet (paquet, confettis, hyperespace) : il se joue tout de suite.", go:"style", who:"list", big:1, o:["🎉", "🎊", "💫"]},
-    {e:"✨", t:"Le site fait peau neuve", d:"Les listes en deux colonnes, les cadeaux déjà pris en bas : on voit tout de suite ce qui reste.", big:1, o:["🎄", "⭐", "❄️"]},
-    {e:"🎁", t:"Combien d'idées restent ?", d:"Sur l'accueil, chaque personne affiche le nombre d'idées encore libres."},
-    {e:"🎨", t:"Des stickers partout", d:"Dans « Décorer », pose tes stickers du haut jusqu'en bas de ta liste.", go:"style", who:"list"},
-    {e:"💡", t:"Une idée pour le site ?", d:"Profil → « Une suggestion pour le site » : écris-la, Dorian la lira.", go:"idee"},
-    {e:"📣", t:"Quoi de neuf ?", d:"Ce récap revient après chaque mise à jour. Tu le retrouves dans ton profil."}
+    {e:"🪪", t:"Ta fiche, à ton image", d:"Change ta couleur et ton emoji sur l'accueil. C'est dans ton profil.", go:"profil", v:"tile", who:"list", big:1, o:["🎨", "👑", "✨"]},
+    {e:"👀", t:"Ce que voit ta famille", d:"Regarde ta liste comme la famille la voit.", go:"liste/me", who:"list", big:1, o:["🎁", "💚", "✨"]},
+    {e:"🎀", t:"Essaie l'effet d'ouverture", d:"Dans « Décorer », touche un effet pour le voir.", go:"style", who:"list", big:1, o:["🎉", "🎊", "💫"]},
+    {e:"✨", t:"Un site plus clair", d:"Les cadeaux déjà pris sont en bas. On voit vite ce qui reste.", big:1, o:["🎄", "⭐", "❄️"]},
+    {e:"🎁", t:"Combien d'idées restent ?", d:"L'accueil montre combien d'idées sont encore libres."},
+    {e:"🎨", t:"Des stickers partout", d:"Mets tes stickers où tu veux sur ta liste.", go:"style", who:"list"},
+    {e:"💡", t:"Une idée pour le site ?", d:"Écris-la dans ton profil. Dorian la lira.", go:"idee"},
+    {e:"📣", t:"Quoi de neuf ?", d:"Ce résumé revient à chaque nouveauté."}
   ]},
   {n:1, date:"Novembre 2026", items:[
-    {e:"👥", t:"Une idée, plusieurs cadeaux", d:"Livres, chocolats… coche « Plusieurs personnes peuvent offrir cette idée » : elle reste libre pour tout le monde.", go:"ajouter", who:"list", big:1, o:["📚", "🍫", "🎁"]},
-    {e:"🎂", t:"Ton anniversaire", d:"Ajoute-le dans ton profil : la famille verra « Anniversaire dans 12 jours » un mois avant.", go:"profil"},
-    {e:"🧾", t:"« J'offre » plus pratique", d:"Note le prix payé, choisis qui achète un cadeau à plusieurs et coche « Ma part est réglée ».", go:"offre"},
-    {e:"📦", t:"« Je l'ai déjà reçu »", d:"Sur ta liste, Modifier → « Je l'ai déjà reçu » : l'idée passe dans « Déjà reçus ».", who:"list"}
+    {e:"👥", t:"Une idée pour plusieurs", d:"Des livres, des chocolats… Plusieurs personnes peuvent offrir la même idée.", go:"ajouter", who:"list", big:1, o:["📚", "🍫", "🎁"]},
+    {e:"🎂", t:"Ton anniversaire", d:"Ajoute-le dans ton profil. La famille sera prévenue.", go:"profil"},
+    {e:"🧾", t:"« J'offre » plus pratique", d:"Note ce que tu as payé et qui achète.", go:"offre"},
+    {e:"📦", t:"« Je l'ai déjà reçu »", d:"Un cadeau reçu ? Range-le avec « Modifier ».", who:"list"}
   ]}
 ];
 const NEWS_TOP = NEWS[0].n;
@@ -1077,7 +1077,7 @@ function tip(){
   const me = home.me;
   if(!faces[me.id] && !store.get("tipPhoto")) return `<section class="card"><p><b>Ajoute ta photo</b> pour que la famille te reconnaisse.</p><div class="row"><button type="button" class="btn" data-go="profil">Mettre ma photo</button><button type="button" class="btn ghost" data-tip="tipPhoto">Plus tard</button></div></section>`;
   if(store.get("tip") || matchMedia("(display-mode: standalone)").matches || navigator.standalone) return "";
-  return `<section class="card"><p><b>Astuce :</b> mets le site sur l'écran d'accueil de ton téléphone. iPhone : bouton Partager puis « Sur l'écran d'accueil ». Android : menu ⋮ puis « Ajouter à l'écran d'accueil ».</p><button type="button" class="btn ghost" data-tip="tip">J'ai compris</button></section>`;
+  return `<section class="card"><p><b>Astuce :</b> ajoute le site sur l'écran de ton téléphone. iPhone : Partager → « Sur l'écran d'accueil ». Android : ⋮ → « Ajouter à l'écran d'accueil ».</p><button type="button" class="btn ghost" data-tip="tip">J'ai compris</button></section>`;
 }
 // Les listes que je gère (enfants), et le choix « pour qui » : ma liste d'abord, puis les leurs
 const managed = () => home.managed || [];
@@ -1105,7 +1105,7 @@ function homeView(){
   return `<div class="hello"><div><h1>Bonjour ${esc(me.name)}</h1>${days() ? `<span class="days">${days()}</span>` : ""}</div>${SCENE}</div>
   ${errHtml()}
   ${me.hasList === false ? `<p class="muted">Ici, tu choisis ce que tu offres sur les listes des autres.</p>`
-    : me.count ? "" : `<section class="card empty"><div><b>Ta liste est vide</b><span class="muted">Ajoute une idée : les autres sauront quoi t'offrir.</span></div><button type="button" class="btn small" data-go="ajouter">Ajouter une idée</button></section>`}
+    : me.count ? "" : `<section class="card empty"><div><b>Ta liste est vide</b><span class="muted">Ajoute une idée de cadeau.</span></div><button type="button" class="btn small" data-go="ajouter">Ajouter une idée</button></section>`}
   ${filters}
   ${tiles.length ? `<h2>${kids.length && !others.length ? "Les listes que tu gères" : "Les listes de la famille"}</h2><ul class="people">${tiles.join("")}</ul>` : `<p class="muted">Les listes des autres apparaîtront ici.</p>`}
   ${tip()}`;
@@ -1185,7 +1185,7 @@ function ficheHtml(){
   return `<h2>Ma fiche sur l'accueil</h2>
   <section class="card group fiche">
     ${who.length > 1 ? `<div class="seg" role="group" aria-label="Quelle fiche ?">${who.map(x => `<button type="button" data-fichefor="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me.id ? "Moi" : esc(x.name)}</button>`).join("")}</div>` : ""}
-    <div class="fprev"><ul class="people">${personBtn({...p, offered:0, free:null}, false, true)}</ul><p class="muted">C'est ${p.id === me.id ? "ta fiche" : "sa fiche"} sur l'accueil de la famille. Touche pour changer : c'est enregistré tout de suite.</p></div>
+    <div class="fprev"><ul class="people">${personBtn({...p, offered:0, free:null}, false, true)}</ul><p class="muted">C'est ${p.id === me.id ? "ta fiche" : "sa fiche"} sur l'accueil de la famille. Touche pour changer.</p></div>
     <div><b>Couleur</b><div class="fdots" role="group" aria-label="Couleur">${dot("", "Comme la liste")}${Object.entries(PAL).map(([k, [l, c]]) => dot(k, l, c)).join("")}</div></div>
     ${fold("f-te", "Emoji dans le coin", st.te || "Comme la liste", `<button type="button" class="btn small ghost" data-fiche="te:">Comme la liste</button>${emo("te", st.te)}`)}
     ${fold("f-fr", "Cadre de la photo", st.fr ? CADRES[st.fr] : "Aucun", `<div class="row"><button type="button" class="btn small" data-fiche="fr:" aria-pressed="${!st.fr}">Aucun</button>${Object.entries(CADRES).map(([k, l]) => `<button type="button" class="btn small" data-fiche="fr:${k}" aria-pressed="${st.fr === k}">${l}</button>`).join("")}</div>`)}
@@ -1219,7 +1219,7 @@ function profileView(){
       <button class="btn small" style="align-self:flex-start">Enregistrer le prénom</button>
       ${myLogin ? `<p class="muted">Pour te connecter, ton identifiant reste <b>${esc(myLogin)}</b>.</p>` : ""}
     </form>
-    <div class="stack" style="display:flex; flex-direction:column; gap:10px"><b>Anniversaire</b><p class="muted">Facultatif : jour et mois. La famille voit « 🎂 Anniversaire dans 12 jours » un mois avant.</p>
+    <div class="stack" style="display:flex; flex-direction:column; gap:10px"><b>Anniversaire</b><p class="muted">Facultatif. La famille sera prévenue un mois avant.</p>
       ${[{id:me.id, name:"Moi", birth:me.birth}, ...managed()].map(birth).join("")}</div>
     <button type="button" class="prow" data-go="code"><span class="grow"><b>Changer mon code</b><small>Ton code secret à 4 chiffres</small></span>${CHEV}</button>
   </section>
@@ -1319,7 +1319,7 @@ function playOpening(kind, st){
   if(kind !== "paquet" || document.querySelector(".ouvprev")) return;
   const w = document.createElement("div");
   w.className = "ouvprev"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "Aperçu du paquet à ouvrir");
-  w.innerHTML = `<div class="ouvprev-in">${palOpen(st, "", "styled")}<p class="muted" style="text-align:center">Aperçu : ce que voit ta famille en ouvrant ta liste</p>
+  w.innerHTML = `<div class="ouvprev-in">${palOpen(st, "", "styled")}<p class="muted" style="text-align:center">Ce que voit ta famille</p>
     <button type="button" class="paquet" data-prevopen><b aria-hidden="true">🎀</b><span>Touche pour ouvrir</span></button></div><button type="button" class="btn ghost ouvprev-x" data-prevclose>Fermer l'aperçu</button></div>`;
   const close = open => { w.remove(); document.removeEventListener("keydown", key); if(open) burst(); };
   const key = e => { if(e.key === "Escape") close(false); };
@@ -1359,7 +1359,7 @@ function listView(over, sel){
   const title = st.ti ? esc(st.ti) : mine && !over && !(st.s && st.s.length) ? "Ma liste" : "La liste de " + esc(name);
   const copy = !over && !mine && home.me.hasList !== false && (st.c || st.k || st.f || st.s.length || st.p || st.fm || st.ds) ? `<button type="button" class="btn ghost" data-copy="${id}">🎨 Prendre le même style pour ma liste</button>` : "";
   if(prev && !over) return `<div class="fambar"><span>👀 <b>Ce que voit ta famille</b></span>${st.ou ? `<button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}<button type="button" class="btn small" data-famview>Revenir</button></div>
-  <p class="muted famnote">Les autres voient aussi qui a pris quoi ; toi non : c'est la surprise.</p>
+  <p class="muted famnote">Toi, tu ne vois pas ce qui est pris : surprise !</p>
   <div inert>${palOpen(st)}${coverHtml(st)}
   <div class="head">${avatar(id, name)}<div><h1>${st.ti ? esc(st.ti) : "La liste de " + esc(name)}</h1>${all.length ? `<span class="muted">${plural(all.length)}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}${voeuxHtml(st)}
@@ -1380,7 +1380,7 @@ function listView(over, sel){
   ${signatureHtml(st)}
   ${stickersHtml(st, edit ? sel : -2)}
   </div>
-  ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas qui a pris quoi : c'est la surprise. Ta liste reste ouverte toute l'année ; un cadeau reçu, passe-le dans « Déjà reçus » avec « Modifier ».</span></p>` : ""}
+  ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas ce qui est pris : c'est la surprise !</span></p>` : ""}
   ${copy}
   ${trash.length && !over ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>Corbeille (${trash.length})</summary>
     <p class="muted">Les cadeaux retirés sont gardés ici.</p>

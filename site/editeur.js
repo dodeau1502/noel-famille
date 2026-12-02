@@ -122,7 +122,7 @@ function panelHtml(d, person, mine){
       <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>`)}
     ${edFold("e-cv", "Photo de couverture", `${d.cv ? `<div class="cover" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
       <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)}
-    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Ce que voient les autres quand ils ouvrent ta liste (une fois par jour). Touche un effet pour le voir.</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
+    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Quand la famille ouvre ta liste. Touche pour essayer.</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
     ${others.length ? edFold("e-in", "S'inspirer des autres", `<p class="muted">Copie l'apparence d'une liste (pas ses textes ni ses photos). Tu peux ensuite tout retoucher.</p>
       ${others.map(m => `<div class="line"><div class="grow"><b>${esc(m.name)}</b></div><button type="button" class="btn small ghost" data-copy="${m.id}">Copier</button></div>`).join("")}`) : ""}
     <button type="button" class="link" data-sreset>Tout effacer et revenir au style d'origine</button>`;
@@ -137,7 +137,7 @@ function styleView(){
   Object.keys(FONT_Q).forEach(loadFont);
   const d = sdraft, mine = d.id === home.me.id, person = edPerson(d);
   if(famView) return `<div class="edbar"><b class="grow">👀 Ce que verra ta famille</b><button type="button" class="btn" data-famview>Continuer</button></div>
-  <p class="muted famnote">Tes changements, pas encore enregistrés. Les autres voient aussi qui a pris quoi.${d.ou ? ` <button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}</p>
+  <p class="muted famnote">Pas encore enregistré.${d.ou ? ` <button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}</p>
   <div inert>${canvasHtml(Object.assign({}, d, {sel:undefined}))}</div>`;
   return `<div class="edbar"><button type="button" class="link" data-sexit>← ${mine ? "Ma liste" : "Sa liste"}</button><span class="grow"></span>
     <button type="button" class="btn ghost ico" data-famview aria-label="Ce que verra ta famille" title="Ce que verra ta famille">👀</button>
@@ -145,7 +145,7 @@ function styleView(){
     <button type="button" class="btn ghost ico" data-redo aria-label="Rétablir"${HIST.r.length ? "" : " disabled"}>↷</button>
     <button type="button" class="btn" data-savestyle>Enregistrer</button></div>
   ${errHtml()}${d.note ? `<p class="muted">${esc(d.note)}</p>` : ""}
-  <p class="muted">${mine ? "Voici ta liste comme la famille la verra." : "Voici la liste de " + esc(person.name) + " comme la famille la verra."} Choisis en bas ce que tu veux changer ; touche un sticker pour le déplacer.</p>
+  <p class="muted">${mine ? "Voici ta liste comme la famille la verra." : "Voici la liste de " + esc(person.name) + " comme la famille la verra."} Choisis en bas. Touche un sticker pour le bouger.</p>
   <div data-preview>${canvasHtml(d)}</div>
   ${sheetHtml(d, person, mine)}`;
 }
