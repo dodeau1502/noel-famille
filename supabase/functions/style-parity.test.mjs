@@ -5,7 +5,7 @@ import fs from "fs";
 import assert from "assert";
 const html = fs.readFileSync(new URL("../../site/index.html", import.meta.url), "utf8");
 // Dernière migration qui redéfinit noel_style_clean et noel_gift_deco (les listes fermées) : c'est elle qui fait foi
-const sql = fs.readFileSync(new URL("../migrations/2026-12-15-noel-stickers.sql", import.meta.url), "utf8");
+const sql = fs.readFileSync(new URL("../migrations/2026-12-17-noel-fiche.sql", import.meta.url), "utf8");
 const sqlStyle = fs.readFileSync(new URL("../migrations/2026-12-08-noel-style.sql", import.meta.url), "utf8");
 const schema = fs.readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 
@@ -38,6 +38,7 @@ assert(sql.includes("n_p > " + T.STK_POSTIT) && sql.includes("n_b > " + T.STK_BU
 assert(sql.includes("(el->>'y')::numeric between 0 and " + T.STK_YMAX), "borne de y des stickers");
 // schema.sql reprend la migration telle quelle
 assert(schema.includes(sqlStyle.trim()), "schema.sql n'est pas à jour avec la migration du style");
-assert(schema.includes(sql.trim()), "schema.sql n'est pas à jour avec la migration des stickers");
-assert(schema.indexOf(sql.trim()) > schema.indexOf(sqlStyle.trim()), "la migration des stickers doit venir après celle du style dans schema.sql");
+assert(schema.includes(sql.trim()), "schema.sql n'est pas à jour avec la migration de la fiche");
+assert(schema.indexOf(sql.trim()) > schema.indexOf(sqlStyle.trim()), "la migration de la fiche doit venir après celle du style dans schema.sql");
+assert(sql.includes("k = 'tc'") && sql.includes("'te')"), "clés de la fiche (tc, te)");
 console.log("style : listes fermées identiques (page et migration), schema.sql à jour");

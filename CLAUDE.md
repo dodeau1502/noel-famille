@@ -118,7 +118,7 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
 - Clés du style : `c` couleur (8), `k` / `d` couleur libre et dégradé (hex minuscule, contraste réglé à l'affichage, `readableMain`), `f` fond, `p` police,
   `fm` forme des cartes, `ds` disposition, `sp` séparateur, `sd` stickers derrière, `an` stickers animés, `ou` ouverture (paquet, confettis, hyperespace ;
   une fois par 24 h et par appareil, `localStorage` `o_…`), `ti` titre, `m` petit mot, `h` humeur, `ca` carte de vœux, `cd` compte à rebours, `sg` signature,
-  `fr` cadre de photo, `av` emoji, `cv` couverture, `s` jusqu'à 12 stickers `{k, x, y, z, r, fl, …}` (emoji `e`, bulle `b` 24 car., post-it `p` 40 car.
+  `fr` cadre de photo, `av` emoji, `tc` couleur et `te` emoji de la fiche de l'accueil, `cv` couverture, `s` jusqu'à 12 stickers `{k, x, y, z, r, fl, …}` (emoji `e`, bulle `b` 24 car., post-it `p` 40 car.
   et 3 au plus, ruban `r`, scotch `w`, photo `i` 3 au plus). Les photos doivent avoir été envoyées par celui qui enregistre.
 - Stickers : `x` en % de la largeur ; `y` (0 à 1000, `STK_YMAX`, migration `2026-12-15-noel-stickers`) en points de 6 px depuis le haut de la liste,
   pas en % de sa hauteur, pour qu'ils ne glissent pas sur une longue liste ; posables sur TOUTE la liste (CSS `.sp` : `min(y × 6 px, 100 % − 16 px)` ;
@@ -144,6 +144,15 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   Enregistrer) et tiroir du bas (`sheetHtml`, onglets Thèmes, Stickers, Couleurs, Textes, Plus ; `sdraft.tab`). Sticker choisi : ses outils
   remplacent le tiroir (« C'est bon », ou toucher la liste ailleurs). Un nouveau sticker se pose dans la partie visible (`spotForNew`) ; la page
   défile seule quand on glisse près du bord. Barre du bas de l'appli cachée sur `#style`.
+- Effet d'ouverture : le toucher dans l'éditeur (Plus → « À l'ouverture de la liste ») le joue aussitôt (`playOpening` ; paquet = fenêtre d'aperçu
+  avec la porte, puis confettis). Ne touche pas au « une fois par 24 h » (`o_…`).
+- « 👀 Voir ce que voit ma famille » (lien discret sous « Ajouter une idée » sur sa liste ; bouton 👀 dans la barre de l'éditeur, sur le style non
+  enregistré) : `famView`, remis à faux à chaque changement d'écran. La liste est rendue comme chez les autres (titre « La liste de X », tri « Très envie »,
+  boutons « Je l'offre » visibles mais `inert`), TOUS les cadeaux montrés libres : l'aperçu ne doit jamais rien dire des réservations (règle 1).
+- Fiche de l'accueil (migration `2026-12-17-noel-fiche`, choix de Dorian : réglée dans le PROFIL, plus dans « Décorer ») : `ficheHtml`, section
+  « Ma fiche sur l'accueil » (moi et les listes que je gère), aperçu en direct, chaque choix enregistré au toucher (`ficheSet`, `noel_style_save` avec tout
+  le style). Clés `tc` (couleur), `te` (emoji du coin), `av`, `fr` (`FICHE_KEYS`). Sans `tc` / `te` : la couleur et le premier emoji de la liste, comme avant.
+  « Tout effacer » de l'éditeur garde la fiche. `toPayload` est dans la page (partagé avec l'éditeur).
 - Réglage de lecture : « Masquer les styles des autres listes » (`localStorage` `plain`).
 
 ## Habillage
@@ -168,6 +177,12 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - « 💡 Une suggestion pour le site » (`#idee`, migration `2026-12-16-noel-suggestions`) : chacun écrit (`noel_suggest`, 1 000 caractères,
   10 par heure, table `noel_suggestions` fermée, jamais effacée) ; l'administrateur les lit sous le formulaire (`noel_suggestions`) et coche « ✓ Lu »
   (`noel_suggestion_done`). Pastille de « J'offre » = ce qui reste à acheter.
+- « Quoi de neuf ? » (`NEWS`, `newsOpen`, `newsMaybe` dans la page) : après une mise en ligne, la première ouverture montre un diaporama des nouveautés
+  pas encore vues sur cet appareil (`localStorage` `vu` = dernier numéro vu) : une diapo colorée par nouveauté (gros emoji `e` qui flotte avec trois petits `o`,
+  ou `v:"tile"` = la vraie fiche de la personne), points, « Suivant », « C'est parti ! 🎉 » (confettis). Plusieurs mises à jour manquées : fusionnées, 5 diapos
+  au plus (`big` d'abord), le reste sur une diapo « Et aussi… ». Jamais pendant une saisie ni dans l'éditeur. Nouvelle connexion : rien d'ancien (`signedIn` pose `vu`).
+  Profil → « ✨ Quoi de neuf ? » : tout l'historique par date. **À chaque mise en ligne visible par la famille : ajouter une entrée EN HAUT de `NEWS`**
+  (`n` + 1, mots simples, une phrase par point, `go` vers l'écran à essayer, `who` `list`/`admin` si besoin ; rien sur les réservations de sa liste).
 - Ordinateur (≥ 900 px) : la barre du bas devient une barre en haut (nom du site, Listes, Ma liste, J'offre, bouton Ajouter, avatar) ; listes en 3 colonnes
   à partir de 1180 px.
 
@@ -194,7 +209,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `anon`, `authenticated`, `service_role`, `noel_owner`, `backup_reader` créés d'abord, puis `set search_path = public, extensions`). `comptes.sql`,
   `enfants.sql` et `vues.sql` ont besoin des données d'une vraie copie : ils échouent sur une base vide.
 - Toutes les migrations sont appliquées en production jusqu'à `2026-12-14-noel-multi` (le 2 décembre, page `ae7a222`). `2026-12-15-noel-stickers` et
-  `2026-12-16-noel-suggestions` (`noel_home` gagne `free`) : À APPLIQUER avant la page qui s'en sert. Après une migration :
+  `2026-12-16-noel-suggestions` (`noel_home` gagne `free`) et `2026-12-17-noel-fiche` : À APPLIQUER avant la page qui s'en sert. Après une migration :
   `notify pgrst, 'reload schema'`. Essais sur une copie : `comptes.sql` bute sur les données réelles ; `enfants.sql` et `vues.sql` laissent des
   comptes d'essai (pas de `rollback`), passer `prenom.sql` avant eux. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
   `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est en retard de plusieurs migrations (prénom, nouveautés,

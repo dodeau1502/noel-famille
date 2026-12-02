@@ -50,18 +50,6 @@ const draftStyle = d => ({...cleanStyle(draftRaw(d)), s:d.s});         // les st
 const snap = () => JSON.stringify(Object.fromEntries(STYLE_KEYS.map(k => [k, sdraft[k]])));
 const commit = () => { HIST.u.push(snap()); if(HIST.u.length > 60) HIST.u.shift(); HIST.r = []; };
 const restore = str => { Object.assign(sdraft, JSON.parse(str)); sdraft.sel = -1; };
-// Ce que la base reçoit : seulement les champs remplis, dans la forme que noel_style_clean vérifie
-function toPayload(st){
-  const o = {};
-  for(const k of ["c", "k", "d", "f", "p", "fm", "ds", "sp", "ou", "fr", "av", "sg", "ti", "m", "h", "ca", "cv"]) if(st[k]) o[k] = st[k];
-  if(st.sd) o.sd = 1; if(st.an) o.an = 1; if(st.cd) o.cd = st.cd;
-  if(st.s.length) o.s = st.s.map(x => {
-    const b = {x:x.x, y:x.y, z:x.z, r:x.r}; if(x.fl) b.fl = 1;
-    if(x.k === "e") b.e = x.e; else{ b.k = x.k; if(x.t) b.t = x.t; if(x.k === "p" || x.k === "r" || x.k === "w") b.q = x.q; if(x.k === "i") b.i = x.i; }
-    return b;
-  });
-  return o;
-}
 // Ce qui se copie d'une autre liste : l'apparence seulement (pas ses textes ni ses photos)
 const VISUAL = ["c", "k", "d", "f", "p", "fm", "ds", "sp", "sd", "an"];
 function copyVisual(fromId){
@@ -134,9 +122,7 @@ function panelHtml(d, person, mine){
       <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>`)}
     ${edFold("e-cv", "Photo de couverture", `${d.cv ? `<div class="cover" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
       <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)}
-    ${edFold("e-pr", "Photo de profil", `<p class="muted">Un cadre sur ta photo</p><div class="row">${optBtn("fr", "", "Aucun", d.fr)}${Object.entries(CADRES).map(([k, l]) => optBtn("fr", k, l, d.fr)).join("")}</div>
-      <p class="muted">Un emoji à la place de la photo (si tu n'en as pas)</p><div class="row"><button type="button" class="btn small ghost" data-pickf="av:">Aucun</button></div>${emojiPick("av", d.av)}`)}
-    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Ce que voient les autres quand ils ouvrent ta liste (une fois par jour)</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
+    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Ce que voient les autres quand ils ouvrent ta liste (une fois par jour). Touche un effet pour le voir.</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
     ${others.length ? edFold("e-in", "S'inspirer des autres", `<p class="muted">Copie l'apparence d'une liste (pas ses textes ni ses photos). Tu peux ensuite tout retoucher.</p>
       ${others.map(m => `<div class="line"><div class="grow"><b>${esc(m.name)}</b></div><button type="button" class="btn small ghost" data-copy="${m.id}">Copier</button></div>`).join("")}`) : ""}
     <button type="button" class="link" data-sreset>Tout effacer et revenir au style d'origine</button>`;
@@ -150,7 +136,11 @@ function sheetHtml(d, person, mine){
 function styleView(){
   Object.keys(FONT_Q).forEach(loadFont);
   const d = sdraft, mine = d.id === home.me.id, person = edPerson(d);
+  if(famView) return `<div class="edbar"><b class="grow">👀 Ce que verra ta famille</b><button type="button" class="btn" data-famview>Continuer</button></div>
+  <p class="muted famnote">Tes changements, pas encore enregistrés. Les autres voient aussi qui a pris quoi.${d.ou ? ` <button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}</p>
+  <div inert>${canvasHtml(Object.assign({}, d, {sel:undefined}))}</div>`;
   return `<div class="edbar"><button type="button" class="link" data-sexit>← ${mine ? "Ma liste" : "Sa liste"}</button><span class="grow"></span>
+    <button type="button" class="btn ghost ico" data-famview aria-label="Ce que verra ta famille" title="Ce que verra ta famille">👀</button>
     <button type="button" class="btn ghost ico" data-undo aria-label="Annuler"${HIST.u.length ? "" : " disabled"}>↶</button>
     <button type="button" class="btn ghost ico" data-redo aria-label="Rétablir"${HIST.r.length ? "" : " disabled"}>↷</button>
     <button type="button" class="btn" data-savestyle>Enregistrer</button></div>
@@ -267,8 +257,11 @@ app.addEventListener("click", e=>{
       else if(d.sa === "flip") x.fl = x.fl ? 0 : 1;
       else if(d.sa === "col") x.q = ((x.q || 0) + 1) % 4;
     }
-    if("sreset" in d){ const tab = sdraft.tab; sdraft = Object.assign(newDraft(sdraft.id, EMPTY_STYLE()), {tab}); }
-    return render();
+    if("sreset" in d){ const tab = sdraft.tab, keep = Object.fromEntries(FICHE_KEYS.map(k => [k, sdraft[k]])); sdraft = Object.assign(newDraft(sdraft.id, {...EMPTY_STYLE(), ...keep}), {tab}); }   // la fiche de l'accueil (profil) n'est pas touchée
+    render();
+    // Effet d'ouverture choisi (ou touché de nouveau) : on le joue tout de suite pour le voir
+    if("opt" in d && /^ou:./.test(d.opt)) playOpening(d.opt.slice(3), draftStyle(sdraft));
+    return;
   }
 });
 

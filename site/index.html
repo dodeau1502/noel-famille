@@ -593,6 +593,89 @@
   .toast span:only-child{text-align:center}
   .gift.mini .img svg{width:28px; height:28px}
   .toast button{pointer-events:auto; flex:none; min-height:40px; padding:0 12px; border:0; border-radius:10px; background:color-mix(in srgb,var(--bg) 18%,transparent); color:inherit; font-weight:800; text-decoration:underline; cursor:pointer}
+  /* Ma fiche sur l'accueil (profil) */
+  .fiche .fprev{display:flex; align-items:center; gap:14px}
+  .fiche .fprev .people{flex:none; width:150px; display:block}
+  .fiche .fprev .person{cursor:default}
+  .fiche .fprev p{margin:0}
+  .fdots{display:flex; flex-wrap:wrap; gap:10px; margin-top:8px}
+  .fdot{width:44px; height:44px; border-radius:50%; border:3px solid var(--surface); background:var(--dc); box-shadow:0 0 0 1.5px var(--line); cursor:pointer; font-size:1.2rem}
+  .fdot.auto{background:var(--bg)}
+  .fdot[aria-pressed="true"]{box-shadow:0 0 0 3px var(--ink)}
+  .ffold{border-top:1px solid var(--line); padding-top:10px}
+  .ffold summary{list-style:none; display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer; font-weight:700}
+  .ffold summary::-webkit-details-marker{display:none}
+  .ffold summary span{flex:1}
+  .ffold summary b{color:var(--muted); font-weight:600}
+  .ffold summary::after{content:"›"; font-size:1.5rem; color:var(--muted); transform:rotate(90deg)}
+  .ffold[open] summary::after{transform:rotate(-90deg)}
+  .ffold > *:not(summary){margin-top:10px}
+  .fgrid{max-height:236px; overflow-y:auto; padding:2px}
+  /* « Ce que voit ma famille » et aperçu du paquet */
+  .famlink{align-self:center; margin-top:-4px; color:var(--muted); font-size:.92rem; font-weight:600}
+  .fambar{position:sticky; top:0; z-index:6; display:flex; align-items:center; gap:10px; margin:0 -16px; padding:10px 16px; background:color-mix(in srgb,var(--main) 14%,var(--bg)); border-bottom:1px solid var(--line)}
+  .fambar span{flex:1; min-width:0}
+  .fambar .link{font-size:.9rem}
+  .famnote{margin:0; text-align:center; font-size:.88rem}
+  .ouvprev{position:fixed; inset:0; z-index:20; display:grid; place-items:center; padding:20px; background:#000a; animation:wnFade .2s ease}
+  .ouvprev-in{width:100%; max-width:400px}
+  .ouvprev .pal{padding:18px; border-radius:22px; background:var(--bg)}
+  .ouvprev-x{width:100%; margin-top:12px; background:var(--bg)}
+  /* « Quoi de neuf ? » : tiroir montré une fois après une mise à jour (NEWS, store « vu ») */
+  .wn{position:fixed; inset:0; z-index:20; display:flex; align-items:flex-end; justify-content:center; background:#0008; animation:wnFade .2s ease}
+  .wn-box{position:relative; width:100%; max-width:520px; max-height:min(88vh, 760px); display:flex; flex-direction:column; background:var(--bg); border-radius:24px 24px 0 0; overflow:hidden; box-shadow:0 -10px 40px #0005; animation:wnUp .32s cubic-bezier(.2,.9,.3,1.1)}
+  .wn-head{position:relative; padding:18px 60px 10px 20px}
+  [data-season="noel"] .wn-head::before{content:""; position:absolute; left:0; right:0; top:0; height:4px; background:repeating-linear-gradient(-45deg,var(--red) 0 8px,#f6f3ea 8px 16px)}
+  .wn-head h2{margin:4px 0 0; font:600 1.5rem/1.15 var(--f-display); color:var(--ink); text-transform:none; letter-spacing:0}
+  .wn-head h2::before{content:none !important}
+  .wn-head p{margin:2px 0 0; color:var(--muted); font-size:.92rem}
+  /* Diaporama : on balaie (défilement aimanté), points et « Suivant » en bas */
+  .wn-track{flex:1; min-height:0; display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain; outline:none}
+  .wn-track::-webkit-scrollbar{display:none}
+  .wn-slide{flex:0 0 100%; scroll-snap-align:center; scroll-snap-stop:always; display:flex; flex-direction:column; padding:4px 16px 8px; box-sizing:border-box; overflow-y:auto}
+  .wn-art{position:relative; display:grid; place-items:center; height:min(38vh, 290px); border-radius:24px; overflow:hidden;
+    background:radial-gradient(circle at 30% 20%, color-mix(in srgb,var(--tint) 55%,#fff) 0%, var(--tint) 55%, color-mix(in srgb,var(--tint) 70%,#000) 100%)}
+  .wn-art::before{content:""; position:absolute; inset:0; background:radial-gradient(circle,#fff6 1.5px,transparent 2px) 0 0/22px 22px; opacity:.5}
+  .wn-big{position:relative; font-size:clamp(4.5rem, 16vh, 6.5rem); line-height:1; filter:drop-shadow(0 10px 14px #0004); animation:wnBob 2.6s ease-in-out infinite}
+  .wn-fl{position:absolute; font-style:normal; font-size:1.9rem; filter:drop-shadow(0 4px 6px #0003); animation:wnFloat 3.2s ease-in-out infinite}
+  .wn-fl.f0{left:12%; top:16%}
+  .wn-fl.f1{right:13%; top:24%; font-size:1.5rem; animation-delay:-1s}
+  .wn-fl.f2{left:20%; bottom:14%; font-size:1.4rem; animation-delay:-2s}
+  .wn-tile{position:relative; width:160px; display:block; animation:wnBob 2.6s ease-in-out infinite}
+  .wn-tile .person{box-shadow:0 12px 24px #0004; cursor:default}
+  .wn-txt{padding:14px 4px 0}
+  .wn-txt > b{display:block; font:600 1.45rem/1.15 var(--f-display)}
+  .wn-txt > p{margin:6px 0 0; color:var(--muted); font-size:1rem; line-height:1.45}
+  .wn-rest .wn-txt{padding-top:6px}
+  .wn-rest ul{list-style:none; margin:12px 0 0; padding:0; display:flex; flex-direction:column; gap:12px}
+  .wn-rest li{display:flex; gap:12px; align-items:flex-start; padding:12px; background:var(--surface); border:1px solid var(--line); border-radius:16px}
+  .wn-rest li span{flex:none; font-size:1.6rem; line-height:1.1}
+  .wn-rest li small{display:block; color:var(--muted); font-size:.9rem}
+  .wn-dots{display:flex; justify-content:center; gap:4px; margin-bottom:10px}
+  .wn-dots button{width:24px; height:24px; padding:0; border:0; background:none; cursor:pointer; display:grid; place-items:center}
+  .wn-dots button::before{content:""; width:8px; height:8px; border-radius:99px; background:var(--line); transition:width .25s, background .25s}
+  .wn-dots button[aria-current]::before{width:22px; background:var(--main)}
+  @keyframes wnBob{50%{transform:translateY(-8px) rotate(-3deg)}}
+  @keyframes wnFloat{50%{transform:translateY(-10px) rotate(8deg)}}
+  .wn-x{position:absolute; top:12px; right:12px; width:44px; height:44px; border:0; border-radius:50%; background:var(--surface); color:var(--ink); font-size:1.4rem; cursor:pointer}
+  .wn-body{overflow-y:auto; padding:6px 16px 12px; display:flex; flex-direction:column; gap:10px; overscroll-behavior:contain}
+  .wn-date{margin:12px 4px 0; color:var(--muted); font-size:.8rem; font-weight:800; text-transform:uppercase; letter-spacing:.06em}
+  .wn-item{display:flex; gap:14px; align-items:flex-start; padding:14px; background:var(--surface); border:1px solid var(--line); border-radius:18px; animation:wnIn .4s both; animation-delay:calc(var(--i) * 70ms + .15s)}
+  .wn-ico{flex:none; display:grid; place-items:center; width:52px; height:52px; border-radius:16px; font-size:1.7rem; background:color-mix(in srgb,var(--tint) 20%,var(--surface))}
+  .wn-item b{display:block; font-size:1.05rem; line-height:1.25}
+  .wn-item p{margin:3px 0 0; color:var(--muted); font-size:.95rem; line-height:1.4}
+  .wn-try{margin-top:8px; padding:6px 0; background:none; border:0; color:var(--main); font:inherit; font-weight:800; cursor:pointer}
+  .wn-foot{padding:12px 16px max(16px, env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line); background:var(--bg)}
+  .wn-foot .btn{width:100%}
+  @keyframes wnFade{from{opacity:0}}
+  @keyframes wnUp{from{transform:translateY(100%)}}
+  @keyframes wnIn{from{transform:translateY(12px); opacity:0}}
+  @media (min-width:760px){
+    .wn{align-items:center; padding:24px}
+    .wn-box{border-radius:24px; max-height:min(84vh, 760px)}
+    .wn-foot{padding-bottom:16px}
+  }
+  @media (prefers-reduced-motion: reduce){ .wn, .wn-box, .wn-item, .wn-big, .wn-fl, .wn-tile{animation:none} }
 </style>
 </head>
 <body>
@@ -704,7 +787,9 @@ const clampN = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== "" ?
 const HEX = /^#[0-9a-f]{6}$/, PHOTO_ID = /^[a-f0-9]{24}$/;
 const txt = (v, n) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "";
 const pick = (v, table) => typeof v === "string" && Object.prototype.hasOwnProperty.call(table, v) ? v : "";
-const EMPTY_STYLE = () => ({c:"", k:"", d:"", f:"", p:"", fm:"", ds:"", sp:"", sd:0, an:0, ou:"", fr:"", av:"", sg:"", ti:"", m:"", h:"", ca:"", cd:null, cv:"", s:[]});
+const EMPTY_STYLE = () => ({c:"", k:"", d:"", f:"", p:"", fm:"", ds:"", sp:"", sd:0, an:0, ou:"", fr:"", av:"", sg:"", ti:"", m:"", h:"", ca:"", cd:null, cv:"", tc:"", te:"", s:[]});
+// La fiche de l'accueil (réglée dans le profil, pas dans « Décorer ») : tc couleur, te emoji du coin, av emoji à la place de la photo, fr cadre de la photo
+const FICHE_KEYS = ["tc", "te", "av", "fr"];
 const plainOthers = () => !!store.get("plain");
 // Ce que la base renvoie est revérifié ici : seules les valeurs des listes fermées passent ; les textes sont échappés à l'affichage
 function cleanStyle(s){
@@ -713,6 +798,7 @@ function cleanStyle(s){
   o.f = pick(s.f, FONDS); o.p = pick(s.p, POLICES); o.fm = pick(s.fm, FORMES); o.ds = pick(s.ds, DISPOS); o.sp = pick(s.sp, SEPS); o.ou = pick(s.ou, OUVS); o.fr = pick(s.fr, CADRES);
   o.sd = s.sd === 1 ? 1 : 0; o.an = s.an === 1 ? 1 : 0;
   o.av = EMOJIS.includes(s.av) ? s.av : ""; o.sg = EMOJIS.includes(s.sg) ? s.sg : "";
+  o.tc = pick(s.tc, PAL); o.te = EMOJIS.includes(s.te) ? s.te : "";
   o.ti = txt(s.ti, 40); o.m = txt(s.m, 60); o.h = txt(s.h, 40); o.ca = txt(s.ca, 300);
   o.cv = PHOTO_ID.test(s.cv) ? s.cv : "";
   if(s.cd && typeof s.cd === "object" && txt(s.cd.l, 30) && /^\d{4}-\d{2}-\d{2}$/.test(s.cd.d || "")) o.cd = {l:txt(s.cd.l, 30), d:s.cd.d};
@@ -725,6 +811,18 @@ function cleanStyle(s){
     if(k === "i"){ if(!PHOTO_ID.test(x.i)) return null; b.i = x.i; }
     return b;
   }).filter(Boolean);
+  return o;
+}
+// Ce que la base reçoit : seulement les champs remplis, dans la forme que noel_style_clean vérifie (éditeur et fiche du profil)
+function toPayload(st){
+  const o = {};
+  for(const k of ["c", "k", "d", "f", "p", "fm", "ds", "sp", "ou", "fr", "av", "sg", "ti", "m", "h", "ca", "cv", "tc", "te"]) if(st[k]) o[k] = st[k];
+  if(st.sd) o.sd = 1; if(st.an) o.an = 1; if(st.cd) o.cd = st.cd;
+  if(st.s.length) o.s = st.s.map(x => {
+    const b = {x:x.x, y:x.y, z:x.z, r:x.r}; if(x.fl) b.fl = 1;
+    if(x.k === "e") b.e = x.e; else{ b.k = x.k; if(x.t) b.t = x.t; if(x.k === "p" || x.k === "r" || x.k === "w") b.q = x.q; if(x.k === "i") b.i = x.i; }
+    return b;
+  });
   return o;
 }
 // Style d'une personne, tel que je dois l'afficher ; « Masquer les styles des autres » (profil) ne garde que le mien
@@ -798,6 +896,100 @@ document.getElementById("toast").addEventListener("click", e=>{
   document.getElementById("toast").textContent = "";
   run(()=>api("noel_release", {p_gift:+b.dataset.undo}), "C'est annulé");
 });
+/* ---------- « Quoi de neuf ? » ----------
+   Après une mise en ligne, la première ouverture montre ce qui a changé depuis la dernière visite (sur cet appareil : store « vu »).
+   Plusieurs mises à jour manquées : tout est fusionné, les 4 nouveautés principales en grand, le reste replié dans « Et aussi ».
+   Pour annoncer une nouveauté : ajouter une entrée EN HAUT de NEWS avec n = le plus grand + 1 (jamais réutiliser un numéro).
+   Chaque point : e emoji, t titre court, d une phrase simple, go écran à ouvrir (facultatif), big 1 = mis en avant,
+   who "list" (a une liste à soi) ou "admin" (administrateur seul). Rien sur les réservations de sa propre liste (règle 1). */
+const NEWS = [
+  {n:2, date:"Décembre 2026", items:[
+    {e:"🪪", t:"Ta fiche, à ton image", d:"Couleur, emoji, cadre : choisis dans ton profil comment tu apparais sur l'accueil de la famille.", go:"profil", v:"tile", who:"list", big:1, o:["🎨", "👑", "✨"]},
+    {e:"👀", t:"Ce que voit ta famille", d:"Sur ta liste, « Voir ce que voit ma famille » : ta liste comme les autres la voient. Aussi dans « Décorer », avec 👀.", go:"liste/me", who:"list", big:1, o:["🎁", "💚", "✨"]},
+    {e:"🎀", t:"Essaie l'effet d'ouverture", d:"Dans « Décorer » → Plus, touche un effet (paquet, confettis, hyperespace) : il se joue tout de suite.", go:"style", who:"list", big:1, o:["🎉", "🎊", "💫"]},
+    {e:"✨", t:"Le site fait peau neuve", d:"Les listes en deux colonnes, les cadeaux déjà pris en bas : on voit tout de suite ce qui reste.", big:1, o:["🎄", "⭐", "❄️"]},
+    {e:"🎁", t:"Combien d'idées restent ?", d:"Sur l'accueil, chaque personne affiche le nombre d'idées encore libres."},
+    {e:"🎨", t:"Des stickers partout", d:"Dans « Décorer », pose tes stickers du haut jusqu'en bas de ta liste.", go:"style", who:"list"},
+    {e:"💡", t:"Une idée pour le site ?", d:"Profil → « Une suggestion pour le site » : écris-la, Dorian la lira.", go:"idee"},
+    {e:"📣", t:"Quoi de neuf ?", d:"Ce récap revient après chaque mise à jour. Tu le retrouves dans ton profil."}
+  ]},
+  {n:1, date:"Novembre 2026", items:[
+    {e:"👥", t:"Une idée, plusieurs cadeaux", d:"Livres, chocolats… coche « Plusieurs personnes peuvent offrir cette idée » : elle reste libre pour tout le monde.", go:"ajouter", who:"list", big:1, o:["📚", "🍫", "🎁"]},
+    {e:"🎂", t:"Ton anniversaire", d:"Ajoute-le dans ton profil : la famille verra « Anniversaire dans 12 jours » un mois avant.", go:"profil"},
+    {e:"🧾", t:"« J'offre » plus pratique", d:"Note le prix payé, choisis qui achète un cadeau à plusieurs et coche « Ma part est réglée ».", go:"offre"},
+    {e:"📦", t:"« Je l'ai déjà reçu »", d:"Sur ta liste, Modifier → « Je l'ai déjà reçu » : l'idée passe dans « Déjà reçus ».", who:"list"}
+  ]}
+];
+const NEWS_TOP = NEWS[0].n;
+const wnFor = it => !it.who || (it.who === "admin" ? home.me.admin : home.me.hasList !== false);
+const WN_TINTS = ["#e0a82e", "#2f9e6a", "#d6404f", "#3b8fe0", "#8a5bd6", "#e0559a"];
+// Illustration d'une diapo : ma vraie fiche (v "tile"), sinon le gros emoji avec trois petits qui flottent autour
+function wnArt(it){
+  const mini = (it.o || ["✨", "⭐", "💫"]).map((x, i) => `<i class="wn-fl f${i}" aria-hidden="true">${esc(x)}</i>`).join("");
+  if(it.v === "tile" && home.me.hasList !== false) return `<div class="wn-art">${mini}<ul class="people wn-tile">${personBtn({...home.me, offered:0, free:null}, false, true)}</ul></div>`;
+  return `<div class="wn-art">${mini}<span class="wn-big" aria-hidden="true">${esc(it.e)}</span></div>`;
+}
+const wnTry = it => it.go != null ? `<button type="button" class="wn-try" data-wn-go="${esc(it.go)}">Essayer →</button>` : "";
+// all : depuis le profil, tout l'historique par date (liste) ; sinon seulement ce qui n'a pas été vu (diaporama)
+function newsOpen(all){
+  if(!home || document.querySelector(".wn")) return;
+  const seen = +store.get("vu") || 0;
+  const ups = NEWS.filter(u => all || u.n > seen).map(u => ({...u, items:u.items.filter(wnFor)})).filter(u => u.items.length);
+  if(!ups.length){ store.set("vu", String(NEWS_TOP)); return; }
+  let i = 0, body, foot, slides = 0;
+  const card = it => `<div class="wn-item" style="--i:${i}; --tint:${WN_TINTS[i++ % WN_TINTS.length]}"><span class="wn-ico" aria-hidden="true">${esc(it.e)}</span>
+    <div><b>${esc(it.t)}</b><p>${esc(it.d)}</p>${wnTry(it)}</div></div>`;
+  if(all){
+    body = `<div class="wn-body">${ups.map(u => `<p class="wn-date">${esc(u.date)}</p>${u.items.map(card).join("")}`).join("")}</div>`;
+    foot = `<button type="button" class="btn" data-wn-close>Fermer</button>`;
+  }else{
+    // Plusieurs mises à jour : les « big » d'abord (de la plus récente à la plus ancienne), 5 diapos au plus, le reste sur une dernière diapo
+    const flat = ups.flatMap(u => u.items), lead = [...flat.filter(x => x.big), ...flat.filter(x => !x.big)];
+    const shown = lead.slice(0, 5), rest = lead.slice(5);
+    const sl = shown.map((it, k) => `<section class="wn-slide" style="--tint:${WN_TINTS[k % WN_TINTS.length]}" aria-roledescription="diapositive" aria-label="${k + 1} sur ${shown.length + (rest.length ? 1 : 0)}">
+        ${wnArt(it)}<div class="wn-txt"><b>${esc(it.t)}</b><p>${esc(it.d)}</p>${wnTry(it)}</div></section>`);
+    if(rest.length) sl.push(`<section class="wn-slide wn-rest" style="--tint:#8a5bd6"><div class="wn-txt"><b>Et aussi…</b>
+        <ul>${rest.map(x => `<li><span aria-hidden="true">${esc(x.e)}</span><div><b>${esc(x.t)}</b><small>${esc(x.d)}</small></div></li>`).join("")}</ul></div></section>`);
+    slides = sl.length;
+    body = `<div class="wn-track" tabindex="0">${sl.join("")}</div>`;
+    foot = `<div class="wn-dots">${sl.map((_, k) => `<button type="button" data-wn-dot="${k}" aria-label="Diapo ${k + 1}"${k ? "" : ' aria-current="true"'}></button>`).join("")}</div>
+      <button type="button" class="btn" data-wn-next>${slides > 1 ? "Suivant →" : "C'est parti ! 🎉"}</button>`;
+  }
+  const sub = all ? "Les dernières nouveautés du site" : ups.length > 1 ? `${ups.length} mises à jour depuis ta dernière visite` : "Depuis ta dernière visite";
+  const w = document.createElement("div");
+  w.className = "wn";
+  w.innerHTML = `<div class="wn-box${all ? "" : " show"}" role="dialog" aria-modal="true" aria-labelledby="wn-t">
+    <header class="wn-head"><h2 id="wn-t"><span aria-hidden="true">${NOEL ? "🎁" : "✨"}</span> Quoi de neuf ?</h2><p>${sub}</p>
+      <button type="button" class="wn-x" data-wn-close aria-label="Fermer">×</button></header>
+    ${body}<div class="wn-foot">${foot}</div></div>`;
+  const prev = document.activeElement, oldOverflow = document.body.style.overflow, track = w.querySelector(".wn-track");
+  const at = () => track ? Math.round(track.scrollLeft / track.clientWidth) : 0;
+  const goSlide = k => track.scrollTo({left:k * track.clientWidth, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  const close = (to, party) => {
+    store.set("vu", String(NEWS_TOP));
+    w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
+    if(party) burst();
+    if(to != null) go(to === "liste/me" ? "liste/" + home.me.id : to); else prev && prev.focus && prev.focus();
+  };
+  const key = e => { if(e.key === "Escape") close(); if(track && e.key === "ArrowRight") goSlide(Math.min(slides - 1, at() + 1)); if(track && e.key === "ArrowLeft") goSlide(Math.max(0, at() - 1)); };
+  if(track) track.addEventListener("scroll", () => {
+    const k = at(), last = k >= slides - 1;
+    w.querySelectorAll("[data-wn-dot]").forEach((d, j) => d.toggleAttribute("aria-current", j === k));
+    w.querySelector("[data-wn-next]").textContent = last ? "C'est parti ! 🎉" : "Suivant →";
+  }, {passive:true});
+  w.addEventListener("click", e => {
+    if(e.target === w || e.target.closest("[data-wn-close]")) return close();
+    const b = e.target.closest("[data-wn-go]"); if(b) return close(b.dataset.wnGo);
+    const dt = e.target.closest("[data-wn-dot]"); if(dt) return goSlide(+dt.dataset.wnDot);
+    if(e.target.closest("[data-wn-next]")){ const k = at(); return k >= slides - 1 ? close(null, true) : goSlide(k + 1); }
+  });
+  document.addEventListener("keydown", key);
+  document.body.style.overflow = "hidden";
+  document.body.append(w);
+  w.querySelector(".wn-foot .btn").focus({preventScroll:true});
+}
+// Après le chargement d'un écran : pas pendant une saisie ni dans l'éditeur, pour ne rien interrompre
+const newsMaybe = () => { const r = route(); if(+store.get("vu") < NEWS_TOP && !/^(ajouter|modifier|style|famille|code)/.test(r)) setTimeout(() => newsOpen(false), 400); };
 const amountOf = v => { const raw = String(v).replace(/[€\s]/g, "").replace(",", "."); return raw === "" ? null : Number(raw); };
 const total = shares => shares.reduce((n, x) => n + Number(x.amount), 0);
 const sharesHtml = (shares, price) => `<div class="shares"><b>${eur(total(shares))} réunis${price != null ? " sur environ " + eur(price) : ""}</b>
@@ -869,7 +1061,9 @@ function birthIn(b){
 }
 const birthText = b => { const n = birthIn(b); return n == null || n > 30 ? "" : n === 0 ? "🎂 C'est son anniversaire aujourd'hui !" : n === 1 ? "🎂 Anniversaire demain" : `🎂 Anniversaire dans ${n} jours`; };
 // Tuile d'une personne : photo, prénom, et UNE seule indication (nouveautés, sinon anniversaire proche, sinon nombre d'idées)
-const personBtn = (m, kid) => { const st = styleOf(m.id), badge = st.s.find(x => x.k === "e"), n = birthIn(m.birth);
+const personBtn = (m, kid, demo) => { const st = styleOf(m.id), n = birthIn(m.birth);
+  // Fiche réglée dans le profil ; sans réglage, comme avant : la couleur et le premier emoji de la liste
+  const badge = st.te ? {e:st.te} : st.s.find(x => x.k === "e"), col = st.tc ? ` data-pal="${st.tc}"` : st.k ? ` style="border-color:${readableMain(st.k)}"` : st.c ? ` data-pal="${st.c}"` : "";
   const cap = news[m.id] ? `<span class="cap new">● ${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</span>`
     : n != null && n <= 30 ? `<span class="cap bd">🎂 ${n === 0 ? "Anniv. aujourd'hui" : n === 1 ? "Anniv. demain" : `Anniv. dans ${n} j`}</span>`
     : kid ? `<span class="cap">Tu gères sa liste</span>`
@@ -877,7 +1071,7 @@ const personBtn = (m, kid) => { const st = styleOf(m.id), badge = st.s.find(x =>
     // Ce qui reste à offrir (free, d'après noel_home) ; ancien serveur sans free : le total
     : m.free == null ? `<span class="cap">${m.count > 1 ? m.count + " idées" : "1 idée"}</span>`
     : m.free ? `<span class="cap">${m.free > 1 ? m.free + " idées restantes" : "1 idée restante"}</span>` : `<span class="cap none">Tout est déjà pris</span>`;
-  return `<li><button type="button" class="person"${st.k ? ` style="border-color:${readableMain(st.k)}"` : st.c ? ` data-pal="${st.c}"` : ""} data-go="liste/${m.id}">${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${m.offered ? `<small class="ok" title="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}" aria-label="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}">✓ ${m.offered}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b>${cap}</button></li>` };
+  return `<li><button type="button" class="person"${col}${demo ? ` tabindex="-1"` : ` data-go="liste/${m.id}"`}>${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${m.offered ? `<small class="ok" title="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}" aria-label="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}">✓ ${m.offered}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b>${cap}</button></li>` };
 // Un seul conseil à la fois : d'abord la photo de profil, puis l'écran d'accueil du téléphone
 function tip(){
   const me = home.me;
@@ -979,6 +1173,33 @@ function applyTheme(){
 matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", ()=>{ if(themeMode() === "auto"){ applyTheme(); render(); } });
 const CHEV = `<i aria-hidden="true">›</i>`;
 const toggleRow = (attr, on, title, sub) => `<button type="button" class="prow" ${attr} aria-pressed="${on}"><span class="grow"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="switch" aria-hidden="true"></span></button>`;
+// « Ma fiche sur l'accueil » : aperçu en direct, chaque choix enregistré au toucher (pour moi, ou une liste que je gère)
+let ficheFor = 0;
+function ficheHtml(){
+  const me = home.me, who = [...(me.hasList !== false ? [{id:me.id, name:me.name, count:me.count, birth:me.birth}] : []), ...managed()];
+  if(!who.length) return "";
+  const p = who.find(x => x.id === ficheFor) || who[0], st = cleanStyle(styles[p.id]), photo = !!faces[p.id];
+  const dot = (k, label, col) => `<button type="button" class="fdot${k ? "" : " auto"}" data-fiche="tc:${k}" aria-pressed="${st.tc === k}" aria-label="${label}" title="${label}"${col ? ` style="--dc:${col}"` : ""}>${k ? "" : "🎨"}</button>`;
+  const emo = (f, cur) => `<div class="stkgrid fgrid" role="group">${EMOJIS.map(e => `<button type="button" data-fiche="${f}:${e}" aria-pressed="${cur === e}" aria-label="${e}">${e}</button>`).join("")}</div>`;
+  const fold = (k, title, now, inner) => `<details class="ffold" data-k="${k}"${opened.has(k) ? " open" : ""}><summary><span>${title}</span><b>${now}</b></summary>${inner}</details>`;
+  return `<h2>Ma fiche sur l'accueil</h2>
+  <section class="card group fiche">
+    ${who.length > 1 ? `<div class="seg" role="group" aria-label="Quelle fiche ?">${who.map(x => `<button type="button" data-fichefor="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me.id ? "Moi" : esc(x.name)}</button>`).join("")}</div>` : ""}
+    <div class="fprev"><ul class="people">${personBtn({...p, offered:0, free:null}, false, true)}</ul><p class="muted">C'est ${p.id === me.id ? "ta fiche" : "sa fiche"} sur l'accueil de la famille. Touche pour changer : c'est enregistré tout de suite.</p></div>
+    <div><b>Couleur</b><div class="fdots" role="group" aria-label="Couleur">${dot("", "Comme la liste")}${Object.entries(PAL).map(([k, [l, c]]) => dot(k, l, c)).join("")}</div></div>
+    ${fold("f-te", "Emoji dans le coin", st.te || "Comme la liste", `<button type="button" class="btn small ghost" data-fiche="te:">Comme la liste</button>${emo("te", st.te)}`)}
+    ${fold("f-fr", "Cadre de la photo", st.fr ? CADRES[st.fr] : "Aucun", `<div class="row"><button type="button" class="btn small" data-fiche="fr:" aria-pressed="${!st.fr}">Aucun</button>${Object.entries(CADRES).map(([k, l]) => `<button type="button" class="btn small" data-fiche="fr:${k}" aria-pressed="${st.fr === k}">${l}</button>`).join("")}</div>`)}
+    ${photo ? "" : fold("f-av", "Emoji à la place de la photo", st.av || "L'initiale", `<button type="button" class="btn small ghost" data-fiche="av:">L'initiale</button>${emo("av", st.av)}`)}
+  </section>`;
+}
+function ficheSet(f, v){
+  const id = ficheFor || (home.me.hasList !== false ? home.me.id : managed()[0].id), st = cleanStyle(styles[id]);
+  if(!FICHE_KEYS.includes(f)) return;
+  st[f] = st[f] === v ? (f === "tc" ? "" : v) : v;
+  const payload = toPayload(st);
+  styles[id] = payload; render();             // aperçu tout de suite ; la réponse du serveur suit
+  run(() => api("noel_style_save", {p_member:id === home.me.id ? null : id, p_style:payload}), "Fiche enregistrée ✓");
+}
 function profileView(){
   const me = home.me, has = !!faces[me.id], mode = themeMode();
   const birth = p => `<form class="birth" data-form="birth" data-id="${p.id}">
@@ -1002,6 +1223,7 @@ function profileView(){
       ${[{id:me.id, name:"Moi", birth:me.birth}, ...managed()].map(birth).join("")}</div>
     <button type="button" class="prow" data-go="code"><span class="grow"><b>Changer mon code</b><small>Ton code secret à 4 chiffres</small></span>${CHEV}</button>
   </section>
+  ${ficheHtml()}
   <h2>Affichage</h2>
   <section class="card group">
     <div style="display:flex; flex-direction:column; gap:10px"><b>Fond</b><div class="seg" role="group" aria-label="Fond">${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([k, l]) =>
@@ -1010,7 +1232,7 @@ function profileView(){
     ${toggleRow("data-plain", plainOthers(), "Listes des autres sans décor", "Cache les couleurs et stickers qu'ils ont choisis")}
   </section>
   <h2>Le site</h2>
-  <section class="card group"><button type="button" class="prow" data-go="idee"><span class="grow"><b>💡 Une suggestion pour le site</b><small>${me.admin ? "Lire celles de la famille" : "Une idée, un souci ? Écris-le à Dorian"}</small></span>${CHEV}</button></section>
+  <section class="card group"><button type="button" class="prow" data-news><span class="grow"><b>✨ Quoi de neuf ?</b><small>Les dernières nouveautés du site</small></span>${CHEV}</button><button type="button" class="prow" data-go="idee"><span class="grow"><b>💡 Une suggestion pour le site</b><small>${me.admin ? "Lire celles de la famille" : "Une idée, un souci ? Écris-le à Dorian"}</small></span>${CHEV}</button></section>
   ${me.admin ? `<h2>Administration</h2><section class="card group"><button type="button" class="prow" data-go="famille"><span class="grow"><b>Gérer la famille</b><small>Personnes, groupes, codes oubliés</small></span>${CHEV}</button></section>` : ""}
   <button type="button" class="btn ghost" data-logout>Se déconnecter</button>`;
 }
@@ -1044,7 +1266,7 @@ const cleanDeco = d => {
 };
 function giftHtml(g, mine){
   const dc = cleanDeco(g.deco);
-  const editBtn = mine || !(home.me.admin || list.manage) ? "" : admEdit(g);
+  const editBtn = mine || famView || !(home.me.admin || list.manage) ? "" : admEdit(g);
   const url = webUrl(g.url), shares = mine ? [] : g.shares, my = shares.find(x => x.mine), taken = !mine && g.taken && !g.mine;
   const tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
   const unlab = (v, w) => String(v).replace(new RegExp("^\\s*" + w + "\\s*:?\\s*", "i"), "") || String(v);   // « Couleur : rose » lu sur la page → « rose »
@@ -1088,6 +1310,24 @@ function miniHtml(g){
 // Porte « paquet » et confettis : une fois par 24 h et par appareil (pas à chaque ouverture)
 const opened_ = {get(k){ try{ const t = +localStorage.getItem("o_" + k) || 0; return Date.now() - t < 864e5 ? "1" : ""; }catch(e){ return ""; } }, set(k){ try{ localStorage.setItem("o_" + k, String(Date.now())); }catch(e){} }};
 let burstPending = false;
+let famView = false;   // « Ce que voit ma famille » : ma liste (ou le décor en cours) affichée comme chez les autres, sans rien sur les réservations (règle 1)
+// Aperçu d'un effet d'ouverture (éditeur, « Ce que voit ma famille ») : rejoué à la demande, sans toucher au « une fois par jour » des autres
+function playOpening(kind, st){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return toast("Les animations sont réduites sur cet appareil.");
+  if(kind === "confettis") return burst();
+  if(kind === "hyperespace") return warp();
+  if(kind !== "paquet" || document.querySelector(".ouvprev")) return;
+  const w = document.createElement("div");
+  w.className = "ouvprev"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "Aperçu du paquet à ouvrir");
+  w.innerHTML = `<div class="ouvprev-in">${palOpen(st, "", "styled")}<p class="muted" style="text-align:center">Aperçu : ce que voit ta famille en ouvrant ta liste</p>
+    <button type="button" class="paquet" data-prevopen><b aria-hidden="true">🎀</b><span>Touche pour ouvrir</span></button></div><button type="button" class="btn ghost ouvprev-x" data-prevclose>Fermer l'aperçu</button></div>`;
+  const close = open => { w.remove(); document.removeEventListener("keydown", key); if(open) burst(); };
+  const key = e => { if(e.key === "Escape") close(false); };
+  w.addEventListener("click", e => { if(e.target.closest("[data-prevopen]")) close(true); else if(e.target.closest("[data-prevclose]") || !e.target.closest(".pal")) close(false); });
+  document.addEventListener("keydown", key);
+  document.body.append(w);
+  w.querySelector("[data-prevopen]").focus({preventScroll:true});
+}
 function gateView(st, id, name){
   return `${backBtn("", "Les listes")}${palOpen(st, "", "styled")}<h1>${st.ti ? esc(st.ti) : "La liste de " + esc(name)}</h1>
     <button type="button" class="paquet" data-open="${id}"><b aria-hidden="true">🎀</b><span>Touche pour ouvrir</span></button></div>`;
@@ -1096,14 +1336,17 @@ function gateView(st, id, name){
 // Dans le cadre décoré (.pal), rien qui dépende de qui regarde (boutons du propriétaire, erreurs) : les stickers y sont posés en pixels
 // depuis le haut, ils doivent tomber au même endroit pour tout le monde.
 function listView(over, sel){
-  const mine = list.mine, name = list.member.name, manage = !!list.manage, id = list.member.id, edit = over && sel !== undefined;
+  // prev : « Ce que voit ma famille ». Les cadeaux y sont tous montrés libres : la personne ne sait rien des réservations, l'aperçu non plus.
+  const prev = famView && (list.mine || list.manage) && sel === undefined;
+  const all = prev ? list.gifts.map(g => ({...g, taken:false, mine:false, by:"", shares:[], givers:[]})) : list.gifts;
+  const mine = list.mine && !prev, name = list.member.name, manage = !!list.manage && !prev, id = list.member.id, edit = over && sel !== undefined;
   // Liste d'un autre : les cadeaux pris vont tout en bas, sans tri par « Très envie » (qui ne compte que pour ceux encore libres).
   // Jamais sur sa propre liste : l'ordre y trahirait la surprise.
   // Pris par un autre (jamais une idée « à plusieurs », jamais sur sa propre liste) : à part, tout en bas, sous « Déjà pris »
   const gone = g => !mine && g.taken && !g.mine && !g.multi;
-  const gifts = mine ? list.gifts : list.gifts.filter(g => !gone(g)).sort((a, b) => !!b.top - !!a.top), done = mine ? [] : list.gifts.filter(gone);
+  const gifts = mine ? all : all.filter(g => !gone(g)).sort((a, b) => !!b.top - !!a.top), done = mine ? [] : all.filter(gone);
   const st = over || styleOf(id), canStyle = !over && (mine || manage);
-  if(!over && !mine && st.ou && !opened_.get("ouv" + id)){
+  if(!over && !mine && !prev && st.ou && !opened_.get("ouv" + id)){
     if(st.ou === "paquet") return gateView(st, id, name);
     opened_.set("ouv" + id); burstPending = st.ou;
   }
@@ -1115,9 +1358,16 @@ function listView(over, sel){
   // Avec des stickers (ou dans l'éditeur), le titre est le même pour tous (« La liste de Joh », pas « Ma liste ») : sinon un sticker posé à côté tombe dessus chez les autres
   const title = st.ti ? esc(st.ti) : mine && !over && !(st.s && st.s.length) ? "Ma liste" : "La liste de " + esc(name);
   const copy = !over && !mine && home.me.hasList !== false && (st.c || st.k || st.f || st.s.length || st.p || st.fm || st.ds) ? `<button type="button" class="btn ghost" data-copy="${id}">🎨 Prendre le même style pour ma liste</button>` : "";
+  if(prev && !over) return `<div class="fambar"><span>👀 <b>Ce que voit ta famille</b></span>${st.ou ? `<button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}<button type="button" class="btn small" data-famview>Revenir</button></div>
+  <p class="muted famnote">Les autres voient aussi qui a pris quoi ; toi non : c'est la surprise.</p>
+  <div inert>${palOpen(st)}${coverHtml(st)}
+  <div class="head">${avatar(id, name)}<div><h1>${st.ti ? esc(st.ti) : "La liste de " + esc(name)}</h1>${all.length ? `<span class="muted">${plural(all.length)}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
+  ${decorHtml(st)}${voeuxHtml(st)}
+  ${all.length ? body : `<p class="card">${esc(name)} n'a pas encore ajouté d'idées.</p>`}
+  ${signatureHtml(st)}${stickersHtml(st)}</div></div>`;
   return `${mine || over ? "" : backBtn("", "Les listes")}
   ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
-  ${mine && !over ? `<div class="listbar"><button type="button" class="btn" data-go="ajouter">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost" data-go="style">🎨 Décorer</button>` : ""}</div>` : canStyle ? `<button type="button" class="btn ghost" data-go="style/${id}">🎨 Décorer cette liste</button>` : ""}
+  ${mine && !over ? `<div class="listbar"><button type="button" class="btn" data-go="ajouter">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost" data-go="style">🎨 Décorer</button>` : ""}</div><button type="button" class="link famlink" data-famview>👀 Voir ce que voit ma famille</button>` : canStyle ? `<button type="button" class="btn ghost" data-go="style/${id}">🎨 Décorer cette liste</button>` : ""}
   ${manage && !over ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
   ${!mine && !over && (home.me.admin || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${over ? "" : errHtml()}
@@ -1896,7 +2146,7 @@ async function load(){
 }
 async function show(){
   const r = route();
-  error = ""; confirming = ""; pname = null; opened.clear(); danger = {key:"", step:0};
+  error = ""; confirming = ""; pname = null; opened.clear(); danger = {key:"", step:0}; famView = false;
   if(!r.startsWith("style")) sdraft = null;
   if(!r.startsWith("modifier/")) ddraft = null;
   const inv = r.match(/^inv=([a-f0-9]{32})$/);
@@ -1933,6 +2183,7 @@ async function show(){
     }
     if(r === "favori"){ render(); await loadFav().catch(()=>{}); }
     render(); window.scrollTo(0,0);
+    newsMaybe();
     if(r.startsWith("ajouter") && draft) loadPool(draft.owner || home.me.id);
   }catch(e){
     if(e.code === "denied") return go("");
@@ -1957,6 +2208,8 @@ async function signedIn(t){
     if(v) try{ await api("noel_adopt", {p_old:v}); store.del(k); }catch(e){}
   }
   pre = null; home = null;
+  // Nouvelle connexion (nouveau compte, nouvel appareil) : pas de récap des nouveautés passées, seulement les suivantes
+  if(!store.get("vu")) store.set("vu", String(NEWS_TOP));
   history.replaceState(null, "", location.pathname);
   await show();
 }
@@ -2067,6 +2320,16 @@ app.addEventListener("click", async e=>{
   const t = e.target.closest("button"); if(!t || t.disabled) return;
   const d = t.dataset;
   if("go" in d) return go(d.go);
+  if("news" in d) return newsOpen(true);
+  if("fiche" in d){ const i = d.fiche.indexOf(":"); return ficheSet(d.fiche.slice(0, i), d.fiche.slice(i + 1)); }
+  if("fichefor" in d){ ficheFor = +d.fichefor; return render(); }
+  if("famview" in d){
+    famView = !famView; render(); window.scrollTo(0, 0);
+    const st = sdraft ? draftStyle(sdraft) : styleOf(list.member.id);
+    if(famView && st.ou) setTimeout(() => playOpening(st.ou, st), 250);
+    return;
+  }
+  if("replay" in d){ const st = sdraft ? draftStyle(sdraft) : styleOf(list.member.id); return playOpening(st.ou, st); }
   if("who" in d){
     if(busy || reading || !draft) return;       // une lecture en cours remplacerait le choix
     const p = mineOrManaged().find(x => x.id === +d.who); if(!p) return;
