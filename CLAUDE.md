@@ -16,7 +16,7 @@ vue publique, prix vérifiés, comparateurs, radar, balayage) sont HISTORIQUES :
   `noel_list_seen` note la dernière ouverture de chaque liste (`noel_seen`), `noel_news` compte les ajouts depuis. Accueil : « ● 2 nouvelles idées » sous la
   personne ; sur la liste : « ● Nouveau » jusqu'au retour à l'accueil. Seuls les ajouts comptent (pas les modifications). Liste jamais ouverte : rien.
   Jamais sur sa propre liste.
-- Personnalisation d'une liste (2 décembre, demande de Dorian : « sobre et efficace », le plaisir de créer ; migration `2026-12-08-noel-style`, NON APPLIQUÉE, ni dev ni production).
+- Personnalisation d'une liste (2 décembre, demande de Dorian : « sobre et efficace », le plaisir de créer ; migration `2026-12-08-noel-style`, EN PRODUCTION le 2 décembre (commit `59c9e3d`, répétée sur une copie avec `style.sql`), pas sur `noel-dev-db`).
   Deux colonnes, du décor seulement, jamais lié aux réservations (règle 1) : `noel_members.style` (jsonb) et `noel_gifts.deco` (jsonb).
   Style : `c` couleur (8 thèmes), `k` / `d` couleur libre et dégradé (hex minuscule ; la page règle le contraste à l'affichage, `readableMain`), `f` fond, `p` police (titre, prix, noms),
   `fm` forme des cartes, `ds` disposition (grille, grandes photos), `sp` séparateur de sections, `sd` stickers derrière, `an` stickers animés (coupés si « réduire les animations »),
