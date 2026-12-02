@@ -469,7 +469,7 @@ function giftHtml(g, mine){
   const byMe = !mine && g.mine;
   return `<li class="gift${taken ? " taken" : byMe ? " byme" : ""}">${byMe ? `<p class="ribbon">✓ C'est toi qui l'offres</p>` : ""}<${tag} class="top"${href}>
       ${picture(g.image)}
-      <div class="txt">${!mine && fresh.ids.has(g.id) ? `<span class="star">● Nouveau</span>` : ""}${g.top ? `<span class="star">★ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
+      <div class="txt">${!mine && fresh.ids.has(g.id) ? `<span class="star">● Nouveau</span>` : ""}${g.top && !g.taken ? `<span class="star">★ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
       ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
       ${g.price != null ? `<p class="price">${eur(g.price)}${g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}
       ${url ? `<span class="see">Voir le produit ↗</span>` : ""}</div></${tag}>
@@ -477,9 +477,9 @@ function giftHtml(g, mine){
 }
 function listView(){
   const mine = list.mine, name = list.member.name, manage = !!list.manage;
-  // Liste d'un autre : les cadeaux pris passent à la fin de leur groupe (« Très envie », puis le reste).
+  // Liste d'un autre : les cadeaux pris vont tout en bas, sans tri par « Très envie » (qui ne compte que pour ceux encore libres).
   // Jamais sur sa propre liste : l'ordre y trahirait la surprise.
-  const gifts = mine ? list.gifts : [...list.gifts].sort((a, b) => !!b.top - !!a.top || !!a.taken - !!b.taken);
+  const gifts = mine ? list.gifts : [...list.gifts].sort((a, b) => !!a.taken - !!b.taken || (a.taken ? 0 : !!b.top - !!a.top));
   return `${mine ? "" : backBtn("", "Les listes")}
   ${whoSwitch(list.member.id, id => `data-go="liste/${id}"`, "Quelle liste ?")}
   <div class="head">${avatar(list.member.id, name)}<div><h1>${mine ? "Ma liste" : "La liste de " + esc(name)}</h1>${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}</span>` : ""}</div></div>
