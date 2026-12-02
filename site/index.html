@@ -427,13 +427,15 @@
   .edbar{position:sticky; top:0; z-index:6; display:flex; align-items:center; gap:6px; margin:0 -16px; padding:8px 16px; background:var(--bg); border-bottom:1px solid var(--line)}
   .edbar .grow{flex:1}
   .edbar .btn{width:auto; min-height:46px; padding:8px 16px}
-  .edbar .ico{min-width:46px; padding:8px; font-size:1.2rem}
+  .edbar .ico{min-width:46px; padding:4px 8px; font-size:1.6rem; line-height:1}
   main:has(.edsheet){padding-bottom:110px}
-  main:has(.edpanel){padding-bottom:calc(min(46vh,440px) + 110px)}
+  main:has(.edpanel){padding-bottom:calc(min(42vh,420px) + 110px)}
   .edsheet{position:fixed; left:0; right:0; bottom:0; z-index:7; max-width:640px; margin:0 auto; background:var(--surface); border:1px solid var(--line); border-bottom:0; border-radius:22px 22px 0 0; box-shadow:0 -6px 24px #0003; padding-bottom:env(safe-area-inset-bottom,0px)}
-  .edpanel{max-height:min(46vh,440px); overflow:auto; overscroll-behavior:contain; padding:14px 16px 6px; display:flex; flex-direction:column; gap:12px}
+  .edpanel{max-height:min(42vh,420px); overflow:auto; overscroll-behavior:contain; padding:14px 16px 6px; display:flex; flex-direction:column; gap:12px}
   .edpanel > h2{font-size:1.2rem}
   .edpanel > h2::before{content:none}
+  .edpanel > *{flex:none}
+  .edpanel .packs{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin}
   .edtabs{display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:6px 6px 8px; border-top:1px solid var(--line)}
   .edtabs button{min-height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:none; border:0; border-radius:14px; color:var(--muted); font:700 .74rem/1.1 var(--f-body); cursor:pointer}
   .edtabs button b{font-size:1.35rem; line-height:1}

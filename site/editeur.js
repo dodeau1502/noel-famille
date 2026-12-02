@@ -38,11 +38,13 @@ function randomLook(){
 }
 
 /* ---------- Personnaliser une liste ---------- */
-// Le brouillon (sdraft) contient les champs d'un style, plus : id (de qui), sel (sticker choisi), pack (onglet d'emojis), cdl / cdd (anniversaire en cours de saisie),
-// real (aperçu sur la vraie liste), note. Annuler / rétablir : piles d'instantanés (HIST).
+// On décore la vraie liste (listView avec le style en cours), en entier : ce qu'on voit est ce que la famille verra.
+// En bas, un tiroir à onglets (Thèmes, Stickers, Couleurs, Textes, Plus) ; quand un sticker est choisi, ses outils prennent la place du tiroir.
+// Le brouillon (sdraft) contient les champs d'un style, plus : id (de qui), sel (sticker choisi), tab (onglet ouvert, "" = fermé),
+// pack (onglet d'emojis), cdl / cdd (anniversaire en cours de saisie), note. Annuler / rétablir : piles d'instantanés (HIST).
 const STYLE_KEYS = Object.keys(EMPTY_STYLE()).filter(k => k !== "cd").concat(["cdl", "cdd"]);
 const HIST = {u:[], r:[]};
-const newDraft = (id, st, note = "") => ({id, ...st, cdl:st.cd ? st.cd.l : "", cdd:st.cd ? st.cd.d : "", sel:-1, pack:0, real:false, note});
+const newDraft = (id, st, note = "") => ({id, ...st, cdl:st.cd ? st.cd.l : "", cdd:st.cd ? st.cd.d : "", sel:-1, tab:"", pack:0, note});
 const draftRaw = d => ({...d, cd:txt(d.cdl, 30) && d.cdd ? {l:d.cdl, d:d.cdd} : null});
 const draftStyle = d => ({...cleanStyle(draftRaw(d)), s:d.s});         // les stickers du brouillon sont déjà valides : leurs numéros ne doivent pas bouger
 const snap = () => JSON.stringify(Object.fromEntries(STYLE_KEYS.map(k => [k, sdraft[k]])));
@@ -70,120 +72,167 @@ function copyVisual(fromId){
 const optBtn = (f, v, label, cur) => `<button type="button" class="btn small" data-opt="${f}:${v}" aria-pressed="${String(cur) === String(v)}">${label}</button>`;
 const emojiPick = (f, cur) => `<div class="stkgrid" role="group">${EMOJIS.map(e => `<button type="button" data-pickf="${f}:${e}" aria-pressed="${cur === e}" aria-label="${e}">${e}</button>`).join("")}</div>`;
 const edFold = (k, title, inner, open = false) => `<details class="card edfold" data-k="${k}"${open || opened.has(k) ? " open" : ""}><summary>${title}</summary>${inner}</details>`;
-function previewHtml(d, person, mine){
-  const st = draftStyle(d), cur = d.s[d.sel], kind = cur && cur.k;
-  const demoGift = (t, p) => `<li class="gift"><div class="top">${picture("")}<div class="txt"><h3>${t}</h3><p class="price">${p}</p></div></div></li>`;
-  const btn = (a, label, on = cur) => `<button type="button" class="btn small ghost" data-sa="${a}"${on ? "" : " disabled"}>${label}</button>`;
-  return `${palOpen(st, 'aria-label="Aperçu de la liste"', "edit")}
-    ${coverHtml(st)}
-    <div class="head">${avatar(person.id, person.name)}<div><p class="ptitle">${st.ti ? esc(st.ti) : mine ? "Ma liste" : "La liste de " + esc(person.name)}</p></div></div>${decorHtml(st)}${voeuxHtml(st)}
-    <ul class="gifts">${demoGift("Un cadeau", "25 €")}${demoGift("Un autre", "40 €")}</ul>${signatureHtml(st)}${stickersHtml(st, d.sel)}</div>
-  <div class="tools" role="group" aria-label="Le sticker choisi">
-    <button type="button" class="btn small ghost" data-undo${HIST.u.length ? "" : " disabled"}>↶ Annuler</button>
-    <button type="button" class="btn small ghost" data-redo${HIST.r.length ? "" : " disabled"}>↷ Rétablir</button>
-    ${btn("small", "− Plus petit")}${btn("big", "+ Plus grand")}${btn("turn", "↻ Pencher")}
-    ${btn("flip", "⇋ Miroir", cur && kind !== "b" && kind !== "p")}${btn("col", "🎨 Couleur", cur && (kind === "p" || kind === "r" || kind === "w"))}
-    <button type="button" class="btn small danger" data-sa="del"${cur ? "" : " disabled"}>Enlever</button>
-    ${cur && (kind === "b" || kind === "p") ? `<input type="text" data-stxt maxlength="${kind === "b" ? 24 : 40}" value="${esc(cur.t)}" aria-label="Texte du sticker">` : ""}
+const edPerson = d => d.id === home.me.id ? home.me : managed().find(x => x.id === d.id) || home.me;
+// La liste décorée : la vraie (avec ses cadeaux) ; si elle n'a pas pu être lue, deux cadeaux pour l'exemple
+function canvasHtml(d){
+  const st = draftStyle(d);
+  if(list && list.member && list.member.id === d.id) return listView(st, d.sel);
+  const person = edPerson(d), mine = d.id === home.me.id;
+  const demoGift = (t, p) => `<li class="gift"><div class="top">${picture("")}<div class="txt"><h3>${t}</h3><p class="price">${p}</p></div></div><div class="acts"></div></li>`;
+  return `${palOpen(st, 'data-canvas aria-label="Aperçu de la liste"', "edit fixe")}${coverHtml(st)}
+    <div class="head">${avatar(person.id, person.name)}<div><h1>${st.ti ? esc(st.ti) : mine ? "Ma liste" : "La liste de " + esc(person.name)}</h1></div></div>${decorHtml(st)}${voeuxHtml(st)}
+    <ul class="gifts">${demoGift("Un cadeau", "25 €")}${demoGift("Un autre", "40 €")}</ul>${signatureHtml(st)}${stickersHtml(st, d.sel)}</div>`;
+}
+// Outils du sticker choisi (à la place des onglets)
+function toolsHtml(d){
+  const cur = d.s[d.sel], kind = cur.k, label = kind === "b" ? "la bulle" : kind === "p" ? "le post-it" : kind === "r" ? "le ruban" : kind === "w" ? "le scotch" : kind === "i" ? "la photo" : "le sticker";
+  const btn = (a, text, on = true) => `<button type="button" class="btn small ghost" data-sa="${a}"${on ? "" : " disabled"}>${text}</button>`;
+  return `<div class="edtools" role="group" aria-label="Le sticker choisi">
+    <p><b>Glisse ${label}</b> avec le doigt (ou la souris) pour le placer.</p>
+    ${kind === "b" || kind === "p" ? `<label>Texte<input type="text" data-stxt maxlength="${kind === "b" ? 24 : 40}" value="${esc(cur.t)}"></label>` : ""}
+    <div class="tools">${btn("small", "− Plus petit", cur.z > 1)}${btn("big", "+ Plus grand", cur.z < 3)}${btn("turn", "↻ Pencher")}
+      ${kind !== "b" && kind !== "p" ? btn("flip", "⇋ Miroir") : ""}${kind === "p" || kind === "r" || kind === "w" ? btn("col", "🎨 Couleur") : ""}
+      <button type="button" class="btn small danger" data-sa="del">Enlever</button></div>
+    <button type="button" class="btn" data-sdone>✓ C'est bon</button>
   </div>`;
 }
-function styleView(){
-  Object.keys(FONT_Q).forEach(loadFont);
-  const d = sdraft, mine = d.id === home.me.id, person = mine ? home.me : managed().find(x => x.id === d.id) || home.me, st = draftStyle(d);
-  if(d.real && list) return `<div class="row"><button type="button" class="btn ghost small" data-unreal>← Revenir à l'édition</button><button type="button" class="btn small" data-savestyle>Enregistrer</button></div>
-    <p class="muted">Aperçu sur ta vraie liste (rien n'est enregistré tant que tu ne touches pas « Enregistrer »).</p>${errHtml()}<div inert>${listView(st)}</div>`;
+// Contenu de chaque onglet du tiroir
+function panelHtml(d, person, mine){
   const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX, pack = Object.keys(PACKS)[d.pack] || Object.keys(PACKS)[0];
-  const others = [...home.groups.flatMap(g => g.members), ...managed()].filter((m, i, all) => m.id !== d.id && all.findIndex(x => x.id === m.id) === i && cleanStyle(styles[m.id]).s.length + (cleanStyle(styles[m.id]).c ? 1 : 0) + (cleanStyle(styles[m.id]).f ? 1 : 0) + (cleanStyle(styles[m.id]).k ? 1 : 0) > 0);
-  return `${backBtn("liste/" + d.id, mine ? "Ma liste" : "Sa liste")}<h1>Personnaliser${mine ? "" : " · " + esc(person.name)}</h1>
-  ${errHtml()}${d.note ? `<p class="muted">${esc(d.note)}</p>` : ""}
-  <p class="muted">Touche un sticker pour l'ajouter, puis glisse-le où tu veux sur l'aperçu.</p>
-  <div data-preview>${previewHtml(d, person, mine)}</div>
-  <form class="card" data-form="style">
-    ${edFold("e-th", "Thèmes", `<div class="themes">${Object.entries(THEMES).map(([n, t]) => { const on = themeOn(d, t), e = (t.s.find(x => x.k === "e") || {}).e || "🎨"; return `<button type="button" class="btn small thm" data-theme="${esc(n)}" aria-pressed="${on}"><span aria-hidden="true">${on ? "✓" : e}</span> ${esc(n)}</button>`; }).join("")}<button type="button" class="btn small" data-dice>🎲 Surprends-moi</button></div>
-      <p class="muted">Un thème change l'apparence ; tes textes et tes photos restent.</p>`, true)}
-    ${edFold("e-st", "Stickers", `<p class="muted">${d.s.length} sur ${STK_MAX}</p>
-      <div class="row">${Object.keys(PACKS).map((n, i) => `<button type="button" class="btn small" data-pack="${i}" aria-pressed="${n === pack}">${n}</button>`).join("")}</div>
-      <div class="stkgrid" role="group" aria-label="Ajouter un sticker">${PACKS[pack].map(e => `<button type="button" data-ss="${e}"${full ? " disabled" : ""}>${e}</button>`).join("")}</div>
-      <label>Texte d'une bulle ou d'un post-it<input type="text" name="newt" maxlength="40" placeholder="Ex. : J'adore !"></label>
-      <div class="row"><button type="button" class="btn small ghost" data-addk="b"${full || nS("b") >= STK_BULLE ? " disabled" : ""}>💬 Bulle</button>
-        <button type="button" class="btn small ghost" data-addk="p"${full || nS("p") >= STK_POSTIT ? " disabled" : ""}>📝 Post-it</button>
-        <button type="button" class="btn small ghost" data-addk="r"${full ? " disabled" : ""}>🎀 Ruban</button>
-        <button type="button" class="btn small ghost" data-addk="w"${full ? " disabled" : ""}>📎 Scotch</button>
-        <label class="btn small ghost">🖼️ Ma photo<input type="file" accept="image/*" data-stkphoto hidden${full || nS("i") >= STK_PHOTO ? " disabled" : ""}></label></div>
-      <p class="muted">Bulle : 24 caractères. Post-it : 40, trois au plus. Photo : trois au plus.</p>`, true)}
-    ${edFold("e-co", "Couleur et fond", `<div class="swatches" role="group" aria-label="Couleur">${Object.entries(PAL).map(([k, [label, hex]]) =>
-        `<button type="button" class="sw" style="--sw:${hex}" data-sc="${k}" aria-label="${label}" aria-pressed="${!d.k && (d.c || "sapin") === k}"></button>`).join("")}</div>
-      <div class="row"><label>Couleur libre<input type="color" data-sk name="k" value="${d.k || "#2f9e6a"}"></label>${d.k ? `<button type="button" class="btn small ghost" data-clr="k">Retirer</button>` : ""}
-        <label>Dégradé vers<input type="color" data-sk name="d" value="${d.d || "#e0559a"}"></label>${d.d ? `<button type="button" class="btn small ghost" data-clr="d">Retirer</button>` : ""}</div>
-      <p class="muted">Le texte reste lisible : si une couleur est trop claire ou trop sombre, je l'ajuste à l'affichage.</p>
-      <div class="row">${optBtn("f", "", "Aucun fond", d.f)}${Object.entries(FONDS).map(([k, [label, e]]) => optBtn("f", k, e + " " + label, d.f)).join("")}</div>`)}
-    <details class="edfold more" data-k="e-more"${opened.has("e-more") ? " open" : ""}><summary>Plus d'options</summary>
-    ${edFold("e-ca", "Cartes et page", `<p class="muted">Police du titre</p><div class="row">${optBtn("p", "", "Normale", d.p)}${Object.entries(POLICES).map(([k, l]) => optBtn("p", k, l, d.p)).join("")}</div>
+  if(d.tab === "th") return `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).map(([n, t]) => { const on = themeOn(d, t), e = (t.s.find(x => x.k === "e") || {}).e || "🎨"; return `<button type="button" class="btn small thm" data-theme="${esc(n)}" aria-pressed="${on}"><span aria-hidden="true">${on ? "✓" : e}</span> ${esc(n)}</button>`; }).join("")}<button type="button" class="btn small" data-dice>🎲 Surprends-moi</button></div>
+    <p class="muted">Un thème change l'apparence ; tes textes et tes photos restent.</p>`;
+  if(d.tab === "st") return `<h2>Stickers <span class="muted">${d.s.length} sur ${STK_MAX}</span></h2>
+    <p class="muted">Touche-en un : il se pose sur la partie de la liste que tu vois. Tu le glisses ensuite où tu veux.</p>
+    <div class="row packs">${Object.keys(PACKS).map((n, i) => `<button type="button" class="btn small" data-pack="${i}" aria-pressed="${n === pack}">${n}</button>`).join("")}</div>
+    <div class="stkgrid" role="group" aria-label="Ajouter un sticker">${PACKS[pack].map(e => `<button type="button" data-ss="${e}"${full ? " disabled" : ""}>${e}</button>`).join("")}</div>
+    <label>Texte d'une bulle ou d'un post-it<input type="text" name="newt" maxlength="40" placeholder="Ex. : J'adore !"></label>
+    <div class="row"><button type="button" class="btn small ghost" data-addk="b"${full || nS("b") >= STK_BULLE ? " disabled" : ""}>💬 Bulle</button>
+      <button type="button" class="btn small ghost" data-addk="p"${full || nS("p") >= STK_POSTIT ? " disabled" : ""}>📝 Post-it</button>
+      <button type="button" class="btn small ghost" data-addk="r"${full ? " disabled" : ""}>🎀 Ruban</button>
+      <button type="button" class="btn small ghost" data-addk="w"${full ? " disabled" : ""}>📎 Scotch</button>
+      <label class="btn small ghost">🖼️ Ma photo<input type="file" accept="image/*" data-stkphoto hidden${full || nS("i") >= STK_PHOTO ? " disabled" : ""}></label></div>
+    <p class="muted">Bulle : 24 caractères. Post-it : 40, trois au plus. Photo : trois au plus.</p>
+    <p class="muted">Les stickers</p><div class="row">${optBtn("sd", 0, "Devant", d.sd)}${optBtn("sd", 1, "Derrière", d.sd)}${optBtn("an", 0, "Immobiles", d.an)}${optBtn("an", 1, "Animés", d.an)}</div>`;
+  if(d.tab === "co") return `<h2>Couleur et fond</h2><div class="swatches" role="group" aria-label="Couleur">${Object.entries(PAL).map(([k, [label, hex]]) =>
+      `<button type="button" class="sw" style="--sw:${hex}" data-sc="${k}" aria-label="${label}" aria-pressed="${!d.k && (d.c || "sapin") === k}"></button>`).join("")}</div>
+    <div class="row"><label>Couleur libre<input type="color" data-sk name="k" value="${d.k || "#2f9e6a"}"></label>${d.k ? `<button type="button" class="btn small ghost" data-clr="k">Retirer</button>` : ""}
+      <label>Dégradé vers<input type="color" data-sk name="d" value="${d.d || "#e0559a"}"></label>${d.d ? `<button type="button" class="btn small ghost" data-clr="d">Retirer</button>` : ""}</div>
+    <p class="muted">Le texte reste lisible : si une couleur est trop claire ou trop sombre, je l'ajuste à l'affichage.</p>
+    <p class="muted">Fond</p><div class="row">${optBtn("f", "", "Aucun fond", d.f)}${Object.entries(FONDS).map(([k, [label, e]]) => optBtn("f", k, e + " " + label, d.f)).join("")}</div>`;
+  if(d.tab === "tx") return `<h2>Textes</h2><label>Titre<input type="text" data-sk name="ti" maxlength="40" placeholder="${mine ? "Ma liste" : "La liste de " + esc(person.name)}" value="${esc(d.ti)}"></label>
+    <label>Petit mot sous le titre<input type="text" data-sk name="m" maxlength="60" placeholder="Ex. : Surprenez-moi !" value="${esc(d.m)}"></label>
+    <label>Humeur du moment<input type="text" data-sk name="h" maxlength="40" placeholder="Ex. : Cette année, plutôt cosy" value="${esc(d.h)}"></label>
+    <label>Carte de vœux<textarea class="field" data-sk name="ca" rows="3" maxlength="300" placeholder="Un mot plus long pour la famille">${esc(d.ca)}</textarea></label>
+    <label>Compte à rebours : de quoi ?<input type="text" data-sk name="cdl" maxlength="30" placeholder="Ex. : Mon anniversaire" value="${esc(d.cdl)}"></label>
+    <label>Compte à rebours : quel jour ?<input type="date" data-sk name="cdd" value="${esc(d.cdd)}"></label>
+    <p class="muted">Signature, en bas de la liste</p><div class="row"><button type="button" class="btn small ghost" data-pickf="sg:">Aucune</button></div>${emojiPick("sg", d.sg)}`;
+  const others = [...home.groups.flatMap(g => g.members), ...managed()].filter((m, i, all) => m.id !== d.id && all.findIndex(x => x.id === m.id) === i && (() => { const o = cleanStyle(styles[m.id]); return o.s.length || o.c || o.f || o.k; })());
+  return `<h2>Plus d'options</h2>
+    ${edFold("e-ca", "Cartes et police", `<p class="muted">Police du titre</p><div class="row">${optBtn("p", "", "Normale", d.p)}${Object.entries(POLICES).map(([k, l]) => optBtn("p", k, l, d.p)).join("")}</div>
       <p class="muted">Forme des cartes</p><div class="row">${optBtn("fm", "", "Arrondies", d.fm)}${Object.entries(FORMES).map(([k, l]) => optBtn("fm", k, l, d.fm)).join("")}</div>
       <p class="muted">Disposition</p><div class="row">${optBtn("ds", "", "Liste", d.ds)}${Object.entries(DISPOS).map(([k, l]) => optBtn("ds", k, l, d.ds)).join("")}</div>
-      <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>
-      <p class="muted">Stickers</p><div class="row">${optBtn("sd", 0, "Devant", d.sd)}${optBtn("sd", 1, "Derrière", d.sd)}${optBtn("an", 0, "Immobiles", d.an)}${optBtn("an", 1, "Animés", d.an)}</div>`)}
-    ${edFold("e-tx", "Textes", `<label>Titre<input type="text" data-sk name="ti" maxlength="40" placeholder="${mine ? "Ma liste" : "La liste de " + esc(person.name)}" value="${esc(d.ti)}"></label>
-      <label>Petit mot sous le titre<input type="text" data-sk name="m" maxlength="60" placeholder="Ex. : Surprenez-moi !" value="${esc(d.m)}"></label>
-      <label>Humeur du moment<input type="text" data-sk name="h" maxlength="40" placeholder="Ex. : Cette année, plutôt cosy" value="${esc(d.h)}"></label>
-      <label>Carte de vœux<textarea class="field" data-sk name="ca" rows="3" maxlength="300" placeholder="Un mot plus long pour la famille">${esc(d.ca)}</textarea></label>
-      <label>Compte à rebours : de quoi ?<input type="text" data-sk name="cdl" maxlength="30" placeholder="Ex. : Mon anniversaire" value="${esc(d.cdl)}"></label>
-      <label>Compte à rebours : quel jour ?<input type="date" data-sk name="cdd" value="${esc(d.cdd)}"></label>
-      <p class="muted">Signature, en bas de la liste</p><div class="row"><button type="button" class="btn small ghost" data-pickf="sg:">Aucune</button></div>${emojiPick("sg", d.sg)}`)}
+      <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>`)}
     ${edFold("e-cv", "Photo de couverture", `${d.cv ? `<div class="cover" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
       <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)}
     ${edFold("e-pr", "Photo de profil", `<p class="muted">Un cadre sur ta photo</p><div class="row">${optBtn("fr", "", "Aucun", d.fr)}${Object.entries(CADRES).map(([k, l]) => optBtn("fr", k, l, d.fr)).join("")}</div>
       <p class="muted">Un emoji à la place de la photo (si tu n'en as pas)</p><div class="row"><button type="button" class="btn small ghost" data-pickf="av:">Aucun</button></div>${emojiPick("av", d.av)}`)}
-    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Ce que voient les autres quand ils ouvrent ta liste (une fois par visite)</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
+    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Ce que voient les autres quand ils ouvrent ta liste (une fois par jour)</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
     ${others.length ? edFold("e-in", "S'inspirer des autres", `<p class="muted">Copie l'apparence d'une liste (pas ses textes ni ses photos). Tu peux ensuite tout retoucher.</p>
       ${others.map(m => `<div class="line"><div class="grow"><b>${esc(m.name)}</b></div><button type="button" class="btn small ghost" data-copy="${m.id}">Copier</button></div>`).join("")}`) : ""}
-    </details>
-    <button class="btn">Enregistrer</button>
-    <button type="button" class="btn ghost" data-real>👀 Voir ma vraie liste avec ce style</button>
-    <button type="button" class="link" data-sreset>Revenir au style d'origine</button>
-  </form>`;
+    <button type="button" class="link" data-sreset>Tout effacer et revenir au style d'origine</button>`;
+}
+const ED_TABS = [["th", "🎨", "Thèmes"], ["st", "⭐", "Stickers"], ["co", "🖌️", "Couleurs"], ["tx", "✏️", "Textes"], ["plus", "⋯", "Plus"]];
+function sheetHtml(d, person, mine){
+  if(d.s[d.sel]) return `<div class="edsheet" data-sheet>${toolsHtml(d)}</div>`;
+  return `<div class="edsheet" data-sheet>${d.tab ? `<div class="edpanel" role="region" aria-label="Réglages">${panelHtml(d, person, mine)}</div>` : ""}
+    <nav class="edtabs" aria-label="Personnaliser">${ED_TABS.map(([k, e, l]) => `<button type="button" data-tab="${k}" aria-expanded="${d.tab === k}"><b aria-hidden="true">${e}</b>${l}</button>`).join("")}</nav></div>`;
+}
+function styleView(){
+  Object.keys(FONT_Q).forEach(loadFont);
+  const d = sdraft, mine = d.id === home.me.id, person = edPerson(d);
+  return `<div class="edbar"><button type="button" class="link" data-sexit>← ${mine ? "Ma liste" : "Sa liste"}</button><span class="grow"></span>
+    <button type="button" class="btn ghost ico" data-undo aria-label="Annuler"${HIST.u.length ? "" : " disabled"}>↶</button>
+    <button type="button" class="btn ghost ico" data-redo aria-label="Rétablir"${HIST.r.length ? "" : " disabled"}>↷</button>
+    <button type="button" class="btn" data-savestyle>Enregistrer</button></div>
+  ${errHtml()}${d.note ? `<p class="muted">${esc(d.note)}</p>` : ""}
+  <p class="muted">${mine ? "Voici ta liste comme la famille la verra." : "Voici la liste de " + esc(person.name) + " comme la famille la verra."} Choisis en bas ce que tu veux changer ; touche un sticker pour le déplacer.</p>
+  <div data-preview>${canvasHtml(d)}</div>
+  ${sheetHtml(d, person, mine)}`;
 }
 
 // Enregistre le style du brouillon, puis retourne sur la liste
 function saveStyle(){
   if(!sdraft) return;
   const id = sdraft.id, style = toPayload(draftStyle(sdraft));
-  return run(async()=>{ await api("noel_style_save", {p_member:id === home.me.id ? null : id, p_style:style}); location.hash = "liste/" + id; }, "Style enregistré ✓");
+  return run(async()=>{ await api("noel_style_save", {p_member:id === home.me.id ? null : id, p_style:style}); HIST.u = []; HIST.r = []; location.hash = "liste/" + id; }, "Style enregistré ✓");
+}
+// Un nouveau sticker se pose au milieu de la partie de la liste qu'on voit (entre la barre du haut et le tiroir), sans dépasser la limite de 600 px
+function spotForNew(n){
+  const c = app.querySelector("[data-canvas]"), bar = app.querySelector(".edbar"), sh = app.querySelector("[data-sheet]");
+  const x = 30 + (n * 23) % 40;
+  if(!c) return {x, y:18 + (n * 31) % 40};
+  const r = c.getBoundingClientRect(), top = Math.max(r.top, bar ? bar.getBoundingClientRect().bottom : 0), bottom = Math.min(r.bottom, sh ? sh.getBoundingClientRect().top : innerHeight);
+  const mid = bottom > top ? (top + bottom) / 2 : r.top + 60, unit = Math.min(6, r.height / 100) || 6;
+  return {x, y:Math.round(clampN((mid - r.top) / unit + (n % 3 - 1) * 4, 2, 98, 50))};
+}
+// Après un ajout : montrer le sticker choisi s'il est hors de vue (par exemple posé à la limite des 600 px)
+function showSel(){
+  const el = app.querySelector(".sp.sel"); if(!el) return;
+  const r = el.getBoundingClientRect(), sh = app.querySelector("[data-sheet]"), lim = sh ? sh.getBoundingClientRect().top : innerHeight;
+  if(r.top < 70 || r.bottom > lim) el.scrollIntoView({block:"center", behavior:"smooth"});
 }
 
-// Glisser un sticker sur l'aperçu : x en % de la largeur, y en points de 6 px depuis le haut (même règle que .sp) ; l'écran est redessiné au lâcher
-let drag = null;
+// Glisser un sticker sur la liste : x en % de la largeur, y en points de 6 px depuis le haut (même règle que .sp) ; l'écran est redessiné au lâcher.
+// Près du haut ou du tiroir, la page défile toute seule pour descendre (ou remonter) le sticker.
+let drag = null, dragScroll = 0;
+function dragTo(cx, cy){
+  const r = drag.box.getBoundingClientRect(), x = sdraft.s[sdraft.sel];
+  if(!x || !r.width || !r.height) return;
+  x.x = Math.round(clampN((cx - r.left) / r.width * 100, 0, 100, 50)); x.y = Math.round(clampN((cy - r.top) / Math.min(6, r.height / 100), 0, 100, 50)); drag.moved = true;   // y : même règle que .sp
+  drag.el.style.setProperty("--x", x.x); drag.el.style.setProperty("--y", x.y);
+}
+function autoScroll(){
+  if(!drag) return void (dragScroll = 0);
+  const sh = app.querySelector("[data-sheet]"), bar = app.querySelector(".edbar"), low = (sh ? sh.getBoundingClientRect().top : innerHeight) - 50, high = (bar ? bar.getBoundingClientRect().bottom : 0) + 50;
+  const v = drag.cy > low ? 10 : drag.cy < high ? -10 : 0;
+  if(v){ scrollBy(0, v); dragTo(drag.cx, drag.cy); dragScroll = requestAnimationFrame(autoScroll); } else dragScroll = 0;
+}
 app.addEventListener("pointerdown", e=>{
   const el = e.target.closest("[data-sp]"); if(!el || !sdraft || e.button > 0) return;
   e.preventDefault();
-  sdraft.sel = +el.dataset.sp; drag = {el, box:el.closest(".pal"), before:snap(), moved:false};
+  sdraft.sel = +el.dataset.sp; drag = {el, box:el.closest(".pal"), before:snap(), moved:false, cx:e.clientX, cy:e.clientY};
   app.querySelectorAll(".sp.sel").forEach(x => x.classList.remove("sel")); el.classList.add("sel");
   try{ el.setPointerCapture(e.pointerId); }catch(err){}
 });
 app.addEventListener("pointermove", e=>{
   if(!drag || !sdraft) return;
-  const r = drag.box.getBoundingClientRect(), x = sdraft.s[sdraft.sel];
-  if(!x || !r.width || !r.height) return;
-  x.x = clampN((e.clientX - r.left) / r.width * 100, 0, 100, 50); x.y = clampN((e.clientY - r.top) / Math.min(6, r.height / 100), 0, 100, 50); drag.moved = true;   // y : même règle que .sp
-  drag.el.style.setProperty("--x", x.x); drag.el.style.setProperty("--y", x.y);
+  drag.cx = e.clientX; drag.cy = e.clientY; dragTo(e.clientX, e.clientY);
+  if(!dragScroll) autoScroll();
 });
-const dragEnd = () => { if(drag){ if(drag.moved){ HIST.u.push(drag.before); HIST.r = []; } drag = null; render(); } };
+const dragEnd = () => { if(drag){ if(drag.moved){ HIST.u.push(drag.before); HIST.r = []; } drag = null; cancelAnimationFrame(dragScroll); dragScroll = 0; render(); } };
 app.addEventListener("pointerup", dragEnd); app.addEventListener("pointercancel", dragEnd);
 
 // Boutons de l'éditeur, dont « copier l'apparence d'une autre liste » pendant l'édition
 app.addEventListener("click", e=>{
+  // Toucher la liste ailleurs que sur un sticker : on lâche le sticker choisi
+  if(sdraft && sdraft.sel >= 0 && e.target.closest && e.target.closest("[data-canvas]") && !e.target.closest("[data-sp]")){ sdraft.sel = -1; return render(); }
   const t = e.target.closest("button"); if(!t || t.disabled || !sdraft) return;
   const d = t.dataset;
+  if("tab" in d){ sdraft.sel = -1; sdraft.tab = sdraft.tab === d.tab ? "" : d.tab; error = ""; return render(); }
+  if("sdone" in d){ sdraft.sel = -1; return render(); }
+  if("sexit" in d){
+    const changed = JSON.stringify(toPayload(draftStyle(sdraft))) !== JSON.stringify(toPayload(cleanStyle(styles[sdraft.id])));
+    if(changed && !confirm("Quitter sans enregistrer tes changements ?")) return;
+    HIST.u = []; HIST.r = []; location.hash = "liste/" + sdraft.id; return;
+  }
   if("copy" in d){
     if(sdraft){ const base = cleanStyle(Object.fromEntries(STYLE_KEYS.map(k => [k, sdraft[k]]).concat([["cd", draftRaw(sdraft).cd]])));
       commit(); Object.assign(sdraft, {...base, ...copyVisual(+d.copy)}, {sel:-1, note:"Style copié : touche « Enregistrer » pour le garder."}); return render(); }
   }
   if(sdraft && ("sc" in d || "sf" in d || "ss" in d || "sa" in d || "sreset" in d || "opt" in d || "pickf" in d || "theme" in d || "dice" in d || "pack" in d || "addk" in d
-      || "clr" in d || "undo" in d || "redo" in d || "real" in d || "unreal" in d || "savestyle" in d)){
+      || "clr" in d || "undo" in d || "redo" in d || "savestyle" in d)){
     const newt = app.querySelector('input[name="newt"]');
     if("pack" in d){ sdraft.pack = +d.pack; return render(); }
-    if("unreal" in d){ sdraft.real = false; return render(); }
-    if("real" in d){ sdraft.real = true; return render(); }
     if("savestyle" in d) return saveStyle();
     if("undo" in d){ if(HIST.u.length){ HIST.r.push(snap()); restore(HIST.u.pop()); } return render(); }
     if("redo" in d){ if(HIST.r.length){ HIST.u.push(snap()); restore(HIST.r.pop()); } return render(); }
@@ -195,15 +244,17 @@ app.addEventListener("click", e=>{
     if("clr" in d && ["k", "d", "cv"].includes(d.clr)) sdraft[d.clr] = "";
     if("theme" in d && THEMES[d.theme]){ const t = JSON.parse(JSON.stringify(THEMES[d.theme])); Object.assign(sdraft, {c:"", k:"", d:"", sd:0, an:0}, t, {sel:-1}); }
     if("dice" in d) Object.assign(sdraft, {k:"", d:""}, randomLook(), {sel:-1});
-    if("ss" in d && sdraft.s.length < STK_MAX){   // posé près du milieu, décalé à chaque ajout ; on le glisse ensuite
-      const n = sdraft.s.length; sdraft.s.push({k:"e", e:d.ss, x:25 + (n * 23) % 50, y:18 + (n * 31) % 40, z:2, r:0, fl:0}); sdraft.sel = n;
+    if("ss" in d && sdraft.s.length < STK_MAX){   // posé sur la partie visible de la liste ; on le glisse ensuite
+      const n = sdraft.s.length; sdraft.s.push({k:"e", e:d.ss, ...spotForNew(n), z:2, r:0, fl:0}); sdraft.sel = n;
+      render(); return showSel();
     }
     if("addk" in d && sdraft.s.length < STK_MAX){
       const n = sdraft.s.length, k = d.addk, t = txt(newt && newt.value, k === "b" ? 24 : 40);
       if((k === "b" || k === "p") && !t){ error = "Écris d'abord le texte, en dessous des emojis."; return render(); }
       if((k === "b" && sdraft.s.filter(x => x.k === "b").length >= STK_BULLE) || (k === "p" && sdraft.s.filter(x => x.k === "p").length >= STK_POSTIT)){ error = k === "b" ? "4 bulles au plus." : "3 post-it au plus."; return render(); }
-      const o = {k, x:25 + (n * 23) % 50, y:18 + (n * 31) % 40, z:2, r:k === "r" || k === "w" ? -20 : 0, fl:0}; if(k === "b" || k === "p") o.t = t; if(k !== "b") o.q = k === "p" ? 0 : 0;
+      const o = {k, ...spotForNew(n), z:2, r:k === "r" || k === "w" ? -20 : 0, fl:0}; if(k === "b" || k === "p") o.t = t; if(k !== "b") o.q = 0;
       sdraft.s.push(o); sdraft.sel = n; error = "";
+      render(); return showSel();
     }
     if("sa" in d && sdraft.s[sdraft.sel]){
       const x = sdraft.s[sdraft.sel];
@@ -214,7 +265,7 @@ app.addEventListener("click", e=>{
       else if(d.sa === "flip") x.fl = x.fl ? 0 : 1;
       else if(d.sa === "col") x.q = ((x.q || 0) + 1) % 4;
     }
-    if("sreset" in d){ const keep = {id:sdraft.id}; sdraft = newDraft(keep.id, EMPTY_STYLE()); }
+    if("sreset" in d){ const tab = sdraft.tab; sdraft = Object.assign(newDraft(sdraft.id, EMPTY_STYLE()), {tab}); }
     return render();
   }
 });
@@ -223,8 +274,7 @@ app.addEventListener("click", e=>{
 app.addEventListener("focusin", e=>{ if(sdraft && ("sk" in e.target.dataset || "stxt" in e.target.dataset)) commit(); });
 function refreshPreview(){
   const el = app.querySelector("[data-preview]"); if(!el || !sdraft) return;
-  const mine = sdraft.id === home.me.id;
-  el.innerHTML = previewHtml(sdraft, mine ? home.me : managed().find(x => x.id === sdraft.id) || home.me, mine); lastHtml = "";
+  el.innerHTML = canvasHtml(sdraft); lastHtml = "";
 }
 app.addEventListener("input", e=>{
   const t = e.target;
@@ -246,7 +296,7 @@ app.addEventListener("change", e=>{
       const ph = await api("noel_photo_add", {p_data:b});
       commit();
       if(cover) sdraft.cv = ph.id;
-      else if(sdraft.s.length < STK_MAX){ sdraft.s.push({k:"i", i:ph.id, x:30 + (sdraft.s.length * 23) % 40, y:30, z:2, r:0, fl:0}); sdraft.sel = sdraft.s.length - 1; }
-    }, cover ? "Photo de couverture ajoutée ✓" : "Photo ajoutée ✓");
+      else if(sdraft.s.length < STK_MAX){ sdraft.s.push({k:"i", i:ph.id, ...spotForNew(sdraft.s.length), z:2, r:0, fl:0}); sdraft.sel = sdraft.s.length - 1; }
+    }, cover ? "Photo de couverture ajoutée ✓" : "Photo ajoutée ✓").then(() => showSel());
   }
 });

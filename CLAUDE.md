@@ -114,7 +114,12 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   `fr` cadre de photo, `av` emoji, `cv` couverture, `s` jusqu'à 12 stickers `{k, x, y, z, r, fl, …}` (emoji `e`, bulle `b` 24 car., post-it `p` 40 car.
   et 3 au plus, ruban `r`, scotch `w`, photo `i` 3 au plus). Les photos doivent avoir été envoyées par celui qui enregistre.
 - Stickers : `x` en % de la largeur ; `y` (0 à 100) en points de 6 px depuis le haut de la liste (600 px au plus), pas en % de sa hauteur, pour qu'ils ne
-  glissent pas sur une longue liste (CSS `.sp` : `min(y × 6 px, y %)` ; aperçu de l'éditeur de 600 px au moins ; le glisser applique la même règle).
+  glissent pas sur une longue liste (CSS `.sp` : `min(y × 6 px, y %)` ; le glisser applique la même règle ; trait « Les stickers s'arrêtent ici » à 600 px).
+- Pour que les stickers tombent au même endroit pour tous (refait le 2 décembre, Dorian voyait un décalage après « Enregistrer ») :
+  dans le cadre décoré (`.pal`), rien qui dépende de qui regarde (boutons « Ajouter » / « Personnaliser », texte d'aide et erreurs sont AU-DESSUS ou
+  en dessous) ; une liste avec stickers (`.pal.fixe`, posé par `palOpen`) a la même mise en page sur téléphone et ordinateur (une colonne de 420 px
+  au plus, cartes compactes) ; la zone des boutons d'une carte a une hauteur fixe (« Modifier » chez soi = « Je l'offre » + « Participer » chez les autres).
+  Écart restant connu : le lien « Modifier ce cadeau » de l'administrateur ou du gestionnaire sur la liste d'un autre.
 - 20 thèmes prêts à l'emploi ; deux thèmes ne doivent jamais avoir la même apparence (`themeOn` coche le thème en cours). Fonds sombres `espace`,
   `neon` (`data-night`, `NIGHT()`). Polices décoratives chargées seulement si une liste vue ou l'éditeur s'en sert (`loadFont`).
 - Listes fermées EN DOUBLE (page : `PAL`, `FONDS`, `PACKS`… ; base : `noel_style_clean`, `noel_gift_deco`) :
@@ -123,6 +128,11 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
 - Écran `#style` (`#style/<id>` pour un enfant) : son code est dans `site/editeur.js`, chargé à la demande (`needEditor()` dans `load()`). Script
   classique qui partage les variables globales de la page (`sdraft`, `home`, `render`…) et pose ses propres écouteurs sur `app` ; il ne doit rien
   exécuter au chargement. Servi en `no-cache` (le serveur revalide les `.js`). Décor d'un cadeau : sous le formulaire de `#modifier/<id>` (dans la page).
+  L'éditeur affiche la VRAIE liste en entier (`listView(style, sel)` : classes `edit fixe`, seuls les stickers réagissent ; `canvasHtml`, deux cadeaux
+  d'exemple si la liste n'a pas pu être lue), barre du haut (retour avec « Quitter sans enregistrer ? » si le style diffère, annuler, rétablir,
+  Enregistrer) et tiroir du bas (`sheetHtml`, onglets Thèmes, Stickers, Couleurs, Textes, Plus ; `sdraft.tab`). Sticker choisi : ses outils
+  remplacent le tiroir (« C'est bon », ou toucher la liste ailleurs). Un nouveau sticker se pose dans la partie visible (`spotForNew`) ; la page
+  défile seule quand on glisse près du bord. Barre du bas de l'appli cachée sur `#style`.
 - Réglage de lecture : « Masquer les styles des autres listes » (`localStorage` `plain`).
 
 ## Habillage
