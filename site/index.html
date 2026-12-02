@@ -772,12 +772,12 @@ function offerView(){
       <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.price != null ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
       ${o.removed ? `<p class="err">Ce cadeau a été retiré de la liste de ${esc(o.ownerName)}.</p>` : o.changed ? `<p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>` : ""}
       ${o.amount != null ? sharesHtml(o.shares, o.price) + (o.removed ? "" : together(o)) : boughtBox(o) + paidBox(o)}
-      <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
-    </div>`;
       ${toBuy(o) && !o.removed ? (confirming === "given" + o.id
         ? `<div class="state"><p>Ce cadeau passera tout de suite dans « Déjà reçus » sur la liste de ${esc(o.ownerName)}. C'est bien déjà offert ?</p>
           <div class="row"><button type="button" class="btn small" data-given="${o.id}">Oui, c'est offert</button><button type="button" class="btn ghost small" data-confirm="">Pas encore</button></div></div>`
         : `<button type="button" class="link" data-confirm="given${o.id}">🎁 Marquer comme offert</button>`) : ""}
+      <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
+    </div>`;
   // Un volet fermé par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
   const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))];
   const person = key => {
@@ -817,8 +817,6 @@ function profileView(){
     <button class="btn">Enregistrer le prénom</button>
     ${myLogin ? `<p class="muted">Ton identifiant pour te connecter reste <b>${esc(myLogin)}</b>.</p>` : ""}
   </form>
-  <section class="card"><h2>Réglages</h2>
-    <button type="button" class="btn ghost" data-size>Texte ${document.documentElement.dataset.size === "big" ? "normal" : "plus grand"}</button>
   <section class="card"><h2>Anniversaire</h2>
     <p class="muted">Facultatif : le jour et le mois, sans l'année. La famille voit « 🎂 Anniversaire dans 12 jours » un mois avant.</p>
     ${[{id:me.id, name:"Moi", birth:me.birth}, ...managed()].map(p => `<form class="birth" data-form="birth" data-id="${p.id}">
@@ -827,6 +825,8 @@ function profileView(){
       <select class="field" name="month" aria-label="Mois"><option value="">Mois</option>${MOIS.map((x, i) => `<option value="${i + 1}"${p.birth && p.birth[0] === i + 1 ? " selected" : ""}>${x}</option>`).join("")}</select>
       <button class="btn small">Enregistrer</button>${p.birth ? `<button type="button" class="link" data-nobirth="${p.id}">Effacer</button>` : ""}</form>`).join("")}
   </section>
+  <section class="card"><h2>Réglages</h2>
+    <button type="button" class="btn ghost" data-size>Texte ${document.documentElement.dataset.size === "big" ? "normal" : "plus grand"}</button>
     <button type="button" class="btn ghost" data-theme-toggle>Fond ${document.documentElement.dataset.theme === "light" ? "sombre" : "clair"}</button>
     <button type="button" class="btn ghost" data-plain>${plainOthers() ? "Afficher" : "Masquer"} les styles des autres listes</button>
     ${me.hasList === false ? "" : `<button type="button" class="btn ghost" data-go="style">🎨 Personnaliser ma liste</button>`}
@@ -1820,14 +1820,14 @@ app.addEventListener("submit", async e=>{
     if(giftForm()) readForm();
     return run(()=>api("noel_gift_deco", {p_id:x.id, p_deco:deco}), "Décor enregistré ✓");
   }
-  if(kind === "profile"){
-    const name = v("name"); if(!name) return;
   if(kind === "birth"){
     const day = +f.elements.day.value || null, month = +f.elements.month.value || null, id = +f.dataset.id;
     if(!day !== !month){ error = "Choisis le jour et le mois."; render(); return; }
     if(day && new Date(2024, month - 1, day).getMonth() !== month - 1){ error = "Cette date n'existe pas."; render(); return; }
     return run(()=>api("noel_birthday", {p_member:id, p_month:month, p_day:day}), day ? "Anniversaire enregistré ✓" : "Anniversaire effacé");
   }
+  if(kind === "profile"){
+    const name = v("name"); if(!name) return;
     pname = name;
     return run(async()=>{ await api("noel_profile_save", {p_name:name}); pname = null; }, "Prénom enregistré ✓");
   }
@@ -1866,10 +1866,10 @@ app.addEventListener("click", async e=>{
   if("next" in d){ danger.step++; return render(); }
   if("hold" in d) return;                       // seul l'appui long agit
   if("grestore" in d) return run(()=>api("noel_admin_group_restore", {p_entry:+d.grestore}));
-  if("confirm" in d){ readForm(); confirming = d.confirm; error = ""; return render(); }
-  if("tip" in d){ store.set(d.tip, "1"); return render(); }
   if("nobirth" in d) return run(()=>api("noel_birthday", {p_member:+d.nobirth, p_month:null, p_day:null}), "Anniversaire effacé");
   if("given" in d) return run(()=>api("noel_given", {p_gift:+d.given}), "C'est noté : il passe dans « Déjà reçus »");
+  if("confirm" in d){ readForm(); confirming = d.confirm; error = ""; return render(); }
+  if("tip" in d){ store.set(d.tip, "1"); return render(); }
   if("plain" in d){ plainOthers() ? store.del("plain") : store.set("plain", "1"); return render(); }
   if("open" in d){ opened_.set("ouv" + d.open); burstPending = true; return render(); }
   if("copy" in d){
