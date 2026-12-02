@@ -51,12 +51,16 @@ const AMBIANCES = [
   {c:["rouge", "or"], f:["bd"], p:["bd"], fm:["carre"], sp:["eclair"], e:["💥", "⚡", "⭐", "🚀"]}
 ].map(a => ({...a, c:a.c.filter(k => k in PAL), f:a.f.filter(k => !k || k in FONDS), p:a.p.filter(k => k in POLICES), fm:a.fm.filter(k => !k || k in FORMES),
   sp:a.sp.filter(k => !k || k in SEPS), e:a.e.filter(x => EMOJIS.includes(x))   /* sécurité : valeurs acceptées par la base */, v:(a.v || []).filter(k => k in SVGS)}));
+// Mode bêta (feat de la page) : les nouveautés de déco « deco-fetes » ne sont PROPOSÉES qu'aux bêta-testeurs tant qu'elles ne sont pas
+// validées ; ce qui est déjà choisi reste affiché (et une liste qui s'en sert s'affiche toujours pour tous).
+const NEW_F = ["printemps", "ete", "automne", "fete"], NEW_OU = ["enveloppe", "gratter", "rideaux", "neige"],
+  NEW_TH = ["Pôle Nord", "Printemps", "Été", "Automne", "Anniversaire"], decoNew = () => feat("deco-fetes");
 let lastLook = -1;
 function randomLook(){
   let i = Math.floor(Math.random() * AMBIANCES.length);
   if(i === lastLook) i = (i + 1) % AMBIANCES.length;          // jamais deux fois de suite la même ambiance
   lastLook = i;
-  const a = AMBIANCES[i], col = rnd(a.c.length ? a.c : ["sapin"]);
+  const a0 = AMBIANCES[i], a = decoNew() ? a0 : {...a0, f:a0.f.filter(k => !NEW_F.includes(k)), v:[]}, col = rnd(a.c.length ? a.c : ["sapin"]);
   // Coins du haut, puis un côté plus bas : rien au milieu, où sont les cadeaux et leurs boutons
   const spots = [[9, 4, -12], [90, 5, 10], rnd([[91, 48, 8], [9, 55, -8]])];
   const pool = [...a.e.map(e => x => mk(e, ...x)), ...a.v.map(v => x => mv(v, ...x))].sort(() => Math.random() - .5);
@@ -114,14 +118,14 @@ function toolsHtml(d){
 // Contenu de chaque onglet du tiroir
 function panelHtml(d, person, mine){
   const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX, pack = Object.keys(PACKS)[d.pack] || Object.keys(PACKS)[0];
-  if(d.tab === "th") return `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).map(([n, t]) => { const on = themeOn(d, t), e = (t.s.find(x => x.k === "e") || {}).e || "🎨"; return `<button type="button" class="btn small thm" data-theme="${esc(n)}" aria-pressed="${on}"><span aria-hidden="true">${on ? "✓" : e}</span> ${esc(n)}</button>`; }).join("")}<button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button></div>
+  if(d.tab === "th") return `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).filter(([n]) => decoNew() || !NEW_TH.includes(n)).map(([n, t]) => { const on = themeOn(d, t), e = (t.s.find(x => x.k === "e") || {}).e || "🎨"; return `<button type="button" class="btn small thm" data-theme="${esc(n)}" aria-pressed="${on}"><span aria-hidden="true">${on ? "✓" : e}</span> ${esc(n)}</button>`; }).join("")}${feat("decore-moi") ? `<button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button>` : ""}</div>
     <p class="muted">Un thème change l'apparence ; tes textes et tes photos restent.</p>`;
   if(d.tab === "st") return `<h2>Stickers <span class="muted">${d.s.length} sur ${STK_MAX}</span></h2>
     <p class="muted">Touche-en un : il se pose sur la partie de la liste que tu vois. Tu le glisses ensuite où tu veux.</p>
     <div class="row packs">${Object.keys(PACKS).map((n, i) => `<button type="button" class="btn small" data-pack="${i}" aria-pressed="${n === pack}">${n}</button>`).join("")}</div>
     <div class="stkgrid" role="group" aria-label="Ajouter un sticker">${PACKS[pack].map(e => `<button type="button" data-ss="${e}"${full ? " disabled" : ""}>${e}</button>`).join("")}</div>
-    <p class="muted">Dessins faits maison</p>
-    <div class="stkgrid svgs" role="group" aria-label="Ajouter un dessin">${Object.entries(SVGS).map(([k, l]) => `<button type="button" data-sv="${k}" title="${esc(l)}" aria-label="${esc(l)}"${full ? " disabled" : ""}>${SVG_ART[k]}</button>`).join("")}</div>
+    ${decoNew() ? `<p class="muted">Dessins faits maison</p>
+    <div class="stkgrid svgs" role="group" aria-label="Ajouter un dessin">${Object.entries(SVGS).map(([k, l]) => `<button type="button" data-sv="${k}" title="${esc(l)}" aria-label="${esc(l)}"${full ? " disabled" : ""}>${SVG_ART[k]}</button>`).join("")}</div>` : ""}
     <label>Texte d'une bulle (${STK_TXT_B} lettres) ou d'un post-it (${STK_TXT_P})<textarea class="field" name="newt" rows="2" maxlength="${STK_TXT_P}" placeholder="Ex. : J'adore les livres et les jeux de société !"></textarea></label>
     <div class="row"><button type="button" class="btn small ghost" data-addk="b"${full || nS("b") >= STK_BULLE ? " disabled" : ""}>💬 Bulle</button>
       <button type="button" class="btn small ghost" data-addk="p"${full || nS("p") >= STK_POSTIT ? " disabled" : ""}>📝 Post-it</button>
@@ -135,7 +139,7 @@ function panelHtml(d, person, mine){
     <div class="row"><label>Couleur libre<input type="color" data-sk name="k" value="${d.k || "#2f9e6a"}"></label>${d.k ? `<button type="button" class="btn small ghost" data-clr="k">Retirer</button>` : ""}
       <label>Dégradé vers<input type="color" data-sk name="d" value="${d.d || "#e0559a"}"></label>${d.d ? `<button type="button" class="btn small ghost" data-clr="d">Retirer</button>` : ""}</div>
     <p class="muted">Le texte reste lisible : si une couleur est trop claire ou trop sombre, je l'ajuste à l'affichage.</p>
-    <p class="muted">Fond</p><div class="row">${optBtn("f", "", "Aucun fond", d.f)}${Object.entries(FONDS).map(([k, [label, e]]) => optBtn("f", k, e + " " + label, d.f)).join("")}</div>`;
+    <p class="muted">Fond</p><div class="row">${optBtn("f", "", "Aucun fond", d.f)}${Object.entries(FONDS).filter(([k]) => decoNew() || !NEW_F.includes(k) || d.f === k).map(([k, [label, e]]) => optBtn("f", k, e + " " + label, d.f)).join("")}</div>`;
   if(d.tab === "tx") return `<h2>Textes</h2><label>Titre<input type="text" data-sk name="ti" maxlength="40" placeholder="${mine ? "Ma liste" : "La liste de " + esc(person.name)}" value="${esc(d.ti)}"></label>
     <label>Petit mot sous le titre<input type="text" data-sk name="m" maxlength="60" placeholder="Ex. : Surprenez-moi !" value="${esc(d.m)}"></label>
     <label>Humeur du moment<input type="text" data-sk name="h" maxlength="40" placeholder="Ex. : Cette année, plutôt cosy" value="${esc(d.h)}"></label>
@@ -151,7 +155,7 @@ function panelHtml(d, person, mine){
       <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>`)}
     ${edFold("e-cv", "Photo de couverture", `${d.cv ? `<div class="cover" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
       <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)}
-    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Quand la famille ouvre ta liste. Touche pour essayer.</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
+    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Quand la famille ouvre ta liste. Touche pour essayer.</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).filter(([k]) => decoNew() || !NEW_OU.includes(k) || d.ou === k).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
     ${others.length ? edFold("e-in", "S'inspirer des autres", `<p class="muted">Copie l'apparence d'une liste (pas ses textes ni ses photos). Tu peux ensuite tout retoucher.</p>
       ${others.map(m => `<div class="line"><div class="grow"><b>${esc(m.name)}</b></div><button type="button" class="btn small ghost" data-copy="${m.id}">Copier</button></div>`).join("")}`) : ""}
     <button type="button" class="link" data-sreset>Tout effacer et revenir au style d'origine</button>`;
@@ -175,7 +179,7 @@ function styleView(){
     <button type="button" class="btn" data-savestyle>Enregistrer</button></div>
   ${errHtml()}${d.note ? `<p class="muted">${esc(d.note)}</p>` : ""}
   <p class="muted">${mine ? "Voici ta liste comme la famille la verra." : "Voici la liste de " + esc(person.name) + " comme la famille la verra."} Choisis en bas. Touche un sticker pour le bouger.</p>
-  <div class="row"><button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button><span class="muted">Encore une fois pour une autre idée.</span></div>
+  ${feat("decore-moi") ? `<div class="row"><button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button><span class="muted">Encore une fois pour une autre idée.</span></div>` : ""}
   <div data-preview>${canvasHtml(d)}</div>
   ${sheetHtml(d, person, mine)}`;
 }

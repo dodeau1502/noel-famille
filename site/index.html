@@ -979,13 +979,51 @@ const pick = (v, table) => typeof v === "string" && Object.prototype.hasOwnPrope
 const EMPTY_STYLE = () => ({c:"", k:"", d:"", f:"", p:"", fm:"", ds:"", sp:"", sd:0, an:0, ou:"", fr:"", av:"", sg:"", ti:"", m:"", h:"", ca:"", cd:null, cv:"", tc:"", te:"", s:[]});
 // La fiche de l'accueil (réglée dans le profil, pas dans « Décorer ») : tc couleur, te emoji du coin, av emoji à la place de la photo, fr cadre de la photo
 const FICHE_KEYS = ["tc", "te", "av", "fr"];
+/* ---------- Mode bêta-testeur (migration 2026-12-27-noel-beta, choix de Dorian) ----------
+   Chaque nouveauté a une clé dans FEATURES et chacun de ses points d'entrée passe par feat("clé"). Pas encore validée : seuls les
+   bêta-testeurs la voient (interrupteur du profil, noel_beta_save, sur le COMPTE). L'administrateur la valide dans #beta
+   (noel_feature_release) : elle passe à tout le monde, et sa diapo de « Quoi de neuf ? » (NEWS, champ f) n'apparaît qu'à ce moment-là,
+   même pour les bêta-testeurs. noel_faces renvoie `beta` et `feats` (clés validées) ; copie sur l'appareil (store « beta », « feats »)
+   pour s'appliquer dès l'ouverture. Ce que la page montre seulement : la base répond pareil à tous. Afficher ce qu'un bêta-testeur
+   a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
+   Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
+const FEATURES = [
+  {k:"livraison", e:"⏰", t:"Commander à temps (délai de livraison dans « J'offre »)"},
+  {k:"occasions", e:"🏡", t:"Les grandes occasions (naissance, mariage…)"},
+  {k:"seconde-main", e:"♻️", t:"Seconde main bienvenue"},
+  {k:"tri", e:"🧹", t:"Le grand tri des vieilles idées"},
+  {k:"anniv-proches", e:"🎂", t:"Les prochains anniversaires (hors saison)"},
+  {k:"fetes-parents", e:"🌷", t:"Fête des mères et des pères"},
+  {k:"liens-pieges", e:"🔗", t:"Un lien qui ne va pas (panier, recherche…)"},
+  {k:"decore-moi", e:"🎲", t:"Décore pour moi !"},
+  {k:"simple", e:"👓", t:"Le mode simple"},
+  {k:"aide", e:"❓", t:"Besoin d'aide ?"},
+  {k:"bienvenue", e:"👋", t:"Écrans de bienvenue à la première connexion"},
+  {k:"livre", e:"📖", t:"Le livre des cadeaux et les souvenirs"},
+  {k:"anniv", e:"🎉", t:"Joyeux anniversaire ! (confettis, vœux)"},
+  {k:"deco-fetes", e:"🖍️", t:"Stickers dessinés, thèmes de saison, nouvelles ouvertures"},
+  {k:"depuis", e:"👋", t:"Depuis ta dernière visite"},
+  {k:"notifs", e:"🔔", t:"Les notifications"},
+  {k:"ecran", e:"📲", t:"Le site sur l'écran d'accueil"},
+  {k:"reponses", e:"💬", t:"Dorian te répond (suggestions)"},
+  {k:"bravo", e:"💚", t:"Bravo pour la déco !"}
+];
+const jsonSet = k => { try{ const v = JSON.parse(store.get(k) || "[]"); return new Set(Array.isArray(v) ? v : []); }catch(e){ return new Set(); } };
+let betaOn = store.get("beta") === "1", featsOn = jsonSet("feats");
+const feat = k => betaOn || featsOn.has(k);
+// Réponse de noel_faces : à la première connexion sur l'appareil (store « vuf » = « * »), les nouveautés déjà validées sont « vues »
+function setFeats(beta, keys){
+  betaOn = !!beta; store.set("beta", betaOn ? "1" : "");
+  featsOn = new Set(Array.isArray(keys) ? keys : []); store.set("feats", JSON.stringify([...featsOn]));
+  if(store.get("vuf") === "*") store.set("vuf", JSON.stringify([...featsOn]));
+}
 /* Mode simple (migration 2026-12-24-noel-simple) : réglé sur le COMPTE (noel_simple_save, ou l'administrateur dans #famille), rendu par
    noel_faces ; gardé aussi sur l'appareil (store « simple ») pour s'appliquer dès l'ouverture. Sans décor ni stickers (pas même les siens),
    sans « Décorer », sans prix payé ni « Participer » / « à plusieurs » à créer ; bouton « 🔗 Voir l'article », phrases claires, contraste
    renforcé ; « Quoi de neuf ? » sans les nouveautés de déco (deco:1). */
 let simpleMode = store.get("simple") === "1";
 function setSimple(on){
-  simpleMode = !!on; store.set("simple", simpleMode ? "1" : "");
+  simpleMode = !!on && feat("simple"); store.set("simple", simpleMode ? "1" : "");
   simpleMode ? document.documentElement.dataset.simple = "" : delete document.documentElement.dataset.simple;
 }
 setSimple(simpleMode);
@@ -1129,43 +1167,45 @@ function releaseUndo(id){
    Plusieurs mises à jour manquées : tout est fusionné, les 4 nouveautés principales en grand, le reste replié dans « Et aussi ».
    Pour annoncer une nouveauté : ajouter une entrée EN HAUT de NEWS avec n = le plus grand + 1 (jamais réutiliser un numéro).
    Chaque point : e emoji, t titre court, d une phrase simple, go écran à ouvrir (facultatif), big 1 = mis en avant,
-   who "list" (a une liste à soi) ou "admin" (administrateur seul). Rien sur les réservations de sa propre liste (règle 1). */
+   who "list" (a une liste à soi) ou "admin" (administrateur seul). Rien sur les réservations de sa propre liste (règle 1).
+   Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
+   store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
   {n:7, date:"Décembre 2026", items:[
-    {e:"🏡", t:"Les grandes occasions", d:"Naissance, crémaillère, mariage, diplôme : Dorian peut ouvrir une partie spéciale en haut d'une liste.", big:1, o:["🍼", "💍", "🎓"]},
-    {deco:1, e:"🎲", t:"Décore pour moi !", d:"Dans « Décorer », un seul bouton pour une jolie liste toute prête.", go:"style", who:"list", big:1, o:["🎨", "✨", "🎀"]},
-    {e:"♻️", t:"Seconde main bienvenue", d:"Coche-le sur une idée : la famille saura qu'un objet d'occasion te fait aussi plaisir.", go:"ajouter", who:"list", big:1, o:["📚", "🧸", "💚"]},
-    {e:"🧹", t:"Le grand tri", d:"En octobre, si des idées ont plus d'un an, tu choisis en deux boutons : tu le veux toujours, ou tu le retires.", who:"list"},
-    {e:"🎂", t:"Les prochains anniversaires", d:"En dehors de Noël, l'accueil montre les prochains anniversaires de la famille."},
-    {e:"🌷", t:"Fête des mères et des pères", d:"Deux semaines avant, un petit rappel avec la liste de maman ou de papa."},
-    {e:"🔗", t:"Un lien qui ne va pas ?", d:"Si tu colles ton panier ou une recherche, le site te le dit gentiment.", go:"ajouter"},
-    {e:"⏰", t:"Commander à temps", d:"Dans « J'offre », un rappel si la livraison annoncée par le magasin risque d'arriver trop tard.", go:"offre", big:1, o:["🚚", "📦", "🎁"]},
+    {f:"occasions", e:"🏡", t:"Les grandes occasions", d:"Naissance, crémaillère, mariage, diplôme : Dorian peut ouvrir une partie spéciale en haut d'une liste.", big:1, o:["🍼", "💍", "🎓"]},
+    {f:"decore-moi", deco:1, e:"🎲", t:"Décore pour moi !", d:"Dans « Décorer », un seul bouton pour une jolie liste toute prête.", go:"style", who:"list", big:1, o:["🎨", "✨", "🎀"]},
+    {f:"seconde-main", e:"♻️", t:"Seconde main bienvenue", d:"Coche-le sur une idée : la famille saura qu'un objet d'occasion te fait aussi plaisir.", go:"ajouter", who:"list", big:1, o:["📚", "🧸", "💚"]},
+    {f:"tri", e:"🧹", t:"Le grand tri", d:"En octobre, si des idées ont plus d'un an, tu choisis en deux boutons : tu le veux toujours, ou tu le retires.", who:"list"},
+    {f:"anniv-proches", e:"🎂", t:"Les prochains anniversaires", d:"En dehors de Noël, l'accueil montre les prochains anniversaires de la famille."},
+    {f:"fetes-parents", e:"🌷", t:"Fête des mères et des pères", d:"Deux semaines avant, un petit rappel avec la liste de maman ou de papa."},
+    {f:"liens-pieges", e:"🔗", t:"Un lien qui ne va pas ?", d:"Si tu colles ton panier ou une recherche, le site te le dit gentiment.", go:"ajouter"},
+    {f:"livraison", e:"⏰", t:"Commander à temps", d:"Dans « J'offre », un rappel si la livraison annoncée par le magasin risque d'arriver trop tard.", go:"offre", big:1, o:["🚚", "📦", "🎁"]},
     {deco:1, e:"🧲", t:"Stickers bien alignés", d:"En glissant un sticker, il s'aligne tout seul sur le milieu ou sur ses voisins.", go:"style", who:"list"},
     {deco:1, e:"💬", t:"Plus de texte sur les stickers", d:"Les bulles et les post-it acceptent maintenant des phrases plus longues.", go:"style", who:"list"}
   ]},
   {n:6, date:"Décembre 2026", items:[
-    {e:"👓", t:"Le mode simple", d:"Des boutons bien lisibles, sans décorations. Pour l'essayer : Profil, puis « Mode simple ».", go:"profil", big:1, o:["🔍", "👍", "✨"]},
-    {e:"❓", t:"Besoin d'aide ?", d:"Les réponses aux questions les plus courantes, et un bouton pour prévenir Dorian.", go:"aide", big:1, o:["💬", "🙋", "👍"]},
-    {e:"⚠️", t:"Prévenu si un cadeau change", d:"Si quelqu'un modifie ou retire un cadeau que tu offres, une notification te prévient.", go:"profil", o:["🔔", "🎁", "👀"]},
-    {e:"🎄", t:"Un rappel avant Noël", d:"Vers le 12 décembre, une notification s'il te reste des cadeaux à acheter.", go:"offre", o:["🛍️", "🔔", "🎁"]}
+    {f:"simple", e:"👓", t:"Le mode simple", d:"Des boutons bien lisibles, sans décorations. Pour l'essayer : Profil, puis « Mode simple ».", go:"profil", big:1, o:["🔍", "👍", "✨"]},
+    {f:"aide", e:"❓", t:"Besoin d'aide ?", d:"Les réponses aux questions les plus courantes, et un bouton pour prévenir Dorian.", go:"aide", big:1, o:["💬", "🙋", "👍"]},
+    {f:"notifs", e:"⚠️", t:"Prévenu si un cadeau change", d:"Si quelqu'un modifie ou retire un cadeau que tu offres, une notification te prévient.", go:"profil", o:["🔔", "🎁", "👀"]},
+    {f:"notifs", e:"🎄", t:"Un rappel avant Noël", d:"Vers le 12 décembre, une notification s'il te reste des cadeaux à acheter.", go:"offre", o:["🛍️", "🔔", "🎁"]}
   ]},
   {n:5, date:"Décembre 2026", items:[
-    {e:"📖", t:"Le livre des cadeaux", d:"Tes cadeaux reçus rangés comme un album. Ajoute un petit mot ou une photo à chacun.", go:"livre", who:"list", big:1, o:["🎁", "📷", "✏️"]},
-    {e:"🎂", t:"Joyeux anniversaire !", d:"Le jour J, des confettis sur sa liste et un bouton pour lui souhaiter.", big:1, o:["🎉", "🎈", "🍰"]},
-    {deco:1, e:"✉️", t:"De nouvelles ouvertures", d:"Une enveloppe à décacheter, des rideaux, de la neige, une carte à gratter. Dans « Décorer », puis « Plus ».", go:"style", who:"list", o:["🎭", "❄️", "✨"]},
-    {deco:1, e:"🖍️", t:"Des stickers dessinés", d:"Houx, tampon du Pôle Nord, couronne, ballons… et des thèmes pour le printemps, l'été, l'automne et les anniversaires.", go:"style", who:"list", o:["🌸", "☀️", "🍂"]}
+    {f:"livre", e:"📖", t:"Le livre des cadeaux", d:"Tes cadeaux reçus rangés comme un album. Ajoute un petit mot ou une photo à chacun.", go:"livre", who:"list", big:1, o:["🎁", "📷", "✏️"]},
+    {f:"anniv", e:"🎂", t:"Joyeux anniversaire !", d:"Le jour J, des confettis sur sa liste et un bouton pour lui souhaiter.", big:1, o:["🎉", "🎈", "🍰"]},
+    {f:"deco-fetes", deco:1, e:"✉️", t:"De nouvelles ouvertures", d:"Une enveloppe à décacheter, des rideaux, de la neige, une carte à gratter. Dans « Décorer », puis « Plus ».", go:"style", who:"list", o:["🎭", "❄️", "✨"]},
+    {f:"deco-fetes", deco:1, e:"🖍️", t:"Des stickers dessinés", d:"Houx, tampon du Pôle Nord, couronne, ballons… et des thèmes pour le printemps, l'été, l'automne et les anniversaires.", go:"style", who:"list", o:["🌸", "☀️", "🍂"]}
   ]},
   {n:4, date:"Décembre 2026", items:[
-    {e:"👋", t:"Depuis ta dernière visite", d:"En arrivant, un petit résumé : les nouvelles idées et les cadeaux pris sur les listes de la famille.", big:1, o:["🎁", "✅", "🎂"]}
+    {f:"depuis", e:"👋", t:"Depuis ta dernière visite", d:"En arrivant, un petit résumé : les nouvelles idées et les cadeaux pris sur les listes de la famille.", big:1, o:["🎁", "✅", "🎂"]}
   ]},
   {n:3, date:"Décembre 2026", items:[
-    {e:"🔔", t:"Sois prévenu", d:"Une notification quand la famille ajoute des idées, et une semaine avant les anniversaires. Active-la dans ton profil.", go:"profil", big:1, o:["🎁", "🎂", "✨"]},
-    {e:"📲", t:"Le site sur ton écran d'accueil", d:"Une icône à côté de tes applis : un geste, et tes listes s'ouvrent.", go:"ecran", big:1, o:["🎄", "✨", "👆"]},
+    {f:"notifs", e:"🔔", t:"Sois prévenu", d:"Une notification quand la famille ajoute des idées, et une semaine avant les anniversaires. Active-la dans ton profil.", go:"profil", big:1, o:["🎁", "🎂", "✨"]},
+    {f:"ecran", e:"📲", t:"Le site sur ton écran d'accueil", d:"Une icône à côté de tes applis : un geste, et tes listes s'ouvrent.", go:"ecran", big:1, o:["🎄", "✨", "👆"]},
     {e:"📴", t:"Même sans réseau", d:"Les listes déjà ouvertes restent lisibles sans réseau, au magasin par exemple."},
     {e:"↩️", t:"Un retrait par erreur ?", d:"Après « Je ne l'offre plus », touche « Annuler » : tout revient, même « C'est acheté » et le prix payé.", go:"offre"},
     {e:"🎁", t:"Déjà reçu ? Tu es prévenu", d:"Si quelqu'un a déjà reçu ce que tu offrais, « J'offre » te le dit au lieu de le faire disparaître.", go:"offre"},
-    {e:"💬", t:"Dorian te répond", d:"Tes suggestions pour le site s'affichent avec sa réponse en dessous.", go:"idee"},
-    {deco:1, e:"💚", t:"Bravo pour la déco !", d:"Une liste joliment décorée ? Dis-le d'un geste, en bas de la liste.", big:1, o:["🎨", "✨", "💚"]},
+    {f:"reponses", e:"💬", t:"Dorian te répond", d:"Tes suggestions pour le site s'affichent avec sa réponse en dessous.", go:"idee"},
+    {f:"bravo", deco:1, e:"💚", t:"Bravo pour la déco !", d:"Une liste joliment décorée ? Dis-le d'un geste, en bas de la liste.", big:1, o:["🎨", "✨", "💚"]},
     {e:"🖼️", t:"Des photos qui restent", d:"La photo d'un cadeau est gardée sur le site. Elle ne disparaît plus quand le magasin la change."}
   ]},
   {n:2, date:"Décembre 2026", items:[
@@ -1186,7 +1226,17 @@ const NEWS = [
   ]}
 ];
 const NEWS_TOP = NEWS[0].n;
-const wnFor = it => !(simpleMode && it.deco) && (!it.who || (it.who === "admin" ? home.me.admin : home.me.hasList !== false));
+// Nouveauté en bêta (f) : jamais montrée avant d'être validée, même aux bêta-testeurs ; vue = sa clé dans store « vuf »
+const wnFor = it => (!it.f || featsOn.has(it.f)) && !(simpleMode && it.deco) && (!it.who || (it.who === "admin" ? home.me.admin : home.me.hasList !== false));
+// Mise en ligne sans diaporama (choix de Dorian, 3 décembre 2026) : les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
+// elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
+const NEWS_QUIET = 7;
+const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
+const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
+function wnSeen(){
+  const v = jsonSet("vuf"); NEWS.forEach(u => u.items.forEach(it => { if(it.f && featsOn.has(it.f)) v.add(it.f); }));
+  store.set("vu", String(NEWS_TOP)); store.set("vuf", JSON.stringify([...v]));
+}
 const WN_TINTS = ["#e0a82e", "#2f9e6a", "#d6404f", "#3b8fe0", "#8a5bd6", "#e0559a"];
 // Illustration d'une diapo : ma vraie fiche (v "tile"), sinon le gros emoji avec trois petits qui flottent autour
 function wnArt(it){
@@ -1198,9 +1248,8 @@ const wnTry = it => it.go != null ? `<button type="button" class="wn-try" data-w
 // all : depuis le profil, tout l'historique par date (liste) ; sinon seulement ce qui n'a pas été vu (diaporama)
 function newsOpen(all){
   if(!home || document.querySelector(".wn")) return;
-  const seen = +store.get("vu") || 0;
-  const ups = NEWS.filter(u => all || u.n > seen).map(u => ({...u, items:u.items.filter(wnFor)})).filter(u => u.items.length);
-  if(!ups.length){ store.set("vu", String(NEWS_TOP)); return; }
+  const ups = NEWS.map(u => ({...u, items:u.items.filter(it => wnFor(it) && (all || wnNew(u, it)))})).filter(u => u.items.length);
+  if(!ups.length){ wnSeen(); return; }
   let i = 0, body, foot, slides = 0;
   const card = it => `<div class="wn-item" style="--i:${i}; --tint:${WN_TINTS[i++ % WN_TINTS.length]}"><span class="wn-ico" aria-hidden="true">${esc(it.e)}</span>
     <div><b>${esc(it.t)}</b><p>${esc(it.d)}</p>${wnTry(it)}</div></div>`;
@@ -1231,7 +1280,7 @@ function newsOpen(all){
   const at = () => track ? Math.round(track.scrollLeft / track.clientWidth) : 0;
   const goSlide = k => track.scrollTo({left:k * track.clientWidth, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
   const close = (to, party) => {
-    store.set("vu", String(NEWS_TOP));
+    wnSeen();
     w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
     if(party) burst();
     if(to != null) go(to === "liste/me" ? "liste/" + home.me.id : to); else { prev && prev.focus && prev.focus(); if(!all) setTimeout(sinceMaybe, 500); }
@@ -1254,7 +1303,7 @@ function newsOpen(all){
   w.querySelector(".wn-foot .btn").focus({preventScroll:true});
 }
 // Après le chargement d'un écran : pas pendant une saisie ni dans l'éditeur, pour ne rien interrompre
-const newsMaybe = () => { const r = route(); if(+store.get("vu") < NEWS_TOP && !/^(ajouter|modifier|style|famille|code)/.test(r)) setTimeout(() => newsOpen(false), 400); };
+const newsMaybe = () => { const r = route(); if(wnAny() && !/^(ajouter|modifier|style|famille|code)/.test(r)) setTimeout(() => newsOpen(false), 400); };
 /* ---------- « Depuis ta dernière visite » ----------
    Fenêtre à l'arrivée (choix de Dorian), seulement s'il s'est passé quelque chose : noel_since (migration 2026-12-22-noel-depuis) compte
    PAR LISTE les idées ajoutées et les cadeaux pris sur les listes des AUTRES, jamais rien sur les réservations de sa propre liste (règle 1).
@@ -1284,9 +1333,9 @@ function sinceItems(d){
     if(n == null || n > 7 || new Date(+today + (n - 7) * 864e5) <= since) continue;
     it.push({e:"🎂", t:`Anniversaire de ${esc(m.name)}`, d:n === 0 ? "C'est aujourd'hui !" : n === 1 ? "C'est demain." : `Dans ${n} jours.`, go:"liste/" + m.id, b:"Voir la liste →"});
   }
-  for(const l of d.likes || []) it.push({e:"💚", t:l.mine ? "Bravo pour ta déco !" : `Bravo pour la déco de ${esc(l.name)}`,
+  if(feat("bravo")) for(const l of d.likes || []) it.push({e:"💚", t:l.mine ? "Bravo pour ta déco !" : `Bravo pour la déco de ${esc(l.name)}`,
     d:`${andNames(l.names)} ${l.names.length > 1 ? "ont" : "a"} aimé ${l.mine ? "ta liste" : "sa liste"}.`, go:"liste/" + l.id, b:"Voir la liste →"});
-  if(d.replies) it.push({e:"💬", t:"Dorian t'a répondu", d:d.replies > 1 ? `${d.replies} réponses à tes suggestions.` : "Une réponse à ta suggestion.", go:"idee", b:"Lire →"});
+  if(d.replies && feat("reponses")) it.push({e:"💬", t:"Dorian t'a répondu", d:d.replies > 1 ? `${d.replies} réponses à tes suggestions.` : "Une réponse à ta suggestion.", go:"idee", b:"Lire →"});
   return it;
 }
 function sinceWhen(iso){
@@ -1331,14 +1380,17 @@ const WELCOME = [
   {e:"🔒", t:"La surprise est gardée", d:"Personne ne voit ce qui est pris sur sa propre liste. Tu ne peux pas faire de bêtise !", o:["😊", "💚", "⭐"]}
 ];
 function welcomeOpen(){
-  if(!home || document.querySelector(".wn")) return;
+  if(!home || !feat("bienvenue") || document.querySelector(".wn")) return;
   const pref = simpleMode;
   const sl = WELCOME.map((it, k) => `<section class="wn-slide" style="--tint:${WN_TINTS[k % WN_TINTS.length]}">${wnArt(it)}<div class="wn-txt"><b>${esc(it.t)}</b><p>${esc(it.d)}</p></div></section>`);
   const opt = (on, e, t, d) => `<button type="button" class="welc-opt" data-welc="${on ? 1 : 0}"${on === pref ? " data-pref" : ""}><span aria-hidden="true">${e}</span><b>${t}</b><small>${d}</small></button>`;
   const easy = opt(true, "👓", "Tout simple", "Gros boutons bien lisibles, sans décorations. Juste lire les listes et offrir."),
         fancy = opt(false, "🎨", "Avec les décorations", "Chacun décore sa liste : couleurs, stickers, effets.");
-  sl.push(`<section class="wn-slide" style="--tint:#3b8fe0"><div class="wn-txt"><b>Comment veux-tu voir le site ?</b><p>Tu pourras changer d'avis dans ton profil.</p>
-    <div class="welc">${pref ? easy + fancy : fancy + easy}</div></div></section>`);
+  // Sans le mode simple (pas encore validé, mode bêta) : un simple « C'est parti » à la place du choix
+  sl.push(feat("simple") ? `<section class="wn-slide" style="--tint:#3b8fe0"><div class="wn-txt"><b>Comment veux-tu voir le site ?</b><p>Tu pourras changer d'avis dans ton profil.</p>
+    <div class="welc">${pref ? easy + fancy : fancy + easy}</div></div></section>`
+    : `<section class="wn-slide" style="--tint:#3b8fe0"><div class="wn-txt"><b>À toi de jouer !</b><p>Ajoute tes idées, regarde celles de la famille.</p>
+    <div class="welc"><button type="button" class="btn" data-welc="x">C'est parti ! 🎉</button></div></div></section>`);
   const w = document.createElement("div");
   w.className = "wn";
   w.innerHTML = `<div class="wn-box show" role="dialog" aria-modal="true" aria-labelledby="wn-t">
@@ -1362,6 +1414,7 @@ function welcomeOpen(){
     const c = e.target.closest("[data-welc]"); if(!c) return;
     const on = c.dataset.welc === "1";
     close(); burst(true);
+    if(c.dataset.welc === "x") return;
     run(async()=>{ await api("noel_simple_save", {p_on:on}); setSimple(on); }, on ? "C'est parti, en mode simple ✓" : "C'est parti ! 🎉");
   });
   document.addEventListener("keydown", key);
@@ -1372,7 +1425,7 @@ function welcomeOpen(){
 const sinceOk = () => home && !offline && !typing() && !document.querySelector(".wn") && !/^(ajouter|modifier|style|famille|code)/.test(route());
 async function sinceMaybe(){
   // « Quoi de neuf ? » d'abord : sa fermeture rappelle sinceMaybe
-  if(sinceAsked || !token || !sinceOk() || +store.get("vu") < NEWS_TOP) return;
+  if(!feat("depuis") || sinceAsked || !token || !sinceOk() || wnAny()) return;
   sinceAsked = true; sinceAt = Date.now();
   let d;
   try{ d = await api("noel_since"); }catch(e){ sinceAsked = false; return; }
@@ -1462,7 +1515,7 @@ const nth = d => d === 1 ? "1er" : d;
 const birthWhen = b => { const n = birthIn(b); return n === 0 ? "aujourd'hui" : n === 1 ? "demain" : n <= 30 ? `dans ${n} jours` : `le ${nth(b[1])} ${MOIS[b[0] - 1]}`; };
 // Occasions spéciales ouvertes par l'administrateur sur une liste (migration 2026-12-25-noel-occasions) : {k, d, t} de noel_home / noel_list
 const OCC = {naissance:["🍼", "Naissance"], cremaillere:["🏡", "Crémaillère"], mariage:["💍", "Mariage"], diplome:["🎓", "Diplôme"], fete:["🎉", "Fête"]};
-const occOk = o => !!(o && OCC[o.k] && /^\d{4}-\d{2}-\d{2}$/.test(o.d || ""));
+const occOk = o => !!(o && feat("occasions") && OCC[o.k] && /^\d{4}-\d{2}-\d{2}$/.test(o.d || ""));
 const occName = o => o.t || OCC[o.k][1];
 const occLabel = o => `${OCC[o.k][0]} ${occName(o)} ${dayText(o.d)}`;
 const isoDay = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -1483,6 +1536,7 @@ function feteDay(kind, y){
 }
 // Petit bandeau deux semaines avant (jusqu'au jour même), vers la liste de chaque maman ou papa de la famille (jamais à soi-même)
 function feteHtml(people){
+  if(!feat("fetes-parents")) return "";
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return [["mere", "🌷", "Fête des mères"], ["pere", "👔", "Fête des pères"]].map(([k, e, t]) => {
     const d = feteDay(k, today.getFullYear()), n = Math.round((d - today) / 864e5), who = people.filter(m => m.fete === k && m.id !== home.me.id);
@@ -1504,7 +1558,7 @@ const personBtn = (m, kid, demo) => { const st = styleOf(m.id), n = birthIn(m.bi
     // Ce qui reste à offrir (free, d'après noel_home) ; ancien serveur sans free : le total
     : m.free == null ? `<span class="cap">${m.count > 1 ? m.count + " idées" : "1 idée"}</span>`
     : m.free ? `<span class="cap">${m.free > 1 ? m.free + " idées restantes" : "1 idée restante"}</span>` : `<span class="cap none">Tout est déjà pris</span>`;
-  return `<li><button type="button" class="person${n === 0 ? " bdtoday" : ""}"${col}${demo ? ` tabindex="-1"` : ` data-go="liste/${m.id}"`}>${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${m.offered && !simpleMode ? `<small class="ok" title="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}" aria-label="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}">✓ ${m.offered}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b>${cap}${m.offered && simpleMode ? `<span class="cap gives">✓ Tu lui offres déjà ${m.offered > 1 ? m.offered + " cadeaux" : "un cadeau"}</span>` : ""}</button></li>` };
+  return `<li><button type="button" class="person${n === 0 && feat("anniv") ? " bdtoday" : ""}"${col}${demo ? ` tabindex="-1"` : ` data-go="liste/${m.id}"`}>${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${m.offered && !simpleMode ? `<small class="ok" title="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}" aria-label="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}">✓ ${m.offered}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b>${cap}${m.offered && simpleMode ? `<span class="cap gives">✓ Tu lui offres déjà ${m.offered > 1 ? m.offered + " cadeaux" : "un cadeau"}</span>` : ""}</button></li>` };
 // Sur l'accueil, seulement la photo de profil. Les notifications et l'écran d'accueil du téléphone sont proposés plus tard, après
 // une première action réussie (nudgeMaybe), pas dès l'arrivée.
 function tip(){
@@ -1517,9 +1571,9 @@ function tip(){
    « Non merci » ne la repropose plus (tipPush, tip), « Plus tard » (ou fermer) la repropose dans 3 jours. Jamais pendant une saisie,
    dans l'éditeur, sans réseau, ni par-dessus une autre fenêtre. */
 function nudgeWhat(){
-  if(pushState === "off" && !store.get("tipPush")) return {k:"tipPush", e:"🔔", t:"Tu veux être prévenu quand la famille ajoute des idées ?",
+  if(feat("notifs") && pushState === "off" && !store.get("tipPush")) return {k:"tipPush", e:"🔔", t:"Tu veux être prévenu quand la famille ajoute des idées ?",
     d:"Une petite notification sur ce téléphone, et une semaine avant les anniversaires.", yes:"Oui, préviens-moi", act:"push"};
-  if(PHONE && !standalone() && !store.get("tip")) return {k:"tip", e:"📲", t:"Mettre le site sur ton écran d'accueil ?",
+  if(feat("ecran") && PHONE && !standalone() && !store.get("tip")) return {k:"tip", e:"📲", t:"Mettre le site sur ton écran d'accueil ?",
     d:"Une icône à côté de tes applis : tu retrouves les listes d'un seul geste.", yes:installEvt ? "Ajouter" : "Montre-moi", act:"install"};
   return null;
 }
@@ -1575,7 +1629,7 @@ function dueOf(ownerId){
 }
 // Pas encore acheté et la livraison risque d'arriver trop tard (ou pris depuis 10 jours sans date en vue)
 function lateOf(o){
-  const v = shipOk(o.ship); if(!v || o.bought || o.removed || o.received || (o.amount != null && !o.buyer)) return null;
+  const v = feat("livraison") && shipOk(o.ship); if(!v || o.bought || o.removed || o.received || (o.amount != null && !o.buyer)) return null;
   const due = dueOf(o.ownerId);
   if(due) return due[0] <= v[1] + 3 ? due : null;
   return o.at && (Date.now() - isoDay(o.at)) / 864e5 >= 10 ? [null, ""] : null;
@@ -1602,7 +1656,7 @@ function homeView(){
   const filters = groups.length > 1 ? `<div class="filters" role="group" aria-label="Afficher">${[["", "Tout le monde"], ...groups.map(g => [String(g.id ?? g.name), g.name])].map(([k, label]) =>
     `<button type="button" data-hg="${esc(k)}" aria-pressed="${hgroup === k}">${esc(label)}</button>`).join("")}</div>` : "";
   // Mon anniversaire : un mot et quelques confettis doux, une fois par jour sur cet appareil
-  const bday = birthIn(me.birth) === 0;
+  const bday = feat("anniv") && birthIn(me.birth) === 0;
   if(bday && !opened_.get("bdme")){ opened_.set("bdme"); burstPending = "doux"; }
   // Clins d'œil discrets : le 25 décembre et le 1er janvier seulement (date de l'appareil), comme pour son anniversaire
   const now = new Date(), xmas = now.getMonth() === 11 && now.getDate() === 25, ny = now.getMonth() === 0 && now.getDate() === 1;
@@ -1610,7 +1664,7 @@ function homeView(){
   const hi = bday ? `Joyeux anniversaire ${esc(me.name)} ! 🎂` : xmas ? `Joyeux Noël ${esc(me.name)} ! 🎄` : ny ? `Bonne année ${esc(me.name)} ! 🥂` : `Bonjour ${esc(me.name)}`;
   // Hors saison de Noël : les un ou deux prochains anniversaires de la famille, à la place du compte à rebours
   const people = [...kids, ...groups.flatMap(g => g.members)].filter((m, i, a) => a.findIndex(x => x.id === m.id) === i);
-  const next = NOEL ? [] : people.filter(m => birthIn(m.birth) != null).sort((a, b) => birthIn(a.birth) - birthIn(b.birth)).slice(0, 2);
+  const next = NOEL || !feat("anniv-proches") ? [] : people.filter(m => birthIn(m.birth) != null).sort((a, b) => birthIn(a.birth) - birthIn(b.birth)).slice(0, 2);
   const top = next.length ? `<div class="bdnext">${next.map(m => `<button type="button" class="days bd" data-go="liste/${m.id}">🎂 ${esc(m.name)} · ${birthWhen(m.birth)}</button>`).join("")}</div>`
     : days() && !xmas ? `<span class="days">${days()}</span>` : "";
   // Ma liste a une occasion ouverte (crémaillère, mariage…) : un mot pour y ajouter des idées
@@ -1624,7 +1678,7 @@ function homeView(){
   ${filters}
   ${tiles.length ? `<h2>${kids.length && !others.length ? "Les listes que tu gères" : "Les listes de la famille"}</h2><ul class="people">${tiles.join("")}</ul>` : `<p class="muted">Les listes des autres apparaîtront ici.</p>`}
   ${tip()}
-  <p class="helplink"><button type="button" class="link" data-go="aide">❓ Besoin d'aide ?</button></p>`;
+  ${feat("aide") ? `<p class="helplink"><button type="button" class="link" data-go="aide">❓ Besoin d'aide ?</button></p>` : ""}`;
 }
 
 /* ---------- Ce que j'offre ---------- */
@@ -1753,15 +1807,15 @@ function profileView(){
   ${simpleMode ? "" : ficheHtml()}
   <h2>Affichage</h2>
   <section class="card group">
-    ${toggleRow("data-simple", simpleMode, "👓 Mode simple", "Gros boutons bien lisibles, sans décorations : juste lire les listes et offrir. Sur tous tes appareils.")}
+    ${feat("simple") ? toggleRow("data-simple", simpleMode, "👓 Mode simple", "Gros boutons bien lisibles, sans décorations : juste lire les listes et offrir. Sur tous tes appareils.") : ""}
     <div style="display:flex; flex-direction:column; gap:10px"><b>Fond</b><div class="seg" role="group" aria-label="Fond">${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([k, l]) =>
       `<button type="button" data-theme-set="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div></div>
     ${toggleRow("data-size", document.documentElement.dataset.size === "big", "Texte plus grand")}
     ${simpleMode ? "" : toggleRow("data-plain", plainOthers(), "Listes des autres sans décor", "Cache les couleurs et stickers qu'ils ont choisis")}
   </section>
   <h2>Le site</h2>
-  <section class="card group"><button type="button" class="prow" data-go="aide"><span class="grow"><b>❓ Besoin d'aide ?</b><small>Les réponses aux questions courantes</small></span>${CHEV}</button><button type="button" class="prow" data-news><span class="grow"><b>✨ Quoi de neuf ?</b><small>Les dernières nouveautés du site</small></span>${CHEV}</button>${sinceLast() ? `<button type="button" class="prow" data-since><span class="grow"><b>👋 Depuis ta dernière visite</b><small>Relire le dernier résumé</small></span>${CHEV}</button>` : ""}<button type="button" class="prow" data-go="idee"><span class="grow"><b>💡 Une suggestion pour le site</b><small>${me.admin ? "Lire celles de la famille" : newReply() ? "<b class=\"new\">● Dorian t'a répondu</b>" : "Une idée, un souci ? Écris-le à Dorian"}</small></span>${CHEV}</button>${pushRow()}${standalone() ? "" : `<button type="button" class="prow" data-install><span class="grow"><b>📲 Sur l'écran d'accueil</b><small>Ouvre le site d'un seul geste, comme une appli</small></span>${CHEV}</button>`}</section>
-  ${me.admin ? `<h2>Administration</h2><section class="card group"><button type="button" class="prow" data-go="famille"><span class="grow"><b>Gérer la famille</b><small>Personnes, groupes, codes oubliés</small></span>${CHEV}</button></section>` : ""}
+  <section class="card group">${feat("aide") ? `<button type="button" class="prow" data-go="aide"><span class="grow"><b>❓ Besoin d'aide ?</b><small>Les réponses aux questions courantes</small></span>${CHEV}</button>` : ""}<button type="button" class="prow" data-news><span class="grow"><b>✨ Quoi de neuf ?</b><small>Les dernières nouveautés du site</small></span>${CHEV}</button>${feat("depuis") && sinceLast() ? `<button type="button" class="prow" data-since><span class="grow"><b>👋 Depuis ta dernière visite</b><small>Relire le dernier résumé</small></span>${CHEV}</button>` : ""}<button type="button" class="prow" data-go="idee"><span class="grow"><b>💡 Une suggestion pour le site</b><small>${me.admin ? "Lire celles de la famille" : newReply() ? "<b class=\"new\">● Dorian t'a répondu</b>" : "Une idée, un souci ? Écris-le à Dorian"}</small></span>${CHEV}</button>${pushRow()}${simpleMode && !betaOn ? "" : toggleRow("data-beta", betaOn, "🧪 Bêta-testeur", "Essaie les nouveautés avant tout le monde. S'il y a un souci, dis-le à Dorian.")}${standalone() || !feat("ecran") ? "" : `<button type="button" class="prow" data-install><span class="grow"><b>📲 Sur l'écran d'accueil</b><small>Ouvre le site d'un seul geste, comme une appli</small></span>${CHEV}</button>`}</section>
+  ${me.admin ? `<h2>Administration</h2><section class="card group"><button type="button" class="prow" data-go="famille"><span class="grow"><b>Gérer la famille</b><small>Personnes, groupes, codes oubliés</small></span>${CHEV}</button><button type="button" class="prow" data-go="beta"><span class="grow"><b>🧪 Nouveautés en test</b><small>Les valider pour toute la famille</small></span>${CHEV}</button></section>` : ""}
   <button type="button" class="btn ghost" data-logout>Se déconnecter</button>`;
 }
 
@@ -1843,7 +1897,7 @@ async function pushOff(quiet){
   pushState = "off"; store.set("tipPush", "1"); render();
 }
 function pushRow(){
-  if(!pushState || pushState === "none") return "";
+  if(!feat("notifs") || !pushState || pushState === "none") return "";
   if(pushState === "ios") return `<button type="button" class="prow" data-go="ecran"><span class="grow"><b>🔔 Notifications</b><small>Sur iPhone, mets d'abord le site sur l'écran d'accueil, puis ouvre-le depuis son icône</small></span>${CHEV}</button>`;
   if(pushState === "denied") return `<div class="prow"><span class="grow"><b>🔔 Notifications bloquées</b><small>Pour les recevoir, autorise-les dans les réglages du téléphone (Notifications), puis reviens ici</small></span></div>`;
   return toggleRow(`data-push="${pushState === "on" ? "off" : "on"}"`, pushState === "on", "🔔 Notifications", "Nouvelles idées de la famille, anniversaires une semaine avant");
@@ -1882,7 +1936,7 @@ function giftHtml(g, mine){
   const url = webUrl(g.url), shares = mine ? [] : g.shares, my = shares.find(x => x.mine), taken = !mine && g.taken && !g.mine;
   const tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
   const unlab = (v, w) => String(v).replace(new RegExp("^\\s*" + w + "\\s*:?\\s*", "i"), "") || String(v);   // « Couleur : rose » lu sur la page → « rose »
-  const chips = [g.size ? "Taille : " + unlab(g.size, "taille") : "", g.color ? "Couleur : " + unlab(g.color, "couleur") : "", g.note, g.used ? "♻️ Seconde main bienvenue" : ""].filter(Boolean);
+  const chips = [g.size ? "Taille : " + unlab(g.size, "taille") : "", g.color ? "Couleur : " + unlab(g.color, "couleur") : "", g.note, g.used && feat("seconde-main") ? "♻️ Seconde main bienvenue" : ""].filter(Boolean);
   let acts;
   if(mine) acts = `<button type="button" class="btn ghost" data-go="modifier/${g.id}">Modifier</button>`;
   else if(g.multi){
@@ -2017,7 +2071,7 @@ function listView(over, sel){
     opened_.set("ouv" + id); burstPending = st.ou;
   }
   // Jour de son anniversaire : confettis doux à l'ouverture de sa liste, une fois par jour sur cet appareil
-  if(!over && !prev && birthIn(list.member.birth) === 0 && !opened_.get("bd" + id)){ opened_.set("bd" + id); if(!burstPending) burstPending = "doux"; }
+  if(!over && !prev && feat("anniv") && birthIn(list.member.birth) === 0 && !opened_.get("bd" + id)){ opened_.set("bd" + id); if(!burstPending) burstPending = "doux"; }
   // Sections : « sans section » d'abord, puis dans l'ordre où elles apparaissent ; les cadeaux pris restent en bas de chacune
   // Occasion ouverte (crémaillère, naissance…) : ses idées d'abord, sous son propre titre ; mêmes cartes, mêmes boutons
   const occ = occOk(list.member.occasion) ? list.member.occasion : null, OK_ = "\u0001occ";
@@ -2074,7 +2128,7 @@ function triOld(){
 }
 function triBar(){
   const now = new Date();
-  if(!(list.mine || list.manage) || famView || now.getMonth() < 9 || (now.getMonth() === 11 && now.getDate() > 24) || store.get("tri" + list.member.id) === String(now.getFullYear())) return "";
+  if(!feat("tri") || !(list.mine || list.manage) || famView || now.getMonth() < 9 || (now.getMonth() === 11 && now.getDate() > 24) || store.get("tri" + list.member.id) === String(now.getFullYear())) return "";
   const n = triOld().length; if(!n) return "";
   return `<section class="card occbar"><p>🧹 <b>Le grand tri</b> : ${n > 1 ? n + " idées ont" : "1 idée a"} plus d'un an. ${list.mine ? "Tu les veux toujours ?" : "Toujours d'actualité ?"}</p>
     <div class="row"><button type="button" class="btn small" data-tri="go">Faire le tri</button><button type="button" class="btn ghost small" data-tri="later">Pas cette année</button></div></section>`;
@@ -2122,7 +2176,7 @@ function receivedHtml(over){
   const who = list.mine ? "t'a été offert" : "a été offert à " + esc(list.member.name);
   return `<details class="card" data-k="recus"${opened.has("recus") ? " open" : ""}><summary>🎁 Déjà reçus (${r.length})</summary>
     <p class="muted">Ce qui ${who}. Ces idées ne sont plus sur la liste.</p>
-    <button type="button" class="btn ghost" data-go="livre${list.mine ? "" : "/" + list.member.id}">📖 Ouvrir le livre des cadeaux</button>
+    ${feat("livre") ? `<button type="button" class="btn ghost" data-go="livre${list.mine ? "" : "/" + list.member.id}">📖 Ouvrir le livre des cadeaux</button>` : ""}
     ${r.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p>${souv && souv[g.id] && souv[g.id].n ? `<p class="souvline">« ${esc(souv[g.id].n)} »</p>` : ""}<p class="muted">${/^\d{4}-\d{2}$/.test(g.given || "") ? `Reçu en ${MOIS[+g.given.slice(5) - 1]} ${g.given.slice(0, 4)}` : `Noël ${+g.year}`}</p><button type="button" class="btn ghost small" data-again="${g.id}">Le remettre sur la liste</button></div></div>`).join("")}</details>`;
 }
 
@@ -2300,7 +2354,7 @@ function editView(){
       <label class="check"><input type="checkbox" name="top"${d.top ? " checked" : ""}> ★ ${other() ? "Très envie" : "J'en ai très envie"}</label>
       ${simpleMode && !d.multi ? "" : `<label class="check"><input type="checkbox" name="multi"${d.multi ? " checked" : ""}> 👥 Plusieurs personnes peuvent offrir cette idée</label>
       <p class="muted">Pour un livre, des chaussettes, une carte-cadeau… : chacun peut l'offrir, l'idée reste sur la liste.</p>`}
-      ${simpleMode && !d.used ? "" : `<label class="check"><input type="checkbox" name="used"${d.used ? " checked" : ""}> ♻️ Seconde main bienvenue</label>`}
+      ${(simpleMode || !feat("seconde-main")) && !d.used ? "" : `<label class="check"><input type="checkbox" name="used"${d.used ? " checked" : ""}> ♻️ Seconde main bienvenue</label>`}
       ${occOk(occOf(d.owner || home.me.id)) ? `<label class="check"><input type="checkbox" name="occ"${d.occ ? " checked" : ""}> ${esc(occLabel(occOf(d.owner || home.me.id)))} : pour l'occasion</label>` : ""}
       ${d.id ? "" : `<p class="dup" data-dup role="status"${dupText(d.title, d.url) ? "" : " hidden"}>${esc(dupText(d.title, d.url))}</p>`}
       ${errHtml()}
@@ -2430,7 +2484,7 @@ function linkHint(info, d){
     : info.searched ? "Informations complétées par une recherche Google : vérifie-les, surtout le prix." : "Vérifie les informations puis enregistre."];
   if(!d.price) parts.push("Ajoute le prix si tu le connais.");
   if(info.photoSearched) parts.push("Photo trouvée par une recherche d'images : vérifie-la.");
-  if(shipOk(info.ship)) parts.push(`🚚 Livraison annoncée : ${shipText(info.ship)}.`);
+  if(feat("livraison") && shipOk(info.ship)) parts.push(`🚚 Livraison annoncée : ${shipText(info.ship)}.`);
   if(!imgUrl(d.image)) parts.push(captureOn ? "Pas de photo : ajoute une capture de la page (bouton juste en dessous)." : "Tu peux ajouter une photo juste en dessous.");
   return parts.join(" ");
 }
@@ -2657,6 +2711,24 @@ async function readCapture(file){
 const pinInput = (name, label) => `<label>${label}<input class="pin" type="password" name="${name}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="${name === "old" ? "current-password" : "new-password"}"></label>`;
 // Suggestions pour le site : tout le monde écrit ; l'administrateur les lit en dessous (noel_suggestions) et les marque lues
 let ideeTxt = "";   // gardé si l'envoi échoue (l'écran est redessiné)
+/* ---------- Nouveautés en test (#beta, administrateur seul ; migration 2026-12-27-noel-beta) ----------
+   Une ligne par clé de FEATURES : « Valider pour tout le monde » (noel_feature_release), ou « Remettre en test » pour une déjà validée. */
+let betaAdm = null;   // réponse de noel_features : released {clé: date}, testers [prénoms]
+function betaView(){
+  const rel = (betaAdm && betaAdm.released) || {}, testers = (betaAdm && betaAdm.testers) || [];
+  const wait = FEATURES.filter(x => !rel[x.k]), done = FEATURES.filter(x => rel[x.k]);
+  const row = (x, btn) => `<div class="prow"><span class="grow"><b>${esc(x.e)} ${esc(x.t)}</b>${rel[x.k] ? `<small>Pour tout le monde depuis le ${esc(new Date(rel[x.k]).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}))}</small>` : ""}</span>${btn}</div>`;
+  return `${backBtn("profil", "Profil")}<h1>🧪 Nouveautés en test</h1>
+  ${errHtml()}
+  <p class="muted">Les bêta-testeurs voient tout ce qui est en test. Quand tu valides une nouveauté, toute la famille l'a, et elle apparaît dans « Quoi de neuf ? ».</p>
+  <p>${testers.length ? `Bêta-testeurs : <b>${esc(andList(testers))}</b>` : "Personne n'est bêta-testeur pour l'instant (interrupteur « 🧪 Bêta-testeur » du profil)."}</p>
+  <h2>En test · ${wait.length}</h2>
+  ${wait.length ? `<section class="card group">${wait.map(x => row(x, `<button type="button" class="btn small" data-release="${esc(x.k)}" data-v="1">Valider</button>`)).join("")}</section>
+    ${wait.length > 1 ? (confirming === "allbeta" ? `<p>Valider les ${wait.length} nouveautés pour toute la famille&nbsp;?</p><div class="row"><button type="button" class="btn" data-releaseall>Oui, tout valider</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
+      : `<button type="button" class="btn ghost" data-confirm="allbeta">Tout valider</button>`) : ""}`
+    : `<p class="muted">Rien en test : tout le monde a tout.</p>`}
+  ${done.length ? `<h2>Pour tout le monde · ${done.length}</h2><section class="card group">${done.map(x => row(x, `<button type="button" class="link" data-release="${esc(x.k)}" data-v="0">Remettre en test</button>`)).join("")}</section>` : ""}`;
+}
 const ideeView = () => `${backBtn("profil", "Profil")}<h1>Une suggestion pour le site</h1>
   ${errHtml()}
   <form class="card" data-form="idee">
@@ -2666,9 +2738,10 @@ const ideeView = () => `${backBtn("profil", "Profil")}<h1>Une suggestion pour le
   </form>
   ${suggs ? `<h2>Reçues${suggs.some(x => !x.done) ? ` · ${suggs.filter(x => !x.done).length} à lire` : ""}</h2>
     ${suggs.length ? `<ul class="suggs">${suggs.map(x => `<li class="card${x.done ? " done" : ""}"><p class="muted"><b>${esc(x.name)}</b> · ${esc(dateFr(x.at))}</p><p class="body">${esc(x.body)}</p>
-      <form class="reply" data-form="reply" data-id="${x.id}"><label>Ta réponse${x.reply ? "" : " (facultatif)"}<textarea class="field" name="reply" rows="2" maxlength="1000"${x.reply ? "" : " required"} placeholder="Seul ${esc(x.name)} la verra">${esc(x.reply || "")}</textarea></label>
+      ${feat("reponses") ? `<form class="reply" data-form="reply" data-id="${x.id}"><label>Ta réponse${x.reply ? "" : " (facultatif)"}<textarea class="field" name="reply" rows="2" maxlength="1000"${x.reply ? "" : " required"} placeholder="Seul ${esc(x.name)} la verra">${esc(x.reply || "")}</textarea></label>
         <span class="row"><button class="btn small">${x.reply ? "Changer la réponse" : "Répondre"}</button>
-        <button type="button" class="btn small ghost" data-sdone="${x.id}" data-v="${x.done ? 0 : 1}">${x.done ? "Remettre à lire" : "✓ Lu"}</button></span></form></li>`).join("")}</ul>`
+        <button type="button" class="btn small ghost" data-sdone="${x.id}" data-v="${x.done ? 0 : 1}">${x.done ? "Remettre à lire" : "✓ Lu"}</button></span></form>`
+        : `<span class="row"><button type="button" class="btn small ghost" data-sdone="${x.id}" data-v="${x.done ? 0 : 1}">${x.done ? "Remettre à lire" : "✓ Lu"}</button></span>`}</li>`).join("")}</ul>`
       : `<p class="muted">Rien pour l'instant.</p>`}` : ""}
   ${mySuggs && mySuggs.length ? `<h2>Tes suggestions</h2>
     <ul class="suggs">${mySuggs.map(x => `<li class="card"><p class="muted">${esc(dateFr(x.at))}</p><p class="body">${esc(x.body)}</p>
@@ -2851,9 +2924,9 @@ function personView(m){
     <label class="check"><input type="checkbox" data-adm="hasList" data-id="${m.id}"${vw.hasList ? " checked" : ""}> A sa propre liste</label>
     ${vw.hasList ? "" : `<p class="muted">Sans liste : peut seulement offrir.</p>`}</section>
   ${child ? "" : `<section class="card"><h2>Affichage</h2>
-    <label class="check"><input type="checkbox" data-adm="simple" data-id="${m.id}"${vw.simple ? " checked" : ""}> 👓 Mode simple</label>
+    ${feat("simple") ? `<label class="check"><input type="checkbox" data-adm="simple" data-id="${m.id}"${vw.simple ? " checked" : ""}> 👓 Mode simple</label>` : ""}
     <p class="muted">Gros boutons bien lisibles, sans décorations. ${n} pourra le changer dans son profil.</p></section>`}
-  ${vw.hasList ? occasionCard(m, vw) : ""}
+  ${vw.hasList && feat("occasions") ? occasionCard(m, vw) : ""}
   ${vw.hasList ? (viewers.length ? whoSees : "") : ""}
   ${whatSees}
   ${childBox}
@@ -2895,7 +2968,7 @@ function addPersonView(){
     ${p.child ? `<p><b>Qui gère sa liste ?</b></p><div class="pills">${adults(0).map(o => pill(esc(o.name), `name="mgr" value="${o.id}"`, p.mgr.includes(o.id))).join("")}</div>` : ""}
     ${admin.groups.length ? `<p><b>Groupes</b></p><div class="pills">${admin.groups.map(g => pill(esc(g.name), `name="g" value="${g.id}"`, groups.includes(g.id))).join("")}</div>` : ""}
     ${p.child ? "" : `<label class="check"><input type="checkbox" name="list"${p.list ? " checked" : ""}> A sa propre liste de Noël</label>
-      <label class="check"><input type="checkbox" name="simple"${p.simple ? " checked" : ""}> 👓 Mode simple (gros boutons, sans décorations)</label>
+      ${feat("simple") ? `<label class="check"><input type="checkbox" name="simple"${p.simple ? " checked" : ""}> 👓 Mode simple (gros boutons, sans décorations)</label>` : ""}
       <details data-k="login"${opened.has("login") || p.login ? " open" : ""}><summary>Choisir son identifiant</summary>
         <label>Identifiant (vide = le prénom)<input type="text" name="login" maxlength="30" autocapitalize="none" autocomplete="off" value="${esc(p.login)}"></label></details>`}
     ${errHtml()}
@@ -3017,7 +3090,7 @@ function warp(){
 }
 function screen(r){
   if(r.startsWith("liste/") && list) return tri && tri.id === list.member.id ? triView() : listView();
-  if(r.split("/")[0] === "livre" && list) return bookView();
+  if(r.split("/")[0] === "livre" && list && feat("livre")) return bookView();
   if((r.startsWith("ajouter") || r.startsWith("modifier/")) && draft) return editView();
   if(r.split("/")[0] === "famille" && admin) return adminView();
   if(r === "offre") return offerView();
@@ -3025,9 +3098,10 @@ function screen(r){
   if(r === "profil") return profileView();
   if(r === "code") return codeView();
   if(r === "idee") return ideeView();
-  if(r === "aide") return aideView();
+  if(r === "aide" && feat("aide")) return aideView();
+  if(r === "beta" && home.me.admin) return betaView();
   if(r === "favori") return favoriView();
-  if(r === "ecran") return ecranView();
+  if(r === "ecran" && feat("ecran")) return ecranView();
   return homeView();
 }
 // L'éditeur de style (site/editeur.js) n'est chargé qu'à l'ouverture de « Personnaliser » : la page reste légère pour tous les autres.
@@ -3053,12 +3127,13 @@ async function load(){
   const sg = page === "idee" && h.me.admin ? (await api("noel_suggestions")).suggestions : null;
   // Mes suggestions et les réponses de Dorian (#idee) ; dans le profil, seulement pour signaler une réponse pas encore lue
   // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
-  const lk = page === "liste" && l ? await api("noel_style_likes", {p_member:who}).catch(()=>null) : null;
+  const lk = page === "liste" && l && feat("bravo") ? await api("noel_style_likes", {p_member:who}).catch(()=>null) : null;
   // Vœux d'anniversaire : seulement le jour même (la base revérifie) ; un échec n'empêche jamais d'afficher la liste
-  const bw = page === "liste" && l && birthIn(l.member && l.member.birth) === 0 ? await api("noel_birthday_wishes", {p_member:who}).catch(()=>null) : null;
+  const bw = page === "liste" && l && feat("anniv") && birthIn(l.member && l.member.birth) === 0 ? await api("noel_birthday_wishes", {p_member:who}).catch(()=>null) : null;
   // Livre des cadeaux : souvenirs des cadeaux reçus (la personne et qui gère sa liste)
-  const sv = (page === "livre" || page === "liste") && l && (l.mine || l.manage) && (l.received || []).length ? await api("noel_souvenirs", {p_member:who}).then(x => x.souvenirs).catch(()=>null) : null;
-  const ms = (page === "idee" || page === "profil") && !h.me.admin ? await api("noel_my_suggestions").then(x => x.suggestions).catch(()=>null) : null;
+  const sv = (page === "livre" || page === "liste") && l && feat("livre") && (l.mine || l.manage) && (l.received || []).length ? await api("noel_souvenirs", {p_member:who}).then(x => x.souvenirs).catch(()=>null) : null;
+  const ms = (page === "idee" || page === "profil") && !h.me.admin && feat("reponses") ? await api("noel_my_suggestions").then(x => x.suggestions).catch(()=>null) : null;
+  const bf = page === "beta" && h.me.admin ? await api("noel_features") : null;
   if(page === "famille" && h.me.admin){ a = await api("noel_admin"); a.views = (await api("noel_admin_views")).members; }
   let t = [];
   if(page === "liste" && l && (l.mine || l.manage || h.me.admin)) t = (await api("noel_trash", {p_member:who}).catch(e => { if(offline) return {gifts:[]}; throw e; })).gifts;
@@ -3073,9 +3148,9 @@ async function load(){
   }
   if(r !== route()) return;                 // l'écran a changé pendant le chargement
   if(n) news = n.news;
-  home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv;
+  home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
-  if(f){ faces = f.faces; styles = f.styles || {}; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.simple === "boolean") setSimple(f.simple); }
+  if(f){ faces = f.faces; styles = f.styles || {}; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); }
   if(page === "style"){
     const sid = +a1 || h.me.id, ok = sid === h.me.id ? h.me.hasList !== false : (h.managed || []).some(x => x.id === sid);
     if(!ok) return go("profil");
@@ -3156,7 +3231,7 @@ async function signedIn(t){
   }
   pre = null; home = null;
   // Nouvelle connexion (nouveau compte, nouvel appareil) : pas de récap des nouveautés passées, seulement les suivantes
-  if(!store.get("vu")) store.set("vu", String(NEWS_TOP));
+  if(!store.get("vu")){ store.set("vu", String(NEWS_TOP)); store.set("vuf", "*"); }
   history.replaceState(null, "", location.pathname);
   await show();
   pushCheck().then(() => { if(home) render(); });
@@ -3212,7 +3287,7 @@ app.addEventListener("submit", async e=>{
   });
   if(kind === "start"){
     const q = v("q"); if(!q) return;
-    const trap = urlIn(q) && trapText(urlIn(q)), box = f.querySelector("[data-trap]");
+    const trap = feat("liens-pieges") && urlIn(q) && trapText(urlIn(q)), box = f.querySelector("[data-trap]");
     if(trap && trapSeen !== q){ trapSeen = q; if(box){ box.textContent = trap + " Ou touche encore « Continuer » si c'est bien ça."; box.hidden = false; } return; }
     busy = true; const b = f.querySelector("button"); b.disabled = true;
     if(urlIn(q)){ progStart("link"); }
@@ -3382,6 +3457,10 @@ app.addEventListener("click", async e=>{
   if("souvedit" in d){ bookEdit = +d.souvedit; render(); const t = app.querySelector("[data-souvform] textarea"); if(t) t.focus(); return; }
   if("wish" in d) return run(async()=>{ await api("noel_birthday_wish", {p_member:list.member.id}); burst(true); }, "C'est envoyé 🎉");
   if("like" in d) return run(()=>api("noel_style_like", {p_member:list.member.id, p_on:d.like === "1"}), d.like === "1" ? "Bravo envoyé 💚" : "");
+  if("release" in d) return run(()=>api("noel_feature_release", {p_key:d.release, p_on:d.v === "1"}), d.v === "1" ? "Validée pour tout le monde ✓" : "Remise en test");
+  if("releaseall" in d){ const rel = (betaAdm && betaAdm.released) || {};
+    return run(async()=>{ for(const x of FEATURES) if(!rel[x.k]) await api("noel_feature_release", {p_key:x.k, p_on:true}); }, "Tout est validé pour tout le monde ✓"); }
+  if("beta" in d){ const on = !betaOn; return run(()=>api("noel_beta_save", {p_on:on}), on ? "Tu es bêta-testeur 🧪 Merci !" : "Mode bêta-testeur désactivé"); }
   if("sdone" in d) return run(()=>api("noel_suggestion_done", {p_id:+d.sdone, p_done:d.v === "1"}));
   if("hg" in d){ hgroup = d.hg; store.set("hg", hgroup); return render(); }
   if("release" in d){

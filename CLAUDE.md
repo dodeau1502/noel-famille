@@ -297,6 +297,29 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Textes : bulle 60 caractères, post-it 120 (`STK_TXT_B`, `STK_TXT_P` ; `noel_style_clean` redéfinie, vérifiée par `style-parity.test.mjs`).
   Post-it long : classe `long` (texte plus petit). Essai : `supabase/tests/livraison.sql`.
 
+## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
+- Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
+  actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans
+  Profil → Administration → « 🧪 Nouveautés en test » (`#beta`, `betaView`, `noel_feature_release(p_key, p_on)`, « Remettre en test » possible ;
+  `noel_features` donne les clés validées et les prénoms des bêta-testeurs). Table fermée `noel_features` (une ligne par clé, jamais effacée).
+- Page : `FEATURES` (clé, emoji, titre), `feat("clé")` = bêta-testeur OU clé validée. `noel_faces` renvoie `beta` et `feats` ; copie sur l'appareil
+  (store `beta`, `feats`). Seule la PAGE montre ou cache : la base répond pareil à tous. Ce qu'un bêta-testeur a déjà créé (sticker dessiné,
+  ouverture, case « seconde main ») reste affiché comme avant pour les stickers et ouvertures ; seul le fait de le créer est caché
+  (la puce « Seconde main », la section « occasion », le délai de livraison suivent `feat` de qui regarde).
+- « Quoi de neuf ? » (choix de Dorian) : une nouveauté en bêta n'a AUCUNE diapo tant qu'elle n'est pas validée, même pour les bêta-testeurs ;
+  validée, sa diapo apparaît à tous. Mise en ligne du 3 décembre sans diaporama (choix de Dorian) : `NEWS_QUIET` = 7, les entrées sans `f`
+  jusqu'à ce numéro comptent comme vues (toujours dans l'historique du profil). Entrée de `NEWS` avec `f:"clé"` ; vue = clé dans store `vuf` (pas `vu`). Nouvelle connexion : `vuf` = `*`,
+  remplacé par les clés déjà validées à la réponse de `noel_faces` (rien d'ancien).
+- Premier lot (19 clés) : tout ce qui est arrivé après la page `f5ae3aa` (production du 2 décembre), migrations 18 à 26 : `livraison`, `occasions`,
+  `seconde-main`, `tri`, `anniv-proches`, `fetes-parents`, `liens-pieges`, `decore-moi`, `simple` (aussi les cases de l'administrateur, et
+  `noel_faces.simple` n'est appliqué que si `feat("simple")`), `aide`, `bienvenue`, `livre`, `anniv` (vœux, confettis, « Joyeux anniversaire »),
+  `deco-fetes` (dans `editeur.js` : `NEW_F`, `NEW_OU`, `NEW_TH`, dessins), `depuis`, `notifs`, `ecran`, `reponses`, `bravo`. Pas derrière le
+  mode bêta (corrections ou améliorations) : sans réseau, « Annuler » complet, « déjà reçu » dans « J'offre », photos gardées, aimant et textes
+  plus longs des stickers, « Joyeux Noël » / « Bonne année ».
+- **Toute nouveauté visible par la famille : une clé EN HAUT de `FEATURES`, `feat("clé")` sur CHACUN de ses points d'entrée, et son entrée
+  de `NEWS` avec `f:"clé"`.** Une nouveauté qui change la base (migration) est en production pour tous côté serveur : elle ne doit rien
+  changer pour ceux qui ne la voient pas. Essai : `supabase/tests/beta.sql`.
+
 ## Notifications et sans réseau (2 décembre 2026, choix de Dorian ; migration `2026-12-18-noel-notifications`)
 - Notifications (Web Push, une par appareil) : « 🎁 Léa a ajouté 2 idées » (listes des AUTRES qui partagent un groupe avec moi, pas celles que je
   gère ; 15 min après l'ajout, 6 h au plus entre deux par liste ; plusieurs listes = un message) et « 🎂 Anniversaire de X dans 7 jours » (une fois
@@ -320,7 +343,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   appelée par la page) doit être ajoutée à `CSP`.
 
 ## Structure
-- `site/index.html` : la page (HTML, CSS, JS, sans build, ~210 Ko, ~67 Ko compressée). `site/fonts/` : Fraunces et Figtree servies par notre serveur
+- `site/index.html` : la page (HTML, CSS, JS, sans build, ~310 Ko, ~67 Ko compressée). `site/fonts/` : Fraunces et Figtree servies par notre serveur
   (woff2, licence OFL ; les polices décoratives des listes restent chargées chez Google à la demande). `site/manifest.webmanifest` : installation
   sur l'écran d'accueil (`#ecran` : bouton « Ajouter » sur Android, gestes expliqués sur iPhone, où Apple ne permet aucun bouton). `site/editeur.js` : éditeur de style. `site/favori.txt` : favori.
   `site/ucp-agent.json` : profil lu par les boutiques Shopify (doit rester en ligne). `site/gestion.html` : ancienne adresse, redirige.
@@ -356,6 +379,8 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `noel_home`, `noel_style_clean`. `livraison.sql` passé sur PGlite.
 - `2026-12-25-noel-occasions` (seconde main, grand tri, occasions, fêtes des parents) : PAS encore appliquée ; remplace `noel_gift_save` (deux
   paramètres de plus, l'ancienne signature est supprimée), `noel_list`, `noel_home`, `noel_admin_views`. `occasions.sql` passé sur PGlite.
+- `2026-12-27-noel-beta` (mode bêta-testeur) : PAS encore appliquée ; redéfinit `noel_faces` (copie de `2026-12-24-noel-simple`).
+  `beta.sql` passé sur PGlite (avec `simple.sql`). À appliquer avec ou avant la page qui s'en sert.
 - Toutes les migrations sont appliquées en production jusqu'à `2026-12-17-noel-fiche` (le 2 décembre au soir, page `f5ae3aa`). Après une migration :
   `notify pgrst, 'reload schema'`. Essais sur une copie : `comptes.sql` bute sur les données réelles ; `enfants.sql` et `vues.sql` laissent des
   comptes d'essai (pas de `rollback`), passer `prenom.sql` avant eux. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
