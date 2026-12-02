@@ -2,6 +2,8 @@
 ARG DENO_VERSION=2.9.6
 FROM denoland/deno:${DENO_VERSION}
 WORKDIR /app
+# deno.lock : empreintes des paquets npm (web-push) vérifiées à la construction
+COPY deno.json deno.lock ./
 COPY server ./server
 COPY supabase/functions ./supabase/functions
 COPY site ./site

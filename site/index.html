@@ -12,10 +12,20 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Listes de Noël</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest">
+<!-- Polices du site servies par notre serveur (site/fonts, licence OFL) : rien ne part chez Google. Les polices décoratives des listes
+     restent chargées à la demande (loadFont), seulement si une liste vue s'en sert. -->
+<link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face{font-family:"Figtree"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/figtree-latin.woff2) format("woff2");
+    unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+  @font-face{font-family:"Figtree"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/figtree-latin-ext.woff2) format("woff2");
+    unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+  @font-face{font-family:"Fraunces"; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/fraunces-latin.woff2) format("woff2");
+    unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+  @font-face{font-family:"Fraunces"; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/fraunces-latin-ext.woff2) format("woff2");
+    unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
   :root{
     /* Noël : sapin (action principale), rouge et or en décor ; le rouge --err reste réservé aux erreurs et suppressions */
     --bg:#0b1612; --surface:#13241d; --ink:#f6f3ea; --muted:#a4b6ab; --line:#2a4537;
@@ -30,6 +40,30 @@
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   html[data-size="big"]{font-size:118%}
+  /* Mode simple (noel_members.simple) : haute lisibilité, plus de gris clair, contours plus épais */
+  :root[data-simple]{--muted:#d6e0d9; --line:#5f8a74}
+  :root[data-simple][data-theme="light"]{--muted:#2f3b34; --line:#8e8577}
+  :root[data-simple] .card,:root[data-simple] .gift,:root[data-simple] .person,:root[data-simple] .prow{border-width:2px}
+  :root[data-simple] .btn{border-width:2px}
+  :root[data-simple] .btn.ghost{border-color:var(--main)}
+  .helplink{text-align:center; margin:18px 0 0}
+  .welc{display:flex; flex-direction:column; gap:12px; margin-top:14px}
+  .welc-opt{display:grid; grid-template-columns:auto 1fr; column-gap:14px; align-items:center; text-align:left; padding:16px; border:2px solid var(--line); border-radius:18px; background:var(--surface); color:var(--ink); font:inherit; cursor:pointer}
+  .welc-opt[data-pref]{border-color:var(--main)}
+  .welc-opt span{grid-row:span 2; font-size:2rem}
+  .welc-opt b{font-size:1.15rem}
+  .welc-opt small{color:var(--muted); font-size:.95rem; line-height:1.35}
+  .nudge-foot{display:flex; flex-direction:column; gap:10px}
+  .nudge-foot .row{display:flex; gap:10px}
+  .aide{display:flex; flex-direction:column; gap:12px}
+  .qa summary{display:flex; justify-content:space-between; align-items:center; gap:12px; cursor:pointer; font:700 1.2rem/1.35 var(--f-body); padding:4px 0; list-style:none}
+  .qa summary::-webkit-details-marker{display:none}
+  .qa summary::after{content:"›"; flex:none; font-size:1.6rem; color:var(--muted); transform:none; transition:transform .2s}
+  .qa[open] summary::after{transform:rotate(90deg)}
+  .qa-a{display:flex; flex-direction:column; gap:10px; padding-top:10px; font-size:1.15rem; line-height:1.55}
+  .qa-a p{margin:0}
+  .person .cap.gives{color:var(--main); font-weight:700}
+  .gift .acts .see{margin-top:2px}
   body{margin:0; background:var(--bg); color:var(--ink); font:1.0625rem/1.5 var(--f-body);
     padding:max(16px,env(safe-area-inset-top,0px)) 16px max(48px,env(safe-area-inset-bottom,0px))}
   /* Habillage de Noël (sapins, guirlande, flocons, sucre d'orge) : du 1er novembre au 5 janvier seulement (data-season, posé au chargement).
@@ -49,6 +83,7 @@
   :focus-visible{outline:3px solid var(--main); outline-offset:2px; border-radius:8px}
   .muted{color:var(--muted); font-size:.95rem}
   .err{color:var(--err); font-weight:600}
+  .offline{display:flex; gap:8px; align-items:flex-start; margin:0 0 14px; padding:10px 12px; border-radius:12px; background:var(--soft); font-size:.95rem; line-height:1.4}
   .card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:12px}
   label{display:flex; flex-direction:column; gap:6px; font-weight:600}
   input[type=text],input[type=password],input[type=url],textarea.field{width:100%; min-height:52px; padding:10px 14px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); font-weight:400}
@@ -196,6 +231,8 @@
   .sum{background:var(--soft); border-color:var(--gold)}
   .sum b{font:400 2rem/1.1 var(--f-display)}
   .offer.done .line{opacity:.6}
+  .late{color:var(--gold); font-weight:600}
+  small.late{display:block}
   /* Sur téléphone : photo à gauche, pour voir plusieurs cadeaux d'un coup */
   @media (max-width:759px){
     .gift .top{display:flex; align-items:flex-start; gap:12px; padding:12px}
@@ -252,6 +289,16 @@
   .pal.styled[data-fond="bd"]::before,.pal.styled[data-fond="pixel"]::before{background-size:24px 24px}
   .pal.styled[data-fond="neon"]{background:linear-gradient(transparent 55%,color-mix(in srgb,var(--main) 22%,transparent)),repeating-linear-gradient(90deg,#ff2bd61f 0 1px,transparent 1px 36px),repeating-linear-gradient(0deg,#2bf0ff17 0 1px,transparent 1px 36px),linear-gradient(#0a0418,#1c0733)}
   .pal.styled[data-fond="neon"] h1{text-shadow:0 0 10px var(--main)}
+  /* Fonds de saison (hors Noël) : un motif et une lumière douce, lisibles en clair comme en sombre */
+  [data-fond="printemps"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Ctext x='8' y='30' font-size='22'%3E🌸%3C/text%3E%3Ctext x='52' y='76' font-size='16'%3E🌱%3C/text%3E%3C/svg%3E")}
+  [data-fond="ete"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Ctext x='8' y='30' font-size='22'%3E🌞%3C/text%3E%3Ctext x='52' y='76' font-size='16'%3E🐚%3C/text%3E%3C/svg%3E")}
+  [data-fond="automne"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Ctext x='8' y='30' font-size='22'%3E🍂%3C/text%3E%3Ctext x='52' y='76' font-size='16'%3E🍄%3C/text%3E%3C/svg%3E")}
+  [data-fond="fete"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Ctext x='8' y='30' font-size='22'%3E🎈%3C/text%3E%3Ctext x='52' y='76' font-size='16'%3E🎊%3C/text%3E%3C/svg%3E")}
+  .pal.styled[data-fond="printemps"]{background:radial-gradient(ellipse at 0% 0%,#f9a8c940,transparent 55%),radial-gradient(ellipse at 100% 100%,#9fdcb440,transparent 55%),color-mix(in srgb,var(--main) 6%,transparent)}
+  .pal.styled[data-fond="ete"]{background:radial-gradient(circle at 92% 4%,#ffd23f55,transparent 40%),linear-gradient(transparent 70%,#5ec8e026),color-mix(in srgb,var(--main) 6%,transparent)}
+  .pal.styled[data-fond="automne"]{background:linear-gradient(160deg,#e8782a26,transparent 45%,#8a5a2a22),color-mix(in srgb,var(--main) 6%,transparent)}
+  .pal.styled[data-fond="fete"]{background:radial-gradient(circle at 12% 8%,#e0454f2e,transparent 30%),radial-gradient(circle at 88% 14%,#3b8fe02e,transparent 30%),radial-gradient(circle at 50% 100%,#f6c4452e,transparent 45%),color-mix(in srgb,var(--main) 6%,transparent)}
+  .pal.styled[data-fond="printemps"]::before,.pal.styled[data-fond="ete"]::before,.pal.styled[data-fond="automne"]::before,.pal.styled[data-fond="fete"]::before{opacity:.22}
   [data-fond="points"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='10' cy='10' r='3' fill='%23808080'/%3E%3Ccircle cx='30' cy='30' r='3' fill='%23808080'/%3E%3C/svg%3E")}
   /* Polices : le titre, les prix et les noms de cadeaux */
   [data-font="manuscrite"]{--f-display:"Caveat","Bradley Hand","Segoe Script","Comic Sans MS",cursive}
@@ -319,7 +366,9 @@
     transform:translate(-50%,-50%) rotate(calc(var(--r) * 1deg)) scaleX(var(--fl,1))}
   .pal.behind .sp{z-index:0}
   .pal.behind > :not(.sp){position:relative; z-index:1}
-  .sp.bulle{font:700 calc(.7rem + var(--z) * .18rem)/1.2 var(--f-body); background:#fff; color:#15231b; border:2px solid #15231b; border-radius:16px; padding:5px 11px; max-width:70%; width:max-content; white-space:normal; text-align:center}
+  .sp.bulle{font:700 calc(.7rem + var(--z) * .18rem)/1.2 var(--f-body); background:#fff; color:#15231b; border:2px solid #15231b; border-radius:16px; padding:5px 11px; max-width:70%; width:max-content; white-space:normal; overflow-wrap:anywhere; text-align:center}
+  /* Post-it à long texte : un peu plus large, écriture un peu plus petite (même rendu pour tous) */
+  .sp.postit.long{width:calc(6rem + var(--z) * 2.4rem); font-size:calc(.7rem + var(--z) * .16rem)}
   .sp.bulle::after{content:""; position:absolute; left:18px; bottom:-9px; width:12px; height:12px; background:#fff; border-right:2px solid #15231b; border-bottom:2px solid #15231b; transform:rotate(45deg) skew(10deg,10deg)}
   .sp.postit{font:700 calc(.85rem + var(--z) * .22rem)/1.15 "Caveat","Bradley Hand","Segoe Script",cursive; width:calc(4.2rem + var(--z) * 2rem); min-height:calc(4.2rem + var(--z) * 2rem); padding:10px 8px; color:#2a2a20; background:var(--pc,#fff3a3); box-shadow:0 4px 8px #0005; overflow-wrap:anywhere; text-align:center; display:flex; align-items:center; justify-content:center}
   .sp.ruban{width:calc(5rem + var(--z) * 3rem); height:calc(.9rem + var(--z) * .5rem); background:repeating-linear-gradient(90deg,var(--pc) 0 100%); box-shadow:inset 0 0 0 2px #fff6, 0 2px 4px #0004}
@@ -327,6 +376,8 @@
   .sp.scotch{width:calc(3rem + var(--z) * 2rem); height:calc(1.2rem + var(--z) * .5rem); background:color-mix(in srgb,var(--pc) 55%,transparent); border-left:3px dotted #fff8; border-right:3px dotted #fff8}
   .sp.photo{width:calc(2rem + var(--z) * 2.6rem); height:calc(2rem + var(--z) * 2.6rem); border-radius:50%; border:3px solid #fff; box-shadow:0 3px 8px #0006; overflow:hidden; background:var(--soft)}
   .sp.photo img{width:100%; height:100%; object-fit:cover; display:block}
+  .sp.svg{width:calc(2.2rem + var(--z) * 1.5rem); filter:drop-shadow(0 2px 3px #0004)}
+  .sp.svg svg{display:block; width:100%; height:auto}
   .q0{--pc:#fff3a3} .q1{--pc:#ffc2d6} .q2{--pc:#b9e4ff} .q3{--pc:#c7f0c0}
   .ruban.q0{--pc:#e0454f} .ruban.q1{--pc:#f2c765} .ruban.q2{--pc:#3b8fe0} .ruban.q3{--pc:#2f9e6a}
   /* Stickers : y (0 à 1000) vaut 6 px par point depuis le haut de la liste, et pas un % de sa hauteur : ils restent à la même place
@@ -349,6 +400,10 @@
   .pal.edit{position:relative; isolation:isolate; overflow:clip}
   .pal.edit > :not(.sp){pointer-events:none}
   .pal.edit .sp{pointer-events:auto; touch-action:none; cursor:grab}
+  /* Aimant d'alignement de l'éditeur : fine ligne guide pendant qu'on glisse un sticker */
+  .edguide{position:absolute; z-index:5; pointer-events:none; background:var(--gold); opacity:.85}
+  .edguide.v{top:0; bottom:0; width:1.5px; left:calc(var(--x) * 1%); transform:translateX(-50%)}
+  .edguide.h{left:0; right:0; height:1.5px; top:calc(var(--y) * 6px); transform:translateY(-50%)}
   .pal.edit .sp.sel{outline:2px dashed var(--main); outline-offset:3px; z-index:3}
   @media (prefers-reduced-motion:no-preference){
     .pal.anim:not(.edit) .sp{animation:sway 3.4s ease-in-out infinite alternate; animation-delay:calc(var(--i,0) * -.6s)}
@@ -363,7 +418,19 @@
     @keyframes warpgo{to{transform:rotate(var(--a)) translateX(80vmax) scaleX(1)}}
     @keyframes warpfade{0%,65%{opacity:1} 100%{opacity:0}}
   }
-  @media (prefers-reduced-motion:reduce){ .conf,.warp{display:none} }
+    .conf.soft{width:8px; height:8px; border-radius:50%; animation:fallsoft 3.6s cubic-bezier(.3,.1,.5,1) forwards; opacity:.85}
+    @keyframes fallsoft{50%{transform:translate(18px,55vh) rotate(160deg)} to{transform:translate(-10px,105vh) rotate(320deg); opacity:.5}}
+    .rideaux{position:fixed; inset:0; z-index:30; pointer-events:none; overflow:hidden}
+    .rideaux i{position:absolute; top:0; bottom:0; width:51%; background:repeating-linear-gradient(90deg,#7d0f1d 0 14px,#a8182b 14px 26px,#8d1222 26px 40px); box-shadow:inset 0 -40px 60px #0006; animation:rideau 2s cubic-bezier(.6,0,.3,1) .35s forwards}
+    .rideaux .rl{left:0; transform-origin:left top; --to:-104%}
+    .rideaux .rr{right:0; transform-origin:right top; --to:104%}
+    .rideaux b{position:absolute; left:0; right:0; top:0; height:56px; background:radial-gradient(circle at 20px 0,#c8a03a 0 6px,transparent 7px) 0 46px/40px 12px repeat-x, repeating-linear-gradient(90deg,#9c1426 0 20px,#7d0f1d 20px 40px); box-shadow:0 4px 10px #0005; animation:valance 2s ease .9s forwards}
+    @keyframes rideau{to{transform:translateX(var(--to))}}
+    @keyframes valance{to{transform:translateY(-110%)}}
+    .neige{position:fixed; inset:0; z-index:20; pointer-events:none; overflow:hidden}
+    .neige i{position:absolute; top:-12px; width:var(--s); height:var(--s); border-radius:50%; background:#fff; box-shadow:0 0 4px #9ab6d6; opacity:.9; animation:flake var(--t) linear var(--dl) forwards}
+    @keyframes flake{to{transform:translate(var(--dx),105vh); opacity:.3}}
+  @media (prefers-reduced-motion:reduce){ .conf,.warp,.rideaux,.neige{display:none} }
   .person{position:relative}
   .person[data-pal]{border-color:var(--main); background:linear-gradient(var(--soft),var(--surface))}
   .person .stk{position:absolute; top:6px; right:8px; font-size:1.3rem; line-height:1}
@@ -402,6 +469,68 @@
   .paquet b{position:absolute; top:6%; left:50%; transform:translateX(-50%); font-size:4.4rem; line-height:1}
   .paquet span{position:relative; background:var(--surface); border-radius:12px; padding:8px 14px}
   .paquet:active{transform:scale(.98)}
+  .gate-hint{text-align:center; color:var(--muted); margin:10px 0 0}
+  .gate-all{display:block; margin:6px auto 0}
+  /* Le livre des cadeaux : papier crème, même en thème sombre (c'est un vrai livre) */
+  .book{max-width:520px; margin:8px auto 0}
+  .bturn{perspective:1600px}
+  .bturn > .bpage{animation:bturn .55s cubic-bezier(.3,.7,.3,1); transform-origin:calc(50% - var(--dir) * 50%) 50%}
+  @keyframes bturn{from{transform:rotateY(calc(var(--dir) * -70deg)); opacity:.2}}
+  @media (prefers-reduced-motion:reduce){ .bturn > .bpage{animation:none} }
+  .bpage{position:relative; min-height:520px; padding:26px 22px 40px; border-radius:4px 18px 18px 4px; color:#3a2e22; display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px;
+    background:radial-gradient(ellipse at 100% 0,#fff8 0,transparent 40%),linear-gradient(90deg,#e9dcc2 0,#fbf5e8 7%,#fbf5e8 100%); box-shadow:inset 16px 0 18px -14px #0005, 0 12px 30px #0004, 4px 4px 0 #efe3cb, 7px 7px 0 #e2d3b4}
+  .bpage .link{color:#1d6b45}
+  .bcover{background:linear-gradient(135deg,#1f6342,#0f3a26); color:#f4d58d; justify-content:center; box-shadow:inset 14px 0 16px -12px #000a, 0 12px 30px #0005, 4px 4px 0 #efe3cb, 7px 7px 0 #e2d3b4}
+  .bframe{display:flex; flex-direction:column; align-items:center; gap:10px; width:100%; padding:26px 14px; border:2px solid #d9b45f; border-radius:10px; outline:1px solid #d9b45f80; outline-offset:5px}
+  .bcover h1{margin:0; color:#f7dc96; font:700 2rem/1.15 var(--f-display)}
+  .bcover .ava.big{width:84px; height:84px; font-size:2.2rem; box-shadow:0 0 0 4px #d9b45f}
+  .bsmall{margin:0; font-variant:small-caps; letter-spacing:.08em; color:#e8cf8f}
+  .bempty{font-variant:normal; letter-spacing:0; max-width:30ch}
+  .btoc{list-style:none; margin:6px 0 0; padding:0; display:flex; flex-wrap:wrap; justify-content:center; gap:4px 14px}
+  .bcover .link{color:#f7dc96}
+  .bopen{margin-top:8px; background:#d9b45f; color:#2b1d05}
+  .bchap{margin:0 0 6px; padding:5px 18px; background:#b4232f; color:#fff; font-weight:700; font-variant:small-caps; letter-spacing:.05em; clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%,6% 50%)}
+  .bchap.ghost{background:none; color:#a08a6a; clip-path:none; font-weight:600}
+  .btape{position:relative; width:min(72%,260px); aspect-ratio:1; padding:10px; background:#fff; box-shadow:0 4px 12px #0003; transform:rotate(-2deg); display:grid; place-items:center}
+  .btape img{width:100%; height:100%; object-fit:contain}
+  .btape.noimg span{font-size:4.5rem}
+  .btape::before,.btape::after{content:""; position:absolute; top:-12px; width:70px; height:24px; background:#f2e6a8b0; box-shadow:0 1px 2px #0002}
+  .btape::before{left:-16px; transform:rotate(-30deg)}
+  .btape::after{right:-16px; transform:rotate(28deg)}
+  .bhand{margin:6px 0 0; font:700 1.7rem/1.15 "Caveat","Bradley Hand","Segoe Script",cursive; color:#2c2218; overflow-wrap:anywhere}
+  .bhand.big{font-size:2.4rem; margin-top:30px}
+  .bwhen{margin:0; color:#8a7558; font-style:italic}
+  .bsouv{display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; margin-top:6px}
+  .bpola{margin:4px 0 0; width:150px; padding:8px 8px 26px; background:#fff; box-shadow:0 4px 10px #0003; transform:rotate(3deg)}
+  .bpola img{display:block; width:100%; aspect-ratio:1; object-fit:cover}
+  .bnote{font-size:1.45rem; font-weight:600; max-width:32ch; padding:2px 10px; background:repeating-linear-gradient(transparent 0 1.55rem,#c9b89a66 1.55rem 1.62rem)}
+  .bform{width:100%; text-align:left; display:flex; flex-direction:column; gap:8px}
+  .bform textarea{width:100%; font:600 1.3rem/1.3 "Caveat","Bradley Hand",cursive; background:#fffdf6; color:#2c2218}
+  .bform .muted{color:#7a6a52}
+  .bsum{list-style:none; padding:0; margin:0; font-size:1.05rem; line-height:1.8}
+  .bend{justify-content:center}
+  .bnum{position:absolute; left:0; right:0; bottom:10px; margin:0; text-align:center; color:#a08a6a; font:italic 600 .9rem var(--f-display)}
+  .bnav{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:16px}
+  .bnav .btn{min-width:64px; font-size:1.2rem}
+  .souvline{margin:2px 0; font:600 1.15rem/1.2 "Caveat","Bradley Hand",cursive}
+  /* Ouverture : enveloppe cachetée à la cire */
+  .enveloppe{position:relative; display:block; width:100%; max-width:340px; aspect-ratio:4 / 3; margin:8px auto 0; padding:0; border:0; background:none; cursor:pointer; perspective:900px; color:#3a2a14}
+  .enveloppe > span{position:absolute; left:0; right:0; border-radius:8px}
+  .env-back{top:20%; bottom:0; background:#e8d4ae; box-shadow:0 10px 24px #0004}
+  .env-card{left:8% !important; right:8% !important; top:26%; height:58%; display:grid; place-items:center; padding:10px; background:#fffdf7; font:700 1.25rem/1.2 var(--f-display); text-align:center; box-shadow:0 2px 6px #0002; transition:transform .7s cubic-bezier(.3,1.4,.5,1) .35s}
+  .env-front{top:20%; bottom:0; background:linear-gradient(160deg,#f3e3c3,#e6cfa2); clip-path:polygon(0 0,50% 52%,100% 0,100% 100%,0 100%)}
+  .env-flap{top:20%; height:56%; background:linear-gradient(#ead5ab,#dcc08e); clip-path:polygon(0 0,100% 0,50% 100%); transform-origin:top; transition:transform .55s ease-in; z-index:2; border-radius:8px 8px 0 0 !important}
+  .env-seal{position:absolute; left:50%; top:72%; z-index:3; display:grid; place-items:center; width:62px; height:62px; transform:translate(-50%,-50%); border-radius:47% 53% 50% 50% / 52% 48% 52% 48%;
+    background:radial-gradient(circle at 38% 32%,#e5545e,#a3192a 62%,#7b0f1e); box-shadow:0 0 0 5px #a3192a55, 0 3px 6px #0005, inset 0 0 0 6px #ffffff14; color:#ffd7d2; font:700 1.6rem/1 var(--f-display); transition:transform .3s, opacity .3s}
+  .enveloppe:hover .env-seal{transform:translate(-50%,-50%) scale(1.06)}
+  .enveloppe.open .env-seal{opacity:0; transform:translate(-50%,-50%) scale(1.5)}
+  .enveloppe.open .env-flap{transform:rotateX(180deg); z-index:0}
+  .enveloppe.open .env-card{transform:translateY(-38%)}
+  /* Ouverture : carte à gratter sur le titre */
+  .gratte{position:relative; width:100%; max-width:340px; margin:10px auto 0; aspect-ratio:2 / 1; border-radius:18px; overflow:hidden; display:grid; place-items:center; padding:14px; text-align:center;
+    background:linear-gradient(135deg,var(--soft),color-mix(in srgb,var(--gold) 30%,var(--surface))); box-shadow:0 6px 18px #0003}
+  .gratte p{margin:0; font:700 1.5rem/1.2 var(--f-display); color:var(--ink)}
+  .gratte canvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:grab}
   /* Éditeur */
   .swatches{display:flex; flex-wrap:wrap; gap:10px}
   .sw{width:48px; height:48px; padding:0; border-radius:50%; border:3px solid var(--bg); background:var(--sw); box-shadow:0 0 0 2px var(--line); cursor:pointer}
@@ -409,6 +538,8 @@
   input[type=color]{width:56px; height:48px; padding:2px; border:1.5px solid var(--line); border-radius:12px; background:var(--bg); cursor:pointer}
   .stkgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(52px,1fr)); gap:8px}
   .stkgrid button{min-height:52px; font-size:1.7rem; line-height:1; border:1.5px solid var(--line); border-radius:14px; background:var(--bg); cursor:pointer}
+  .stkgrid.svgs button{padding:6px}
+  .stkgrid.svgs svg{display:block; width:36px; height:36px; margin:auto}
   .stkgrid button[aria-pressed="true"]{border-color:var(--main); background:var(--soft); box-shadow:0 0 0 2px var(--main)}
   .stkgrid button[disabled]{opacity:.35; cursor:default}
   .btn[aria-pressed="false"]{background:transparent; color:var(--ink); border-color:var(--line)}
@@ -487,10 +618,41 @@
   .person .cap{color:var(--muted); font-size:.88rem; font-weight:600}
   .person .cap.new{color:var(--main)}
   .person .cap.bd{color:var(--gold)}
+  .person .cap.occ{color:var(--main)}
+  /* Hors saison : les prochains anniversaires à la place du compte à rebours ; fêtes des parents et occasion à soi, en petits bandeaux */
+  .bdnext{display:flex; flex-wrap:wrap; gap:6px}
+  button.days{border:0; font:inherit; font-weight:700; font-size:.92rem; cursor:pointer; text-align:left; max-width:100%; overflow-wrap:anywhere}
+  .days.bd{background:var(--soft); color:var(--ink); border:1.5px solid var(--gold)}
+  .fetebar, .occbar{border-left:4px solid var(--gold); gap:10px}
+  .occbar{border-left-color:var(--main)}
+  .occhead small{display:block; margin-top:2px; color:var(--muted); font-weight:600}
+  .usedchip{align-self:flex-start; color:var(--main); font-weight:700; font-size:.86rem}
+  .occform{display:flex; flex-direction:column; gap:12px; margin-bottom:6px}
+  .tri{align-items:center; text-align:center; gap:12px}
+  .tri .btn{width:100%}
+  .tri-t{font-family:var(--f-display); font-size:1.4rem; font-weight:700; line-height:1.2; margin:0; overflow-wrap:anywhere}
+  .tri-big{font-size:3rem; margin:0; line-height:1}
+  .tri-n{text-align:center}
+  .trap{background:var(--soft); border-left:4px solid var(--gold); border-radius:12px; padding:10px 14px; overflow-wrap:anywhere}
   .suggs{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
   .suggs .body{white-space:pre-wrap; overflow-wrap:anywhere}
   .suggs .done{opacity:.6}
   .suggs .btn{align-self:flex-start}
+  .suggs .reply{display:flex; flex-direction:column; gap:8px; margin-top:8px}
+  .suggs .reply .row{display:flex; gap:8px; flex-wrap:wrap}
+  .suggs .answer{border-left:3px solid var(--main); padding:2px 0 2px 10px; margin-top:8px}
+  .prow small .new{color:var(--main)}
+  .bravo{margin-top:12px}
+  .btn.wish{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 30%,var(--surface)),color-mix(in srgb,var(--red) 18%,var(--surface))); color:var(--ink); border:1px solid var(--line)}
+  /* Tuile d'une personne le jour de son anniversaire : confettis doux qui tombent derrière le contenu */
+  .person.bdtoday{position:relative; isolation:isolate; overflow:hidden; border-color:var(--gold)}
+  .person.bdtoday::before{content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.75;
+    background-image:radial-gradient(circle,#e0454f 0 2.5px,transparent 3px),radial-gradient(circle,#3b8fe0 0 2px,transparent 2.5px),radial-gradient(circle,#f2c765 0 2.5px,transparent 3px),radial-gradient(circle,#2f9e6a 0 2px,transparent 2.5px);
+    background-size:46px 60px,38px 52px,56px 70px,30px 44px; background-position:0 0,18px 10px,30px 24px,8px 30px; animation:tileconf 7s linear infinite}
+  @keyframes tileconf{to{background-position:0 60px,18px 62px,30px 94px,8px 74px}}
+  @media (prefers-reduced-motion:reduce){ .person.bdtoday::before{animation:none} }
+  p.bravo{text-align:center; color:var(--muted)}
+  p.bravo b{color:var(--ink)}
   .person .cap.none{opacity:.65; font-weight:500}
   .person .ok{position:absolute; top:8px; left:8px; min-width:24px; height:24px; padding:0 7px; border-radius:99px; background:var(--soft); color:var(--main); font:800 .78rem/24px var(--f-body)}
   .person:active{transform:scale(.98)}
@@ -679,7 +841,7 @@
 </style>
 </head>
 <body>
-<main id="app" aria-live="polite"><p class="muted">Chargement…</p></main>
+<main id="app"><p class="muted">Chargement…</p></main>
 <div class="toast" id="toast" role="status"></div>
 <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
 <script>
@@ -698,7 +860,8 @@ const store = {
   del(k){ try{ localStorage.removeItem(k) }catch(e){} }
 };
 let token = store.get("session");
-let home = null, list = null, admin = null, trash = [], suggs = null;   // suggs : suggestions reçues (administrateur, écran #idee)   // dernières réponses du serveur
+let wishes = null, souv = null;   // wishes : vœux d'anniversaire de la liste ouverte (le jour même) ; souv : souvenirs des cadeaux reçus (Livre des cadeaux)
+let home = null, list = null, admin = null, trash = [], suggs = null, mySuggs = null, likes = null;   // likes : réactions à la déco de la liste ouverte   // suggs : suggestions reçues (administrateur, écran #idee)   // dernières réponses du serveur
 let faces = {}, myLogin = "";                       // photos de profil visibles, et mon identifiant
 let styles = {}, sdraft = null, ddraft = null, copyFrom = 0;   // styles des listes visibles ; réglage en cours (écran « Personnaliser ») ; décor du cadeau en cours ; liste dont je copie l'apparence
 let pname = null;                                  // prénom en cours de saisie sur le profil
@@ -711,7 +874,7 @@ let danger = {key:"", step:0};                     // action sensible en cours d
 
 const MSG = {
   denied:"Action impossible.", throttled:"Trop d'essais. Réessaie dans quelques minutes.",
-  locked:"Trop d'erreurs : ce compte est bloqué un moment. Réessaie plus tard.",
+  locked:"Trop de codes faux : ce compte est bloqué un moment. Réessaie plus tard. Si c'est long, demande à Dorian de remettre ton code à zéro.",
   used:"Ce lien a déjà servi. Écris ton prénom pour te connecter.",
   taken:"Quelqu'un vient de prendre ce cadeau.", exists:"Ce nom ou cet identifiant existe déjà.",
   invalid:"Vérifie les champs puis réessaie.", full:"La liste est pleine (100 cadeaux).",
@@ -720,22 +883,46 @@ const MSG = {
   shared:"Des personnes participent déjà à ce cadeau : tu peux participer aussi.",
   nametaken:"Quelqu'un porte déjà ce prénom : ajoute une initiale, par exemple."
 };
-async function post(path, body){
+async function post(path, body, ms = 20000){
   let r;
   try{
     r = await fetch(location.origin + path, {method:"POST",
       headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${SUPABASE_KEY}`, "Content-Type":"application/json"},
-      body:JSON.stringify(body)});
-  }catch(e){ throw new Error("Pas de connexion internet. Réessaie.") }
+      body:JSON.stringify(body), signal:AbortSignal.timeout(ms)});
+  }catch(e){
+    // Réseau faible : on n'attend jamais sans fin (20 s pour la base ; la lecture d'un lien, plus longue, a 90 s).
+    throw Object.assign(new Error(e && e.name === "TimeoutError" ? "Le site ne répond pas. Vérifie ta connexion, puis réessaie." : "Pas de connexion internet. Réessaie."), {net:true});
+  }
   const d = await r.json().catch(()=>null);
-  if(!r.ok || !d) throw new Error("Une erreur est survenue. Réessaie dans un instant.");
+  if(!r.ok || !d) throw Object.assign(new Error("Une erreur est survenue. Réessaie dans un instant."), {net:r.status >= 500});
   return d;
 }
+/* ---------- Sans réseau ----------
+   Les dernières réponses de noel_home, noel_faces et noel_list sont gardées sur l'appareil (localStorage « off:… »), pour le compte
+   connecté seulement : effacées à la déconnexion et à chaque connexion. Sans réseau (ou serveur indisponible), ces lectures renvoient
+   la copie : la page s'affiche avec un bandeau, et rien ne peut être changé. Une copie ne contient que ce que la personne voyait déjà
+   (règle 1 inchangée). La page elle-même, ses polices et ses icônes viennent du service worker (sw.js). */
+const OFF_READ = new Set(["noel_home", "noel_faces", "noel_list"]);
+let offline = false;
+const offKey = (fn, args) => "off:" + fn + ":" + (args.p_member || "");
+function offClear(){ try{ Object.keys(localStorage).filter(k => k.startsWith("off:")).forEach(k => localStorage.removeItem(k)); }catch(e){} }
 async function rpc(fn, args){
-  const d = await post("/rest/v1/rpc/" + fn, args);
+  const cached = OFF_READ.has(fn) && args && args.p_token;
+  let d;
+  try{ d = await post("/rest/v1/rpc/" + fn, args); }
+  catch(e){
+    const copy = e.net && cached ? store.get(offKey(fn, args)) : "";
+    if(!copy) throw e;
+    offline = true;
+    return JSON.parse(copy);
+  }
+  offline = false;
   if(d.error) throw Object.assign(new Error(MSG[d.error] || "Une erreur est survenue."), {code:d.error});
+  if(cached) store.set(offKey(fn, args), JSON.stringify(d));
   return d;
 }
+const OFFLINE = `<p class="offline" role="status">📴 <span><b>Pas de réseau.</b> Tu vois la dernière version gardée sur ce téléphone. Pour offrir ou modifier, attends le retour du réseau.</span></p>`;
+window.addEventListener("online", () => { if(offline && token && !pre) show(); });
 const api = (fn, args = {}) => rpc(fn, {p_token:token, ...args});
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -755,12 +942,14 @@ function avatar(id, name, cls = ""){
 /* Personnalisation d'une liste : les listes fermées sont les mêmes que dans la migration 2026-12-08-noel-style
    (supabase/functions/style-parity.test.mjs les compare : tout ce qui est entre ce commentaire et FIN-TABLES-STYLE doit rester autonome) */
 const PAL = {sapin:["Sapin","#2f9e6a"], rouge:["Rouge","#d6404f"], or:["Or","#e0a82e"], bleu:["Bleu","#3b8fe0"], violet:["Violet","#8a5bd6"], rose:["Rose","#e0559a"], orange:["Orange","#e8812a"], ardoise:["Ardoise","#6b8294"]};
-const FONDS = {flocons:["Flocons","❄"], etoiles:["Étoiles","⭐"], coeurs:["Cœurs","💖"], sapins:["Sapins","🎄"], points:["Points","●"], espace:["Espace","🌌"], magie:["Magie","🪄"], bd:["Bande dessinée","💥"], pixel:["Pixels","🟩"], ocean:["Océan","🐠"], neon:["Néon","📼"]};
+const FONDS = {flocons:["Flocons","❄"], etoiles:["Étoiles","⭐"], coeurs:["Cœurs","💖"], sapins:["Sapins","🎄"], points:["Points","●"], espace:["Espace","🌌"], magie:["Magie","🪄"], bd:["Bande dessinée","💥"], pixel:["Pixels","🟩"], ocean:["Océan","🐠"], neon:["Néon","📼"], printemps:["Printemps","🌸"], ete:["Été","☀"], automne:["Automne","🍂"], fete:["Fête","🎈"]};
 const POLICES = {manuscrite:"Manuscrite", elegante:"Élégante", ronde:"Ronde", galactique:"Galactique", magique:"Magique", bd:"Bande dessinée", pixel:"Pixel", western:"Far West"};
 const FORMES = {carre:"Carrées", polaroid:"Polaroïd", etiquette:"Étiquette"};
 const DISPOS = {grille:"Grille", grande:"Grandes photos"};
 const SEPS = {guirlande:"Guirlande", etoiles:"Étoiles", ligne:"Ligne", sabre:"Sabre laser", eclair:"Éclair", vagues:"Vagues", pixels:"Pixels"};
-const OUVS = {paquet:"Paquet à ouvrir", confettis:"Confettis", hyperespace:"Saut dans l'hyperespace"};
+const OUVS = {paquet:"Paquet à ouvrir", confettis:"Confettis", hyperespace:"Saut dans l'hyperespace", enveloppe:"Enveloppe à décacheter", rideaux:"Rideaux de théâtre", neige:"Neige qui tombe", gratter:"Carte à gratter"};
+// Stickers dessinés (k:"v") : le dessin est dans SVG_ART, hors de ce bloc
+const SVGS = {polenord:"Tampon Pôle Nord", kraft:"Étiquette kraft", houx:"Houx", couronne:"Couronne", etoile:"Étoile dorée", fleur:"Fleur", soleil:"Soleil", feuille:"Feuille d'automne", ballon:"Ballons"};
 const CADRES = {bonnet:"Bonnet", couronne:"Couronne", etoiles:"Étoiles"};
 const PACKS = {
   "Fêtes":["🎄","🎁","⭐","🌟","⛄","🎅","🦌","🔔","🧦","🍪","🍫","🍬","🎀","🎉","🎊","🥂","✨"],
@@ -780,7 +969,7 @@ const PACKS = {
   "Manga":["🍜","🍥","🍙","🎏","🏯","🐲"]
 };
 const EMOJIS = Object.values(PACKS).flat();
-const STK_MAX = 12, STK_POSTIT = 3, STK_BULLE = 4, STK_PHOTO = 3, STK_YMAX = 1000;   // y : points de 6 px, 6 000 px au plus (noel_style_clean)
+const STK_MAX = 12, STK_POSTIT = 3, STK_BULLE = 4, STK_PHOTO = 3, STK_YMAX = 1000, STK_TXT_B = 60, STK_TXT_P = 120;   // y : points de 6 px, 6 000 px au plus ; textes : bulle 60, post-it 120 caractères (noel_style_clean)
 const POSTIT = ["Jaune","Rose","Bleu","Vert"], RUBAN = ["Rouge","Or","Bleu","Vert"];
 /*FIN-TABLES-STYLE*/
 const clampN = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== "" ? Math.round(Math.min(hi, Math.max(lo, +v))) : d;
@@ -790,7 +979,17 @@ const pick = (v, table) => typeof v === "string" && Object.prototype.hasOwnPrope
 const EMPTY_STYLE = () => ({c:"", k:"", d:"", f:"", p:"", fm:"", ds:"", sp:"", sd:0, an:0, ou:"", fr:"", av:"", sg:"", ti:"", m:"", h:"", ca:"", cd:null, cv:"", tc:"", te:"", s:[]});
 // La fiche de l'accueil (réglée dans le profil, pas dans « Décorer ») : tc couleur, te emoji du coin, av emoji à la place de la photo, fr cadre de la photo
 const FICHE_KEYS = ["tc", "te", "av", "fr"];
-const plainOthers = () => !!store.get("plain");
+/* Mode simple (migration 2026-12-24-noel-simple) : réglé sur le COMPTE (noel_simple_save, ou l'administrateur dans #famille), rendu par
+   noel_faces ; gardé aussi sur l'appareil (store « simple ») pour s'appliquer dès l'ouverture. Sans décor ni stickers (pas même les siens),
+   sans « Décorer », sans prix payé ni « Participer » / « à plusieurs » à créer ; bouton « 🔗 Voir l'article », phrases claires, contraste
+   renforcé ; « Quoi de neuf ? » sans les nouveautés de déco (deco:1). */
+let simpleMode = store.get("simple") === "1";
+function setSimple(on){
+  simpleMode = !!on; store.set("simple", simpleMode ? "1" : "");
+  simpleMode ? document.documentElement.dataset.simple = "" : delete document.documentElement.dataset.simple;
+}
+setSimple(simpleMode);
+const plainOthers = () => simpleMode || !!store.get("plain");
 // Ce que la base renvoie est revérifié ici : seules les valeurs des listes fermées passent ; les textes sont échappés à l'affichage
 function cleanStyle(s){
   const o = EMPTY_STYLE(); if(!s || typeof s !== "object" || Array.isArray(s)) return o;
@@ -804,11 +1003,12 @@ function cleanStyle(s){
   if(s.cd && typeof s.cd === "object" && txt(s.cd.l, 30) && /^\d{4}-\d{2}-\d{2}$/.test(s.cd.d || "")) o.cd = {l:txt(s.cd.l, 30), d:s.cd.d};
   if(Array.isArray(s.s)) o.s = s.s.slice(0, STK_MAX).map(x => {
     if(!x || typeof x !== "object") return null;
-    const k = ["b", "p", "r", "w", "i"].includes(x.k) ? x.k : "e", b = {k, x:clampN(x.x, 0, 100, 50), y:clampN(x.y, 0, STK_YMAX, 50), z:clampN(x.z, 1, 3, 2), r:clampN(x.r, -45, 45, 0), fl:x.fl === 1 ? 1 : 0};
+    const k = ["b", "p", "r", "w", "i", "v"].includes(x.k) ? x.k : "e", b = {k, x:clampN(x.x, 0, 100, 50), y:clampN(x.y, 0, STK_YMAX, 50), z:clampN(x.z, 1, 3, 2), r:clampN(x.r, -45, 45, 0), fl:x.fl === 1 ? 1 : 0};
     if(k === "e"){ if(!EMOJIS.includes(x.e)) return null; b.e = x.e; }
-    if(k === "b" || k === "p"){ b.t = txt(x.t, k === "b" ? 24 : 40); if(!b.t) return null; }
+    if(k === "b" || k === "p"){ b.t = txt(x.t, k === "b" ? STK_TXT_B : STK_TXT_P); if(!b.t) return null; }
     if(k === "p" || k === "r" || k === "w") b.q = clampN(x.q, 0, 3, 0);
     if(k === "i"){ if(!PHOTO_ID.test(x.i)) return null; b.i = x.i; }
+    if(k === "v"){ if(!pick(x.v, SVGS)) return null; b.v = x.v; }
     return b;
   }).filter(Boolean);
   return o;
@@ -820,13 +1020,13 @@ function toPayload(st){
   if(st.sd) o.sd = 1; if(st.an) o.an = 1; if(st.cd) o.cd = st.cd;
   if(st.s.length) o.s = st.s.map(x => {
     const b = {x:x.x, y:x.y, z:x.z, r:x.r}; if(x.fl) b.fl = 1;
-    if(x.k === "e") b.e = x.e; else{ b.k = x.k; if(x.t) b.t = x.t; if(x.k === "p" || x.k === "r" || x.k === "w") b.q = x.q; if(x.k === "i") b.i = x.i; }
+    if(x.k === "e") b.e = x.e; else{ b.k = x.k; if(x.t) b.t = x.t; if(x.k === "p" || x.k === "r" || x.k === "w") b.q = x.q; if(x.k === "i") b.i = x.i; if(x.k === "v") b.v = x.v; }
     return b;
   });
   return o;
 }
 // Style d'une personne, tel que je dois l'afficher ; « Masquer les styles des autres » (profil) ne garde que le mien
-const styleOf = id => cleanStyle(plainOthers() && home && id !== home.me.id ? null : styles[id]);
+const styleOf = id => cleanStyle(simpleMode || (plainOthers() && home && id !== home.me.id) ? null : styles[id]);
 const isStyled = st => !!(st.c || st.k || st.d || st.f || st.s.length || st.cv);
 /* Couleur libre : le texte doit rester lisible sur le fond clair ou sombre de la personne qui regarde */
 const NIGHT = f => f === "espace" || f === "neon";
@@ -869,14 +1069,27 @@ const signatureHtml = st => st.sg ? `<p class="signature" aria-hidden="true">${s
 function stickerHtml(x, i, sel){
   const vars = `--x:${x.x}; --y:${x.y}; --z:${x.z}; --r:${x.r}; --fl:${x.fl ? -1 : 1}; --i:${i}`, at = sel > -2 ? ` data-sp="${i}"` : "", on = i === sel ? " sel" : "";
   if(x.k === "b") return `<span class="sp bulle${on}" style="${vars}"${at}>${esc(x.t)}</span>`;
-  if(x.k === "p") return `<span class="sp postit q${x.q}${on}" style="${vars}"${at}>${esc(x.t)}</span>`;
+  if(x.k === "p") return `<span class="sp postit q${x.q}${x.t.length > 40 ? " long" : ""}${on}" style="${vars}"${at}>${esc(x.t)}</span>`;
   if(x.k === "r") return `<span class="sp ruban q${x.q}${on}" style="${vars}"${at} aria-hidden="true"></span>`;
   if(x.k === "w") return `<span class="sp scotch q${x.q}${on}" style="${vars}"${at} aria-hidden="true"></span>`;
   if(x.k === "i") return `<span class="sp photo${on}" style="${vars}"${at} aria-hidden="true"><img src="/photo/${x.i}.jpg" alt="" draggable="false"></span>`;
+  if(x.k === "v") return `<span class="sp svg${on}" style="${vars}"${at} aria-hidden="true">${SVG_ART[x.v] || ""}</span>`;
   return `<span class="sp${on}" style="${vars}"${at} aria-hidden="true">${x.e}</span>`;
 }
 const stickersHtml = (st, sel = -2) => st.s.map((x, i) => stickerHtml(x, i, sel)).join("");
 const coverHtml = st => st.cv ? `<div class="cover" role="img" aria-label="Photo de couverture" style="background-image:url(/photo/${st.cv}.jpg)"></div>` : "";
+// Stickers dessinés faits maison (créations originales, aucune image reprise d'ailleurs). viewBox 100 × 100 ; aucun id (plusieurs sur une liste).
+const SVG_ART = {
+  polenord:'<svg viewBox="0 0 100 100"><g fill="none" stroke="#c0392b" opacity=".9"><circle cx="50" cy="50" r="45" stroke-width="3" stroke-dasharray="5 3"/><circle cx="50" cy="50" r="37" stroke-width="2"/></g><g fill="#c0392b" opacity=".9" font-family="Georgia,serif" font-weight="700" text-anchor="middle"><text x="50" y="39" font-size="15" letter-spacing="1.5">PÔLE</text><text x="50" y="73" font-size="15" letter-spacing="1.5">NORD</text><path d="M50 42.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/><rect x="17" y="49" width="20" height="2.4" rx="1"/><rect x="63" y="49" width="20" height="2.4" rx="1"/></g></svg>',
+  kraft:'<svg viewBox="0 0 100 100"><path d="M14 28C8 20 9 10 18 6" fill="none" stroke="#b5383f" stroke-width="2.5" stroke-linecap="round"/><path d="M28 22h62a5 5 0 0 1 5 5v46a5 5 0 0 1-5 5H28L8 50z" fill="#c99a66" stroke="#8a6238" stroke-width="2"/><path d="M31 28h56a3 3 0 0 1 3 3v38a3 3 0 0 1-3 3H31L15 50z" fill="none" stroke="#f4e3c8" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="25" cy="50" r="5" fill="#f8f1e4" stroke="#8a6238" stroke-width="2"/><path d="M25 50C16 42 12 34 14 28" fill="none" stroke="#b5383f" stroke-width="2.5" stroke-linecap="round"/><text x="61" y="57" font-family="Caveat,\'Bradley Hand\',cursive" font-size="19" font-weight="700" fill="#4a2f16" text-anchor="middle">Pour toi</text></svg>',
+  houx:'<svg viewBox="0 0 100 100"><g fill="#2f7d4a" stroke="#1d5a33" stroke-width="1.5" stroke-linejoin="round"><path d="M50 56L44 49 38 51 37 44 30 43 31 36 24 34 26 28 18 24 12 13 22 17 27 13 31 20 37 17 39 25 45 25 45 32 51 35 48 42 53 46z"/><path d="M50 56L56 49 62 51 63 44 70 43 69 36 76 34 74 28 82 24 88 13 78 17 73 13 69 20 63 17 61 25 55 25 55 32 49 35 52 42 47 46z"/></g><g fill="none" stroke="#a8d8b5" stroke-width="1.2" opacity=".7"><path d="M48 52C38 40 26 26 15 15"/><path d="M52 52C62 40 74 26 85 15"/></g><g fill="#d7263d" stroke="#8e1424" stroke-width="1.2"><circle cx="50" cy="60" r="8"/><circle cx="40" cy="66" r="7"/><circle cx="59" cy="68" r="7"/></g><g fill="#fff" opacity=".75"><circle cx="47" cy="57" r="2"/><circle cx="38" cy="63" r="1.7"/><circle cx="57" cy="65" r="1.7"/></g></svg>',
+  couronne:'<svg viewBox="0 0 100 100"><path d="M14 74V34l18 18 18-28 18 28 18-18v40z" fill="#f6c445" stroke="#c98f1b" stroke-width="3" stroke-linejoin="round"/><rect x="14" y="62" width="72" height="13" rx="2" fill="#e0a82e" stroke="#c98f1b" stroke-width="3"/><g stroke="#fff" stroke-width="1.5"><circle cx="30" cy="68.5" r="4" fill="#e0559a"/><circle cx="50" cy="68.5" r="4.5" fill="#3b8fe0"/><circle cx="70" cy="68.5" r="4" fill="#2f9e6a"/></g><g fill="#e0454f" stroke="#fff" stroke-width="1.5"><circle cx="14" cy="31" r="5"/><circle cx="50" cy="21" r="6"/><circle cx="86" cy="31" r="5"/></g><path d="M25 52l3 4M70 44l-2 4M40 46l2 3" stroke="#fff6c8" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  etoile:'<svg viewBox="0 0 100 100"><polygon points="50 10 61.2 38.6 91.8 40.4 68.1 59.9 75.9 89.6 50 73 24.1 89.6 31.9 59.9 8.2 40.4 38.8 38.6" fill="#f6c445" stroke="#d48f12" stroke-width="3.5" stroke-linejoin="round"/><polygon points="47 28 52.6 42.3 67.9 43.2 56 52.9 59.9 67.8 47 59.5 34.1 67.8 38 52.9 26.1 43.2 41.4 42.3" fill="#ffe28a"/><path d="M86 12v12M80 18h12M14 76v8M10 80h8" stroke="#f6c445" stroke-width="3" stroke-linecap="round"/></svg>',
+  fleur:'<svg viewBox="0 0 100 100"><g fill="#f4a6c0" stroke="#d9668f" stroke-width="2"><ellipse cx="50" cy="26" rx="14" ry="20"/><ellipse cx="50" cy="26" rx="14" ry="20" transform="rotate(72 50 50)"/><ellipse cx="50" cy="26" rx="14" ry="20" transform="rotate(144 50 50)"/><ellipse cx="50" cy="26" rx="14" ry="20" transform="rotate(216 50 50)"/><ellipse cx="50" cy="26" rx="14" ry="20" transform="rotate(288 50 50)"/></g><circle cx="50" cy="50" r="12" fill="#f6c445" stroke="#d48f12" stroke-width="2"/><g fill="#d48f12"><circle cx="46" cy="47" r="1.6"/><circle cx="54" cy="48" r="1.6"/><circle cx="50" cy="54" r="1.6"/></g></svg>',
+  soleil:'<svg viewBox="0 0 100 100"><g stroke="#ffb020" stroke-width="6" stroke-linecap="round"><path d="M50 6v12M50 82v12M6 50h12M82 50h12M19 19l8 8M73 73l8 8M81 19l-8 8M27 73l-8 8"/></g><circle cx="50" cy="50" r="23" fill="#ffd23f" stroke="#ffb020" stroke-width="3"/><g fill="#8a5300"><circle cx="42" cy="46" r="2.6"/><circle cx="58" cy="46" r="2.6"/></g><path d="M41 56c5 6 13 6 18 0" fill="none" stroke="#8a5300" stroke-width="2.6" stroke-linecap="round"/><g fill="#ff9a7a" opacity=".6"><circle cx="36" cy="55" r="3.5"/><circle cx="64" cy="55" r="3.5"/></g></svg>',
+  feuille:'<svg viewBox="0 0 100 100"><path d="M50 94V72" stroke="#7a3f12" stroke-width="4" stroke-linecap="round"/><path d="M50 8C80 24 88 56 50 76 12 56 20 24 50 8z" fill="#e8782a" stroke="#b4521a" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 74V18M50 34l-14-8M50 34l14-8M50 50l-19-9M50 50l19-9M50 64l-14-8M50 64l14-8" fill="none" stroke="#b4521a" stroke-width="2" stroke-linecap="round"/><path d="M32 30c3-5 7-9 10-11" stroke="#ffc27a" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".8"/></svg>',
+  ballon:'<svg viewBox="0 0 100 100"><path d="M36 62c2 10-4 18 2 34M64 68c-3 10 3 16-4 28" fill="none" stroke="#7a7a7a" stroke-width="1.6"/><ellipse cx="36" cy="36" rx="20" ry="25" fill="#e0454f"/><path d="M33 60l3 4 3-4z" fill="#b42f3a"/><ellipse cx="64" cy="43" rx="19" ry="24" fill="#3b8fe0"/><path d="M61 66l3 4 3-4z" fill="#2a6fb5"/><g fill="#fff" opacity=".55"><ellipse cx="28" cy="26" rx="4" ry="7" transform="rotate(-20 28 26)"/><ellipse cx="57" cy="33" rx="3.5" ry="6.5" transform="rotate(-20 57 33)"/></g></svg>'
+};
 const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
   home: icon('<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>'),
@@ -885,17 +1098,32 @@ const ICONS = {
   gift: icon('<path d="M3 8h18v4H3zM12 8v13M5 12v9h14v-9M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>')
 };
 let toastTimer = null;
-// undo : numéro du cadeau qu'on vient de prendre, pour proposer « Annuler » pendant quelques secondes
+// undo : numéro du cadeau qu'on vient de prendre (« Annuler » le libère), ou une fonction qui défait l'action ;
+// proposé pendant quelques secondes
+let toastUndo = null;
 function toast(text, undo){
   const el = document.getElementById("toast");
-  el.innerHTML = `<span>${esc(text)}</span>${undo ? `<button type="button" data-undo="${undo}">Annuler</button>` : ""}`;
-  clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ el.textContent = ""; }, undo ? 6000 : 3000);
+  toastUndo = typeof undo === "number" ? () => api("noel_release", {p_gift:undo}) : undo || null;
+  el.innerHTML = `<span>${esc(text)}</span>${toastUndo ? `<button type="button" data-undo>Annuler</button>` : ""}`;
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ el.textContent = ""; toastUndo = null; }, toastUndo ? 8000 : 3000);
 }
 document.getElementById("toast").addEventListener("click", e=>{
-  const b = e.target.closest("[data-undo]"); if(!b) return;
-  document.getElementById("toast").textContent = "";
-  run(()=>api("noel_release", {p_gift:+b.dataset.undo}), "C'est annulé");
+  const b = e.target.closest("[data-undo]"), fn = toastUndo; if(!b || !fn) return;
+  document.getElementById("toast").textContent = ""; toastUndo = null;
+  run(fn, "C'est annulé");
 });
+// « Je ne l'offre plus », « Retirer ma participation » : on garde de quoi tout remettre (prise ou part, achat, prix payé)
+function releaseUndo(id){
+  const o = (home && home.offering || []).find(x => x.id === id);
+  if(!o) return () => api("noel_take", {p_gift:id});
+  return async () => {
+    if(o.amount != null) await api("noel_share", {p_gift:id, p_amount:Number(o.amount)}); else await api("noel_take", {p_gift:id});
+    if(o.buyer) await api("noel_buyer", {p_gift:id, p_on:true});
+    if(o.bought) await api("noel_bought", {p_gift:id, p_bought:true});
+    if(o.paid != null && (o.amount == null || o.buyer)) await api("noel_paid", {p_gift:id, p_paid:Number(o.paid)});
+    if(o.settled) await api("noel_settled", {p_gift:id, p_on:true});
+  };
+}
 /* ---------- « Quoi de neuf ? » ----------
    Après une mise en ligne, la première ouverture montre ce qui a changé depuis la dernière visite (sur cet appareil : store « vu »).
    Plusieurs mises à jour manquées : tout est fusionné, les 4 nouveautés principales en grand, le reste replié dans « Et aussi ».
@@ -903,13 +1131,50 @@ document.getElementById("toast").addEventListener("click", e=>{
    Chaque point : e emoji, t titre court, d une phrase simple, go écran à ouvrir (facultatif), big 1 = mis en avant,
    who "list" (a une liste à soi) ou "admin" (administrateur seul). Rien sur les réservations de sa propre liste (règle 1). */
 const NEWS = [
+  {n:7, date:"Décembre 2026", items:[
+    {e:"🏡", t:"Les grandes occasions", d:"Naissance, crémaillère, mariage, diplôme : Dorian peut ouvrir une partie spéciale en haut d'une liste.", big:1, o:["🍼", "💍", "🎓"]},
+    {deco:1, e:"🎲", t:"Décore pour moi !", d:"Dans « Décorer », un seul bouton pour une jolie liste toute prête.", go:"style", who:"list", big:1, o:["🎨", "✨", "🎀"]},
+    {e:"♻️", t:"Seconde main bienvenue", d:"Coche-le sur une idée : la famille saura qu'un objet d'occasion te fait aussi plaisir.", go:"ajouter", who:"list", big:1, o:["📚", "🧸", "💚"]},
+    {e:"🧹", t:"Le grand tri", d:"En octobre, si des idées ont plus d'un an, tu choisis en deux boutons : tu le veux toujours, ou tu le retires.", who:"list"},
+    {e:"🎂", t:"Les prochains anniversaires", d:"En dehors de Noël, l'accueil montre les prochains anniversaires de la famille."},
+    {e:"🌷", t:"Fête des mères et des pères", d:"Deux semaines avant, un petit rappel avec la liste de maman ou de papa."},
+    {e:"🔗", t:"Un lien qui ne va pas ?", d:"Si tu colles ton panier ou une recherche, le site te le dit gentiment.", go:"ajouter"},
+    {e:"⏰", t:"Commander à temps", d:"Dans « J'offre », un rappel si la livraison annoncée par le magasin risque d'arriver trop tard.", go:"offre", big:1, o:["🚚", "📦", "🎁"]},
+    {deco:1, e:"🧲", t:"Stickers bien alignés", d:"En glissant un sticker, il s'aligne tout seul sur le milieu ou sur ses voisins.", go:"style", who:"list"},
+    {deco:1, e:"💬", t:"Plus de texte sur les stickers", d:"Les bulles et les post-it acceptent maintenant des phrases plus longues.", go:"style", who:"list"}
+  ]},
+  {n:6, date:"Décembre 2026", items:[
+    {e:"👓", t:"Le mode simple", d:"Des boutons bien lisibles, sans décorations. Pour l'essayer : Profil, puis « Mode simple ».", go:"profil", big:1, o:["🔍", "👍", "✨"]},
+    {e:"❓", t:"Besoin d'aide ?", d:"Les réponses aux questions les plus courantes, et un bouton pour prévenir Dorian.", go:"aide", big:1, o:["💬", "🙋", "👍"]},
+    {e:"⚠️", t:"Prévenu si un cadeau change", d:"Si quelqu'un modifie ou retire un cadeau que tu offres, une notification te prévient.", go:"profil", o:["🔔", "🎁", "👀"]},
+    {e:"🎄", t:"Un rappel avant Noël", d:"Vers le 12 décembre, une notification s'il te reste des cadeaux à acheter.", go:"offre", o:["🛍️", "🔔", "🎁"]}
+  ]},
+  {n:5, date:"Décembre 2026", items:[
+    {e:"📖", t:"Le livre des cadeaux", d:"Tes cadeaux reçus rangés comme un album. Ajoute un petit mot ou une photo à chacun.", go:"livre", who:"list", big:1, o:["🎁", "📷", "✏️"]},
+    {e:"🎂", t:"Joyeux anniversaire !", d:"Le jour J, des confettis sur sa liste et un bouton pour lui souhaiter.", big:1, o:["🎉", "🎈", "🍰"]},
+    {deco:1, e:"✉️", t:"De nouvelles ouvertures", d:"Une enveloppe à décacheter, des rideaux, de la neige, une carte à gratter. Dans « Décorer », puis « Plus ».", go:"style", who:"list", o:["🎭", "❄️", "✨"]},
+    {deco:1, e:"🖍️", t:"Des stickers dessinés", d:"Houx, tampon du Pôle Nord, couronne, ballons… et des thèmes pour le printemps, l'été, l'automne et les anniversaires.", go:"style", who:"list", o:["🌸", "☀️", "🍂"]}
+  ]},
+  {n:4, date:"Décembre 2026", items:[
+    {e:"👋", t:"Depuis ta dernière visite", d:"En arrivant, un petit résumé : les nouvelles idées et les cadeaux pris sur les listes de la famille.", big:1, o:["🎁", "✅", "🎂"]}
+  ]},
+  {n:3, date:"Décembre 2026", items:[
+    {e:"🔔", t:"Sois prévenu", d:"Une notification quand la famille ajoute des idées, et une semaine avant les anniversaires. Active-la dans ton profil.", go:"profil", big:1, o:["🎁", "🎂", "✨"]},
+    {e:"📲", t:"Le site sur ton écran d'accueil", d:"Une icône à côté de tes applis : un geste, et tes listes s'ouvrent.", go:"ecran", big:1, o:["🎄", "✨", "👆"]},
+    {e:"📴", t:"Même sans réseau", d:"Les listes déjà ouvertes restent lisibles sans réseau, au magasin par exemple."},
+    {e:"↩️", t:"Un retrait par erreur ?", d:"Après « Je ne l'offre plus », touche « Annuler » : tout revient, même « C'est acheté » et le prix payé.", go:"offre"},
+    {e:"🎁", t:"Déjà reçu ? Tu es prévenu", d:"Si quelqu'un a déjà reçu ce que tu offrais, « J'offre » te le dit au lieu de le faire disparaître.", go:"offre"},
+    {e:"💬", t:"Dorian te répond", d:"Tes suggestions pour le site s'affichent avec sa réponse en dessous.", go:"idee"},
+    {deco:1, e:"💚", t:"Bravo pour la déco !", d:"Une liste joliment décorée ? Dis-le d'un geste, en bas de la liste.", big:1, o:["🎨", "✨", "💚"]},
+    {e:"🖼️", t:"Des photos qui restent", d:"La photo d'un cadeau est gardée sur le site. Elle ne disparaît plus quand le magasin la change."}
+  ]},
   {n:2, date:"Décembre 2026", items:[
-    {e:"🪪", t:"Ta fiche, à ton image", d:"Change ta couleur et ton emoji sur l'accueil. C'est dans ton profil.", go:"profil", v:"tile", who:"list", big:1, o:["🎨", "👑", "✨"]},
+    {deco:1, e:"🪪", t:"Ta fiche, à ton image", d:"Change ta couleur et ton emoji sur l'accueil. C'est dans ton profil.", go:"profil", v:"tile", who:"list", big:1, o:["🎨", "👑", "✨"]},
     {e:"👀", t:"Ce que voit ta famille", d:"Regarde ta liste comme la famille la voit.", go:"liste/me", who:"list", big:1, o:["🎁", "💚", "✨"]},
-    {e:"🎀", t:"Essaie l'effet d'ouverture", d:"Dans « Décorer », touche un effet pour le voir.", go:"style", who:"list", big:1, o:["🎉", "🎊", "💫"]},
+    {deco:1, e:"🎀", t:"Essaie l'effet d'ouverture", d:"Dans « Décorer », touche un effet pour le voir.", go:"style", who:"list", big:1, o:["🎉", "🎊", "💫"]},
     {e:"✨", t:"Un site plus clair", d:"Les cadeaux déjà pris sont en bas. On voit vite ce qui reste.", big:1, o:["🎄", "⭐", "❄️"]},
     {e:"🎁", t:"Combien d'idées restent ?", d:"L'accueil montre combien d'idées sont encore libres."},
-    {e:"🎨", t:"Des stickers partout", d:"Mets tes stickers où tu veux sur ta liste.", go:"style", who:"list"},
+    {deco:1, e:"🎨", t:"Des stickers partout", d:"Mets tes stickers où tu veux sur ta liste.", go:"style", who:"list"},
     {e:"💡", t:"Une idée pour le site ?", d:"Écris-la dans ton profil. Dorian la lira.", go:"idee"},
     {e:"📣", t:"Quoi de neuf ?", d:"Ce résumé revient à chaque nouveauté."}
   ]},
@@ -921,7 +1186,7 @@ const NEWS = [
   ]}
 ];
 const NEWS_TOP = NEWS[0].n;
-const wnFor = it => !it.who || (it.who === "admin" ? home.me.admin : home.me.hasList !== false);
+const wnFor = it => !(simpleMode && it.deco) && (!it.who || (it.who === "admin" ? home.me.admin : home.me.hasList !== false));
 const WN_TINTS = ["#e0a82e", "#2f9e6a", "#d6404f", "#3b8fe0", "#8a5bd6", "#e0559a"];
 // Illustration d'une diapo : ma vraie fiche (v "tile"), sinon le gros emoji avec trois petits qui flottent autour
 function wnArt(it){
@@ -969,7 +1234,7 @@ function newsOpen(all){
     store.set("vu", String(NEWS_TOP));
     w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
     if(party) burst();
-    if(to != null) go(to === "liste/me" ? "liste/" + home.me.id : to); else prev && prev.focus && prev.focus();
+    if(to != null) go(to === "liste/me" ? "liste/" + home.me.id : to); else { prev && prev.focus && prev.focus(); if(!all) setTimeout(sinceMaybe, 500); }
   };
   const key = e => { if(e.key === "Escape") close(); if(track && e.key === "ArrowRight") goSlide(Math.min(slides - 1, at() + 1)); if(track && e.key === "ArrowLeft") goSlide(Math.max(0, at() - 1)); };
   if(track) track.addEventListener("scroll", () => {
@@ -990,6 +1255,139 @@ function newsOpen(all){
 }
 // Après le chargement d'un écran : pas pendant une saisie ni dans l'éditeur, pour ne rien interrompre
 const newsMaybe = () => { const r = route(); if(+store.get("vu") < NEWS_TOP && !/^(ajouter|modifier|style|famille|code)/.test(r)) setTimeout(() => newsOpen(false), 400); };
+/* ---------- « Depuis ta dernière visite » ----------
+   Fenêtre à l'arrivée (choix de Dorian), seulement s'il s'est passé quelque chose : noel_since (migration 2026-12-22-noel-depuis) compte
+   PAR LISTE les idées ajoutées et les cadeaux pris sur les listes des AUTRES, jamais rien sur les réservations de sa propre liste (règle 1).
+   La date de la dernière visite est sur le serveur (noel_since_done dès que la fenêtre s'affiche, ou tout de suite s'il n'y a rien).
+   Après « Quoi de neuf ? » s'il est montré ; jamais pendant une saisie ni dans l'éditeur. La dernière est gardée (store « off:depuis »,
+   effacée à la connexion et à la déconnexion) pour la relire depuis le profil. Anniversaires : d'après noel_home, quand le « J − 7 »
+   est passé depuis la dernière visite. */
+let sinceAsked = false, sinceAt = 0;
+const andNames = a => a.length <= 1 ? esc(a[0] || "") : a.length <= 3 ? a.slice(0, -1).map(esc).join(", ") + " et " + esc(a[a.length - 1])
+  : a.slice(0, 2).map(esc).join(", ") + ` et ${a.length - 2} autres`;
+function sinceItems(d){
+  const it = [], since = new Date(d.since);
+  for(const o of d.offers || []) it.push({e:o.kind === "removed" ? "🗑️" : o.kind === "received" ? "📦" : "✏️", t:esc(o.title),
+    d:`${esc(o.ownerName)} ${o.kind === "removed" ? "l'a retiré de sa liste" : o.kind === "received" ? "l'a déjà reçu" : "l'a modifié"}. Tu l'offres : regarde ce qui a changé.`, go:"offre", b:"Voir « J'offre » →"});
+  for(const p of d.people || []){
+    const parts = [];
+    if(p.ideas) parts.push(p.ideas > 1 ? `${p.ideas} nouvelles idées` : "1 nouvelle idée");
+    if(p.taken) parts.push((p.taken > 1 ? `${p.taken} cadeaux pris` : "1 cadeau pris") + (p.by && p.by.length ? " par " + andNames(p.by) : ""));
+    const s = parts.join(", ");
+    it.push({e:p.ideas ? "🎁" : "✅", t:p.kid ? `La liste de ${esc(p.name)}` : esc(p.name), d:s.charAt(0).toUpperCase() + s.slice(1) + ".", go:"liste/" + p.id, b:"Voir la liste →"});
+  }
+  // Anniversaires : le jour « J − 7 » est passé depuis la dernière visite
+  const seen = new Set(), today = new Date(); today.setHours(0, 0, 0, 0);
+  for(const m of [...managed(), ...(home.groups || []).flatMap(g => g.members)]){
+    if(seen.has(m.id)) continue; seen.add(m.id);
+    const n = birthIn(m.birth);
+    if(n == null || n > 7 || new Date(+today + (n - 7) * 864e5) <= since) continue;
+    it.push({e:"🎂", t:`Anniversaire de ${esc(m.name)}`, d:n === 0 ? "C'est aujourd'hui !" : n === 1 ? "C'est demain." : `Dans ${n} jours.`, go:"liste/" + m.id, b:"Voir la liste →"});
+  }
+  for(const l of d.likes || []) it.push({e:"💚", t:l.mine ? "Bravo pour ta déco !" : `Bravo pour la déco de ${esc(l.name)}`,
+    d:`${andNames(l.names)} ${l.names.length > 1 ? "ont" : "a"} aimé ${l.mine ? "ta liste" : "sa liste"}.`, go:"liste/" + l.id, b:"Voir la liste →"});
+  if(d.replies) it.push({e:"💬", t:"Dorian t'a répondu", d:d.replies > 1 ? `${d.replies} réponses à tes suggestions.` : "Une réponse à ta suggestion.", go:"idee", b:"Lire →"});
+  return it;
+}
+function sinceWhen(iso){
+  const s = new Date(iso), day = new Date(s); day.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const n = Math.round((today - day) / 864e5);
+  return n <= 0 ? `aujourd'hui à ${s.getHours()} h ${String(s.getMinutes()).padStart(2, "0")}` : n === 1 ? "hier"
+    : n < 7 ? s.toLocaleDateString("fr-FR", {weekday:"long"}) : s.toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
+}
+// items : textes déjà échappés (sinceItems)
+function sinceOpen(rec){
+  if(!home || document.querySelector(".wn")) return;
+  const w = document.createElement("div");
+  w.className = "wn";
+  w.innerHTML = `<div class="wn-box" role="dialog" aria-modal="true" aria-labelledby="wn-t">
+    <header class="wn-head"><h2 id="wn-t"><span aria-hidden="true">👋</span> Depuis ta dernière visite</h2><p>Ta dernière visite : ${esc(sinceWhen(rec.since))}</p>
+      <button type="button" class="wn-x" data-wn-close aria-label="Fermer">×</button></header>
+    <div class="wn-body">${rec.items.map((it, i) => `<div class="wn-item" style="--i:${i}; --tint:${WN_TINTS[i % WN_TINTS.length]}"><span class="wn-ico" aria-hidden="true">${esc(it.e)}</span>
+      <div><b>${it.t}</b><p>${it.d}</p><button type="button" class="wn-try" data-wn-go="${esc(it.go)}">${esc(it.b)}</button></div></div>`).join("")}</div>
+    <div class="wn-foot"><button type="button" class="btn" data-wn-close>OK, merci !</button></div></div>`;
+  const prev = document.activeElement, oldOverflow = document.body.style.overflow;
+  const close = to => {
+    w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
+    if(to != null) go(to); else prev && prev.focus && prev.focus();
+  };
+  const key = e => { if(e.key === "Escape") close(); };
+  w.addEventListener("click", e => {
+    if(e.target === w || e.target.closest("[data-wn-close]")) return close();
+    const b = e.target.closest("[data-wn-go]"); if(b) return close(b.dataset.wnGo);
+  });
+  document.addEventListener("keydown", key);
+  document.body.style.overflow = "hidden";
+  document.body.append(w);
+  w.querySelector(".wn-foot .btn").focus({preventScroll:true});
+}
+/* ---------- Bienvenue (première connexion, juste après le choix du code) ----------
+   3 écrans rassurants, puis le choix : « Tout simple » (mode simple, noel_simple_save) ou « Avec les décorations ». Le choix déjà posé
+   par l'administrateur (noel_faces.simple) est proposé en premier. Rien sur les réservations de sa propre liste (règle 1). */
+const WELCOME = [
+  {e:"🎁", t:"Ajoute tes idées", d:"Écris ce qui te ferait plaisir : un lien, un nom, une photo. La famille le verra.", o:["📝", "🔗", "📷"]},
+  {e:"🤫", t:"Choisis en secret", d:"Sur la liste des autres, touche « Je l'offre ». Ils ne sauront pas que c'est toi.", o:["🎄", "✨", "🎀"]},
+  {e:"🔒", t:"La surprise est gardée", d:"Personne ne voit ce qui est pris sur sa propre liste. Tu ne peux pas faire de bêtise !", o:["😊", "💚", "⭐"]}
+];
+function welcomeOpen(){
+  if(!home || document.querySelector(".wn")) return;
+  const pref = simpleMode;
+  const sl = WELCOME.map((it, k) => `<section class="wn-slide" style="--tint:${WN_TINTS[k % WN_TINTS.length]}">${wnArt(it)}<div class="wn-txt"><b>${esc(it.t)}</b><p>${esc(it.d)}</p></div></section>`);
+  const opt = (on, e, t, d) => `<button type="button" class="welc-opt" data-welc="${on ? 1 : 0}"${on === pref ? " data-pref" : ""}><span aria-hidden="true">${e}</span><b>${t}</b><small>${d}</small></button>`;
+  const easy = opt(true, "👓", "Tout simple", "Gros boutons bien lisibles, sans décorations. Juste lire les listes et offrir."),
+        fancy = opt(false, "🎨", "Avec les décorations", "Chacun décore sa liste : couleurs, stickers, effets.");
+  sl.push(`<section class="wn-slide" style="--tint:#3b8fe0"><div class="wn-txt"><b>Comment veux-tu voir le site ?</b><p>Tu pourras changer d'avis dans ton profil.</p>
+    <div class="welc">${pref ? easy + fancy : fancy + easy}</div></div></section>`);
+  const w = document.createElement("div");
+  w.className = "wn";
+  w.innerHTML = `<div class="wn-box show" role="dialog" aria-modal="true" aria-labelledby="wn-t">
+    <header class="wn-head"><h2 id="wn-t"><span aria-hidden="true">👋</span> Bienvenue ${esc(home.me.name)} !</h2><p>Trois choses à savoir</p></header>
+    <div class="wn-track" tabindex="0">${sl.join("")}</div>
+    <div class="wn-foot"><div class="wn-dots">${sl.map((_, k) => `<button type="button" data-wn-dot="${k}" aria-label="Écran ${k + 1}"${k ? "" : ' aria-current="true"'}></button>`).join("")}</div>
+      <button type="button" class="btn" data-wn-next>Suivant →</button></div></div>`;
+  const track = w.querySelector(".wn-track"), oldOverflow = document.body.style.overflow, last = sl.length - 1;
+  const at = () => Math.round(track.scrollLeft / track.clientWidth);
+  const goSlide = k => track.scrollTo({left:k * track.clientWidth, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+  const close = () => { w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); };
+  const key = e => { if(e.key === "ArrowRight") goSlide(Math.min(last, at() + 1)); if(e.key === "ArrowLeft") goSlide(Math.max(0, at() - 1)); };
+  track.addEventListener("scroll", () => {
+    const k = at();
+    w.querySelectorAll("[data-wn-dot]").forEach((d, j) => d.toggleAttribute("aria-current", j === k));
+    w.querySelector("[data-wn-next]").hidden = k >= last;   // le dernier écran se termine par le choix
+  }, {passive:true});
+  w.addEventListener("click", e => {
+    const dt = e.target.closest("[data-wn-dot]"); if(dt) return goSlide(+dt.dataset.wnDot);
+    if(e.target.closest("[data-wn-next]")) return goSlide(Math.min(last, at() + 1));
+    const c = e.target.closest("[data-welc]"); if(!c) return;
+    const on = c.dataset.welc === "1";
+    close(); burst(true);
+    run(async()=>{ await api("noel_simple_save", {p_on:on}); setSimple(on); }, on ? "C'est parti, en mode simple ✓" : "C'est parti ! 🎉");
+  });
+  document.addEventListener("keydown", key);
+  document.body.style.overflow = "hidden";
+  document.body.append(w);
+  w.querySelector("[data-wn-next]").focus({preventScroll:true});
+}
+const sinceOk = () => home && !offline && !typing() && !document.querySelector(".wn") && !/^(ajouter|modifier|style|famille|code)/.test(route());
+async function sinceMaybe(){
+  // « Quoi de neuf ? » d'abord : sa fermeture rappelle sinceMaybe
+  if(sinceAsked || !token || !sinceOk() || +store.get("vu") < NEWS_TOP) return;
+  sinceAsked = true; sinceAt = Date.now();
+  let d;
+  try{ d = await api("noel_since"); }catch(e){ sinceAsked = false; return; }
+  if(!d.since) return;                                  // première fois : la date est notée, rien d'ancien
+  const items = sinceItems(d);
+  if(items.length && !sinceOk()){ sinceAsked = false; return; }   // l'écran a changé : on montrera plus tard
+  api("noel_since_done", {p_at:d.now}).catch(()=>{});
+  if(!items.length) return;
+  const rec = {since:d.since, items};
+  store.set("off:depuis", JSON.stringify(rec));
+  setTimeout(() => sinceOpen(rec), 300);
+}
+const sinceLast = () => { try{ return JSON.parse(store.get("off:depuis") || "null"); }catch(e){ return null; } };
+// Site resté ouvert (appli sur l'écran d'accueil) : on refait le point au retour, après une heure
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && sinceAt && Date.now() - sinceAt > 36e5){ sinceAsked = false; sinceMaybe(); } });
 const amountOf = v => { const raw = String(v).replace(/[€\s]/g, "").replace(",", "."); return raw === "" ? null : Number(raw); };
 const total = shares => shares.reduce((n, x) => n + Number(x.amount), 0);
 const sharesHtml = (shares, price) => `<div class="shares"><b>${eur(total(shares))} réunis${price != null ? " sur environ " + eur(price) : ""}</b>
@@ -1059,28 +1457,129 @@ function birthIn(b){
   let d = at(today.getFullYear()); if(d < today) d = at(today.getFullYear() + 1);
   return Math.round((d - today) / 864e5);
 }
+// Prochain anniversaire en clair : « aujourd'hui », « demain », « dans 9 jours », sinon « le 12 mars »
+const nth = d => d === 1 ? "1er" : d;
+const birthWhen = b => { const n = birthIn(b); return n === 0 ? "aujourd'hui" : n === 1 ? "demain" : n <= 30 ? `dans ${n} jours` : `le ${nth(b[1])} ${MOIS[b[0] - 1]}`; };
+// Occasions spéciales ouvertes par l'administrateur sur une liste (migration 2026-12-25-noel-occasions) : {k, d, t} de noel_home / noel_list
+const OCC = {naissance:["🍼", "Naissance"], cremaillere:["🏡", "Crémaillère"], mariage:["💍", "Mariage"], diplome:["🎓", "Diplôme"], fete:["🎉", "Fête"]};
+const occOk = o => !!(o && OCC[o.k] && /^\d{4}-\d{2}-\d{2}$/.test(o.d || ""));
+const occName = o => o.t || OCC[o.k][1];
+const occLabel = o => `${OCC[o.k][0]} ${occName(o)} ${dayText(o.d)}`;
+const isoDay = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+const dayText = iso => { const d = isoDay(iso), now = new Date(), n = Math.round((d - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  return n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `le ${nth(d.getDate())} ${MOIS[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? " " + d.getFullYear() : ""}`; };
+// Fête des mères (dernier dimanche de mai, ou le premier de juin si c'est la Pentecôte) et des pères (3e dimanche de juin), en France
+function easter(y){
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  return new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, (h + l - 7 * m + 114) % 31 + 1);
+}
+function feteDay(kind, y){
+  if(kind === "pere"){ const d = new Date(y, 5, 1); d.setDate(1 + (7 - d.getDay()) % 7 + 14); return d; }
+  const d = new Date(y, 4, 31); d.setDate(31 - d.getDay());
+  const p = easter(y); p.setDate(p.getDate() + 49);
+  if(d.getTime() === p.getTime()) d.setDate(d.getDate() + 7);
+  return d;
+}
+// Petit bandeau deux semaines avant (jusqu'au jour même), vers la liste de chaque maman ou papa de la famille (jamais à soi-même)
+function feteHtml(people){
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return [["mere", "🌷", "Fête des mères"], ["pere", "👔", "Fête des pères"]].map(([k, e, t]) => {
+    const d = feteDay(k, today.getFullYear()), n = Math.round((d - today) / 864e5), who = people.filter(m => m.fete === k && m.id !== home.me.id);
+    if(n < 0 || n > 14 || !who.length) return "";
+    return `<section class="card fetebar"><p>${e} <b>${t}</b> ${n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `dimanche ${nth(d.getDate())} ${MOIS[d.getMonth()]}`}</p>
+      <div class="row">${who.map(m => `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}La liste de ${esc(m.name)}</button>`).join("")}</div></section>`;
+  }).join("");
+}
 const birthText = b => { const n = birthIn(b); return n == null || n > 30 ? "" : n === 0 ? "🎂 C'est son anniversaire aujourd'hui !" : n === 1 ? "🎂 Anniversaire demain" : `🎂 Anniversaire dans ${n} jours`; };
 // Tuile d'une personne : photo, prénom, et UNE seule indication (nouveautés, sinon anniversaire proche, sinon nombre d'idées)
 const personBtn = (m, kid, demo) => { const st = styleOf(m.id), n = birthIn(m.birth);
   // Fiche réglée dans le profil ; sans réglage, comme avant : la couleur et le premier emoji de la liste
   const badge = st.te ? {e:st.te} : st.s.find(x => x.k === "e"), col = st.tc ? ` data-pal="${st.tc}"` : st.k ? ` style="border-color:${readableMain(st.k)}"` : st.c ? ` data-pal="${st.c}"` : "";
-  const cap = news[m.id] ? `<span class="cap new">● ${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</span>`
-    : n != null && n <= 30 ? `<span class="cap bd">🎂 ${n === 0 ? "Anniv. aujourd'hui" : n === 1 ? "Anniv. demain" : `Anniv. dans ${n} j`}</span>`
+  const cap = news[m.id] ? `<span class="cap new">${simpleMode ? "" : "● "}${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</span>`
+    : occOk(m.occasion) ? `<span class="cap occ">${esc(occLabel(m.occasion))}</span>`
+    : n != null && n <= 30 ? `<span class="cap bd">🎂 ${simpleMode ? (n === 0 ? "Anniversaire aujourd'hui" : n === 1 ? "Anniversaire demain" : `Anniversaire dans ${n} jours`) : n === 0 ? "Anniv. aujourd'hui" : n === 1 ? "Anniv. demain" : `Anniv. dans ${n} j`}</span>`
     : kid ? `<span class="cap">Tu gères sa liste</span>`
     : !m.count ? `<span class="cap none">Pas encore d'idée</span>`
     // Ce qui reste à offrir (free, d'après noel_home) ; ancien serveur sans free : le total
     : m.free == null ? `<span class="cap">${m.count > 1 ? m.count + " idées" : "1 idée"}</span>`
     : m.free ? `<span class="cap">${m.free > 1 ? m.free + " idées restantes" : "1 idée restante"}</span>` : `<span class="cap none">Tout est déjà pris</span>`;
-  return `<li><button type="button" class="person"${col}${demo ? ` tabindex="-1"` : ` data-go="liste/${m.id}"`}>${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${m.offered ? `<small class="ok" title="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}" aria-label="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}">✓ ${m.offered}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b>${cap}</button></li>` };
-// Un seul conseil à la fois : d'abord la photo de profil, puis l'écran d'accueil du téléphone
+  return `<li><button type="button" class="person${n === 0 ? " bdtoday" : ""}"${col}${demo ? ` tabindex="-1"` : ` data-go="liste/${m.id}"`}>${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${m.offered && !simpleMode ? `<small class="ok" title="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}" aria-label="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}">✓ ${m.offered}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b>${cap}${m.offered && simpleMode ? `<span class="cap gives">✓ Tu lui offres déjà ${m.offered > 1 ? m.offered + " cadeaux" : "un cadeau"}</span>` : ""}</button></li>` };
+// Sur l'accueil, seulement la photo de profil. Les notifications et l'écran d'accueil du téléphone sont proposés plus tard, après
+// une première action réussie (nudgeMaybe), pas dès l'arrivée.
 function tip(){
   const me = home.me;
   if(!faces[me.id] && !store.get("tipPhoto")) return `<section class="card"><p><b>Ajoute ta photo</b> pour que la famille te reconnaisse.</p><div class="row"><button type="button" class="btn" data-go="profil">Mettre ma photo</button><button type="button" class="btn ghost" data-tip="tipPhoto">Plus tard</button></div></section>`;
-  if(store.get("tip") || matchMedia("(display-mode: standalone)").matches || navigator.standalone) return "";
-  return `<section class="card"><p><b>Astuce :</b> ajoute le site sur l'écran de ton téléphone. iPhone : Partager → « Sur l'écran d'accueil ». Android : ⋮ → « Ajouter à l'écran d'accueil ».</p><button type="button" class="btn ghost" data-tip="tip">J'ai compris</button></section>`;
+  return "";
+}
+/* Proposer les notifications, puis l'icône sur l'écran d'accueil, au bon moment : après une première action réussie (ouvrir la liste de
+   quelqu'un, ou revenir sur sa liste après avoir ajouté une idée). Une seule proposition à la fois, au plus une tous les 3 jours ;
+   « Non merci » ne la repropose plus (tipPush, tip), « Plus tard » (ou fermer) la repropose dans 3 jours. Jamais pendant une saisie,
+   dans l'éditeur, sans réseau, ni par-dessus une autre fenêtre. */
+function nudgeWhat(){
+  if(pushState === "off" && !store.get("tipPush")) return {k:"tipPush", e:"🔔", t:"Tu veux être prévenu quand la famille ajoute des idées ?",
+    d:"Une petite notification sur ce téléphone, et une semaine avant les anniversaires.", yes:"Oui, préviens-moi", act:"push"};
+  if(PHONE && !standalone() && !store.get("tip")) return {k:"tip", e:"📲", t:"Mettre le site sur ton écran d'accueil ?",
+    d:"Une icône à côté de tes applis : tu retrouves les listes d'un seul geste.", yes:installEvt ? "Ajouter" : "Montre-moi", act:"install"};
+  return null;
+}
+function nudgeMaybe(){
+  const r = route(), [page, id] = r.split("/");
+  if(!home || offline || page !== "liste" || pre) return;
+  // Sa propre liste : seulement une fois qu'elle a au moins une idée (après le premier ajout)
+  if(+id === home.me.id && !home.me.count) return;
+  if(Date.now() - (+store.get("nudgeAt") || 0) < 3 * 864e5 || !nudgeWhat()) return;
+  setTimeout(() => {
+    const n = nudgeWhat();
+    if(!n || route() !== r || typing() || document.querySelector(".wn")) return;
+    store.set("nudgeAt", String(Date.now()));
+    const w = document.createElement("div");
+    w.className = "wn nudge";
+    w.innerHTML = `<div class="wn-box" role="dialog" aria-modal="true" aria-labelledby="nd-t">
+      <header class="wn-head"><h2 id="nd-t"><span aria-hidden="true">${n.e}</span> ${esc(n.t)}</h2><p>${esc(n.d)}</p>
+        <button type="button" class="wn-x" data-nd="later" aria-label="Fermer">×</button></header>
+      <div class="wn-foot nudge-foot"><button type="button" class="btn" data-nd="yes">${esc(n.yes)}</button>
+        <div class="row"><button type="button" class="btn ghost" data-nd="later">Plus tard</button><button type="button" class="btn ghost" data-nd="no">Non merci</button></div></div></div>`;
+    const oldOverflow = document.body.style.overflow;
+    const close = () => { w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); };
+    const key = e => { if(e.key === "Escape") close(); };
+    w.addEventListener("click", e => {
+      const b = e.target.closest("[data-nd]"); if(e.target !== w && !b) return;
+      const k = b ? b.dataset.nd : "later"; close();
+      if(k === "no") store.set(n.k, "1");
+      if(k === "yes") n.act === "push" ? pushOn() : install();
+    });
+    document.addEventListener("keydown", key);
+    document.body.style.overflow = "hidden";
+    document.body.append(w);
+    w.querySelector(".nudge-foot .btn").focus({preventScroll:true});
+  }, 2500);
 }
 // Les listes que je gère (enfants), et le choix « pour qui » : ma liste d'abord, puis les leurs
 const managed = () => home.managed || [];
+// Occasion ouverte d'une liste (moi, une liste gérée, une liste de mes groupes, ou la liste ouverte) : {k, d, t} ou null
+const occOf = id => id === home.me.id ? home.me.occasion : list && list.member.id === id ? list.member.occasion
+  : ([...managed(), ...home.groups.flatMap(g => g.members)].find(m => m.id === id) || {}).occasion;
+// Délai de livraison [min, max] en jours, lu sur le magasin (noel-link) ; renvoyé à celui qui offre par noel_home.offering
+const shipOk = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isInteger(n) && n >= 0 && n <= 60) && v[0] <= v[1] ? v : null;
+const shipText = v => v[0] === v[1] ? `environ ${v[0]} jour${v[0] > 1 ? "s" : ""}` : `entre ${v[0]} et ${v[1]} jours`;
+// Prochaine date pour laquelle le cadeau doit être là : Noël, l'anniversaire ou l'occasion de la personne, dans les 60 jours
+function dueOf(ownerId){
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
+  let x = new Date(today.getFullYear(), 11, 25); if(x < today) x = new Date(today.getFullYear() + 1, 11, 25);
+  out.push([Math.round((x - today) / 864e5), "Noël"]);
+  const m = [...managed(), ...home.groups.flatMap(g => g.members)].find(p => p.id === ownerId) || {};
+  const b = birthIn(m.birth); if(b != null) out.push([b, "son anniversaire"]);
+  if(occOk(m.occasion)){ const n = Math.round((isoDay(m.occasion.d) - today) / 864e5); if(n >= 0) out.push([n, occName(m.occasion)]); }
+  return out.filter(([n]) => n <= 60).sort((a, b) => a[0] - b[0])[0] || null;
+}
+// Pas encore acheté et la livraison risque d'arriver trop tard (ou pris depuis 10 jours sans date en vue)
+function lateOf(o){
+  const v = shipOk(o.ship); if(!v || o.bought || o.removed || o.received || (o.amount != null && !o.buyer)) return null;
+  const due = dueOf(o.ownerId);
+  if(due) return due[0] <= v[1] + 3 ? due : null;
+  return o.at && (Date.now() - isoDay(o.at)) / 864e5 >= 10 ? [null, ""] : null;
+}
 const mineOrManaged = () => [...(home.me.hasList === false ? [] : [{id:home.me.id, name:"Moi", face:home.me.name}]), ...managed()];
 function whoSwitch(current, attr, label){
   const people = mineOrManaged();
@@ -1102,25 +1601,42 @@ function homeView(){
   const tiles = [...all.filter(([m]) => m.count), ...all.filter(([m]) => !m.count)].map(([m, kid]) => personBtn(m, kid));
   const filters = groups.length > 1 ? `<div class="filters" role="group" aria-label="Afficher">${[["", "Tout le monde"], ...groups.map(g => [String(g.id ?? g.name), g.name])].map(([k, label]) =>
     `<button type="button" data-hg="${esc(k)}" aria-pressed="${hgroup === k}">${esc(label)}</button>`).join("")}</div>` : "";
-  return `<div class="hello"><div><h1>Bonjour ${esc(me.name)}</h1>${days() ? `<span class="days">${days()}</span>` : ""}</div>${SCENE}</div>
+  // Mon anniversaire : un mot et quelques confettis doux, une fois par jour sur cet appareil
+  const bday = birthIn(me.birth) === 0;
+  if(bday && !opened_.get("bdme")){ opened_.set("bdme"); burstPending = "doux"; }
+  // Clins d'œil discrets : le 25 décembre et le 1er janvier seulement (date de l'appareil), comme pour son anniversaire
+  const now = new Date(), xmas = now.getMonth() === 11 && now.getDate() === 25, ny = now.getMonth() === 0 && now.getDate() === 1;
+  if(!bday && (xmas || ny) && !opened_.get("jour")){ opened_.set("jour"); burstPending = "doux"; }
+  const hi = bday ? `Joyeux anniversaire ${esc(me.name)} ! 🎂` : xmas ? `Joyeux Noël ${esc(me.name)} ! 🎄` : ny ? `Bonne année ${esc(me.name)} ! 🥂` : `Bonjour ${esc(me.name)}`;
+  // Hors saison de Noël : les un ou deux prochains anniversaires de la famille, à la place du compte à rebours
+  const people = [...kids, ...groups.flatMap(g => g.members)].filter((m, i, a) => a.findIndex(x => x.id === m.id) === i);
+  const next = NOEL ? [] : people.filter(m => birthIn(m.birth) != null).sort((a, b) => birthIn(a.birth) - birthIn(b.birth)).slice(0, 2);
+  const top = next.length ? `<div class="bdnext">${next.map(m => `<button type="button" class="days bd" data-go="liste/${m.id}">🎂 ${esc(m.name)} · ${birthWhen(m.birth)}</button>`).join("")}</div>`
+    : days() && !xmas ? `<span class="days">${days()}</span>` : "";
+  // Ma liste a une occasion ouverte (crémaillère, mariage…) : un mot pour y ajouter des idées
+  const myOcc = me.hasList !== false && occOk(me.occasion) ? `<section class="card occbar"><p><b>${esc(occLabel(me.occasion))}</b> : ta liste a une partie pour l'occasion.</p><button type="button" class="btn small" data-go="ajouter">Ajouter une idée</button></section>` : "";
+  return `<div class="hello"><div><h1>${hi}</h1>${top}</div>${SCENE}</div>
   ${errHtml()}
+  ${feteHtml(people)}
+  ${myOcc}
   ${me.hasList === false ? `<p class="muted">Ici, tu choisis ce que tu offres sur les listes des autres.</p>`
     : me.count ? "" : `<section class="card empty"><div><b>Ta liste est vide</b><span class="muted">Ajoute une idée de cadeau.</span></div><button type="button" class="btn small" data-go="ajouter">Ajouter une idée</button></section>`}
   ${filters}
   ${tiles.length ? `<h2>${kids.length && !others.length ? "Les listes que tu gères" : "Les listes de la famille"}</h2><ul class="people">${tiles.join("")}</ul>` : `<p class="muted">Les listes des autres apparaîtront ici.</p>`}
-  ${tip()}`;
+  ${tip()}
+  <p class="helplink"><button type="button" class="link" data-go="aide">❓ Besoin d'aide ?</button></p>`;
 }
 
 /* ---------- Ce que j'offre ---------- */
 function offerView(){
-  const all = home.offering, live = all.filter(o => !o.removed);
+  const all = home.offering, gone = o => o.removed || o.received, live = all.filter(o => !gone(o));
   // Ma part : ma participation, sinon le prix que j'ai payé, sinon le prix indicatif de la liste
   const mine = o => o.amount != null ? Number(o.amount) : o.paid != null ? Number(o.paid) : o.price != null ? Number(o.price) : null;
   const sum = live.reduce((n, o) => n + (mine(o) || 0), 0), unknown = live.filter(o => mine(o) == null).length;
   // À acheter par moi : ce que j'offre seul, et les cadeaux à plusieurs dont je m'occupe de l'achat
   const toBuy = o => o.amount == null || o.buyer;
   const solo = live.filter(toBuy), bought = solo.filter(o => o.bought).length;
-  const paidBox = o => `<label class="paid">Prix payé <input type="text" inputmode="decimal" maxlength="9" placeholder="facultatif" data-paid="${o.id}" value="${o.paid != null ? esc(priceText(o.paid)) : ""}"> €</label>`;
+  const paidBox = o => simpleMode ? "" : `<label class="paid">Prix payé <input type="text" inputmode="decimal" maxlength="9" placeholder="facultatif" data-paid="${o.id}" value="${o.paid != null ? esc(priceText(o.paid)) : ""}"> €</label>`;
   const boughtBox = o => `<label class="check"><input type="checkbox" data-bought="${o.id}"${o.bought ? " checked" : ""}> C'est acheté</label>`;
   // À plusieurs : un seul acheteur ; les autres notent s'ils lui ont remboursé leur part
   const together = o => {
@@ -1132,25 +1648,26 @@ function offerView(){
   };
   const card = o => `<div class="offer${o.bought ? " done" : ""}">
       <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.multi ? `<p class="muted">👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi</p>` : ""}${o.price != null ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
-      ${o.removed ? `<p class="err">Ce cadeau a été retiré de la liste de ${esc(o.ownerName)}.</p>` : o.changed ? `<p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>` : ""}
-      ${o.amount != null ? sharesHtml(o.shares, o.price) + (o.removed ? "" : together(o)) : boughtBox(o) + paidBox(o)}
+      ${o.removed ? `<p class="err">Ce cadeau a été retiré de la liste de ${esc(o.ownerName)}.</p>` : o.received ? `<p class="err">${esc(o.ownerName)} a indiqué l'avoir déjà reçu.</p>` : o.changed ? `<p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>` : ""}
+      ${lateOf(o) ? `<p class="late">⏰ Attention : le site annonce ${shipText(o.ship)} de livraison${lateOf(o)[0] != null ? ` (${esc(lateOf(o)[1])} ${lateOf(o)[0] === 0 ? "aujourd'hui" : lateOf(o)[0] === 1 ? "demain" : "dans " + lateOf(o)[0] + " jours"})` : ""}. Pense à le commander.</p>` : ""}
+      ${o.amount != null ? sharesHtml(o.shares, o.price) + (gone(o) ? "" : together(o)) : boughtBox(o) + paidBox(o)}
       <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
     </div>`;
   // Un volet fermé par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
   const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))];
   const person = key => {
-    const gifts = all.filter(o => (o.ownerId ?? o.ownerName) === key), on = gifts.filter(o => !o.removed), name = gifts[0].ownerName;
+    const gifts = all.filter(o => (o.ownerId ?? o.ownerName) === key), on = gifts.filter(o => !gone(o)), name = gifts[0].ownerName;
     const money = on.reduce((n, o) => n + (mine(o) || 0), 0), noPrice = on.filter(o => mine(o) == null).length;
     const alone = on.filter(toBuy), done = alone.filter(o => o.bought).length;
-    const alert = gifts.some(o => o.removed || o.changed), k = "o" + key;
+    const alert = gifts.some(o => gone(o) || o.changed), k = "o" + key;
     const bits = [on.length > 1 ? on.length + " cadeaux" : on.length + " cadeau", money ? "environ " + eur(money) : "",
       noPrice ? noPrice + " sans prix" : "", alone.length ? (done === alone.length ? "✓ tout acheté" : `${done} sur ${alone.length} acheté${done > 1 ? "s" : ""}`) : ""].filter(Boolean);
     return `<details class="card fold" data-k="${esc(k)}"${opened.has(k) ? " open" : ""}><summary>${avatar(typeof key === "number" ? key : 0, name, "s")}
-      <span class="grow"><b>${esc(name)}</b><small>${bits.join(" · ")}</small>${alert ? `<small class="err">⚠ Un cadeau a changé : à vérifier</small>` : ""}</span></summary>
+      <span class="grow"><b>${esc(name)}</b><small>${bits.join(" · ")}</small>${alert ? `<small class="err">⚠ Un cadeau a changé : à vérifier</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}</span></summary>
       ${gifts.map(card).join("")}</details>`;
   };
   // Rappel discret en bas : les personnes de mes groupes (et les listes que je gère) qui ont des idées et pour qui je n'ai encore rien pris
-  const seen = new Set(), none = [...managed(), ...home.groups.flatMap(g => g.members)].filter(m => !seen.has(m.id) && seen.add(m.id) && m.count > 0 && !m.offered);
+  const seen = new Set(), none = [...managed(), ...home.groups.flatMap(g => g.members)].filter(m => !seen.has(m.id) && seen.add(m.id) && m.count > 0 && !m.offered && m.free !== 0);
   const reminder = none.length ? `<section class="card"><p class="muted">Rien encore pris pour :</p><div class="row">${none.map(m =>
     `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}${esc(m.name)}</button>`).join("")}</div></section>` : "";
   return `<h1>Ce que j'offre</h1>
@@ -1197,8 +1714,18 @@ function ficheSet(f, v){
   if(!FICHE_KEYS.includes(f)) return;
   st[f] = st[f] === v ? (f === "tc" ? "" : v) : v;
   const payload = toPayload(st);
-  styles[id] = payload; render();             // aperçu tout de suite ; la réponse du serveur suit
-  run(() => api("noel_style_save", {p_member:id === home.me.id ? null : id, p_style:payload}), "Fiche enregistrée ✓");
+  styles[id] = payload; fichePend = {id, payload}; render();   // aperçu tout de suite ; la réponse du serveur suit
+  ficheFlush();
+}
+// Deux pastilles touchées vite : la seconde attend la fin de la première (run() ne fait rien pendant busy), rien n'est perdu
+let fichePend = null, ficheTimer = 0;
+function ficheFlush(){
+  clearTimeout(ficheTimer);
+  if(!fichePend) return;
+  if(busy){ ficheTimer = setTimeout(ficheFlush, 250); return; }
+  const {id, payload} = fichePend;
+  run(() => api("noel_style_save", {p_member:id === home.me.id ? null : id, p_style:payload}), "Fiche enregistrée ✓")
+    .then(() => { if(fichePend && fichePend.payload === payload) fichePend = null; });
 }
 function profileView(){
   const me = home.me, has = !!faces[me.id], mode = themeMode();
@@ -1223,18 +1750,103 @@ function profileView(){
       ${[{id:me.id, name:"Moi", birth:me.birth}, ...managed()].map(birth).join("")}</div>
     <button type="button" class="prow" data-go="code"><span class="grow"><b>Changer mon code</b><small>Ton code secret à 4 chiffres</small></span>${CHEV}</button>
   </section>
-  ${ficheHtml()}
+  ${simpleMode ? "" : ficheHtml()}
   <h2>Affichage</h2>
   <section class="card group">
+    ${toggleRow("data-simple", simpleMode, "👓 Mode simple", "Gros boutons bien lisibles, sans décorations : juste lire les listes et offrir. Sur tous tes appareils.")}
     <div style="display:flex; flex-direction:column; gap:10px"><b>Fond</b><div class="seg" role="group" aria-label="Fond">${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([k, l]) =>
       `<button type="button" data-theme-set="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div></div>
     ${toggleRow("data-size", document.documentElement.dataset.size === "big", "Texte plus grand")}
-    ${toggleRow("data-plain", plainOthers(), "Listes des autres sans décor", "Cache les couleurs et stickers qu'ils ont choisis")}
+    ${simpleMode ? "" : toggleRow("data-plain", plainOthers(), "Listes des autres sans décor", "Cache les couleurs et stickers qu'ils ont choisis")}
   </section>
   <h2>Le site</h2>
-  <section class="card group"><button type="button" class="prow" data-news><span class="grow"><b>✨ Quoi de neuf ?</b><small>Les dernières nouveautés du site</small></span>${CHEV}</button><button type="button" class="prow" data-go="idee"><span class="grow"><b>💡 Une suggestion pour le site</b><small>${me.admin ? "Lire celles de la famille" : "Une idée, un souci ? Écris-le à Dorian"}</small></span>${CHEV}</button></section>
+  <section class="card group"><button type="button" class="prow" data-go="aide"><span class="grow"><b>❓ Besoin d'aide ?</b><small>Les réponses aux questions courantes</small></span>${CHEV}</button><button type="button" class="prow" data-news><span class="grow"><b>✨ Quoi de neuf ?</b><small>Les dernières nouveautés du site</small></span>${CHEV}</button>${sinceLast() ? `<button type="button" class="prow" data-since><span class="grow"><b>👋 Depuis ta dernière visite</b><small>Relire le dernier résumé</small></span>${CHEV}</button>` : ""}<button type="button" class="prow" data-go="idee"><span class="grow"><b>💡 Une suggestion pour le site</b><small>${me.admin ? "Lire celles de la famille" : newReply() ? "<b class=\"new\">● Dorian t'a répondu</b>" : "Une idée, un souci ? Écris-le à Dorian"}</small></span>${CHEV}</button>${pushRow()}${standalone() ? "" : `<button type="button" class="prow" data-install><span class="grow"><b>📲 Sur l'écran d'accueil</b><small>Ouvre le site d'un seul geste, comme une appli</small></span>${CHEV}</button>`}</section>
   ${me.admin ? `<h2>Administration</h2><section class="card group"><button type="button" class="prow" data-go="famille"><span class="grow"><b>Gérer la famille</b><small>Personnes, groupes, codes oubliés</small></span>${CHEV}</button></section>` : ""}
   <button type="button" class="btn ghost" data-logout>Se déconnecter</button>`;
+}
+
+/* ---------- Le site sur l'écran d'accueil (#ecran) ----------
+   Android (Chrome, Samsung, Edge) : un vrai bouton « Ajouter » (beforeinstallprompt, possible grâce à manifest.webmanifest).
+   iPhone et iPad : Apple ne laisse aucun site s'ajouter tout seul, on montre les trois gestes. */
+let installEvt = null;
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (!/Android/.test(navigator.userAgent) && navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);   // iPad récent : se dit « Mac »
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if(home && ["", "profil", "ecran"].includes(route())) render(); });
+addEventListener("appinstalled", () => { installEvt = null; store.set("tip", "1"); if(home) render(); });
+async function install(){
+  if(!installEvt) return go("ecran");
+  const ev = installEvt; installEvt = null;
+  ev.prompt();
+  const c = await ev.userChoice.catch(() => null);
+  if(c && c.outcome === "accepted"){ store.set("tip", "1"); toast("C'est fait ✓ Le site est sur ton écran d'accueil."); }
+  render();
+}
+const SHARE_ICON = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-5px"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M7 10H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1"/></svg>`;
+function ecranView(){
+  const done = standalone();
+  const ios = `<section class="card"><h2>Sur iPhone ou iPad</h2><ol class="steps">
+      <li>En bas de l'écran (ou en haut sur iPad), touche le bouton <b>Partager</b> ${SHARE_ICON}. Tu ne le vois pas ? Touche d'abord le bas de l'écran.</li>
+      <li>Fais glisser la liste vers le haut et touche <b>« Sur l'écran d'accueil »</b> ➕.</li>
+      <li>Touche <b>« Ajouter »</b>, en haut à droite.</li></ol>
+    <p class="muted">Ça marche dans Safari. Dans une autre appli (Chrome, Facebook, Messenger…), ouvre d'abord le site dans Safari.</p></section>`;
+  const android = `<section class="card"><h2>Sur Android</h2>${installEvt
+      ? `<p>Un seul geste :</p><button type="button" class="btn" data-install>📲 Ajouter à l'écran d'accueil</button>`
+      : `<ol class="steps"><li>Touche le menu <b>⋮</b>, en haut à droite.</li><li>Touche <b>« Ajouter à l'écran d'accueil »</b> (ou « Installer l'appli »).</li><li>Touche <b>« Ajouter »</b> ou <b>« Installer »</b>.</li></ol>`}</section>`;
+  return `${backBtn("profil", "Profil")}<h1>Sur l'écran d'accueil</h1>
+  ${done ? `<section class="card"><p><b>C'est déjà fait ✓</b> Tu as ouvert le site depuis ton écran d'accueil.</p></section>`
+    : `<p class="muted">Une petite icône 🎄 apparaît à côté de tes applis. Tu la touches, et le site s'ouvre directement, sans chercher l'adresse.</p>
+  ${IOS ? ios : android + (PHONE ? "" : ios)}`}`;
+}
+
+/* ---------- Notifications (migration 2026-12-18-noel-notifications, serveur : server/push.ts) ----------
+   Une par appareil : « 🎁 Léa a ajouté 2 idées », « 🎂 Anniversaire de Papi dans 7 jours ». Jamais rien sur sa propre liste (règle 1 :
+   c'est la base qui choisit quoi annoncer). iPhone : seulement une fois le site sur l'écran d'accueil (iOS 16.4 ou plus).
+   La clé publique VAPID est injectée par le serveur ; sans elle, rien n'est proposé. */
+const VAPID = "__VAPID_PUBLIC_KEY__";
+let pushState = "";   // "" (pas encore su), "on", "off", "denied" (refusées dans les réglages), "ios" (iPhone hors écran d'accueil), "none"
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const swReg = async () => (await navigator.serviceWorker.getRegistration()) || navigator.serviceWorker.register("sw.js");
+async function pushCheck(){
+  if(!/^[A-Za-z0-9_-]{80,100}$/.test(VAPID)) return pushState = "none";
+  if(IOS && !standalone()) return pushState = "ios";
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return pushState = "none";
+  if(Notification.permission === "denied") return pushState = "denied";
+  try{
+    const sub = await (await swReg()).pushManager.getSubscription();
+    // Déjà abonné : on le redit à la base (l'adresse peut changer ; un autre compte a pu se connecter sur cet appareil)
+    if(sub && token){ const j = sub.toJSON(); api("noel_push_save", {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth}).catch(()=>{}); }
+    return pushState = sub ? "on" : "off";
+  }catch(e){ return pushState = "none"; }
+}
+async function pushOn(){
+  try{
+    const perm = await Notification.requestPermission();
+    if(perm !== "granted"){ pushState = perm === "denied" ? "denied" : "off"; store.set("tipPush", "1"); return render(); }
+    const reg = await swReg(); await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({userVisibleOnly:true, applicationServerKey:b64u(VAPID)});
+    const j = sub.toJSON();
+    await api("noel_push_save", {p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth});
+    pushState = "on"; store.set("tipPush", "1");
+    toast("C'est activé ✓ Tu seras prévenu des nouvelles idées.");
+  }catch(err){
+    if(err.code === "session") return fail(err);
+    toast(err.message && /connexion|répond/.test(err.message) ? err.message : "Je n'arrive pas à activer les notifications. Réessaie plus tard.");
+  }
+  render();
+}
+// Désactiver (bouton du profil), ou à la déconnexion (quiet : sans rien afficher)
+async function pushOff(quiet){
+  if(!("serviceWorker" in navigator)) return;
+  const reg = await navigator.serviceWorker.getRegistration(), sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+  if(sub){ await api("noel_push_delete", {p_endpoint:sub.endpoint}).catch(()=>{}); await sub.unsubscribe().catch(()=>{}); }
+  if(quiet) return;
+  pushState = "off"; store.set("tipPush", "1"); render();
+}
+function pushRow(){
+  if(!pushState || pushState === "none") return "";
+  if(pushState === "ios") return `<button type="button" class="prow" data-go="ecran"><span class="grow"><b>🔔 Notifications</b><small>Sur iPhone, mets d'abord le site sur l'écran d'accueil, puis ouvre-le depuis son icône</small></span>${CHEV}</button>`;
+  if(pushState === "denied") return `<div class="prow"><span class="grow"><b>🔔 Notifications bloquées</b><small>Pour les recevoir, autorise-les dans les réglages du téléphone (Notifications), puis reviens ici</small></span></div>`;
+  return toggleRow(`data-push="${pushState === "on" ? "off" : "on"}"`, pushState === "on", "🔔 Notifications", "Nouvelles idées de la famille, anniversaires une semaine avant");
 }
 
 /* ---------- Barre du bas ---------- */
@@ -1245,10 +1857,10 @@ function tabsHtml(){
   const noList = me.hasList === false, kid = managed()[0];
   const mineTo = noList ? kid && "liste/" + kid.id : own;
   const isMine = r === own || managed().some(m => r === "liste/" + m.id);
-  const here = r === "offre" ? "offre" : isMine ? mineTo : ["profil","code","famille","idee"].includes(r.split("/")[0]) ? "profil" : "";
+  const here = r === "offre" ? "offre" : isMine ? mineTo : ["profil","code","famille","idee","ecran","aide"].includes(r.split("/")[0]) ? "profil" : "";
   const tab = (to, label, pic, extra = "", cls = "") => `<button type="button"${cls ? ` class="${cls}"` : ""} data-go="${to}"${here === to ? ' aria-current="page"' : ""}${cls === "me" ? ` aria-label="${label}"` : ""}>${pic}<span>${label}</span>${extra}</button>`;
   // Pastille de « J'offre » : ce qu'il me reste à acheter (ce que j'offre seul, ou dont je m'occupe de l'achat, pas encore coché « acheté »)
-  const n = home.offering.filter(o => !o.removed && (o.amount == null || o.buyer) && !o.bought).length;
+  const n = home.offering.filter(o => !o.removed && !o.received && (o.amount == null || o.buyer) && !o.bought).length;
   return `<nav class="tabs" aria-label="Menu">
     <span class="brand">${ICONS.gift}${NOEL ? "Listes de Noël" : "Listes de la famille"}</span>
     ${tab("", "Listes", ICONS.home)}
@@ -1270,7 +1882,7 @@ function giftHtml(g, mine){
   const url = webUrl(g.url), shares = mine ? [] : g.shares, my = shares.find(x => x.mine), taken = !mine && g.taken && !g.mine;
   const tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
   const unlab = (v, w) => String(v).replace(new RegExp("^\\s*" + w + "\\s*:?\\s*", "i"), "") || String(v);   // « Couleur : rose » lu sur la page → « rose »
-  const chips = [g.size ? "Taille : " + unlab(g.size, "taille") : "", g.color ? "Couleur : " + unlab(g.color, "couleur") : "", g.note].filter(Boolean);
+  const chips = [g.size ? "Taille : " + unlab(g.size, "taille") : "", g.color ? "Couleur : " + unlab(g.color, "couleur") : "", g.note, g.used ? "♻️ Seconde main bienvenue" : ""].filter(Boolean);
   let acts;
   if(mine) acts = `<button type="button" class="btn ghost" data-go="modifier/${g.id}">Modifier</button>`;
   else if(g.multi){
@@ -1285,13 +1897,17 @@ function giftHtml(g, mine){
     const form = confirming === "s" + g.id;
     acts = (shares.length ? sharesHtml(shares, g.price) : form ? "" : `<button type="button" class="btn" data-take="${g.id}">Je l'offre</button>`)
       + (form ? shareForm(g.id, my && my.amount)
+        // Mode simple : « Participer » seulement si une participation a déjà commencé (sinon : juste « Je l'offre »)
+        : simpleMode && !shares.length ? ""
         : `<button type="button" class="btn${shares.length && !my ? "" : " ghost"}" data-confirm="s${g.id}" title="Offrir à plusieurs : chacun met un montant">${my ? "Changer mon montant" : shares.length ? "Participer aussi" : "Participer"}</button>`)
       + (my && !form ? `<button type="button" class="link" data-release="${g.id}">Retirer ma participation</button>` : "");
   }
   const byMe = !mine && g.mine;
+  // Mode simple : un vrai bouton pour ouvrir le magasin (toucher la photo ou le titre ne se devine pas)
+  if(simpleMode && url) acts += `<a class="btn ghost see" href="${esc(url)}" target="_blank" rel="noopener noreferrer">🔗 Voir l'article${g.store ? " sur " + esc(g.store) : ""}</a>`;
   return `<li class="gift${taken ? " taken" : byMe ? " byme" : ""}${dc.bg ? " big" : ""}"${dc.hc ? ` style="--hc:${PAL[dc.hc][1]};--hci:${lumOf(PAL[dc.hc][1]) > .5 ? "#101010" : "#fff"}"` : ""}>${byMe ? `<p class="ribbon">✓ C'est toi qui l'offres</p>` : ""}<${tag} class="top"${href}${url ? ' title="Ouvrir la page du produit"' : ""}>
       ${picture(g.image, "", dc.em)}
-      <div class="txt">${dc.tg ? `<span class="tagchip">${esc(dc.tg)}</span>` : ""}${!mine && fresh.ids.has(g.id) ? `<span class="star new">● Nouveau</span>` : ""}${g.top && !g.taken ? `<span class="star">♥ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
+      <div class="txt">${dc.tg ? `<span class="tagchip">${esc(dc.tg)}</span>` : ""}${!mine && fresh.ids.has(g.id) ? `<span class="star new">${simpleMode ? "Nouvelle idée" : "● Nouveau"}</span>` : ""}${g.top && !g.taken ? `<span class="star">♥ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
       ${dc.w ? `<span class="hearts" role="img" aria-label="Envie : ${dc.w} sur 3">${"♥".repeat(dc.w)}<i>${"♥".repeat(3 - dc.w)}</i></span>` : ""}
       ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
       ${g.price != null || url ? `<p class="meta">${g.price != null ? `<span class="price">${eur(g.price)}</span>` : ""}${url ? `<small>${g.store ? esc(g.store) : "Voir le produit"} ↗</small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div></${tag}>
@@ -1314,24 +1930,74 @@ let famView = false;   // « Ce que voit ma famille » : ma liste (ou le décor 
 // Aperçu d'un effet d'ouverture (éditeur, « Ce que voit ma famille ») : rejoué à la demande, sans toucher au « une fois par jour » des autres
 function playOpening(kind, st){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches) return toast("Les animations sont réduites sur cet appareil.");
-  if(kind === "confettis") return burst();
-  if(kind === "hyperespace") return warp();
-  if(kind !== "paquet" || document.querySelector(".ouvprev")) return;
+  if(!GATES.includes(kind)) return playEffect(kind);
+  if(document.querySelector(".ouvprev")) return;
   const w = document.createElement("div");
-  w.className = "ouvprev"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "Aperçu du paquet à ouvrir");
+  w.className = "ouvprev"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "Aperçu de l'ouverture");
+  const name = list && list.member ? list.member.name : home ? home.me.name : "";
   w.innerHTML = `<div class="ouvprev-in">${palOpen(st, "", "styled")}<p class="muted" style="text-align:center">Ce que voit ta famille</p>
-    <button type="button" class="paquet" data-prevopen><b aria-hidden="true">🎀</b><span>Touche pour ouvrir</span></button></div><button type="button" class="btn ghost ouvprev-x" data-prevclose>Fermer l'aperçu</button></div>`;
+    ${gateHtml(kind, st, name, "prev")}</div><button type="button" class="btn ghost ouvprev-x" data-prevclose>Fermer l'aperçu</button></div>`;
   const close = open => { w.remove(); document.removeEventListener("keydown", key); if(open) burst(); };
   const key = e => { if(e.key === "Escape") close(false); };
-  w.addEventListener("click", e => { if(e.target.closest("[data-prevopen]")) close(true); else if(e.target.closest("[data-prevclose]") || !e.target.closest(".pal")) close(false); });
+  w.addEventListener("click", e => {
+    const b = e.target.closest("[data-open]");
+    if(b) return openAnim(b, () => close(true));
+    if(e.target.closest("[data-prevclose]") || !e.target.closest(".pal")) close(false);
+  });
   document.addEventListener("keydown", key);
   document.body.append(w);
-  w.querySelector("[data-prevopen]").focus({preventScroll:true});
+  scratchInit(w, () => close(true));
+  const f = w.querySelector("[data-open]"); if(f) f.focus({preventScroll:true});
+}
+// Ouvertures qui cachent la liste jusqu'au geste (paquet, enveloppe, carte à gratter) ; les autres se jouent par-dessus la liste
+const GATES = ["paquet", "enveloppe", "gratter"];
+function gateHtml(kind, st, name, id){
+  const title = st.ti ? esc(st.ti) : "La liste de " + esc(name);
+  if(kind === "enveloppe") return `<button type="button" class="enveloppe" data-open="${id}" aria-label="Ouvrir l'enveloppe">
+      <span class="env-back"></span><span class="env-card">${title}</span><span class="env-front"></span><span class="env-flap"></span>
+      <b class="env-seal" aria-hidden="true">${esc([...String(name || "?")][0].toUpperCase())}</b></button><p class="gate-hint">Touche le cachet de cire pour ouvrir</p>`;
+  if(kind === "gratter") return `<div class="gratte"><p>${title}</p><canvas data-scratch="${id}" aria-hidden="true"></canvas></div>
+    <p class="gate-hint">Gratte la carte avec ton doigt</p><button type="button" class="link gate-all" data-open="${id}">Tout découvrir d'un coup</button>`;
+  return `<button type="button" class="paquet" data-open="${id}"><b aria-hidden="true">🎀</b><span>Touche pour ouvrir</span></button>`;
 }
 function gateView(st, id, name){
   return `${backBtn("", "Les listes")}${palOpen(st, "", "styled")}<h1>${st.ti ? esc(st.ti) : "La liste de " + esc(name)}</h1>
-    <button type="button" class="paquet" data-open="${id}"><b aria-hidden="true">🎀</b><span>Touche pour ouvrir</span></button></div>`;
+    ${gateHtml(st.ou, st, name, id)}</div>`;
 }
+// L'enveloppe s'ouvre (rabat, cachet) avant la liste ; le reste s'ouvre tout de suite
+function openAnim(b, then){
+  if(!b.classList.contains("enveloppe") || matchMedia("(prefers-reduced-motion: reduce)").matches) return then();
+  if(b.classList.contains("open")) return;
+  b.classList.add("open"); setTimeout(then, 900);
+}
+// Carte à gratter : une couche argentée sur le titre, effacée au doigt ; à moitié grattée, la liste s'ouvre
+function scratchInit(root, done){
+  root.querySelectorAll("canvas[data-scratch]:not([data-ready])").forEach(c => {
+    c.dataset.ready = "1";
+    const r = c.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), x = c.getContext("2d");
+    if(!x || !r.width) return;
+    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); x.scale(dpr, dpr);
+    const g = x.createLinearGradient(0, 0, r.width, r.height);
+    g.addColorStop(0, "#c9ccd3"); g.addColorStop(.45, "#eef0f4"); g.addColorStop(.55, "#b9bdc6"); g.addColorStop(1, "#d9dce2");
+    x.fillStyle = g; x.fillRect(0, 0, r.width, r.height);
+    x.fillStyle = "#8a909c"; for(let i = 0; i < 60; i++) x.fillRect(Math.random() * r.width, Math.random() * r.height, 2, 2);
+    x.fillStyle = "#5d6470"; x.font = "700 18px Figtree, system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.fillText("✨ Gratte ici ✨", r.width / 2, r.height / 2);
+    x.globalCompositeOperation = "destination-out"; x.lineCap = "round"; x.lineJoin = "round"; x.lineWidth = 34;
+    let last = null, n = 0, over = false;
+    const at = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+    const left = () => { const d = x.getImageData(0, 0, c.width, c.height).data; let k = 0, t = 0; for(let i = 3; i < d.length; i += 64){ t++; if(d[i] < 40) k++; } return k / t; };
+    c.addEventListener("pointerdown", e => { try{ c.setPointerCapture(e.pointerId); }catch(_){} last = at(e); x.beginPath(); x.arc(last[0], last[1], 17, 0, 7); x.fill(); });
+    c.addEventListener("pointermove", e => {
+      if(!last || over) return; const p = at(e);
+      x.beginPath(); x.moveTo(last[0], last[1]); x.lineTo(p[0], p[1]); x.stroke(); last = p;
+      if(++n % 10 === 0 && left() > .5){ over = true; c.style.transition = "opacity .5s"; c.style.opacity = "0"; setTimeout(() => done(c.dataset.scratch), 500); }
+    });
+    const up = () => { last = null; }; c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+  });
+}
+// Effets joués par-dessus la liste
+function playEffect(k){ k === "hyperespace" ? warp() : k === "rideaux" ? curtains() : k === "neige" ? snow() : burst(k === "doux"); }
 // over : style en cours d'essai (éditeur) ; sans lui, le style enregistré. sel (éditeur seulement) : numéro du sticker choisi, -1 pour aucun.
 // Dans le cadre décoré (.pal), rien qui dépende de qui regarde (boutons du propriétaire, erreurs) : les stickers y sont posés en pixels
 // depuis le haut, ils doivent tomber au même endroit pour tout le monde.
@@ -1345,16 +2011,22 @@ function listView(over, sel){
   // Pris par un autre (jamais une idée « à plusieurs », jamais sur sa propre liste) : à part, tout en bas, sous « Déjà pris »
   const gone = g => !mine && g.taken && !g.mine && !g.multi;
   const gifts = mine ? all : all.filter(g => !gone(g)).sort((a, b) => !!b.top - !!a.top), done = mine ? [] : all.filter(gone);
-  const st = over || styleOf(id), canStyle = !over && (mine || manage);
+  const st = over || styleOf(id), canStyle = !over && (mine || manage) && !simpleMode;
   if(!over && !mine && !prev && st.ou && !opened_.get("ouv" + id)){
-    if(st.ou === "paquet") return gateView(st, id, name);
+    if(GATES.includes(st.ou)) return gateView(st, id, name);
     opened_.set("ouv" + id); burstPending = st.ou;
   }
+  // Jour de son anniversaire : confettis doux à l'ouverture de sa liste, une fois par jour sur cet appareil
+  if(!over && !prev && birthIn(list.member.birth) === 0 && !opened_.get("bd" + id)){ opened_.set("bd" + id); if(!burstPending) burstPending = "doux"; }
   // Sections : « sans section » d'abord, puis dans l'ordre où elles apparaissent ; les cadeaux pris restent en bas de chacune
+  // Occasion ouverte (crémaillère, naissance…) : ses idées d'abord, sous son propre titre ; mêmes cartes, mêmes boutons
+  const occ = occOk(list.member.occasion) ? list.member.occasion : null, OK_ = "\u0001occ";
   const secs = [];
-  gifts.forEach(g => { const k = cleanDeco(g.deco).sc; let x = secs.find(y => y.k === k); if(!x) secs.push(x = {k, items:[]}); x.items.push(g); });
-  secs.sort((a, b) => !!a.k - !!b.k);
-  const body = secs.filter(x => x.items.length).map(x => `${x.k ? `<h2 class="sec">${esc(x.k)}</h2>` : ""}<ul class="gifts">${x.items.map(g => giftHtml(g, mine)).join("")}</ul>`).join("");
+  gifts.forEach(g => { const k = occ && g.occ ? OK_ : cleanDeco(g.deco).sc; let x = secs.find(y => y.k === k); if(!x) secs.push(x = {k, items:[]}); x.items.push(g); });
+  secs.sort((a, b) => (b.k === OK_) - (a.k === OK_) || !!a.k - !!b.k);
+  const head = k => k === OK_ ? `<h2 class="sec occhead">${esc(occLabel(occ))}<small>${mine ? "Les idées pour l'occasion" : "Les idées de " + esc(name) + " pour l'occasion"}</small></h2>`
+    : k ? `<h2 class="sec">${esc(k)}</h2>` : secs[0] && secs[0].k === OK_ ? `<h2 class="sec">Les autres idées</h2>` : "";
+  const body = secs.filter(x => x.items.length).map(x => `${head(x.k)}<ul class="gifts">${x.items.map(g => giftHtml(g, mine)).join("")}</ul>`).join("");
   // Avec des stickers (ou dans l'éditeur), le titre est le même pour tous (« La liste de Joh », pas « Ma liste ») : sinon un sticker posé à côté tombe dessus chez les autres
   const title = st.ti ? esc(st.ti) : mine && !over && !(st.s && st.s.length) ? "Ma liste" : "La liste de " + esc(name);
   const copy = !over && !mine && home.me.hasList !== false && (st.c || st.k || st.f || st.s.length || st.p || st.fm || st.ds) ? `<button type="button" class="btn ghost" data-copy="${id}">🎨 Prendre le même style pour ma liste</button>` : "";
@@ -1367,8 +2039,9 @@ function listView(over, sel){
   ${signatureHtml(st)}${stickersHtml(st)}</div></div>`;
   return `${mine || over ? "" : backBtn("", "Les listes")}
   ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
-  ${mine && !over ? `<div class="listbar"><button type="button" class="btn" data-go="ajouter">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost" data-go="style">🎨 Décorer</button>` : ""}</div><button type="button" class="link famlink" data-famview>👀 Voir ce que voit ma famille</button>` : canStyle ? `<button type="button" class="btn ghost" data-go="style/${id}">🎨 Décorer cette liste</button>` : ""}
+  ${mine && !over ? `<div class="listbar"><button type="button" class="btn" data-go="ajouter">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost" data-go="style">🎨 Décorer</button>` : ""}</div>${simpleMode ? "" : `<button type="button" class="link famlink" data-famview>👀 Voir ce que voit ma famille</button>`}` : canStyle ? `<button type="button" class="btn ghost" data-go="style/${id}">🎨 Décorer cette liste</button>` : ""}
   ${manage && !over ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
+  ${over ? "" : triBar()}
   ${!mine && !over && (home.me.admin || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${over ? "" : errHtml()}
   ${palOpen(st, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? "edit fixe" : "")}
@@ -1380,12 +2053,66 @@ function listView(over, sel){
   ${signatureHtml(st)}
   ${stickersHtml(st, edit ? sel : -2)}
   </div>
+  ${over ? "" : wishHtml(mine, manage)}
+  ${over ? "" : likeHtml(st, mine || manage)}
   ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas ce qui est pris : c'est la surprise !</span></p>` : ""}
   ${copy}
   ${trash.length && !over ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>Corbeille (${trash.length})</summary>
     <p class="muted">Les cadeaux retirés sont gardés ici.</p>
     ${trash.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><button type="button" class="btn ghost small" data-restore="${g.id}">Remettre dans la liste</button></div></div>`).join("")}</details>` : ""}
   ${receivedHtml(over)}`;
+}
+/* ---------- Le grand tri (une fois par an, à partir d'octobre) ----------
+   Les idées de plus d'un an (date d'ajout, ou du dernier « Je le veux toujours » : noel_list `added`), une par une, avec deux gros boutons.
+   Basé seulement sur ces dates, jamais sur les réservations (règle 1) : noel_gift_keep répond pareil pour un cadeau libre ou pris.
+   « Retirer » = le retrait habituel (corbeille). Proposé d'octobre au 24 décembre, une fois par an et par liste sur cet appareil (store tri<id>). */
+let tri = null;   // {id, ids, at, kept, gone}
+function triOld(){
+  const d = new Date(); d.setFullYear(d.getFullYear() - 1);
+  const lim = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return list.gifts.filter(g => /^\d{4}-\d{2}-\d{2}$/.test(g.added || "") && g.added < lim);
+}
+function triBar(){
+  const now = new Date();
+  if(!(list.mine || list.manage) || famView || now.getMonth() < 9 || (now.getMonth() === 11 && now.getDate() > 24) || store.get("tri" + list.member.id) === String(now.getFullYear())) return "";
+  const n = triOld().length; if(!n) return "";
+  return `<section class="card occbar"><p>🧹 <b>Le grand tri</b> : ${n > 1 ? n + " idées ont" : "1 idée a"} plus d'un an. ${list.mine ? "Tu les veux toujours ?" : "Toujours d'actualité ?"}</p>
+    <div class="row"><button type="button" class="btn small" data-tri="go">Faire le tri</button><button type="button" class="btn ghost small" data-tri="later">Pas cette année</button></div></section>`;
+}
+function triView(){
+  // Une idée déjà retirée ailleurs entre-temps : on passe à la suivante
+  while(tri.at < tri.ids.length && !list.gifts.some(x => x.id === tri.ids[tri.at])) tri.at++;
+  const g = list.gifts.find(x => x.id === tri.ids[tri.at]);
+  if(!g) return `<section class="card tri"><p class="tri-big" aria-hidden="true">✨</p><h1>C'est fini !</h1>
+    <p>${tri.kept ? `${tri.kept > 1 ? tri.kept + " idées gardées" : "1 idée gardée"}` : ""}${tri.kept && tri.gone ? ", " : ""}${tri.gone ? `${tri.gone > 1 ? tri.gone + " retirées" : "1 retirée"}` : ""}${tri.kept || tri.gone ? "." : "Rien n'a changé."}</p>
+    ${tri.gone ? `<p class="muted">Les idées retirées restent dans la corbeille, en bas de la liste.</p>` : ""}
+    <button type="button" class="btn" data-tri="stop">Revenir à la liste</button></section>`;
+  const d = isoDay(g.added);
+  return `<p class="muted tri-n">${tri.at + 1} sur ${tri.ids.length}</p>
+  <section class="card tri">${picture(g.image)}<p class="tri-t">${esc(g.title)}</p><p class="muted">Sur ${list.mine ? "ta" : "la"} liste depuis ${MOIS[d.getMonth()]} ${d.getFullYear()}</p>
+    ${errHtml()}
+    <button type="button" class="btn" data-tri="keep">💚 ${list.mine ? "Je le veux toujours" : "On le garde"}</button>
+    <button type="button" class="btn ghost" data-tri="drop">Retirer</button></section>
+  <button type="button" class="link" data-tri="stop">Arrêter pour l'instant</button>`;
+}
+// « Bravo pour la déco » : un seul bouton, sans texte, SOUS le cadre décoré (rien qui dépende de qui regarde dans .pal).
+// Porte sur la liste, jamais sur un cadeau : aucun lien avec les réservations (règle 1). Le propriétaire et qui gère la liste voient les prénoms.
+const andList = a => a.length > 1 ? a.slice(0, -1).join(", ") + " et " + a[a.length - 1] : a.join("");
+function likeHtml(st, own){
+  if(!likes || likes.error) return "";
+  if(own) return likes.count ? `<p class="bravo">💚 <b>${esc(andList(likes.names || []))}</b> ${likes.count > 1 ? "aiment" : "aime"} ${list.mine ? "ta" : "sa"} déco</p>` : "";
+  if(!isStyled(st)) return "";
+  return `<button type="button" class="btn ghost bravo" data-like="${likes.mine ? 0 : 1}" aria-pressed="${!!likes.mine}">${likes.mine ? "💚 Tu as dit bravo pour la déco" : "🤍 Bravo pour la déco !"}</button>`;
+}
+// « Souhaiter bon anniversaire » : le jour même seulement (heure de Paris, vérifié par la base), sans texte, comme « Bravo pour la déco ».
+// Porte sur la personne, jamais sur un cadeau (règle 1). La personne (et qui gère sa liste) voit les prénoms.
+function wishHtml(mine, manage){
+  if(!wishes || wishes.error || !wishes.today) return "";
+  const name = esc(list.member.name);
+  if(mine || manage) return wishes.count ? `<p class="bravo wish">🎉 <b>${esc(andList(wishes.names || []))}</b> ${mine ? "te souhaite" : "lui souhaite"}${wishes.count > 1 ? "nt" : ""} un joyeux anniversaire !</p>` : "";
+  const more = wishes.count - (wishes.mine ? 1 : 0);
+  return wishes.mine ? `<p class="bravo wish">🎉 Tu as souhaité bon anniversaire à ${name}${more ? ` (avec ${more > 1 ? more + " autres personnes" : "une autre personne"})` : ""}</p>`
+    : `<button type="button" class="btn bravo wish" data-wish>🎉 Souhaiter bon anniversaire à ${name}</button>`;
 }
 // Liste toute l'année : ce qui a été pris avant le dernier 26 décembre a été offert, et ce que la personne (ou qui gère sa liste) a déclaré
 // « Déjà reçu ». Elle le retrouve ici ; les autres ne le voient plus. Rien sur les prises de la saison en cours (règle 1).
@@ -1395,11 +2122,91 @@ function receivedHtml(over){
   const who = list.mine ? "t'a été offert" : "a été offert à " + esc(list.member.name);
   return `<details class="card" data-k="recus"${opened.has("recus") ? " open" : ""}><summary>🎁 Déjà reçus (${r.length})</summary>
     <p class="muted">Ce qui ${who}. Ces idées ne sont plus sur la liste.</p>
-    ${r.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><p class="muted">${/^\d{4}-\d{2}$/.test(g.given || "") ? `Reçu en ${MOIS[+g.given.slice(5) - 1]} ${g.given.slice(0, 4)}` : `Noël ${+g.year}`}</p><button type="button" class="btn ghost small" data-again="${g.id}">Le remettre sur la liste</button></div></div>`).join("")}</details>`;
+    <button type="button" class="btn ghost" data-go="livre${list.mine ? "" : "/" + list.member.id}">📖 Ouvrir le livre des cadeaux</button>
+    ${r.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p>${souv && souv[g.id] && souv[g.id].n ? `<p class="souvline">« ${esc(souv[g.id].n)} »</p>` : ""}<p class="muted">${/^\d{4}-\d{2}$/.test(g.given || "") ? `Reçu en ${MOIS[+g.given.slice(5) - 1]} ${g.given.slice(0, 4)}` : `Noël ${+g.year}`}</p><button type="button" class="btn ghost small" data-again="${g.id}">Le remettre sur la liste</button></div></div>`).join("")}</details>`;
 }
 
+/* ---------- Le livre des cadeaux (#livre, #livre/<id> pour une liste gérée) ----------
+   Les cadeaux reçus (« Déjà reçus ») rangés comme un album : une couverture, un chapitre par Noël ou par mois de l'année, une page par cadeau
+   avec sa photo scotchée et le souvenir que la personne y ajoute (petit mot, photo). Seulement la personne et qui gère sa liste (règle 1). */
+let bookAt = 0, bookFor = 0, bookEdit = 0, bookDir = 1;
+const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+function chapOf(g){
+  if(/^\d{4}-\d{2}$/.test(g.given || "")) return {k:g.given, t:cap1(MOIS[+g.given.slice(5) - 1]) + " " + g.given.slice(0, 4), noel:false};
+  return {k:g.year + "-12z", t:"Noël " + (+g.year), noel:true};
+}
+function bookPages(){
+  const r = [...(list.received || [])].map(g => ({g, c:chapOf(g)})).sort((a, b) => a.c.k < b.c.k ? -1 : a.c.k > b.c.k ? 1 : a.g.title.localeCompare(b.g.title));
+  const pages = [{kind:"cover"}];
+  r.forEach((x, i) => pages.push({kind:"gift", g:x.g, c:x.c, first:!i || r[i - 1].c.k !== x.c.k}));
+  if(r.length) pages.push({kind:"end"});
+  return pages;
+}
+function souvId(u){ const m = /\/photo\/([a-f0-9]{24})\.jpg$/.exec(u || ""); return m ? m[1] : ""; }
+function bookView(){
+  const who = list.member, own = list.mine, back = backBtn("liste/" + who.id, own ? "Ma liste" : "La liste de " + who.name);
+  if(!(list.mine || list.manage)) return back + `<p class="card">Ce livre n'est pas à toi.</p>`;
+  loadFont("manuscrite");
+  if(bookFor !== who.id){ bookFor = who.id; bookAt = 0; bookEdit = 0; }
+  const pages = bookPages(), n = pages.length; bookAt = Math.max(0, Math.min(n - 1, bookAt));
+  const p = pages[bookAt], chaps = [...new Map(pages.filter(x => x.first).map(x => [x.c.k, x])).values()];
+  let body = "";
+  if(p.kind === "cover"){
+    const count = n - 2 > 0 ? n - 2 : 0;
+    body = `<div class="bpage bcover"><div class="bframe">
+      <p class="bsmall">Le livre des cadeaux</p>${avatar(who.id, who.name, "big")}<h1>${own ? "Mes souvenirs" : "Les souvenirs de " + esc(who.name)}</h1>
+      ${count ? `<p class="bsmall">${count} cadeau${count > 1 ? "x" : ""} reçu${count > 1 ? "s" : ""}${chaps.length ? " · depuis " + esc(chaps[0].c.t) : ""}</p>` : ""}
+      ${chaps.length > 1 ? `<ol class="btoc">${chaps.map(x => `<li><button type="button" class="link" data-bpage="${pages.indexOf(x)}">${x.c.noel ? "🎄" : "🎂"} ${esc(x.c.t)}</button></li>`).join("")}</ol>` : ""}
+      ${count ? `<button type="button" class="btn bopen" data-bpage="1">Ouvrir le livre</button>` : `<p class="bsmall bempty">Le livre est encore vide. Les cadeaux reçus viendront s'y ranger après Noël, ou quand ${own ? "tu indiques" : "tu indiques pour " + esc(who.name)} « Je l'ai déjà reçu ».</p>`}
+    </div></div>`;
+  } else if(p.kind === "end"){
+    const by = chaps.map(x => `<li>${x.c.noel ? "🎄" : "🎂"} ${esc(x.c.t)} : ${pages.filter(y => y.c && y.c.k === x.c.k).length}</li>`).join("");
+    body = `<div class="bpage bend"><p class="bhand big">À suivre… ✨</p><ul class="bsum">${by}</ul>
+      <p class="bhand">Les prochaines pages s'écriront toutes seules, au fil des Noëls et des anniversaires.</p>
+      <button type="button" class="link" data-bpage="0">Revenir à la couverture</button></div>`;
+  } else {
+    const g = p.g, sv = (souv || {})[g.id] || {}, img = imgUrl(g.image) ? g.image : "";
+    const when = /^\d{4}-\d{2}$/.test(g.given || "") ? `Reçu en ${MOIS[+g.given.slice(5) - 1]} ${g.given.slice(0, 4)}` : `Reçu à Noël ${+g.year}`;
+    const editing = bookEdit === g.id;
+    body = `<div class="bpage bgift">
+      ${p.first ? `<p class="bchap">${p.c.noel ? "🎄" : "🎂"} ${esc(p.c.t)}</p>` : `<p class="bchap ghost">${esc(p.c.t)}</p>`}
+      <div class="btape${img ? "" : " noimg"}">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<span aria-hidden="true">${cleanDeco(g.deco).em || "🎁"}</span>`}</div>
+      <p class="bhand" role="heading" aria-level="2">${esc(g.title)}</p><p class="bwhen">${when}</p>
+      ${editing ? `<form class="bform" data-souvform="${g.id}">
+          <label>Ton souvenir<textarea name="note" maxlength="200" rows="3" placeholder="Ex. : Offert par Mamie, je l'adore !">${esc(sv.n || "")}</textarea></label>
+          <div class="row"><label class="btn small ghost">📷 ${sv.i ? "Changer la photo" : "Ajouter une photo"}<input type="file" accept="image/*" name="photo" hidden data-souvpic></label>
+            ${sv.i ? `<label class="check"><input type="checkbox" name="nophoto"> Retirer la photo</label>` : ""}</div>
+          <p class="muted" data-souvname></p>
+          <div class="row"><button class="btn small">Garder ce souvenir</button><button type="button" class="btn ghost small" data-souvedit="0">Annuler</button></div>
+        </form>`
+      : `<div class="bsouv">${sv.i ? `<figure class="bpola"><img src="/photo/${sv.i}.jpg" alt="Photo souvenir" loading="lazy"></figure>` : ""}
+          ${sv.n ? `<p class="bhand bnote">${esc(sv.n)}</p>` : ""}
+          <button type="button" class="link" data-souvedit="${g.id}">✏️ ${sv.n || sv.i ? "Modifier le souvenir" : "Ajouter un souvenir (un mot, une photo)"}</button></div>`}
+    </div>`;
+  }
+  return `${back}<div class="book" data-book>
+    <div class="bturn" style="--dir:${bookDir}" data-bk="${bookAt}">${body}<p class="bnum" aria-hidden="true">${bookAt ? "— " + bookAt + " —" : ""}</p></div>
+    ${n > 1 ? `<div class="bnav"><button type="button" class="btn ghost small" data-bpage="${bookAt - 1}"${bookAt ? "" : " disabled"} aria-label="Page précédente">←</button>
+      <span class="muted">${bookAt + 1} / ${n}</span>
+      <button type="button" class="btn ghost small" data-bpage="${bookAt + 1}"${bookAt < n - 1 ? "" : " disabled"} aria-label="Page suivante">→</button></div>` : ""}
+  </div>`;
+}
+function bookGo(i){ if(i === bookAt) return; bookDir = i > bookAt ? 1 : -1; bookAt = i; bookEdit = 0; render(); const b = app.querySelector("[data-book]"); if(b) b.scrollIntoView({block:"nearest"}); }
+// Glisser le doigt sur la page pour tourner
+let bookX = null;
+app.addEventListener("pointerdown", e => { bookX = e.target.closest && e.target.closest(".bpage") && !e.target.closest("form,button,a,input,textarea") ? [e.clientX, e.clientY] : null; });
+app.addEventListener("pointerup", e => {
+  if(!bookX) return; const dx = e.clientX - bookX[0], dy = e.clientY - bookX[1]; bookX = null;
+  if(Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && route().split("/")[0] === "livre") bookGo(Math.max(0, Math.min(bookPages().length - 1, bookAt + (dx < 0 ? 1 : -1))));
+});
+document.addEventListener("keydown", e => {
+  if(route().split("/")[0] !== "livre" || typing() || !list || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+  bookGo(Math.max(0, Math.min(bookPages().length - 1, bookAt + (e.key === "ArrowRight" ? 1 : -1))));
+});
 
 /* ---------- Décor d'un cadeau (écran « Modifier ») ---------- */
+// Ce qu'on envoie à noel_gift_deco (toujours dans le même ordre : sert aussi à voir si le décor a changé)
+function decoOf(x){ const o = {}; if(x.tg) o.tg = x.tg; if(x.sc) o.sc = x.sc; if(x.hc) o.hc = x.hc; if(x.w) o.w = x.w; if(x.em) o.em = x.em; if(x.bg) o.bg = 1; return o; }
 function decoCard(){
   if(!draft || !draft.id || !ddraft || ddraft.id !== draft.id || !list) return "";
   const x = ddraft, secs = [...new Set(list.gifts.map(g => cleanDeco(g.deco).sc).filter(Boolean))];
@@ -1408,7 +2215,7 @@ function decoCard(){
     <label>Étiquette<input type="text" data-dk name="tg" maxlength="20" placeholder="Ex. : Coup de cœur" value="${esc(x.tg)}"></label>
     <label>Section<input type="text" data-dk name="sc" maxlength="30" list="decosecs" placeholder="Ex. : Pour la maison" value="${esc(x.sc)}"></label>
     <datalist id="decosecs">${secs.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
-    <p class="muted">Envie</p><div class="row">${[0, 1, 2, 3].map(n => `<button type="button" class="btn small" data-dw="${n}" aria-pressed="${x.w === n}">${n ? "♥".repeat(n) : "Aucune"}</button>`).join("")}</div>
+    ${x.w ? `<p class="muted">Cœurs (l'envie se règle maintenant avec « ★ J'en ai très envie » plus haut)</p><div class="row">${[0, 1, 2, 3].map(n => `<button type="button" class="btn small" data-dw="${n}" aria-pressed="${x.w === n}">${n ? "♥".repeat(n) : "Aucun"}</button>`).join("")}</div>` : ""}
     <p class="muted">Couleur du cadre</p>
     <div class="swatches" role="group" aria-label="Couleur du cadre"><button type="button" class="btn small" data-dh="" aria-pressed="${!x.hc}">Aucune</button>${Object.entries(PAL).filter(([k]) => k !== "sapin").map(([k, [label, hex]]) =>
       `<button type="button" class="sw" style="--sw:${hex}" data-dh="${k}" aria-label="${label}" aria-pressed="${x.hc === k}"></button>`).join("")}</div>
@@ -1458,6 +2265,7 @@ function editView(){
     <form class="card" data-form="start">
       <label>${other() ? "Quelle est l'idée ?" : "Qu'est-ce qui te ferait plaisir ?"}<input type="text" name="q" required maxlength="2000" placeholder="Colle un lien, ou écris le nom" autocomplete="off" autofocus></label>
       <p class="muted">Astuce : sur le site du magasin, copie l'adresse du produit puis colle-la ici.${PHONE ? "" : ` Encore plus simple : <button type="button" class="link" data-go="favori">le favori « Ma liste de Noël »</button>.`}</p>
+      <p class="trap" data-trap role="status" hidden></p>
       ${errHtml()}<button class="btn">${busy ? "Je regarde le lien…" : "Continuer"}</button>
       <div data-progress="link"></div>
     </form>
@@ -1490,8 +2298,10 @@ function editView(){
       ${field("price", "Prix à peu près (€)", 12, "Ex. : 25", ' inputmode="decimal"')}
       <label>Lien du produit<input type="url" name="url" maxlength="2000" placeholder="https://…" value="${esc(d.url)}"></label>
       <label class="check"><input type="checkbox" name="top"${d.top ? " checked" : ""}> ★ ${other() ? "Très envie" : "J'en ai très envie"}</label>
-      <label class="check"><input type="checkbox" name="multi"${d.multi ? " checked" : ""}> 👥 Plusieurs personnes peuvent offrir cette idée</label>
-      <p class="muted">Pour un livre, des chaussettes, une carte-cadeau… : chacun peut l'offrir, l'idée reste sur la liste.</p>
+      ${simpleMode && !d.multi ? "" : `<label class="check"><input type="checkbox" name="multi"${d.multi ? " checked" : ""}> 👥 Plusieurs personnes peuvent offrir cette idée</label>
+      <p class="muted">Pour un livre, des chaussettes, une carte-cadeau… : chacun peut l'offrir, l'idée reste sur la liste.</p>`}
+      ${simpleMode && !d.used ? "" : `<label class="check"><input type="checkbox" name="used"${d.used ? " checked" : ""}> ♻️ Seconde main bienvenue</label>`}
+      ${occOk(occOf(d.owner || home.me.id)) ? `<label class="check"><input type="checkbox" name="occ"${d.occ ? " checked" : ""}> ${esc(occLabel(occOf(d.owner || home.me.id)))} : pour l'occasion</label>` : ""}
       ${d.id ? "" : `<p class="dup" data-dup role="status"${dupText(d.title, d.url) ? "" : " hidden"}>${esc(dupText(d.title, d.url))}</p>`}
       ${errHtml()}
       <button class="btn">Enregistrer</button>
@@ -1501,7 +2311,7 @@ function editView(){
       ${d.id ? (confirming === "gift" ? `<p>Retirer ce cadeau de ${other() ? "la liste de " + esc(other()) : "ta liste"} ? Il restera dans la corbeille.</p><div class="row"><button type="button" class="btn danger" data-delyes="${d.id}">Oui, retirer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
         : `<button type="button" class="btn danger" data-confirm="gift">Retirer de ${other() ? "sa" : "ma"} liste</button>`) : ""}
     </form>
-    ${decoCard()}`;
+    ${simpleMode ? "" : decoCard()}`;
 }
 /* ---------- Idée proche déjà sur la liste : prévient, ne bloque jamais ---------- */
 // Cadeaux de la liste concernée (et « Déjà reçus » pour la sienne ou celle qu'on gère), chargés à l'ouverture de l'ajout
@@ -1549,25 +2359,58 @@ function showDup(){
 function readForm(){
   const f = app.querySelector('form[data-form="gift"]'); if(!f || !draft) return;
   for(const k of ["title","size","color","note","price","url","image"]) draft[k] = f.elements[k].value;
-  draft.top = f.elements.top.checked; draft.multi = f.elements.multi.checked;
+  draft.top = f.elements.top.checked; if(f.elements.multi) draft.multi = f.elements.multi.checked;   // case absente en mode simple
+  if(f.elements.used) draft.used = f.elements.used.checked;
+  if(f.elements.occ) draft.occ = f.elements.occ.checked;
 }
 const cleanLink = u => u.trim().replace(/^http:/i, "https:");
 async function readLink(url){
-  try{ const i = await post("/functions/v1/noel-link", {token, url}); return i && !i.error ? i : null; }catch(e){ return null; }
+  try{ const i = await post("/functions/v1/noel-link", {token, url}, 90000); return i && !i.error ? i : null; }catch(e){ return null; }
 }
 const priceText = n => n != null ? String(n).replace(".", ",") : "";
+// Lien dans un texte partagé : sans la ponctuation collée à la fin (« (https://shop.fr/pull). » → https://shop.fr/pull),
+// mais une parenthèse qui fait partie de l'adresse (…/Pull_(rouge)) reste
+function urlIn(q){
+  const m = String(q).match(/https?:\/\/[^\s<>"«»]+/i); if(!m) return null;
+  let u = m[0];
+  const count = (t, c) => t.split(c).length - 1;
+  for(;;){
+    const c = u.slice(-1);
+    if(/[.,;:!?'’]/.test(c)) u = u.slice(0, -1);
+    else if(c === ")" && count(u, "(") < count(u, ")")) u = u.slice(0, -1);
+    else if(c === "]" && count(u, "[") < count(u, "]")) u = u.slice(0, -1);
+    else break;
+  }
+  return u;
+}
+// « Liens pièges » collés par erreur : panier, compte, recherche, suivi de colis. Un mot doux, jamais bloquant (un second « Continuer » passe).
+function trapText(u){
+  let x; try{ x = new URL(String(u || "").trim()); }catch(e){ return ""; }
+  const h = x.hostname.replace(/^www\./i, "").toLowerCase(), p = x.pathname.toLowerCase();
+  const art = "Ouvre plutôt la page de l'article, puis copie son adresse.";
+  if(/(^|\.)(laposte|colissimo|chronopost|mondialrelay|relaiscolis|dhl|ups|fedex|dpd|gls-group|17track|parcelsapp|aftership)\./.test(h + ".")
+     || /(^|\/)(suivi|suivre[\w-]*|suivi-colis|tracking|track|progress-tracker|ship-track)(\/|\.|$)/.test(p)) return "On dirait le suivi d'un colis. " + art;
+  if(/(^|\/)(gp\/cart|cart|panier|basket|checkout|gp\/buy|commande|my-orders|order-history|gp\/css|ap\/signin|login|connexion|mon-compte|account|myaccount)(\/|\.|$)/.test(p))
+    return "On dirait ton panier ou ton compte. " + art;
+  if((/(^|\.)google\./.test(h + ".") && /^\/(search|url)?$/.test(p.replace(/\/$/, "") || "/")) || /(^|\.)(bing\.com|qwant\.com|duckduckgo\.com|ecosia\.org)$/.test(h)
+     || /(^|\/)(s|search|recherche|rechercher|catalogsearch\/result)\/?$/.test(p))
+    return "On dirait une recherche. " + art;
+  return "";
+}
+let trapSeen = "";
 async function startGift(q){
-  const m = q.match(/https?:\/\/\S+/i);
-  const d = {step:2, id:null, title:"", size:"", color:"", note:"", price:"", url:"", image:"", store:"", top:false, hint:""};
+  const m = urlIn(q);
+  // Une occasion ouverte sur la liste (crémaillère…) : la nouvelle idée est pour elle, sauf si on décoche
+  const d = {step:2, id:null, title:"", size:"", color:"", note:"", price:"", url:"", image:"", store:"", top:false, used:false, occ:true, hint:""};
   if(!m){ d.title = q.slice(0,120); draft = d; return; }
-  d.url = d.readUrl = cleanLink(m[0]);
+  d.url = d.readUrl = cleanLink(m);
   // Texte partagé par une appli : « Nom du produit https://… »
-  const around = q.replace(m[0], "").trim().slice(0,120);
+  const around = q.replace(m, "").replace(/\(\s*\)|\[\s*\]/g, "").replace(/^[\s:.,;!?-]+|[\s:.,;!?(-]+$/g, "").trim().slice(0,120);
   const info = d.url.length <= 2000 ? await readLink(d.url) : null;
   if(d.url.length > 2000){ d.url = ""; d.hint = "Ce lien est trop long : copie une adresse plus courte."; d.title = around; }
   else if(info && info.title){
     d.title = (info.guessed && around ? around : info.title).slice(0,120); d.image = imgUrl(info.image); d.price = priceText(info.price); d.store = info.store || "";
-    d.size = info.size || ""; d.color = info.color || ""; d.note = info.details || ""; d.images = info.images || [];
+    d.size = info.size || ""; d.color = info.color || ""; d.note = info.details || ""; d.images = info.images || []; d.ship = shipOk(info.ship);
     if(info.guessed && !around) d.guessedTitle = d.title;   // nom deviné d'après l'adresse : une capture pourra le remplacer
     d.hint = linkHint(info, d);
   }
@@ -1587,6 +2430,7 @@ function linkHint(info, d){
     : info.searched ? "Informations complétées par une recherche Google : vérifie-les, surtout le prix." : "Vérifie les informations puis enregistre."];
   if(!d.price) parts.push("Ajoute le prix si tu le connais.");
   if(info.photoSearched) parts.push("Photo trouvée par une recherche d'images : vérifie-la.");
+  if(shipOk(info.ship)) parts.push(`🚚 Livraison annoncée : ${shipText(info.ship)}.`);
   if(!imgUrl(d.image)) parts.push(captureOn ? "Pas de photo : ajoute une capture de la page (bouton juste en dessous)." : "Tu peux ajouter une photo juste en dessous.");
   return parts.join(" ");
 }
@@ -1603,7 +2447,7 @@ function linkChanged(){
   readForm();
   const d = draft, url = cleanLink(d.url);
   if(!url.startsWith("https://") || url === d.readUrl) return;
-  d.url = d.readUrl = url; d.store = ""; d.images = []; showPicks(); showHint(""); progStart("link");
+  d.url = d.readUrl = url; d.store = ""; d.images = []; d.ship = null; showPicks(); showHint(""); progStart("link");
   d.reading = readLink(url).then(info => {
     if(draft !== d || d.readUrl !== url || !giftForm()) return;
     progStop();
@@ -1612,7 +2456,7 @@ function linkChanged(){
       if(imgUrl(info.image)) d.image = info.image;
       if(!d.title.trim()) d.title = info.title.slice(0,120);
       if(!d.price.trim()) d.price = priceText(info.price);
-      d.store = info.store || ""; d.images = info.images || [];
+      d.store = info.store || ""; d.images = info.images || []; d.ship = shipOk(info.ship);
       for(const [k, v] of [["size", info.size], ["color", info.color], ["note", info.details]]) if(v && !d[k].trim()) d[k] = v;
       for(const k of ["title","price","image","size","color","note"]) giftForm().elements.namedItem(k).value = d[k];
       showPhoto(); showPicks(); showHint(linkHint(info, d));
@@ -1774,6 +2618,18 @@ async function sendPhoto(file, box){
   const d = await api("noel_photo_add", {p_data:b});
   return location.origin + "/photo/" + d.id + ".jpg";
 }
+// Photo d'un magasin → copie réduite chez nous (noel_photos) : elle ne disparaît plus quand le magasin change ses images.
+// Notre serveur la télécharge (noel-image), la page la réduit et l'envoie comme une photo de la galerie. Échec (site qui refuse,
+// image illisible, trop lent, limite atteinte) : l'adresse du magasin est gardée, sans rien dire.
+async function keepPhoto(u){
+  if(!u || u.startsWith(location.origin + "/photo/")) return u;
+  try{
+    const r = await fetch(location.origin + "/functions/v1/noel-image", {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({token, url:u}), signal:AbortSignal.timeout(15000)});
+    if(!r.ok || !/^image\//.test(r.headers.get("content-type") || "")) return u;
+    return await sendPhoto(await r.blob());
+  }catch(e){ return u; }
+}
 const CAPTURE_MSG = {off:"La lecture des captures n'est pas encore activée sur le site.", noproduct:"Je ne vois pas de produit sur cette capture.",
   throttled:"Trop de captures d'un coup : réessaie dans un moment.", big:"Cette image est trop grande.", busy:"Le service de lecture est occupé : réessaie dans une minute.",
   ai:"La lecture n'a pas marché. Réessaie, ou écris le nom du cadeau."};
@@ -1781,8 +2637,9 @@ async function readCapture(file){
   const b = await shrink(file, 1600, 0.8);
   let r, d;
   try{
-    r = await fetch(location.origin + "/functions/v1/noel-capture", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token, image:b})});
-  }catch(e){ throw new Error("Pas de connexion internet. Réessaie.") }
+    r = await fetch(location.origin + "/functions/v1/noel-capture", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token, image:b}),
+      signal:AbortSignal.timeout(90000)});
+  }catch(e){ throw new Error(e && e.name === "TimeoutError" ? "La lecture a pris trop de temps. Réessaie, ou écris le nom du cadeau." : "Pas de connexion internet. Réessaie."); }
   d = await r.json().catch(()=>null);
   if(d && d.error === "session") throw Object.assign(new Error(MSG.session), {code:"session"});
   if(!r.ok || !d || d.error) throw new Error(CAPTURE_MSG[d && d.error] || CAPTURE_MSG.ai);
@@ -1809,8 +2666,43 @@ const ideeView = () => `${backBtn("profil", "Profil")}<h1>Une suggestion pour le
   </form>
   ${suggs ? `<h2>Reçues${suggs.some(x => !x.done) ? ` · ${suggs.filter(x => !x.done).length} à lire` : ""}</h2>
     ${suggs.length ? `<ul class="suggs">${suggs.map(x => `<li class="card${x.done ? " done" : ""}"><p class="muted"><b>${esc(x.name)}</b> · ${esc(dateFr(x.at))}</p><p class="body">${esc(x.body)}</p>
-      <button type="button" class="btn small ghost" data-sdone="${x.id}" data-v="${x.done ? 0 : 1}">${x.done ? "Remettre à lire" : "✓ Lu"}</button></li>`).join("")}</ul>`
-      : `<p class="muted">Rien pour l'instant.</p>`}` : ""}`;
+      <form class="reply" data-form="reply" data-id="${x.id}"><label>Ta réponse${x.reply ? "" : " (facultatif)"}<textarea class="field" name="reply" rows="2" maxlength="1000"${x.reply ? "" : " required"} placeholder="Seul ${esc(x.name)} la verra">${esc(x.reply || "")}</textarea></label>
+        <span class="row"><button class="btn small">${x.reply ? "Changer la réponse" : "Répondre"}</button>
+        <button type="button" class="btn small ghost" data-sdone="${x.id}" data-v="${x.done ? 0 : 1}">${x.done ? "Remettre à lire" : "✓ Lu"}</button></span></form></li>`).join("")}</ul>`
+      : `<p class="muted">Rien pour l'instant.</p>`}` : ""}
+  ${mySuggs && mySuggs.length ? `<h2>Tes suggestions</h2>
+    <ul class="suggs">${mySuggs.map(x => `<li class="card"><p class="muted">${esc(dateFr(x.at))}</p><p class="body">${esc(x.body)}</p>
+      ${x.reply ? `<div class="answer"><p class="muted"><b>💬 Réponse de Dorian</b></p><p class="body">${esc(x.reply)}</p></div>` : `<p class="muted">Pas encore de réponse.</p>`}</li>`).join("")}</ul>` : ""}`;
+/* ---------- « ❓ Besoin d'aide ? » (#aide) : 4 réponses en gros caractères, et prévenir Dorian (par noel_suggest, lu dans #idee) ---------- */
+let aideTxt = "";
+function aideView(){
+  const me = home.me, list_ = me.hasList !== false;
+  const qa = (k, q, a) => `<details class="card qa" data-k="${k}"${opened.has(k) ? " open" : ""}><summary>${q}</summary><div class="qa-a">${a}</div></details>`;
+  return `${backBtn("profil", "Profil")}<h1>Besoin d'aide ?</h1>
+  ${errHtml()}
+  <div class="aide">
+  ${qa("q1", "🎁 Comment ajouter une idée ?", `<p>Touche <b>« Ajouter »</b>, en bas de l'écran.</p><p>Colle le lien du magasin, ou écris simplement le nom du cadeau. Puis touche <b>« Enregistrer »</b>.</p>
+    ${list_ ? `<button type="button" class="btn" data-go="ajouter">Ajouter une idée</button>` : ""}`)}
+  ${qa("q2", "🤫 Est-ce que la personne voit ce que j'ai pris ?", `<p><b>Non.</b> Personne ne voit ce qui est pris sur sa propre liste : c'est la surprise.</p>
+    <p>Les autres voient que c'est pris, pour ne pas offrir deux fois la même chose.</p>`)}
+  ${qa("q3", "↩️ Je me suis trompé ?", `<p>Pas de souci, tout se rattrape.</p>
+    <p>Pris par erreur : touche <b>« Annuler »</b> sur le cadeau, ou <b>« Je ne l'offre plus »</b> dans « J'offre ».</p>
+    ${list_ ? `<p>Une de tes idées est mal écrite : touche <b>« Modifier »</b>. Retirée par erreur : elle est dans la corbeille, en bas de ta liste.</p>` : ""}`)}
+  ${qa("q4", "🔑 J'ai oublié mon code ?", `<p>Demande à Dorian : il le remet à zéro.</p><p>Ensuite, écris ton prénom sur le site et choisis un nouveau code.</p>`)}
+  </div>
+  ${me.admin ? "" : `<h2>Toujours bloqué ?</h2>
+  <section class="card">
+    <button type="button" class="btn" data-aide-call>🙋 Prévenir Dorian : j'ai besoin d'aide</button>
+    <form data-form="aide" style="display:flex; flex-direction:column; gap:10px">
+      <label>Ou écris-lui ce qui ne va pas (facultatif)<textarea class="field" name="body" rows="3" maxlength="900" placeholder="Par exemple : je n'arrive pas à…">${esc(aideTxt)}</textarea></label>
+      <button class="btn ghost">Envoyer à Dorian</button>
+    </form>
+    <p class="muted">Seul Dorian le lira, avec ton prénom. Sa réponse s'affichera dans « Une suggestion pour le site ».</p>
+  </section>`}`;
+}
+// Date de la réponse la plus récente (texte AAAA-MM-JJTHH:MM:SS, comparable tel quel)
+const lastReply = l => (l || []).reduce((m, x) => x.replied && x.replied > m ? x.replied : m, "");
+const newReply = () => !!mySuggs && lastReply(mySuggs) > (store.get("rep") || "");
 const dateFr = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? `${+m[3]} ${MOIS[+m[2] - 1]} ${m[1]}` : ""; };
 const codeView = () => `${backBtn("profil", "Profil")}<h1>Changer mon code</h1>
   <form class="card" data-form="code">${pinInput("old", "Code actuel")}${pinInput("pin", "Nouveau code")}${pinInput("pin2", "Nouveau code, encore une fois")}
@@ -1958,6 +2850,10 @@ function personView(m){
   <section class="card"><h2>Liste de Noël</h2>
     <label class="check"><input type="checkbox" data-adm="hasList" data-id="${m.id}"${vw.hasList ? " checked" : ""}> A sa propre liste</label>
     ${vw.hasList ? "" : `<p class="muted">Sans liste : peut seulement offrir.</p>`}</section>
+  ${child ? "" : `<section class="card"><h2>Affichage</h2>
+    <label class="check"><input type="checkbox" data-adm="simple" data-id="${m.id}"${vw.simple ? " checked" : ""}> 👓 Mode simple</label>
+    <p class="muted">Gros boutons bien lisibles, sans décorations. ${n} pourra le changer dans son profil.</p></section>`}
+  ${vw.hasList ? occasionCard(m, vw) : ""}
   ${vw.hasList ? (viewers.length ? whoSees : "") : ""}
   ${whatSees}
   ${childBox}
@@ -1966,8 +2862,27 @@ function personView(m){
       effect:`${n} ne pourra plus se connecter. Sa liste est gardée et le compte pourra être restauré. Ce que ${n} offrait redevient libre.`, hold:"Maintenir pour supprimer"})}`;
 }
 
+// Occasions spéciales et fêtes des parents (migration 2026-12-25-noel-occasions) : réglées ici par l'administrateur seul
+function occasionCard(m, vw){
+  const n = esc(m.name), o = vw.occasion, open = o && o.open && occOk(o);
+  const par = (v, label) => `<label class="check"><input type="radio" name="parent-${m.id}" data-adm="parent" data-id="${m.id}" value="${v}"${(vw.parent || "") === v ? " checked" : ""}> ${label}</label>`;
+  const today = new Date(), iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  return `<section class="card"><h2>Occasions et fêtes</h2>
+    ${open ? `<p><b>${esc(occLabel(o))}</b></p><p class="muted">Les idées cochées « pour l'occasion » sont en haut de sa liste, jusqu'à 15 jours après la date. Ensuite, elles redeviennent des idées ordinaires.</p>
+      <button type="button" class="btn ghost small" data-occclose="${m.id}">Fermer l'occasion maintenant</button>`
+    : `<form class="occform" data-form="occasion" data-id="${m.id}">
+      <p class="muted">Ouvre une partie spéciale en haut de la liste de ${n} : mêmes boutons, même surprise. Pour une naissance, crée d'abord un profil enfant pour le bébé.</p>
+      <label>Occasion<select class="field" name="k">${Object.entries(OCC).map(([k, [e, l]]) => `<option value="${k}">${e} ${l}</option>`).join("")}</select></label>
+      <label>Date<input class="field" type="date" name="d" required min="${iso}"></label>
+      <label>Titre (facultatif)<input type="text" name="t" maxlength="40" placeholder="Ex. : Pendaison de crémaillère"></label>
+      <button class="btn small">Ouvrir l'occasion</button></form>`}
+    <p><b>Fête des mères et des pères</b></p>
+    <div class="row">${par("", "Ni l'un ni l'autre")}${par("mere", "🌷 Maman")}${par("pere", "👔 Papa")}</div>
+    <p class="muted">Deux semaines avant la fête, un petit bandeau propose sa liste à la famille.</p></section>`;
+}
+
 /* Ajouter une personne (la saisie est gardée si l'écran est redessiné) */
-const newPerson = () => ({child:false, name:"", login:"", groups:null, mgr:[], list:true});
+const newPerson = () => ({child:false, name:"", login:"", groups:null, mgr:[], list:true, simple:false});
 let person = newPerson();
 function addPersonView(){
   const p = person, groups = p.groups ?? (admin.groups.length === 1 ? [admin.groups[0].id] : []);
@@ -1980,6 +2895,7 @@ function addPersonView(){
     ${p.child ? `<p><b>Qui gère sa liste ?</b></p><div class="pills">${adults(0).map(o => pill(esc(o.name), `name="mgr" value="${o.id}"`, p.mgr.includes(o.id))).join("")}</div>` : ""}
     ${admin.groups.length ? `<p><b>Groupes</b></p><div class="pills">${admin.groups.map(g => pill(esc(g.name), `name="g" value="${g.id}"`, groups.includes(g.id))).join("")}</div>` : ""}
     ${p.child ? "" : `<label class="check"><input type="checkbox" name="list"${p.list ? " checked" : ""}> A sa propre liste de Noël</label>
+      <label class="check"><input type="checkbox" name="simple"${p.simple ? " checked" : ""}> 👓 Mode simple (gros boutons, sans décorations)</label>
       <details data-k="login"${opened.has("login") || p.login ? " open" : ""}><summary>Choisir son identifiant</summary>
         <label>Identifiant (vide = le prénom)<input type="text" name="login" maxlength="30" autocapitalize="none" autocomplete="off" value="${esc(p.login)}"></label></details>`}
     ${errHtml()}
@@ -1991,7 +2907,7 @@ function readPerson(f){
   person.name = f.elements.name.value;
   person.groups = ticked("g");
   if(f.querySelector('input[name="mgr"]')) person.mgr = ticked("mgr");
-  if(f.elements.list){ person.list = f.elements.list.checked; person.login = f.elements.login.value; }
+  if(f.elements.list){ person.list = f.elements.list.checked; person.login = f.elements.login.value; person.simple = f.elements.simple.checked; }
   person.child = f.querySelector('input[name="child"]:checked').value === "1";
 }
 async function createPerson(){
@@ -2002,6 +2918,7 @@ async function createPerson(){
     const d = await api("noel_admin_member_add", {p_name:name, p_login:p.login.trim() || name, p_groups:groups});
     id = (await api("noel_admin")).members.find(x => x.login === d.login).id;
     if(!p.list) await api("noel_admin_member_view", {p_member:id, p_has_list:false, p_sees_all:true, p_sees:[]});
+    if(p.simple) await api("noel_admin_simple", {p_member:id, p_on:true});
   }
   person = newPerson();
   location.hash = "famille/" + id;
@@ -2029,6 +2946,8 @@ function adminChange(i){
   const toggle = (ids, v, on) => [...ids.filter(x => x !== v), ...(on ? [v] : [])];
   let call;
   if(kind === "group" || kind === "member") call = () => api("noel_admin_member_groups", {p_member:id, p_groups:toggle(m.groups, value, i.checked)});
+  else if(kind === "simple") call = () => api("noel_admin_simple", {p_member:id, p_on:i.checked});
+  else if(kind === "parent") call = () => api("noel_admin_parent", {p_member:id, p_parent:i.value || null});
   else if(kind === "mgr") call = () => api("noel_admin_member_managers", {p_member:id, p_managers:toggle(vw.managers || [], value, i.checked)});
   else{
     const next = {hasList:vw.hasList, seesAll:vw.seesAll, sees:vw.sees, hidden:vw.hiddenFrom || []};
@@ -2051,7 +2970,7 @@ function paint(html){
   if(html === lastHtml) return;
   lastHtml = html; app.innerHTML = html;
 }
-function toLogin(note){ token = ""; store.del("session"); home = list = admin = draft = null; faces = {}; styles = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; paint(loginView(note)); }
+function toLogin(note){ token = ""; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -2062,16 +2981,32 @@ function render(){
   if(!token) return paint(loginView());
   const r = route();
   if(!home) return paint(error ? errHtml() + `<button type="button" class="btn" data-retry>Réessayer</button>` : `<p class="muted">Chargement…</p>`);
-  paint(screen(r) + tabsHtml());
-  if(burstPending){ const k = burstPending; burstPending = false; k === "hyperespace" ? warp() : burst(); }
+  paint((offline ? OFFLINE : "") + screen(r) + tabsHtml());
+  if(burstPending){ const k = burstPending; burstPending = false; playEffect(k); }
+  scratchInit(app, openGate);
 }
-// Quelques confettis, une seule fois à l'ouverture de la liste de quelqu'un (rien si « réduire les animations »)
-function burst(){
+function openGate(id){ opened_.set("ouv" + id); burstPending = "doux"; render(); }
+// Quelques confettis, une seule fois à l'ouverture de la liste de quelqu'un (rien si « réduire les animations ») ; soft : moins, plus lents
+function burst(soft){
   if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const cols = ["#e0454f", "#f2c765", "#2f9e6a", "#3b8fe0", "#e0559a", "#ffffff"];
-  const bits = Array.from({length:36}, (_, i) => { const b = document.createElement("i"); b.className = "conf";
-    b.style.cssText = `left:${Math.round(Math.random() * 100)}vw; background:${cols[i % cols.length]}; animation-delay:${(Math.random() * .5).toFixed(2)}s; width:${6 + i % 5 * 2}px`; return b; });
-  document.body.append(...bits); setTimeout(() => bits.forEach(b => b.remove()), 2800);
+  const bits = Array.from({length:soft ? 22 : 36}, (_, i) => { const b = document.createElement("i"); b.className = "conf" + (soft ? " soft" : "");
+    b.style.cssText = `left:${Math.round(Math.random() * 100)}vw; background:${cols[i % cols.length]}; animation-delay:${(Math.random() * (soft ? 1.2 : .5)).toFixed(2)}s; width:${6 + i % 5 * 2}px`; return b; });
+  document.body.append(...bits); setTimeout(() => bits.forEach(b => b.remove()), soft ? 5000 : 2800);
+}
+// Rideaux de théâtre : deux pans de velours s'écartent sur la liste, une seule fois
+function curtains(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const w = document.createElement("div"); w.className = "rideaux"; w.setAttribute("aria-hidden", "true");
+  w.innerHTML = `<i class="rl"></i><i class="rr"></i><b></b>`;
+  document.body.append(w); setTimeout(() => w.remove(), 2600);
+}
+// Neige qui tombe lentement, quelques secondes, sans gêner les doigts
+function snow(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const w = document.createElement("div"); w.className = "neige"; w.setAttribute("aria-hidden", "true");
+  w.innerHTML = Array.from({length:46}, () => `<i style="left:${(Math.random() * 100).toFixed(1)}vw; --s:${(4 + Math.random() * 8).toFixed(1)}px; --t:${(4.5 + Math.random() * 3).toFixed(2)}s; --dl:${(Math.random() * 2.5).toFixed(2)}s; --dx:${Math.round(Math.random() * 60 - 30)}px"></i>`).join("");
+  document.body.append(w); setTimeout(() => w.remove(), 10500);
 }
 // Saut dans l'hyperespace : des traînées d'étoiles partent du centre, une seule fois (rien si « réduire les animations »)
 function warp(){
@@ -2081,7 +3016,8 @@ function warp(){
   document.body.append(w); setTimeout(() => w.remove(), 1900);
 }
 function screen(r){
-  if(r.startsWith("liste/") && list) return listView();
+  if(r.startsWith("liste/") && list) return tri && tri.id === list.member.id ? triView() : listView();
+  if(r.split("/")[0] === "livre" && list) return bookView();
   if((r.startsWith("ajouter") || r.startsWith("modifier/")) && draft) return editView();
   if(r.split("/")[0] === "famille" && admin) return adminView();
   if(r === "offre") return offerView();
@@ -2089,7 +3025,9 @@ function screen(r){
   if(r === "profil") return profileView();
   if(r === "code") return codeView();
   if(r === "idee") return ideeView();
+  if(r === "aide") return aideView();
   if(r === "favori") return favoriView();
+  if(r === "ecran") return ecranView();
   return homeView();
 }
 // L'éditeur de style (site/editeur.js) n'est chargé qu'à l'ouverture de « Personnaliser » : la page reste légère pour tous les autres.
@@ -2109,13 +3047,21 @@ async function load(){
   let l = null, a = null;
   // liste/3 · ajouter/3 · modifier/12/3 : le dernier nombre est la personne ; sans lui, c'est moi
   const [page, a1, a2] = r.split("/"), who = +(page === "modifier" ? a2 : a1) || h.me.id;
-  if(page === "liste" || page === "modifier" || (page === "ajouter" && a1)) l = await api("noel_list", {p_member:who});
+  if(page === "liste" || page === "livre" || page === "modifier" || (page === "ajouter" && a1)) l = await api("noel_list", {p_member:who});
   if(page === "style") l = await api("noel_list", {p_member:who}).catch(()=>null);    // pour l'aperçu sur la vraie liste
   if(page === "style") await needEditor();
   const sg = page === "idee" && h.me.admin ? (await api("noel_suggestions")).suggestions : null;
+  // Mes suggestions et les réponses de Dorian (#idee) ; dans le profil, seulement pour signaler une réponse pas encore lue
+  // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
+  const lk = page === "liste" && l ? await api("noel_style_likes", {p_member:who}).catch(()=>null) : null;
+  // Vœux d'anniversaire : seulement le jour même (la base revérifie) ; un échec n'empêche jamais d'afficher la liste
+  const bw = page === "liste" && l && birthIn(l.member && l.member.birth) === 0 ? await api("noel_birthday_wishes", {p_member:who}).catch(()=>null) : null;
+  // Livre des cadeaux : souvenirs des cadeaux reçus (la personne et qui gère sa liste)
+  const sv = (page === "livre" || page === "liste") && l && (l.mine || l.manage) && (l.received || []).length ? await api("noel_souvenirs", {p_member:who}).then(x => x.souvenirs).catch(()=>null) : null;
+  const ms = (page === "idee" || page === "profil") && !h.me.admin ? await api("noel_my_suggestions").then(x => x.suggestions).catch(()=>null) : null;
   if(page === "famille" && h.me.admin){ a = await api("noel_admin"); a.views = (await api("noel_admin_views")).members; }
   let t = [];
-  if(page === "liste" && l && (l.mine || l.manage || h.me.admin)) t = (await api("noel_trash", {p_member:who})).gifts;
+  if(page === "liste" && l && (l.mine || l.manage || h.me.admin)) t = (await api("noel_trash", {p_member:who}).catch(e => { if(offline) return {gifts:[]}; throw e; })).gifts;
   // Nouveautés : un échec ne doit pas empêcher d'afficher les listes
   const seen = page === "liste" && l && !l.mine ? await api("noel_seen", {p_member:who}).catch(()=>null) : null;
   const n = r ? null : await api("noel_news").catch(()=>null);
@@ -2127,8 +3073,9 @@ async function load(){
   }
   if(r !== route()) return;                 // l'écran a changé pendant le chargement
   if(n) news = n.news;
-  home = h; list = l; admin = a; trash = t; suggs = sg;
-  if(f){ faces = f.faces; styles = f.styles || {}; myLogin = f.login; }
+  home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv;
+  if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
+  if(f){ faces = f.faces; styles = f.styles || {}; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.simple === "boolean") setSimple(f.simple); }
   if(page === "style"){
     const sid = +a1 || h.me.id, ok = sid === h.me.id ? h.me.hasList !== false : (h.managed || []).some(x => x.id === sid);
     if(!ok) return go("profil");
@@ -2146,7 +3093,7 @@ async function load(){
 }
 async function show(){
   const r = route();
-  error = ""; confirming = ""; pname = null; opened.clear(); danger = {key:"", step:0}; famView = false;
+  error = ""; confirming = ""; pname = null; opened.clear(); danger = {key:"", step:0}; famView = false; tri = null;
   if(!r.startsWith("style")) sdraft = null;
   if(!r.startsWith("modifier/")) ddraft = null;
   const inv = r.match(/^inv=([a-f0-9]{32})$/);
@@ -2179,11 +3126,11 @@ async function show(){
     if(r.startsWith("modifier/")){
       const g = list && list.gifts.find(x => x.id === +r.split("/")[1]);
       if(!g) return go("");
-      draft = {step:2, id:g.id, title:g.title, size:g.size || "", color:g.color || "", note:g.note || "", price:priceText(g.price), url:g.url || "", readUrl:g.url || "", image:g.image || "", store:g.store || "", top:g.top, multi:!!g.multi, hint:"", owner:list.member.id, ownerName:list.member.name};
+      draft = {step:2, id:g.id, title:g.title, size:g.size || "", color:g.color || "", note:g.note || "", price:priceText(g.price), url:g.url || "", readUrl:g.url || "", image:g.image || "", store:g.store || "", top:g.top, multi:!!g.multi, used:!!g.used, occ:!!g.occ, hint:"", owner:list.member.id, ownerName:list.member.name};
     }
     if(r === "favori"){ render(); await loadFav().catch(()=>{}); }
     render(); window.scrollTo(0,0);
-    newsMaybe();
+    newsMaybe(); sinceMaybe(); nudgeMaybe();
     if(r.startsWith("ajouter") && draft) loadPool(draft.owner || home.me.id);
   }catch(e){
     if(e.code === "denied") return go("");
@@ -2201,7 +3148,7 @@ async function run(fn, done, undo){
   }finally{ busy = false; app.classList.remove("busy"); }
 }
 async function signedIn(t){
-  token = t; store.set("session", t); store.del("c"); store.del("is_owner");
+  token = t; store.set("session", t); store.del("c"); store.del("is_owner"); offClear(); offline = false;
   // Réservations faites sur cet appareil avant les comptes
   for(const k of ["nom", "ftok"]){
     const v = store.get(k);
@@ -2212,12 +3159,22 @@ async function signedIn(t){
   if(!store.get("vu")) store.set("vu", String(NEWS_TOP));
   history.replaceState(null, "", location.pathname);
   await show();
+  pushCheck().then(() => { if(home) render(); });
 }
 
 app.addEventListener("submit", async e=>{
   e.preventDefault();
   const f = e.target, kind = f.dataset.form, v = n => f.elements.namedItem(n).value.trim();
   if(busy) return;
+  // Livre des cadeaux : un souvenir (petit mot, photo) sur un cadeau reçu
+  if("souvform" in f.dataset){
+    const id = +f.dataset.souvform, file = f.elements.namedItem("photo").files[0], no = f.elements.namedItem("nophoto"), old = (souv || {})[id] || {};
+    return run(async()=>{
+      const pic = file ? souvId(await sendPhoto(file)) : no && no.checked ? "" : old.i || "";
+      await api("noel_souvenir_save", {p_gift:id, p_note:v("note"), p_photo:pic});
+      bookEdit = 0;
+    }, "Souvenir gardé dans le livre 📖");
+  }
   if(kind === "login") return run(async()=>{
     const login = v("login");
     store.set("login", login);
@@ -2243,7 +3200,10 @@ app.addEventListener("submit", async e=>{
     if(v("pin") !== v("pin2")){ error = "Les deux codes sont différents."; render(); return; }
     return run(async()=>{
       const d = pre.reset ? await rpc("noel_reset_choose", {p_login:pre.login, p_pin:v("pin")}) : await rpc("noel_activate", {p_invite:pre.token, p_pin:v("pin")});
+      // Toute première connexion (pas un code oublié) : 3 écrans de bienvenue, puis le choix simple / décoré
+      const first = !pre.reset || pre.first;
       store.set("login", pre.login); await signedIn(d.token);
+      if(first) setTimeout(welcomeOpen, 300);
     });
   }
   if(kind === "setup") return run(async()=>{
@@ -2252,14 +3212,18 @@ app.addEventListener("submit", async e=>{
   });
   if(kind === "start"){
     const q = v("q"); if(!q) return;
+    const trap = urlIn(q) && trapText(urlIn(q)), box = f.querySelector("[data-trap]");
+    if(trap && trapSeen !== q){ trapSeen = q; if(box){ box.textContent = trap + " Ou touche encore « Continuer » si c'est bien ça."; box.hidden = false; } return; }
     busy = true; const b = f.querySelector("button"); b.disabled = true;
-    if(/https?:\/\/\S+/i.test(q)){ progStart("link"); }
+    if(urlIn(q)){ progStart("link"); }
     const {owner, ownerName} = draft;
     try{ await startGift(q); Object.assign(draft, {owner, ownerName}); }finally{ busy = false; progStop(); }
     if(route().startsWith("ajouter")){ lastHtml = ""; render(); }
     return;
   }
+  if(kind === "aide"){ aideTxt = v("body"); if(!aideTxt) return; return run(async()=>{ await api("noel_suggest", {p_body:"❓ Aide : " + aideTxt}); aideTxt = ""; f.reset(); }, "C'est envoyé à Dorian ✓"); }
   if(kind === "idee"){ ideeTxt = v("body"); return run(async()=>{ await api("noel_suggest", {p_body:ideeTxt}); ideeTxt = ""; f.reset(); }, "Merci, c'est envoyé ✓"); }
+  if(kind === "reply") return run(()=>api("noel_suggestion_reply", {p_id:+f.dataset.id, p_reply:v("reply")}), v("reply") ? "Réponse envoyée ✓" : "Réponse effacée");
   if(kind === "code"){
     if(v("pin") !== v("pin2")){ error = "Les deux nouveaux codes sont différents."; render(); return; }
     return run(async()=>{ await api("noel_change_pin", {p_old:v("old"), p_new:v("pin")}); location.hash = "profil"; }, "Code changé ✓");
@@ -2274,6 +3238,7 @@ app.addEventListener("submit", async e=>{
     if(current.saving) return;
     current.saving = true;                       // un seul enregistrement, même touché deux fois
     await current.reading;                       // lien encore en cours de lecture
+    await current.capturing;                     // capture encore en cours de lecture
     current.saving = false;
     if(draft !== current || !giftForm()) return;
     readForm();
@@ -2282,7 +3247,14 @@ app.addEventListener("submit", async e=>{
     if(image && !imgUrl(image)){ error = "L'adresse de la photo doit commencer par https://"; render(); return; }
     return run(async()=>{
       await api("noel_gift_save", {p_id:d.id, p_title:d.title.trim(), p_url:url, p_size:d.size.trim(), p_color:d.color.trim(), p_note:d.note.trim(),
-        p_image:image, p_price:price, p_store:url ? d.store : "", p_top:d.top, p_owner:d.owner || null, p_multi:!!d.multi});
+        p_image:await keepPhoto(image), p_price:price, p_store:url ? d.store : "", p_top:d.top, p_owner:d.owner || null, p_multi:!!d.multi,
+        // Case « pour l'occasion » montrée seulement si la liste a une occasion ouverte ; sinon null : la base garde ce qui était
+        p_used:!!d.used, p_occasion:occOk(occOf(d.owner || home.me.id)) ? !!d.occ : null,
+        // Délai de livraison lu sur le magasin (migration 2026-12-26-noel-livraison) ; null : la base garde l'ancien, sauf si le lien a changé
+        p_ship_min:shipOk(d.ship) ? d.ship[0] : null, p_ship_max:shipOk(d.ship) ? d.ship[1] : null});
+      // Le décor déplié et changé part avec le gros bouton « Enregistrer » (sinon il était perdu sans rien dire)
+      const g0 = d.id && ddraft && ddraft.id === d.id && list && list.gifts.find(x => x.id === d.id);
+      if(g0 && JSON.stringify(decoOf(ddraft)) !== JSON.stringify(decoOf(cleanDeco(g0.deco)))) await api("noel_gift_deco", {p_id:d.id, p_deco:decoOf(ddraft)});
       if(!d.id && d.owner && d.owner !== home.me.id) await api("noel_seen", {p_member:d.owner}).catch(()=>{});
       const back = listBack(); draft = null; location.hash = back;
     }, "Cadeau enregistré ✓");
@@ -2290,9 +3262,13 @@ app.addEventListener("submit", async e=>{
   if(kind === "style") return saveStyle();
   if(kind === "deco"){
     if(!ddraft) return;
-    const x = ddraft, deco = {}; if(x.tg) deco.tg = x.tg; if(x.sc) deco.sc = x.sc; if(x.hc) deco.hc = x.hc; if(x.w) deco.w = x.w; if(x.em) deco.em = x.em; if(x.bg) deco.bg = 1;
     if(giftForm()) readForm();
-    return run(()=>api("noel_gift_deco", {p_id:x.id, p_deco:deco}), "Décor enregistré ✓");
+    return run(()=>api("noel_gift_deco", {p_id:ddraft.id, p_deco:decoOf(ddraft)}), "Décor enregistré ✓");
+  }
+  if(kind === "occasion"){
+    const d = v("d"), t = v("t");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){ error = "Choisis la date de l'occasion."; render(); return; }
+    return run(()=>api("noel_admin_occasion", {p_member:+f.dataset.id, p_kind:f.elements.k.value, p_date:d, p_title:t}), "Occasion ouverte ✓");
   }
   if(kind === "birth"){
     const day = +f.elements.day.value || null, month = +f.elements.month.value || null, id = +f.dataset.id;
@@ -2321,6 +3297,9 @@ app.addEventListener("click", async e=>{
   const d = t.dataset;
   if("go" in d) return go(d.go);
   if("news" in d) return newsOpen(true);
+  if("since" in d){ const rec = sinceLast(); return rec && sinceOpen(rec); }
+  if("install" in d) return install();
+  if("push" in d) return d.push === "on" ? pushOn() : pushOff();
   if("fiche" in d){ const i = d.fiche.indexOf(":"); return ficheSet(d.fiche.slice(0, i), d.fiche.slice(i + 1)); }
   if("fichefor" in d){ ficheFor = +d.fichefor; return render(); }
   if("famview" in d){
@@ -2328,6 +3307,18 @@ app.addEventListener("click", async e=>{
     const st = sdraft ? draftStyle(sdraft) : styleOf(list.member.id);
     if(famView && st.ou) setTimeout(() => playOpening(st.ou, st), 250);
     return;
+  }
+  if("occclose" in d) return run(()=>api("noel_admin_occasion", {p_member:+d.occclose, p_kind:null, p_date:null, p_title:null}), "Occasion fermée");
+  if("tri" in d){
+    const k = d.tri, y = String(new Date().getFullYear());
+    if(k === "go" || k === "later"){ store.set("tri" + list.member.id, y); if(k === "go") tri = {id:list.member.id, ids:triOld().map(g => g.id), at:0, kept:0, gone:0}; render(); return window.scrollTo(0, 0); }
+    if(k === "stop"){ tri = null; render(); return window.scrollTo(0, 0); }
+    const id = tri && tri.ids[tri.at]; if(!id) return;
+    return run(async()=>{
+      if(k === "keep"){ await api("noel_gift_keep", {p_gift:id}); tri.kept++; }
+      else{ await api("noel_gift_delete", {p_id:id}); tri.gone++; }
+      tri.at++;
+    });
   }
   if("replay" in d){ const st = sdraft ? draftStyle(sdraft) : styleOf(list.member.id); return playOpening(st.ou, st); }
   if("who" in d){
@@ -2345,7 +3336,7 @@ app.addEventListener("click", async e=>{
   }
   if("size" in d){ const h = document.documentElement; h.dataset.size = h.dataset.size === "big" ? "" : "big"; store.set("size", h.dataset.size); return render(); }
   if("themeSet" in d){ store.set("theme", d.themeSet); applyTheme(); return render(); }
-  if("logout" in d){ try{ await api("noel_logout"); }catch(err){} history.replaceState(null, "", location.pathname); return toLogin(); }
+  if("logout" in d){ await pushOff(true).catch(()=>{}); try{ await api("noel_logout"); }catch(err){} history.replaceState(null, "", location.pathname); return toLogin(); }
   if("danger" in d){ danger = {key:d.danger, step:d.danger ? 1 : 0}; return render(); }
   if("next" in d){ danger.step++; return render(); }
   if("hold" in d) return;                       // seul l'appui long agit
@@ -2354,8 +3345,10 @@ app.addEventListener("click", async e=>{
   if("recu" in d) return run(async()=>{ await api("noel_gift_received", {p_id:+d.recu}); const back = listBack(); draft = null; location.hash = back; }, "C'est noté : il est dans « Déjà reçus »");
   if("confirm" in d){ readForm(); confirming = d.confirm; error = ""; return render(); }
   if("tip" in d){ store.set(d.tip, "1"); return render(); }
+  if("aideCall" in d) return run(()=>api("noel_suggest", {p_body:"🙋 J'ai besoin d'aide sur le site. Peux-tu m'appeler ?"}), "C'est envoyé : Dorian va te contacter ✓");
+  if("simple" in d){ const on = !simpleMode; return run(async()=>{ await api("noel_simple_save", {p_on:on}); setSimple(on); }, on ? "Mode simple activé ✓" : "Mode simple désactivé"); }
   if("plain" in d){ plainOthers() ? store.del("plain") : store.set("plain", "1"); return render(); }
-  if("open" in d){ opened_.set("ouv" + d.open); burstPending = true; return render(); }
+  if("open" in d) return openAnim(t, () => openGate(d.open));
   if("copy" in d){
     if(sdraft) return;                          // pendant l'édition : editeur.js
     copyFrom = +d.copy; return go("style");
@@ -2377,17 +3370,24 @@ app.addEventListener("click", async e=>{
   if("restore" in d) return run(()=>api("noel_gift_restore", {p_id:+d.restore}), "Remis dans la liste ✓");
   if("again" in d){                             // une idée déjà reçue, voulue de nouveau : nouveau cadeau, copie de l'ancien
     const g = (list && list.received || []).find(x => x.id === +d.again); if(!g) return;
-    return run(()=>api("noel_gift_save", {p_id:null, p_title:g.title, p_url:g.url || "", p_size:g.size || "", p_color:g.color || "", p_note:g.note || "",
-      p_image:g.image || "", p_price:g.price, p_store:g.url ? g.store || "" : "", p_top:false, p_owner:list.mine ? null : list.member.id}), "Remis sur la liste ✓");
+    return run(async()=>api("noel_gift_save", {p_id:null, p_title:g.title, p_url:g.url || "", p_size:g.size || "", p_color:g.color || "", p_note:g.note || "",
+      p_image:await keepPhoto(g.image || ""), p_price:g.price, p_store:g.url ? g.store || "" : "", p_top:false, p_owner:list.mine ? null : list.member.id}), "Remis sur la liste ✓");
   }
   if("mrestore" in d) return run(()=>api("noel_admin_member_restore", {p_member:+d.mrestore}));
   if("take" in d){
     const g = list && list.gifts.find(x => x.id === +d.take), what = g ? `« ${g.title.length > 30 ? g.title.slice(0, 28).trim() + "…" : g.title} »` : "ce cadeau";
     return run(()=>api("noel_take", {p_gift:+d.take}), `Noté : tu offres ${what}`, +d.take);
   }
+  if("bpage" in d) return bookGo(+d.bpage);
+  if("souvedit" in d){ bookEdit = +d.souvedit; render(); const t = app.querySelector("[data-souvform] textarea"); if(t) t.focus(); return; }
+  if("wish" in d) return run(async()=>{ await api("noel_birthday_wish", {p_member:list.member.id}); burst(true); }, "C'est envoyé 🎉");
+  if("like" in d) return run(()=>api("noel_style_like", {p_member:list.member.id, p_on:d.like === "1"}), d.like === "1" ? "Bravo envoyé 💚" : "");
   if("sdone" in d) return run(()=>api("noel_suggestion_done", {p_id:+d.sdone, p_done:d.v === "1"}));
   if("hg" in d){ hgroup = d.hg; store.set("hg", hgroup); return render(); }
-  if("release" in d) return run(()=>api("noel_release", {p_gift:+d.release}), "C'est annulé");
+  if("release" in d){
+    const id = +d.release, o = (home.offering || []).find(x => x.id === id), back = o && (o.removed || o.received) ? null : releaseUndo(id);
+    return run(()=>api("noel_release", {p_gift:id}), o && o.amount != null ? "Participation retirée" : "Tu ne l'offres plus", back);
+  }
   if("buyer" in d) return run(async()=>{
     try{ await api("noel_buyer", {p_gift:+d.buyer, p_on:d.on === "1"}); }
     catch(e){ if(e.code === "taken") e.message = "Quelqu'un d'autre vient de dire qu'il s'en occupe."; throw e; }
@@ -2419,6 +3419,7 @@ app.addEventListener("input", e=>{
 });
 app.addEventListener("change", e=>{
   const i = e.target;
+  if("souvpic" in i.dataset){ const o = app.querySelector("[data-souvname]"); if(o) o.textContent = i.files && i.files[0] ? "Photo choisie : " + i.files[0].name : ""; return; }
   if("face" in i.dataset && i.files && i.files[0]){
     const file = i.files[0];
     toast("J'envoie la photo…");
@@ -2436,10 +3437,12 @@ app.addEventListener("change", e=>{
     return;
   }
   if("capture2" in i.dataset && i.files && i.files[0]){
-    const msg = app.querySelector("[data-capmsg]"), d = draft;
+    const msg = app.querySelector("[data-capmsg]"), d = draft, file = i.files[0];
+    i.value = "";
+    if(d.capturing) return;                      // une capture à la fois
     if(msg) msg.hidden = true;
     progStart("capture");
-    readCapture(i.files[0]).then(c => {
+    d.capturing = readCapture(file).then(c => {
       if(draft !== d || !giftForm()) return;
       progStop();
       readForm();
@@ -2451,7 +3454,8 @@ app.addEventListener("change", e=>{
       for(const k of ["title","price","size","color","note","url","image"]) giftForm().elements.namedItem(k).value = d[k];
       showPhoto(); if(msg) msg.hidden = true;
       showHint(imgUrl(d.image) ? "Capture lue : vérifie puis enregistre." : "Capture lue, mais je n'y ai pas trouvé de photo du produit.");
-    }).catch(err => { progStop(); if(err.code === "session") return fail(err); if(msg){ msg.textContent = err.message; msg.hidden = false; } });
+    }).catch(err => { progStop(); if(err.code === "session") return fail(err); if(msg){ msg.textContent = err.message; msg.hidden = false; } })
+      .finally(() => { d.capturing = null; });
     return;
   }
   if("photo" in i.dataset && i.files && i.files[0]){
@@ -2479,10 +3483,11 @@ app.addEventListener("change", e=>{
 app.addEventListener("error", e=>{ const p = e.target.tagName === "IMG" && e.target.parentElement; if(p) p.innerHTML = p.dataset.letter ? esc(p.dataset.letter) : GIFT; }, true);
 
 // Mise à jour discrète du menu et des listes (jamais pendant une saisie)
+const typing = () => { const a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox"; };
 function tick(){
   const r = route();
-  if(!token || pre || busy || confirming || document.hidden || !(r === "" || r === "offre" || r.startsWith("liste/"))) return;
-  load().then(()=>{ if(confirming || r !== route()) return; error = ""; render(); }).catch(e=>{ if(e.code === "session") fail(e); });
+  if(!token || pre || busy || confirming || document.hidden || typing() || !(r === "" || r === "offre" || r.startsWith("liste/"))) return;
+  load().then(()=>{ if(confirming || r !== route() || typing()) return; error = ""; render(); }).catch(e=>{ if(e.code === "session") fail(e); });
 }
 setInterval(tick, 20000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) tick(); });
@@ -2492,6 +3497,8 @@ window.addEventListener("hashchange", show);
 function barColor(){ document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim(); }
 
 (function start(){
+  if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+  if(token) pushCheck().then(() => { if(home) render(); });
   applyTheme();
   if(store.get("size") === "big") document.documentElement.dataset.size = "big";
   // Ancien lien famille (#c=…) ou ancienne page de gestion : ils ne donnent plus accès à rien

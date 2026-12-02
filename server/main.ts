@@ -1,8 +1,10 @@
 // Serveur unique : page (site/), fonction noel-link et relais vers PostgREST.
-// Public (port PORT, 8000) : GET fichiers de site/, POST /rest/v1/rpc/noel_*, POST /functions/v1/noel-link.
+// Public (port PORT, 8000) : GET fichiers de site/, POST /rest/v1/rpc/noel_*, POST /functions/v1/noel-link, noel-capture, noel-image.
 // Interne (127.0.0.1:INTERNAL_PORT, 8001, non publié) : relais complet /rest/v1/* utilisé par les fonctions (SUPABASE_URL).
 import { handler as link } from "../supabase/functions/noel-link/index.ts";
 import { handler as capture } from "../supabase/functions/noel-capture/index.ts";
+import { handler as image } from "../supabase/functions/noel-link/image.ts";
+import { startPush, VAPID_PUBLIC } from "./push.ts";
 // Recherche, relecture et radar des prix : retirés le 29 novembre, code supprimé le 2 décembre (historique git).
 
 const PORT = Number(Deno.env.get("PORT") ?? 8000);
@@ -45,11 +47,40 @@ async function devAccessDenied(req: Request): Promise<Response | null> {
 
 const MIME: Record<string, string> = {
   html: "text/html; charset=utf-8", png: "image/png", ico: "image/x-icon", svg: "image/svg+xml",
-  json: "application/json", js: "text/javascript; charset=utf-8", webmanifest: "application/manifest+json", txt: "text/plain; charset=utf-8",
+  json: "application/json", woff2: "font/woff2", js: "text/javascript; charset=utf-8", webmanifest: "application/manifest+json", txt: "text/plain; charset=utf-8",
 };
 const SEC = {
   "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
 };
+
+// Page seulement (pas le service worker, qui garde en copie les polices de Google) : scripts et styles de la page (en ligne),
+// polices décoratives chez Google, photos des magasins en https, requêtes vers notre serveur seulement.
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
+  "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const withSec = (r: Response) => {
+  const h = new Headers(r.headers);
+  for (const [k, v] of Object.entries(SEC)) h.set(k, v);
+  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+};
+// Corps lu avec une limite AVANT d'être confié à la fonction (noel-link : quelques Ko ; noel-capture : l'image réduite)
+async function capped(req: Request, max: number): Promise<Request | null> {
+  if (Number(req.headers.get("content-length") || 0) > max) return null;
+  if (!req.body) return req;
+  const reader = req.body.getReader(), parts: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > max) { await reader.cancel().catch(() => {}); return null; }
+    parts.push(value);
+  }
+  const all = new Uint8Array(n);
+  let o = 0;
+  for (const x of parts) { all.set(x, o); o += x.byteLength; }
+  return new Request(req.url, { method: req.method, headers: req.headers, body: all });
+}
 
 const text = (s: string, status: number) =>
   new Response(s, { status, headers: { "Content-Type": "text/plain; charset=utf-8", ...SEC } });
@@ -69,16 +100,18 @@ async function serveStatic(pathname: string): Promise<Response> {
     if (!file.pathname.startsWith(SITE.pathname)) return text("Introuvable", 404);
     if (ext === "html") {
       // La clé « anon » est publique par conception : elle est injectée à la volée, jamais écrite dans le dépôt.
-      let html = (await Deno.readTextFile(file)).replaceAll("__SUPABASE_ANON_KEY__", ANON_KEY);
+      // Clé publique des notifications (VAPID) : publique elle aussi ; vide = notifications non proposées.
+      let html = (await Deno.readTextFile(file)).replaceAll("__SUPABASE_ANON_KEY__", ANON_KEY).replaceAll("__VAPID_PUBLIC_KEY__", VAPID_PUBLIC);
       // Script synchrone en tête de page : il installe ses journaux (erreurs, requêtes en échec) avant le code de la page.
       if (DEV_TAG) html = html.replace("<head>", "<head>" + DEV_TAG);
       return new Response(html, {
-        headers: { "Content-Type": MIME.html, "Cache-Control": "no-cache", ...(APP_ENV === "dev" ? { "X-Robots-Tag": "noindex, nofollow" } : {}), ...SEC },
+        headers: { "Content-Type": MIME.html, "Cache-Control": "no-cache", ...(APP_ENV === "dev" ? { "X-Robots-Tag": "noindex, nofollow" } : {}), ...SEC, "Content-Security-Policy": CSP },
       });
     }
     const data = await Deno.readFile(file);
     // Scripts (editeur.js) : toujours revalidés, sinon un appareil garderait une heure un éditeur plus vieux que la page.
-    const cache = ext === "js" ? "no-cache" : "public, max-age=3600";
+    // Polices (site/fonts) : ne changent jamais de contenu sous le même nom, gardées 30 jours.
+    const cache = ext === "js" ? "no-cache" : ext === "woff2" ? "public, max-age=2592000" : "public, max-age=3600";
     return new Response(data, { headers: { "Content-Type": MIME[ext], "Cache-Control": cache, ...SEC } });
   } catch (_) {
     return text("Introuvable", 404);
@@ -142,12 +175,23 @@ Deno.serve({ port: PORT }, async (req, info) => {
 
   if (p.startsWith("/rest/v1/")) {
     // Seules les fonctions noel_* sont joignables de l'extérieur (les tables sont de toute façon fermées).
-    // noel_job_lease, noel_radar_purge, noel_serp_bump et noel_photo_get sont réservées à la clé de service (le serveur interne) : jamais relayées de l'extérieur.
-    if (req.method === "POST" && /^\/rest\/v1\/rpc\/noel_(?!job_lease$|radar_purge$|serp_bump$|photo_get$)[a-z_]+$/.test(p) && !u.search) return relay(req, info, true);
+    // noel_job_lease, noel_radar_purge, noel_serp_bump, noel_photo_get, noel_push_due, noel_push_due_on et noel_push_result sont réservées à la clé de service
+    // (le serveur interne) : jamais relayées de l'extérieur.
+    if (req.method === "POST" && /^\/rest\/v1\/rpc\/noel_(?!job_lease$|radar_purge$|serp_bump$|photo_get$|push_due$|push_due_on$|push_result$)[a-z_]+$/.test(p) && !u.search) return relay(req, info, true);
     return text("Interdit", 403);
   }
-  if (p === "/functions/v1/noel-link") return link(req);
-  if (p === "/functions/v1/noel-capture") return capture(req);
+  if (p === "/functions/v1/noel-link" || p === "/functions/v1/noel-capture") {
+    const isLink = p === "/functions/v1/noel-link";
+    const r = req.method === "POST" ? await capped(req, isLink ? 16_000 : 2_600_000) : req;
+    if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
+    return withSec(await (isLink ? link : capture)(r));
+  }
+  // Copie d'une photo de magasin, que la page range ensuite dans noel_photos (corps : jeton et adresse, quelques Ko)
+  if (p === "/functions/v1/noel-image") {
+    const r = req.method === "POST" ? await capped(req, 16_000) : req;
+    if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
+    return withSec(await image(r));
+  }
   // La tâche planifiée Coolify « price-refresh » appelle encore cette adresse : on répond sans rien faire.
   if (p === "/functions/v1/noel-refresh") return text("désactivé", 200);
   if (p.startsWith("/functions/")) return text("Introuvable", 404);
@@ -165,3 +209,6 @@ Deno.serve({ port: INTERNAL_PORT, hostname: "127.0.0.1" }, (req, info) => {
   if (!new URL(req.url).pathname.startsWith("/rest/v1/")) return text("Introuvable", 404);
   return relay(req, info, false);
 });
+
+// --- Notifications (server/push.ts) : toutes les 10 minutes, de 9 h à 21 h, si les clés VAPID sont posées -----
+startPush(POSTGREST, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");

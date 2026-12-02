@@ -17,8 +17,8 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
    (corbeille dans la page), supprimer un compte = `removed_at` (restaurable). `noel_journal` garde l'état d'avant (jamais exposé : règle 1).
    Toute nouvelle table de données de liste doit être journalisée. Sauvegarde : `--column-inserts` obligatoire. Procédures : `deploy/RESTAURER.md`.
 3. **Base fermée.** Toute table : RLS, aucune policy, `revoke all` pour `anon` et `authenticated`. Toute fonction : `revoke` de `public`, puis `grant`
-   explicite si la page l'appelle. Le serveur ne relaie que `POST /rest/v1/rpc/noel_*` (`/rest/v1/<table>` → 403) et refuse `noel_photo_get`
-   (clé de service seulement).
+   explicite si la page l'appelle. Le serveur ne relaie que `POST /rest/v1/rpc/noel_*` (`/rest/v1/<table>` → 403) et refuse `noel_photo_get`, `noel_push_due`,
+   `noel_push_due_on`, `noel_push_result` (clé de service seulement).
 4. **Secrets.** Aucun code, jeton, clé ni mot de passe dans le dépôt, un commit, une issue ou un message. Les secrets (`GEMINI_API_KEY`,
    `SERPAPI_KEY`, JWT…) se posent dans Coolify par Dorian. La clé « anon » est injectée dans la page par le serveur (publique par conception).
 5. **Texte et liens.** Échapper tout texte venant de la base (`esc()`) ; liens `http(s)` seulement, images `https` seulement.
@@ -57,7 +57,9 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
   Passer une idée prise en « plusieurs » convertit la prise ; revenir en ordinaire donne « Pris par B, C ». « Le remettre sur la liste » ne garde pas la
   case. Supprimer / restaurer un compte retire / remet ses offres multi. Essai : `supabase/tests/multi.sql`.
 - « J'offre » (`#offre`) : un volet par personne (nombre, montant, achetés), alerte si un cadeau a changé (`changed_at`) ou a été retiré. En bas,
-  « Rien encore pris pour : » (personnes de mes groupes et listes gérées avec au moins une idée et `offered` à 0, d'après `noel_home`).
+  « Rien encore pris pour : » (personnes de mes groupes et listes gérées avec au moins une idée libre et `offered` à 0, d'après `noel_home`).
+  « Je ne l'offre plus » / « Retirer ma participation » / « Annuler » : toast « Annuler » 8 s qui remet tout (`releaseUndo` : prise ou part,
+  acheteur, « C'est acheté », prix payé, part réglée). Le rafraîchissement (`tick`) ne redessine jamais pendant une saisie (`typing()`).
 - Prix payé (migration `2026-12-12-noel-offre`) : champ facultatif par cadeau dans `#offre` (`noel_paid` ; `noel_claims.paid`, ou `noel_shares.paid` de
   l'acheteur). Les totaux le préfèrent au prix indicatif. Participation à plusieurs : un seul acheteur (`noel_buyer`, index unique partiel
   `noel_shares_one_buyer`), qui coche « C'est acheté » (`noel_bought`) ; les autres cochent « Ma part est réglée » (`noel_settled`). Tout cela n'est
@@ -80,11 +82,22 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   (crée une copie par `noel_gift_save`). Essai : `supabase/tests/annee.sql`.
 - « Je l'ai déjà reçu » (migration `2026-12-13-noel-anniversaire`, choix de Dorian : le propriétaire seul, ou qui gère sa liste ; JAMAIS ceux qui
   offrent) : dans `#modifier/<id>` de sa liste, après une confirmation. `noel_gift_received` pose `noel_gifts.received_at` (même réponse pour un cadeau
-  libre ou pris) ; `noel_received` le compte aussitôt. Pas d'annulation (« Le remettre sur la liste » crée une copie). « Déjà reçus » affiche
+  libre ou pris) ; `noel_received` le compte aussitôt. Pas d'annulation (« Le remettre sur la liste » crée une copie). Celui qui l'offrait
+  n'est pas laissé sans rien : jusqu'au 26 décembre suivant, `noel_home.offering` le garde avec `received` (« X a indiqué l'avoir déjà reçu »
+  dans `#offre`, hors des totaux) et `noel_release` permet de le retirer (migration `2026-12-19-noel-corrections`). « Déjà reçus » affiche
   « Reçu en mai 2027 » (`given`) ou « Noël 2026 ».
+- Livre des cadeaux (`#livre`, `#livre/<id>` pour une liste gérée ; migration `2026-12-23-noel-fetes`) : les « Déjà reçus » en album (`bookView`) :
+  couverture avec sommaire, un chapitre par Noël ou par mois, une page par cadeau (photo scotchée, titre manuscrit), page de fin ; flèches, glisser
+  le doigt, touches ← →. Souvenir par cadeau reçu : petit mot (200 car.) et photo (`noel_souvenir_save`, table fermée `noel_souvenirs` journalisée,
+  jamais effacée ; `noel_souvenirs` pour la personne et qui gère sa liste seulement). Le mot apparaît aussi dans « Déjà reçus ». Essai : `supabase/tests/fetes.sql`.
 - Anniversaire facultatif (même migration) : jour et mois sans année, `noel_members.birth_month` / `birth_day` (contrainte, 29 février permis),
   réglé dans `#profil` pour soi et les listes qu'on gère (`noel_birthday`). `birth` ([mois, jour]) dans `noel_home` et `noel_list` ;
   « 🎂 Anniversaire dans 12 jours » sur la carte et sous le titre de la liste dans les 30 jours (`birthIn`). Essai : `supabase/tests/anniversaire.sql`.
+- Le jour J (migration `2026-12-23-noel-fetes`) : confettis doux qui tombent sur sa tuile (`.bdtoday`) et à l'ouverture de sa liste (une fois par
+  jour et par appareil, `o_bd…`), « Joyeux anniversaire X ! » sur son propre accueil. Bouton « 🎉 Souhaiter bon anniversaire à X » sous le cadre
+  (`wishHtml`, comme « Bravo pour la déco » : sans texte, porte sur la personne, jamais sur un cadeau) : `noel_birthday_wish` (le jour même, heure
+  de Paris, `noel_birthday_today`), `noel_birthday_wishes` (la personne et qui gère : prénoms ; les autres : `mine` et le nombre). Table fermée
+  `noel_birthday_wishes` (une ligne par personne, liste et année, jamais effacée).
 
 ## Ajouter un cadeau
 - Lien collé : `noel-link` lit la page (nom, photo, prix, options ; `noel-link/page.js`, partie commune `supabase/functions/shared/` : `net.ts`
@@ -102,6 +115,12 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   Limites : 20 captures ou lectures Gemini par membre et par heure, `CAPTURE_DAY_MAX` (300) par jour (en mémoire). Projet Google AVEC facturation.
 - Photo automatique (`SERPAPI_KEY`, offre gratuite ~250 par mois) : lien sans photo → `google_images` d'après le nom (`noel-link/photos.js`), jusqu'à 6
   vérifiées par notre serveur, la première mise. 15 recherches par membre et par heure. Images seulement : aucune autre recherche SerpAPI.
+- Photo d'un magasin gardée chez nous (2 décembre 2026, choix de Dorian : les boutiques changent leurs images, les listes durent toute l'année) :
+  à « Enregistrer » (et « Le remettre sur la liste »), `keepPhoto` envoie l'adresse à `POST /functions/v1/noel-image` (`noel-link/image.ts` :
+  membre connecté, 40 par heure, `assertPublic` à chaque redirection, JPEG/PNG/WebP/AVIF/GIF seulement, jamais SVG, 6 Mo, 10 s ; renvoie l'image
+  sans rien garder), la page la réduit (`sendPhoto`) et la range dans `noel_photos`. Échec (site qui refuse, 15 s) : l'adresse du magasin est gardée,
+  sans message. Changer la photo ne compte pas comme une modification (`changed_at`). Les cadeaux déjà enregistrés gardent l'adresse du magasin
+  jusqu'à leur prochain « Enregistrer » (pas de migration de données).
 - Photo choisie : « Galerie », « Coller » (image ou adresse https ; Ctrl+V), « Lien ». Photos envoyées (`noel_photos`) : JPEG ≤ 300 Ko dans la base,
   `noel_photo_add` (40 par heure), jamais effacées, servies à `/photo/<id>.jpg` (adresse absolue `https://<site>/photo/…` : un changement de domaine
   les casserait).
@@ -110,7 +129,10 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
 - Attente : étapes cochées et barre (`STEPS`, `progStart`), au temps écoulé (« même si c'est un peu faux », accepté).
 - Idée proche (ajout seulement) : bandeau « Tu as déjà une idée proche… » si le lien nettoyé (`normUrl` : sans `#`, sans paramètres de suivi,
   numéro Amazon) ou les mots du titre (`wordsOf`) ressemblent à un cadeau de la liste ou de « Déjà reçus » (`loadPool`). Ne bloque jamais.
-- Rien n'est enregistré sans « Enregistrer ».
+- Rien n'est enregistré sans « Enregistrer ». Le « Décor du cadeau » changé part aussi avec ce bouton (`decoOf`) ; les cœurs « Envie » (`w`)
+  ne sont plus proposés (doublon de « ★ J'en ai très envie ») : affichés seulement pour un cadeau qui en a déjà, pour pouvoir les retirer.
+- Lien dans un texte partagé : `urlIn` (sans la ponctuation collée à la fin). Capture : 90 s au plus, une à la fois (`d.capturing`, attendue par
+  « Enregistrer »). Plafond de 100 idées : les « Déjà reçus » ne comptent pas.
 
 ## Personnaliser une liste (migrations `2026-12-08-noel-style`, `2026-12-09-noel-galaxie`)
 - Décor seulement, jamais lié aux réservations : `noel_members.style` et `noel_gifts.deco` (jsonb). `noel_style_save` (moi, ou un enfant que je gère),
@@ -120,6 +142,9 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   une fois par 24 h et par appareil, `localStorage` `o_…`), `ti` titre, `m` petit mot, `h` humeur, `ca` carte de vœux, `cd` compte à rebours, `sg` signature,
   `fr` cadre de photo, `av` emoji, `tc` couleur et `te` emoji de la fiche de l'accueil, `cv` couverture, `s` jusqu'à 12 stickers `{k, x, y, z, r, fl, …}` (emoji `e`, bulle `b` 24 car., post-it `p` 40 car.
   et 3 au plus, ruban `r`, scotch `w`, photo `i` 3 au plus). Les photos doivent avoir été envoyées par celui qui enregistre.
+- Photos du style (`cv`, stickers `i`) : une NOUVELLE photo doit être à celui qui enregistre ; une photo déjà dans le style actuel de la liste
+  est gardée (`noel_style_clean(p_me, p_style, p_keep)`, `noel_style_save` passe le style actuel ; migration `2026-12-19-noel-corrections`),
+  pour qu'un second gestionnaire d'un profil enfant puisse modifier la liste décorée par l'autre.
 - Stickers : `x` en % de la largeur ; `y` (0 à 1000, `STK_YMAX`, migration `2026-12-15-noel-stickers`) en points de 6 px depuis le haut de la liste,
   pas en % de sa hauteur, pour qu'ils ne glissent pas sur une longue liste ; posables sur TOUTE la liste (CSS `.sp` : `min(y × 6 px, 100 % − 16 px)` ;
   le glisser et `spotForNew` s'arrêtent au bas de la liste, `yMax`).
@@ -133,7 +158,8 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
 - 20 thèmes prêts à l'emploi ; deux thèmes ne doivent jamais avoir la même apparence (`themeOn` coche le thème en cours). Fonds sombres `espace`,
   `neon` (`data-night`, `NIGHT()`). Polices décoratives chargées seulement si une liste vue ou l'éditeur s'en sert (`loadFont`).
 - Listes fermées EN DOUBLE (page : `PAL`, `FONDS`, `PACKS`… ; base : `noel_style_clean`, `noel_gift_deco`) :
-  `node supabase/functions/style-parity.test.mjs` compare la page à la migration `2026-12-15-noel-stickers` (copie de `2026-12-09-noel-galaxie`
+  `node supabase/functions/style-parity.test.mjs` compare la page à la migration `2026-12-17-noel-fiche` (et vérifie que
+  `2026-12-19-noel-corrections`, qui redéfinit `noel_style_clean`, garde les mêmes listes) ; avant elle `2026-12-15-noel-stickers` (copie de `2026-12-09-noel-galaxie`
   avec la borne de `y`) et vérifie `schema.sql`.
   Ajouter une valeur = migration AVANT la page (sinon « invalid »).
 - Écran `#style` (`#style/<id>` pour un enfant) : son code est dans `site/editeur.js`, chargé à la demande (`needEditor()` dans `load()`). Script
@@ -144,6 +170,11 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   Enregistrer) et tiroir du bas (`sheetHtml`, onglets Thèmes, Stickers, Couleurs, Textes, Plus ; `sdraft.tab`). Sticker choisi : ses outils
   remplacent le tiroir (« C'est bon », ou toucher la liste ailleurs). Un nouveau sticker se pose dans la partie visible (`spotForNew`) ; la page
   défile seule quand on glisse près du bord. Barre du bas de l'appli cachée sur `#style`.
+- Stickers dessinés (`k:"v"`, clé `v` dans `SVGS`, dessins dans `SVG_ART` de la page, migration `2026-12-23-noel-fetes`) : tampon Pôle Nord,
+  étiquette kraft, houx, couronne, étoile, fleur, soleil, feuille, ballons. Créations originales en SVG en ligne, sans `id`. Fonds de saison
+  `printemps`, `ete`, `automne`, `fete` ; thèmes « Pôle Nord », « Printemps », « Été », « Automne », « Anniversaire ».
+- Ouvertures : `paquet`, `enveloppe` (cachet de cire à l'initiale), `gratter` (carte à gratter au doigt sur le titre, `scratchInit`, « Tout découvrir
+  d'un coup ») cachent la liste jusqu'au geste (`GATES`, `gateHtml`) ; `confettis`, `hyperespace`, `rideaux`, `neige` se jouent par-dessus (`playEffect`).
 - Effet d'ouverture : le toucher dans l'éditeur (Plus → « À l'ouverture de la liste ») le joue aussitôt (`playOpening` ; paquet = fenêtre d'aperçu
   avec la porte, puis confettis). Ne touche pas au « une fois par 24 h » (`o_…`).
 - « 👀 Voir ce que voit ma famille » (lien discret sous « Ajouter une idée » sur sa liste ; bouton 👀 dans la barre de l'éditeur, sur le style non
@@ -154,6 +185,12 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   le style). Clés `tc` (couleur), `te` (emoji du coin), `av`, `fr` (`FICHE_KEYS`). Sans `tc` / `te` : la couleur et le premier emoji de la liste, comme avant.
   « Tout effacer » de l'éditeur garde la fiche. `toPayload` est dans la page (partagé avec l'éditeur).
 - Réglage de lecture : « Masquer les styles des autres listes » (`localStorage` `plain`).
+- « Bravo pour la déco » (migration `2026-12-21-noel-bravo`, choix de Dorian) : un seul bouton « 🤍 Bravo pour la déco ! » / « 💚 Tu as dit bravo »,
+  sans texte libre, SOUS le cadre `.pal` d'une liste décorée d'un autre (`likeHtml`, `isStyled` ; rien avec `plain` ni dans « Ce que voit ma famille »).
+  Porte sur la liste, jamais sur un cadeau (règle 1). Table fermée `noel_style_likes` (une ligne par personne et par liste, jamais effacée :
+  retirer = `liked_at` null, journalisée). `noel_style_like` (qui voit la liste, ni le propriétaire ni qui la gère, liste décorée),
+  `noel_style_likes` (propriétaire et gestionnaires : prénoms, « 💚 Léa et Papi aiment ta déco » ; les autres : `mine` et le nombre).
+  Limite acceptée : une réaction montre au propriétaire que la personne a ouvert sa liste. Essai : `supabase/tests/bravo.sql`.
 
 ## Habillage
 Festif mais DISCRET (une version chargée a été refusée « trop ») : vert sapin = action principale, rouge et or en décor, guirlande immobile, flocons
@@ -176,7 +213,10 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Profil en lignes groupées (Moi, Affichage avec fond Auto / Clair / Sombre `themeMode`, Le site, Administration).
 - « 💡 Une suggestion pour le site » (`#idee`, migration `2026-12-16-noel-suggestions`) : chacun écrit (`noel_suggest`, 1 000 caractères,
   10 par heure, table `noel_suggestions` fermée, jamais effacée) ; l'administrateur les lit sous le formulaire (`noel_suggestions`) et coche « ✓ Lu »
-  (`noel_suggestion_done`). Pastille de « J'offre » = ce qui reste à acheter.
+  (`noel_suggestion_done`). Réponses (migration `2026-12-20-noel-reponses`) : l'administrateur répond sous chaque suggestion
+  (`noel_suggestion_reply`, texte vide = effacer, répondre marque lu) ; chacun voit SES suggestions et la réponse (`noel_my_suggestions`,
+  section « Tes suggestions » de `#idee`) ; « ● Dorian t'a répondu » dans le profil tant que `#idee` n'a pas été ouvert (`localStorage` `rep`).
+  Essai : `supabase/tests/reponses.sql`. Pastille de « J'offre » = ce qui reste à acheter.
 - « Quoi de neuf ? » (`NEWS`, `newsOpen`, `newsMaybe` dans la page) : après une mise en ligne, la première ouverture montre un diaporama des nouveautés
   pas encore vues sur cet appareil (`localStorage` `vu` = dernier numéro vu) : une diapo colorée par nouveauté (gros emoji `e` qui flotte avec trois petits `o`,
   ou `v:"tile"` = la vraie fiche de la personne), points, « Suivant », « C'est parti ! 🎉 » (confettis). Plusieurs mises à jour manquées : fusionnées, 5 diapos
@@ -186,10 +226,106 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Ordinateur (≥ 900 px) : la barre du bas devient une barre en haut (nom du site, Listes, Ma liste, J'offre, bouton Ajouter, avatar) ; listes en 3 colonnes
   à partir de 1180 px.
 
+## « Depuis ta dernière visite » (2 décembre 2026, choix de Dorian : fenêtre à l'arrivée, PAS une page ; migration `2026-12-22-noel-depuis`)
+- Fenêtre (style de « Quoi de neuf ? », `sinceOpen`) montrée à l'arrivée seulement s'il s'est passé quelque chose ; après « Quoi de neuf ? »
+  s'il est montré ; jamais pendant une saisie, dans l'éditeur, la gestion, ni sans réseau (`sinceMaybe`, `sinceOk`). Au retour après 1 h sur
+  un site resté ouvert, on refait le point. Profil → « 👋 Depuis ta dernière visite » relit la dernière (`localStorage` `off:depuis`).
+- Date de la dernière visite sur le SERVEUR (table fermée `noel_since`, une ligne par compte, non journalisée : pas une donnée de liste).
+  `noel_since` : la première fois, note la date et ne renvoie rien ; ensuite `people` (listes de mes groupes et listes gérées, jamais la mienne :
+  idées ajoutées, sauf sur une liste que je gère ; cadeaux pris, participations, offres multi par d'autres que moi, avec les prénoms),
+  `offers` (ce que j'offre : modifié, retiré, déjà reçu), `likes` (bravos sur ma déco ou celle d'une liste gérée), `replies`.
+  `noel_since_done(p_token, p_at)` (avec le `now` renvoyé, la date ne recule jamais) dès que la fenêtre s'affiche, ou tout de suite s'il n'y a rien.
+- Règle 1 : TOUJOURS compté par liste (« Papi : 2 cadeaux pris par Léa »), jamais par personne qui offre (« Léa a pris 2 cadeaux » laisserait
+  deviner par élimination ce qui est sur sa propre liste, surtout pour l'administrateur qui voit tout). Les listes vues seulement comme
+  administrateur n'y sont pas. Anniversaires : côté page, d'après `noel_home`, quand le « J − 7 » est passé depuis la dernière visite.
+  Essai : `supabase/tests/depuis.sql`.
+
+## Mode simple, aide, bienvenue (3 décembre 2026, choix de Dorian ; migration `2026-12-24-noel-simple`)
+- Mode simple (grands-parents) : `noel_members.simple`, sur le COMPTE (suit la personne d'un appareil à l'autre ; copie dans `localStorage` `simple`
+  pour s'appliquer dès l'ouverture). Réglé dans le profil (« 👓 Mode simple », `noel_simple_save`), au premier accueil, ou par l'administrateur
+  (fiche `#famille/<id>` et « Ajouter une personne », `noel_admin_simple`). Rendu par `noel_faces.simple` et `noel_admin_views`. Page : `simpleMode`,
+  `setSimple`, `data-simple` sur `<html>` (contraste renforcé, contours de 2 px). Effets : aucun décor ni sticker (pas même les siens, `styleOf`),
+  pas de « Décorer », de fiche de l'accueil, de « Ce que voit ma famille », de décor du cadeau, de prix payé, de case « à plusieurs » (sauf déjà cochée),
+  de « Participer » (sauf participation déjà commencée) ; bouton « 🔗 Voir l'article » ; phrases à la place des pastilles (« ✓ Tu lui offres déjà
+  2 cadeaux », « Nouvelle idée ») ; « Quoi de neuf ? » sans les nouveautés marquées `deco:1` (à mettre sur toute nouveauté de déco).
+- « ❓ Besoin d'aide ? » (`#aide`, `aideView`) : 4 réponses dépliables en gros caractères ; « 🙋 Prévenir Dorian » (un toucher) ou un petit texte,
+  envoyés par `noel_suggest` (préfixes « 🙋 », « ❓ Aide : »), lus dans `#idee`. Liens : profil (Le site) et bas de l'accueil.
+- Bienvenue (`welcomeOpen`) : à la toute première connexion (activation, ou premier code par le prénom ; pas après un code oublié), 3 écrans
+  (« Ajoute tes idées », « Choisis en secret », « La surprise est gardée ») puis le choix « Tout simple » / « Avec les décorations »
+  (le choix pré-réglé par l'administrateur est proposé en premier). Rien sur les réservations de sa liste (règle 1).
+- Notifications et icône d'écran d'accueil proposées au bon moment (`nudgeMaybe`), plus dès l'arrivée : après avoir ouvert la liste de quelqu'un,
+  ou sa liste une fois qu'elle a une idée ; une seule à la fois (notifications d'abord), au plus une tous les 3 jours (`nudgeAt`) ; « Non merci »
+  ne la repropose plus (`tipPush`, `tip`). L'accueil ne propose plus que la photo de profil (`tip`).
+
+## Grand tri, seconde main, occasions, fêtes (3 décembre 2026, idées de Dorian ; migration `2026-12-25-noel-occasions`)
+- « ♻️ Seconde main bienvenue » : case du formulaire (`noel_gifts.used`, `noel_gift_save` paramètre `p_used`), puce sur la carte pour tous. Pas une
+  modification (`changed_at`). Mode simple : case cachée sauf déjà cochée.
+- Grand tri (`triBar`, `triView`) : d'octobre au 24 décembre, sur sa liste ou une liste gérée, si des idées ont plus d'un an (`added` de `noel_list` =
+  date d'ajout ou du dernier « Je le veux toujours »). Une idée à la fois : « 💚 Je le veux toujours » (`noel_gift_keep`, pose `kept_at`, même réponse
+  libre ou pris) / « Retirer » (`noel_gift_delete`, corbeille). Une fois par an et par liste sur l'appareil (`localStorage` `tri<id>`). Jamais basé
+  sur les réservations (règle 1).
+- Occasions spéciales (🍼 naissance, 🏡 crémaillère, 💍 mariage, 🎓 diplôme, 🎉 fête ; choix d'implémentation : une PARTIE de la liste de la personne,
+  pas une liste à part, pour garder toutes les mécaniques et la surprise) : l'administrateur l'ouvre dans `#famille/<id>` (`occasionCard`,
+  `noel_admin_occasion` : genre, date, titre 40 car. ; `p_kind` null = fermer). `noel_members.occasion_kind/date/title` ; `noel_occasion_of` = ouverte
+  jusqu'à 15 jours après la date. Idée « pour l'occasion » : case du formulaire, cochée par défaut à l'ajout (`p_occasion` ; `noel_gifts.occasion_on`
+  = date de l'occasion). `noel_list` : `occ` par cadeau, `member.occasion` ; section en haut de la liste (`listView`), « Les autres idées » ensuite.
+  `noel_home` : `occasion` (moi, gérées, groupes) → indication de la tuile (après les nouveautés) et bandeau sur son propre accueil. Occasion passée
+  ou fermée : les idées redeviennent ordinaires. Naissance : sur le profil enfant du bébé.
+- Fête des mères / des pères : `noel_members.parent` (`mere` / `pere`, `noel_admin_parent`, boutons radio de la fiche), `fete` dans `noel_home` et
+  `noel_list`. Bandeau `feteHtml` sur l'accueil 14 jours avant jusqu'au jour (dernier dimanche de mai, ou premier de juin si Pentecôte ; 3e dimanche
+  de juin), vers la liste de chaque maman ou papa, jamais à soi-même.
+- Accueil : « Joyeux Noël X ! » le 25 décembre, « Bonne année X ! » le 1er janvier (confettis doux une fois, `o_jour`), comme l'anniversaire. Hors
+  saison (`!NOEL`) : les 2 prochains anniversaires de la famille (`bdnext`, vers leur liste) à la place du compte à rebours.
+- Liens pièges (`trapText`, écran « Ajouter ») : panier, compte, recherche (Google, Amazon `/s`, `/search`…), suivi de colis → message doux
+  `[data-trap]` ; un second « Continuer » passe quand même (`trapSeen`).
+- Éditeur : « 🎲 Décore pour moi ! » (sous le texte d'aide et dans Thèmes, `data-dice`) : `randomLook` tire une des `AMBIANCES` (couleur, fond,
+  police, forme, séparateur et 3 stickers d'une même famille, aux coins), jamais deux fois de suite la même.
+- Essai : `supabase/tests/occasions.sql` (passé sur PGlite avec `multi`, `simple`, `annee`, `anniversaire`, `offre`, `fetes`, `depuis`,
+  `corrections`, `notifications`, `bravo`, `reponses`).
+
+## Délai de livraison, aimant, textes des stickers (3 décembre 2026, idées de Dorian ; migration `2026-12-26-noel-livraison`)
+- Délai lu à l'ajout (jamais réactualisé) : `findShip` (schema.org `shippingDetails`, `parse.js`), sinon Gemini sur la page (`delivery_min/max`, gardé seulement
+  si la page parle de livraison), sinon la recherche Google du produit (`delivery`), sinon une recherche du délai du magasin (`storeShip`, mise en cache
+  7 jours par site, sources obligatoires). `ship: [min, max]` en jours (0 à 60, `cleanShip`). Enregistré par `noel_gift_save` (`p_ship_min`, `p_ship_max` ;
+  null = garder, sauf si le lien change : effacé), colonnes `noel_gifts.ship_min/max`, pas une modification. Rendu SEULEMENT à celui qui offre
+  (`noel_home.offering` : `ship`, et `at` = date de sa prise), jamais dans `noel_list` (règle 1).
+- « J'offre » (`lateOf`, `dueOf`) : pas encore acheté et date (Noël, anniversaire ou occasion de la personne, dans les 60 jours) à moins de `max + 3`
+  jours → « ⏰ Attention : le site annonce entre X et Y jours de livraison (Noël dans N jours). » et « ⏰ À commander bientôt » volet fermé ;
+  sans date en vue : après 10 jours de prise. Formulaire : « 🚚 Livraison annoncée : … » dans le message sous le lien.
+- Aimant des stickers (`dragTo` de `editeur.js`) : à moins de 2,5 % (x) ou 2 points (y) du milieu ou d'un autre sticker, il s'y colle, fine ligne
+  guide (`.edguide`) et petite vibration.
+- Textes : bulle 60 caractères, post-it 120 (`STK_TXT_B`, `STK_TXT_P` ; `noel_style_clean` redéfinie, vérifiée par `style-parity.test.mjs`).
+  Post-it long : classe `long` (texte plus petit). Essai : `supabase/tests/livraison.sql`.
+
+## Notifications et sans réseau (2 décembre 2026, choix de Dorian ; migration `2026-12-18-noel-notifications`)
+- Notifications (Web Push, une par appareil) : « 🎁 Léa a ajouté 2 idées » (listes des AUTRES qui partagent un groupe avec moi, pas celles que je
+  gère ; 15 min après l'ajout, 6 h au plus entre deux par liste ; plusieurs listes = un message) et « 🎂 Anniversaire de X dans 7 jours » (une fois
+  par an). Migration `2026-12-24-noel-simple` : « ⚠️ Léa a modifié un cadeau que tu offres » (ou retiré, ou déjà reçu ; à celui qui offre,
+  15 min après, une fois par changement, table fermée `noel_push_offer`) et « 🎄 Noël approche : il te reste N cadeaux à acheter » (une fois par an,
+  du 12 au 23 décembre, même compte que la pastille de « J'offre »). `noel_push_due()` appelle `noel_push_due_on(date)` (les essais passent une date).
+  Limite acceptée : qui modifie un cadeau qu'il offre lui-même reçoit aussi l'alerte. JAMAIS rien sur sa propre liste (règle 1) : c'est `noel_push_due` qui choisit. Tables fermées `noel_push_subs` (appareils, se suppriment)
+  et `noel_push_sent` (déjà annoncé). `noel_push_save` / `noel_push_delete` (page) ; `noel_push_due` / `noel_push_result` : clé de service seule,
+  jamais relayées. `server/push.ts` : toutes les 10 min, de 9 h à 21 h (Paris), `npm:web-push`. Clés VAPID dans Coolify par Dorian
+  (`VAPID_PUBLIC_KEY`, injectée dans la page à la place de `__VAPID_PUBLIC_KEY__`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` facultatif) ; sans elles,
+  rien ne tourne et la page ne propose rien. Page : interrupteur « 🔔 Notifications » du profil (`pushRow`, états `pushState`), conseil de l'accueil,
+  désabonnement à la déconnexion. iPhone : seulement le site ouvert depuis l'écran d'accueil (iOS 16.4+). Essais : `supabase/tests/notifications.sql`,
+  `deno test --allow-env --allow-read server/push.test.ts`.
+- Sans réseau : `site/sw.js` (service worker) garde la page, les polices, les icônes (réseau d'abord) et les photos `/photo/` (copie d'abord).
+  La page garde les dernières réponses de `noel_home`, `noel_faces`, `noel_list` (`localStorage` `off:…`, effacées à la connexion et à la
+  déconnexion) et les rend si le réseau ou le serveur manque (`e.net`), avec le bandeau « 📴 Pas de réseau » ; rien ne peut être changé.
+- Délai : 20 s pour la base, 90 s pour la lecture d'un lien (`post(path, body, ms)`) et d'une capture.
+- Sécurité du serveur : la page est servie avec une `Content-Security-Policy` (`CSP` de `server/main.ts` : scripts et styles en ligne, polices
+  Google, images https, requêtes vers notre serveur seulement ; pas sur `sw.js`) ; `noel-link` et `noel-capture` reçoivent les en-têtes `SEC`
+  et un corps limité AVANT lecture (`capped` : 16 Ko et 2,6 Mo, sinon 413 `{"error":"big"}`). Une nouvelle source externe (police, image, API
+  appelée par la page) doit être ajoutée à `CSP`.
+
 ## Structure
-- `site/index.html` : la page (HTML, CSS, JS, sans build, ~180 Ko). `site/editeur.js` : éditeur de style. `site/favori.txt` : favori.
+- `site/index.html` : la page (HTML, CSS, JS, sans build, ~210 Ko, ~67 Ko compressée). `site/fonts/` : Fraunces et Figtree servies par notre serveur
+  (woff2, licence OFL ; les polices décoratives des listes restent chargées chez Google à la demande). `site/manifest.webmanifest` : installation
+  sur l'écran d'accueil (`#ecran` : bouton « Ajouter » sur Android, gestes expliqués sur iPhone, où Apple ne permet aucun bouton). `site/editeur.js` : éditeur de style. `site/favori.txt` : favori.
   `site/ucp-agent.json` : profil lu par les boutiques Shopify (doit rester en ligne). `site/gestion.html` : ancienne adresse, redirige.
-- `server/main.ts` : serveur Deno (fichiers de `site/`, relais PostgREST, `/functions/v1/noel-link`, `/functions/v1/noel-capture`, `/photo/<id>.jpg`,
+- `server/push.ts` : envoi des notifications. `deno.json` (`nodeModulesDir: none`) : évite qu'un `package.json` d'un dossier parent gêne Deno.
+- `server/main.ts` : serveur Deno (fichiers de `site/`, relais PostgREST, `/functions/v1/noel-link`, `/functions/v1/noel-capture`, `/functions/v1/noel-image`, `/photo/<id>.jpg`,
   `/healthz`). `/functions/v1/noel-refresh` répond « désactivé » tant que la tâche Coolify `price-refresh` existe (à supprimer par Dorian).
 - `supabase/functions/noel-link/`, `noel-capture/`, `shared/` ; `supabase/migrations/` ; `supabase/schema.sql` (état complet : chaque migration y est
   recopiée à la fin) ; `supabase/tests/*.sql` (essais sur une COPIE jetable `noel_essai`, jamais la production).
@@ -208,11 +344,23 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Essai rapide hors serveur : PGlite (`@electric-sql/pglite` + `pgcrypto`) sur la structure de la production (`pg_dump --schema-only --no-owner`, rôles
   `anon`, `authenticated`, `service_role`, `noel_owner`, `backup_reader` créés d'abord, puis `set search_path = public, extensions`). `comptes.sql`,
   `enfants.sql` et `vues.sql` ont besoin des données d'une vraie copie : ils échouent sur une base vide.
+- `2026-12-18-noel-notifications`, `2026-12-19-noel-corrections`, `2026-12-20-noel-reponses`, `2026-12-21-noel-bravo` puis `2026-12-22-noel-depuis` : PAS encore
+  appliquées (ni dev, ni production) ; `reponses.sql`, `bravo.sql` et `depuis.sql` passés sur PGlite. Essai de
+  `corrections.sql` passé sur PGlite (structure de `schema.sql`) ; `multi.sql` et `anniversaire.sql` ont été mis à jour pour le nouveau
+  comportement de « Déjà reçu » dans « J'offre ».
+- `2026-12-23-noel-fetes` (stickers dessinés, fonds et ouvertures, vœux d'anniversaire, souvenirs) : PAS encore appliquée ; `fetes.sql` passé
+  sur PGlite (structure de `schema.sql` sans `pg_cron` / `pg_net`). `style-parity.test.mjs` compare désormais la page à cette migration.
+- `2026-12-24-noel-simple` (mode simple, alertes sur ce que j'offre, rappel avant Noël) : PAS encore appliquée ; `simple.sql` passé sur PGlite
+  (avec `notifications.sql`, `depuis.sql`, `fetes.sql`). `notifications.sql` marque sa prise « achetée » pour ne pas dépendre de la date.
+- `2026-12-26-noel-livraison` (délai de livraison, textes des stickers) : PAS encore appliquée ; remplace `noel_gift_save` (17 paramètres),
+  `noel_home`, `noel_style_clean`. `livraison.sql` passé sur PGlite.
+- `2026-12-25-noel-occasions` (seconde main, grand tri, occasions, fêtes des parents) : PAS encore appliquée ; remplace `noel_gift_save` (deux
+  paramètres de plus, l'ancienne signature est supprimée), `noel_list`, `noel_home`, `noel_admin_views`. `occasions.sql` passé sur PGlite.
 - Toutes les migrations sont appliquées en production jusqu'à `2026-12-17-noel-fiche` (le 2 décembre au soir, page `f5ae3aa`). Après une migration :
   `notify pgrst, 'reload schema'`. Essais sur une copie : `comptes.sql` bute sur les données réelles ; `enfants.sql` et `vues.sql` laissent des
   comptes d'essai (pas de `rollback`), passer `prenom.sql` avant eux. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
-  `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est en retard de plusieurs migrations (prénom, nouveautés,
-  profil, enfants, style, galaxie…).
+  `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est à jour jusqu'à `2026-12-17-noel-fiche` (2 décembre au soir) ;
+  `noel-dev-app` suit la branche `dev` (avance rapide depuis `main`, puis `vps_deploy_redeploy noel-dev-app`). Toute nouvelle migration : dev d'abord.
 
 ## Publier
 Coolify (projet `noel`, ressource `noel-app`) suit la branche `vps-migration`, PAS `main`. Après un commit sur `main` :
@@ -225,7 +373,7 @@ sur les routeurs de `noel-app`, ni de domaine sur la page d'attente.
 - `node supabase/functions/favori.test.mjs`, `node supabase/functions/style-parity.test.mjs`, `node supabase/functions/shared/parse.test.mjs`,
   `node supabase/functions/shared/shopify.test.mjs`, `node supabase/functions/noel-link/guess.test.mjs` (et `page.test.mjs`, `photos.test.mjs`),
   `node supabase/functions/noel-capture/gemini.test.mjs`
-- `deno test --allow-env --allow-read supabase/functions/noel-link/index.test.ts supabase/functions/noel-capture/index.test.ts`, `deno check server/main.ts`
+- `deno test --allow-env --allow-read supabase/functions/noel-link/index.test.ts supabase/functions/noel-link/image.test.ts supabase/functions/noel-capture/index.test.ts server/push.test.ts`, `deno check server/main.ts`
 - Page : servir `site/` avec des réponses `noel_*` simulées (aucune base réelle), contrôler à 390 px en clair et en sombre, sans défilement horizontal
   ni erreur de console ; pour l'éditeur, ouvrir `#style` (il doit charger `editeur.js`) et glisser un sticker.
 

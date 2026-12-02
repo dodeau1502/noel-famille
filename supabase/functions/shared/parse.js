@@ -92,6 +92,20 @@ function pageImage(html) {
   return attr(tag, "data-old-hires") || dynamic || (src.startsWith("https://") ? src : "");
 }
 
+// Délai de livraison des données structurées (schema.org OfferShippingDetails : préparation + transport, en jours) : [min, max] ou null
+export function findShip(offers) {
+  const days = (q, k) => { const v = Number(q && q[k]); const u = String(q && q.unitCode || "DAY").toUpperCase(); return Number.isFinite(v) && (u === "DAY" || u === "D") ? v : null; };
+  for (const o of offers) {
+    for (const s of [].concat(o && o.shippingDetails || [])) {
+      const t = s && s.deliveryTime; if (!t) continue;
+      const h = t.handlingTime || {}, x = t.transitTime || {};
+      const lo = (days(h, "minValue") ?? 0) + (days(x, "minValue") ?? days(x, "maxValue") ?? NaN), hi = (days(h, "maxValue") ?? days(h, "minValue") ?? 0) + (days(x, "maxValue") ?? days(x, "minValue") ?? NaN);
+      if (Number.isInteger(lo) && Number.isInteger(hi) && lo >= 0 && hi <= 60 && lo <= hi) return [lo, hi];
+    }
+  }
+  return null;
+}
+
 export function extract(html, finalUrl) {
   const meta = metaTags(html);
   const ld = jsonLd(html);
@@ -131,7 +145,7 @@ export function extract(html, finalUrl) {
   const h = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
   const heading = h ? decode(h[1].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).slice(0, 160) : "";
   return {
-    title: title.slice(0, 120), heading, image, price, store: store.slice(0, 80),
+    title: title.slice(0, 120), heading, image, price, store: store.slice(0, 80), ship: findShip(ldOffers),
     gtin: findGtin(prod, ld, html), stock: chosen && chosen.stock ? chosen.stock : findStock(ld, prod), name: String(prod.name || "").slice(0, 160),
     prices: chosen ? 1 : distinctPrices(cand),       // déclinaison désignée par le lien : lecture non ambiguë
     variants: variants.map(v => ({ price: v.price, stock: v.stock })),

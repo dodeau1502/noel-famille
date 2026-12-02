@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { extractRequest, lookupRequest, parseExtract, parseLookup, pickLink, searchRequest, searchSources, textOf } from "./gemini.js";
+import { cleanShip, extractRequest, lookupRequest, parseExtract, parseLookup, parseShip, pickLink, searchRequest, searchSources, shipRequest, textOf } from "./gemini.js";
 
 const wrap = (text, extra = {}) => ({ candidates: [{ content: { parts: [{ text }] }, ...extra }] });
 
@@ -55,11 +55,21 @@ assert.equal(pickLink([], [{ url: "https://www.hollisterco.com/", title: "hollis
 assert.deepEqual(lookupRequest("https://www.hollisterco.com/p/x", "Lace trim").tools, [{ google_search: {} }]);
 const src1 = { groundingMetadata: { groundingChunks: [{ web: { uri: "https://vertexaisearch.cloud.google.com/x", title: "hollisterco.com" } }] } };
 const lk = parseLookup(wrap('Voici : {"title":"Caraco à bordure en dentelle","price":19.95,"image":"https://img.hollisterco.com/p.jpg","found":true}', src1));
-assert.deepEqual(lk, { title: "Caraco à bordure en dentelle", price: 19.95, image: "https://img.hollisterco.com/p.jpg" });
+assert.deepEqual(lk, { title: "Caraco à bordure en dentelle", price: 19.95, image: "https://img.hollisterco.com/p.jpg", ship: null });
 // Aucune source consultée (réponse « de mémoire ») : rien
 assert.equal(parseLookup(wrap('{"title":"x","price":10,"image":"","found":true}')), null);
 // Produit pas trouvé : rien
 assert.equal(parseLookup(wrap('{"title":"x","price":10,"image":"","found":false}', src1)), null);
 // Prix et image douteux écartés
-assert.deepEqual(parseLookup(wrap('{"title":"x","price":"10 €","image":"http://a.fr/i.jpg","found":true}', src1)), { title: "x", price: null, image: "" });
+assert.deepEqual(parseLookup(wrap('{"title":"x","price":"10 €","image":"http://a.fr/i.jpg","found":true}', src1)), { title: "x", price: null, image: "", ship: null });
+// Délai de livraison : trouvé par la recherche, validé (entiers de 0 à 60, min ≤ max)
+assert.deepEqual(parseLookup(wrap('{"title":"x","price":10,"image":"","delivery":[2,4],"found":true}', src1)).ship, [2, 4]);
+assert.equal(parseLookup(wrap('{"title":"x","price":10,"image":"","delivery":[5,2],"found":true}', src1)).ship, null);
+assert.deepEqual(cleanShip(3, null), [3, 3]);
+assert.equal(cleanShip(2.5, 4), null);
+assert.equal(cleanShip(1, 90), null);
+assert.deepEqual(parseShip(wrap('{"min":2,"max":5,"found":true}', src1)), [2, 5]);
+assert.equal(parseShip(wrap('{"min":2,"max":5,"found":true}')), null, "sans source consultée : rien");
+assert.equal(parseShip(wrap('{"found":false}', src1)), null);
+assert.match(shipRequest("zalando.fr").contents[0].parts[0].text, /zalando\.fr/);
 console.log("gemini.test.mjs : OK");

@@ -47,8 +47,11 @@ begin
   assert ids = jsonb_build_array(g3), 'quittent la liste ' || ids::text;
   assert (select count(*) from jsonb_array_elements(r->'received') x where x->>'given' = to_char(now() at time zone 'Europe/Paris', 'YYYY-MM')) = 2, 'déjà reçus ' || r::text;
   assert (select jsonb_agg(x - 'id' - 'title' order by x->>'id') from jsonb_array_elements(r->'received') x) ->0 = (select jsonb_agg(x - 'id' - 'title' order by x->>'id') from jsonb_array_elements(r->'received') x) ->1, 'pris et libre identiques';
-  assert not exists (select 1 from jsonb_array_elements(noel_home(tb)->'offering') x where (x->>'id')::bigint = g1), 'quitte J''offre';
-  assert noel_release(tb, g1)->>'error' = 'denied' and noel_take(tc, g2)->>'error' = 'denied', 'figés';
+  -- Celui qui l'offrait est prévenu dans J'offre (2026-12-19-noel-corrections)
+  assert (select x->>'received' from jsonb_array_elements(noel_home(tb)->'offering') x where (x->>'id')::bigint = g1) = 'true', 'prévenu dans J''offre';
+  -- Ne se reprend plus ; celui qui l'offrait peut le retirer de son J'offre, le cadeau reste reçu (2026-12-19-noel-corrections)
+  assert noel_take(tc, g2)->>'error' = 'denied', 'figés';
+  assert noel_release(tb, g1)->>'ok' = 'true' and noel_received(g1) is not null, 'retiré de J''offre, toujours reçu';
   -- Enfant géré : son gestionnaire peut, un autre non
   insert into noel_gifts(title, owner_id) values ('Pour l''enfant', k) returning id into g1;
   assert noel_gift_received(tc, g1)->>'error' = 'denied', 'pas gestionnaire';

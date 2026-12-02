@@ -17,7 +17,10 @@ services:
       - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY:?}
       - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY:?}
       - SERPAPI_KEY=${SERPAPI_KEY:-}
-      - CRON_SECRET=${CRON_SECRET:?}
+      # Notifications (server/push.ts) : clés VAPID posées par Dorian dans Coolify ; vides = notifications désactivées.
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}
+      - VAPID_SUBJECT=${VAPID_SUBJECT:-}
       - POSTGREST_URL=http://postgrest-dev:3000
       # Valeurs par défaut = production (rien d'injecté). En dev seulement : APP_ENV=dev + les 3 suivantes (voir vps-infra/dev-feedback).
       - APP_ENV=${APP_ENV:-production}

@@ -47,6 +47,6 @@ export function infoFromCatalog(rpc, ref) {
   const image = String(product.media?.find((m) => /^https:\/\//.test(m?.url || ""))?.url || "");
   return {
     title: title.slice(0, 120), heading: title.slice(0, 160), name: title.slice(0, 160), image, price: min,
-    store: new URL(ref.origin).hostname.replace(/^www\./, ""), gtin: "", stock, prices: single ? 1 : 2, variants, catalog: true,
+    store: new URL(ref.origin).hostname.replace(/^www\./, ""), gtin: "", stock, prices: single ? 1 : 2, variants, catalog: true, ship: null,
   };
 }

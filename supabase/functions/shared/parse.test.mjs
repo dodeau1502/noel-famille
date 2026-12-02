@@ -60,3 +60,16 @@ console.log("variants OK");
   if (img("https://www.decathlon.fr/p/veste") !== "https://img.test/vert.jpg") throw new Error("première déclinaison");
   console.log("photo de déclinaison OK");
 }
+
+// Délai de livraison des données structurées (OfferShippingDetails) : préparation + transport
+{
+  const { extract: ex } = await import("./parse.js");
+  const ld = (d) => `<script type="application/ld+json">{"@type":"Product","name":"Pull","offers":{"@type":"Offer","price":"39.99","priceCurrency":"EUR","shippingDetails":${d}}}</script>`;
+  const t = (h, x) => JSON.stringify({ "@type": "OfferShippingDetails", deliveryTime: { handlingTime: h, transitTime: x } });
+  const assert2 = (await import("assert")).default;
+  assert2.deepStrictEqual(ex(ld(t({ minValue: 0, maxValue: 1, unitCode: "DAY" }, { minValue: 2, maxValue: 4, unitCode: "DAY" })), "https://shop.fr/p").ship, [2, 5]);
+  assert2.deepStrictEqual(ex(ld(`[${t(null, { minValue: 3, maxValue: 3, unitCode: "d" })}]`), "https://shop.fr/p").ship, [3, 3]);
+  assert2.strictEqual(ex(ld(t(null, { minValue: 1, maxValue: 2, unitCode: "WEE" })), "https://shop.fr/p").ship, null, "semaines : ignoré");
+  assert2.strictEqual(ex(ld("null"), "https://shop.fr/p").ship, null);
+  console.log("délai de livraison (données structurées) : ok");
+}

@@ -55,9 +55,10 @@ begin
   assert x->'givers' = '[]'::jsonb, 'offrants remis à zéro';
   r := noel_take(tb, g1); assert r ? 'ok', 'B le réoffre l''année suivante';
   assert (select claimed_at > avant and not bought and paid is null from noel_multi_claims where gift_id = g1 and member_id = b), 'repart à zéro';
-  -- Le propriétaire peut quand même la mettre dans « Déjà reçus » : elle quitte la liste et J'offre
+  -- Le propriétaire peut quand même la mettre dans « Déjà reçus » : elle quitte la liste ; dans J'offre, B est prévenu (received,
+  -- 2026-12-19-noel-corrections) et peut la retirer
   r := noel_gift_received(ta, g1); assert r ? 'ok', 'reçue';
-  assert noel_received(g1) is not null and not exists (select 1 from jsonb_array_elements(noel_home(tb)->'offering') e where (e->>'id')::bigint = g1), 'archivée';
+  assert noel_received(g1) is not null and (select e->>'received' from jsonb_array_elements(noel_home(tb)->'offering') e where (e->>'id')::bigint = g1) = 'true', 'archivée';
   assert noel_take(tc, g1)->>'error' = 'denied', 'ne se reprend plus';
 
   -- Idée prise passée en « plusieurs » : la prise devient une offre multi

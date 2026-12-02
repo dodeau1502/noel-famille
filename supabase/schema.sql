@@ -4016,3 +4016,1727 @@ revoke all on function public.noel_gift_deco(text,bigint,jsonb) from public;
 grant execute on function public.noel_gift_deco(text,bigint,jsonb) to anon, authenticated;
 
 notify pgrst, 'reload schema';
+
+-- Notifications sur le téléphone (2 décembre 2026, demande de Dorian).
+-- À appliquer après 2026-12-17-noel-fiche, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc. Dev d'abord.
+-- 1. noel_push_subs : un abonnement par appareil (adresse du service de notifications du navigateur + ses deux clés publiques).
+--    Rien de secret : sans la clé privée du serveur (VAPID_PRIVATE_KEY, dans Coolify), personne ne peut rien y envoyer.
+--    Pas des données de liste : pas de journal, un abonnement se supprime (désactivation, déconnexion, appareil disparu).
+-- 2. noel_push_sent : ce qui a déjà été annoncé, pour ne jamais répéter (une ligne par personne, type et liste).
+-- 3. Ce qui est annoncé (noel_push_due, appelée par le serveur toutes les 10 minutes, de 9 h à 21 h, heure de Paris : l'heure est
+--    décidée par le serveur, server/push.ts) :
+--    - « 🎁 Léa a ajouté 2 idées » : ajouts sur une liste que je vois et qui partage un groupe avec moi (pas les listes que je gère),
+--      au moins 15 minutes après l'ajout (on laisse finir), au plus une fois toutes les 6 heures par liste. Plusieurs listes : un seul message.
+--    - « 🎂 Anniversaire de Papi dans 7 jours » : une fois par an.
+--    Règle 1 : JAMAIS rien sur sa propre liste (ni réservation, ni participation, ni rien d'autre) : seules les listes des AUTRES sont annoncées.
+-- Les fonctions noel_push_due et noel_push_result sont réservées à la clé de service (jamais relayées de l'extérieur : server/main.ts).
+-- Mise en ligne : migration AVANT la page.
+
+create table public.noel_push_subs (
+  endpoint text primary key check (endpoint ~ '^https://[^\s]+$' and char_length(endpoint) <= 1000),
+  member_id bigint not null references public.noel_members(id),
+  p256dh text not null check (p256dh ~ '^[A-Za-z0-9_-]{40,200}$'),
+  auth text not null check (auth ~ '^[A-Za-z0-9_-]{10,100}$'),
+  created_at timestamptz not null default now(),
+  fails int not null default 0
+);
+create index noel_push_subs_member on public.noel_push_subs (member_id);
+alter table public.noel_push_subs enable row level security;
+revoke all on public.noel_push_subs from public, anon, authenticated;
+
+create table public.noel_push_sent (
+  member_id bigint not null references public.noel_members(id),
+  kind text not null check (kind in ('idees', 'anniv')),
+  owner_id bigint not null references public.noel_members(id),
+  at timestamptz not null default now(),
+  primary key (member_id, kind, owner_id)
+);
+alter table public.noel_push_sent enable row level security;
+revoke all on public.noel_push_sent from public, anon, authenticated;
+
+-- Abonner cet appareil (le compte connecté le reprend s'il appartenait à un autre compte). 10 appareils au plus par personne.
+create or replace function public.noel_push_save(p_token text, p_endpoint text, p_p256dh text, p_auth text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  if coalesce(p_endpoint, '') !~ '^https://[^\s]+$' or char_length(p_endpoint) > 1000
+     or coalesce(p_p256dh, '') !~ '^[A-Za-z0-9_-]{40,200}$' or coalesce(p_auth, '') !~ '^[A-Za-z0-9_-]{10,100}$' then
+    return jsonb_build_object('error', 'invalid');
+  end if;
+  insert into public.noel_push_subs(endpoint, member_id, p256dh, auth) values (p_endpoint, me.id, p_p256dh, p_auth)
+  on conflict (endpoint) do update set member_id = excluded.member_id, p256dh = excluded.p256dh, auth = excluded.auth,
+    created_at = case when noel_push_subs.member_id = excluded.member_id then noel_push_subs.created_at else now() end, fails = 0;
+  delete from public.noel_push_subs where member_id = me.id and endpoint in
+    (select endpoint from public.noel_push_subs where member_id = me.id order by created_at desc offset 10);
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Désabonner cet appareil (bouton, ou déconnexion)
+create or replace function public.noel_push_delete(p_token text, p_endpoint text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  delete from public.noel_push_subs where endpoint = p_endpoint and member_id = me.id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Ce qu'il faut envoyer maintenant, déjà noté comme envoyé (un seul serveur à la fois : verrou). Clé de service seulement.
+-- Renvoie {items:[{endpoint, p256dh, auth, title, body, url, tag}]}, une entrée par appareil.
+create or replace function public.noel_push_due()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_in7 date := (now() at time zone 'Europe/Paris')::date + 7;
+  v_msgs jsonb;
+begin
+  perform pg_advisory_xact_lock(hashtext('noel_push_due'));
+  drop table if exists pd_who, pd_pairs, pd_idees, pd_anniv;   -- appel répété dans la même transaction (essais)
+
+  -- Personnes qui peuvent recevoir : un appareil abonné, un compte actif et au moins une session ouverte
+  create temp table pd_who on commit drop as
+    select m.id, (select min(s.created_at) from public.noel_push_subs s where s.member_id = m.id) as since
+      from public.noel_members m
+     where m.removed_at is null
+       and exists (select 1 from public.noel_push_subs s where s.member_id = m.id)
+       and exists (select 1 from public.noel_sessions x where x.member_id = m.id);
+
+  -- Listes des AUTRES que je vois et avec qui je partage un groupe (jamais la mienne, jamais celles que je gère)
+  create temp table pd_pairs on commit drop as
+    select w.id as member_id, w.since, o.id as owner_id, o.name as owner_name, o.birth_month, o.birth_day
+      from pd_who w join public.noel_members o on o.id <> w.id and o.removed_at is null and o.has_list
+     where not public.noel_manages(w.id, o.id)
+       and public.noel_sees(w.id, o.id)
+       and exists (select 1 from public.noel_group_members a join public.noel_group_members b on b.group_id = a.group_id
+                    where a.member_id = w.id and b.member_id = o.id);
+
+  -- 1. Nouvelles idées : depuis l'abonnement, la dernière visite de la liste et la dernière annonce ; 15 min d'attente ; 6 h entre deux
+  create temp table pd_idees on commit drop as
+    select p.member_id, p.owner_id, p.owner_name, count(*) as n
+      from pd_pairs p join public.noel_gifts g on g.owner_id = p.owner_id
+     where g.removed_at is null and public.noel_received(g.id) is null
+       and g.created_at < now() - interval '15 minutes'
+       and g.created_at > greatest(p.since,
+             (select ls.seen_at from public.noel_list_seen ls where ls.member_id = p.member_id and ls.owner_id = p.owner_id),
+             (select ps.at from public.noel_push_sent ps where ps.member_id = p.member_id and ps.kind = 'idees' and ps.owner_id = p.owner_id))
+       and not exists (select 1 from public.noel_push_sent ps where ps.member_id = p.member_id and ps.kind = 'idees' and ps.owner_id = p.owner_id
+                        and ps.at > now() - interval '6 hours')
+     group by p.member_id, p.owner_id, p.owner_name;
+  insert into public.noel_push_sent(member_id, kind, owner_id) select member_id, 'idees', owner_id from pd_idees
+  on conflict (member_id, kind, owner_id) do update set at = now();
+
+  -- 2. Anniversaire dans 7 jours (29 février : le 28 les années non bissextiles), une fois par an
+  create temp table pd_anniv on commit drop as
+    select p.member_id, p.owner_id, p.owner_name from pd_pairs p
+     where p.birth_month is not null
+       and (( p.birth_month = extract(month from v_in7) and p.birth_day = extract(day from v_in7))
+         or ( p.birth_month = 2 and p.birth_day = 29 and extract(month from v_in7) = 2 and extract(day from v_in7) = 28
+              and extract(day from (date_trunc('year', v_in7) + interval '1 month 28 days')::date) <> 29))
+       and not exists (select 1 from public.noel_push_sent ps where ps.member_id = p.member_id and ps.kind = 'anniv' and ps.owner_id = p.owner_id
+                        and ps.at > now() - interval '300 days');
+  insert into public.noel_push_sent(member_id, kind, owner_id) select member_id, 'anniv', owner_id from pd_anniv
+  on conflict (member_id, kind, owner_id) do update set at = now();
+
+  -- Un message par personne et par type (plusieurs listes : un seul message), puis un envoi par appareil
+  with msg as (
+    select member_id,
+           case when count(*) = 1 then '🎁 ' || min(owner_name) || case when sum(n) > 1 then ' a ajouté ' || sum(n) || ' idées' else ' a ajouté une idée' end
+                else '🎁 Nouvelles idées sur ' || count(*) || ' listes' end as title,
+           case when count(*) = 1 then 'Touche pour voir sa liste.'
+                else string_agg(owner_name, ', ' order by owner_name) || ' ont ajouté des idées.' end as body,
+           case when count(*) = 1 then '/#liste/' || min(owner_id) else '/#' end as url,
+           'idees' as tag
+      from pd_idees group by member_id
+    union all
+    select member_id, '🎂 Anniversaire de ' || owner_name || ' dans 7 jours', 'Regarde sa liste pour trouver une idée.',
+           '/#liste/' || owner_id, 'anniv-' || owner_id
+      from pd_anniv)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
+           'title', msg.title, 'body', msg.body, 'url', msg.url, 'tag', msg.tag)), '[]'::jsonb)
+    into v_msgs
+    from msg join public.noel_push_subs s on s.member_id = msg.member_id;
+  return jsonb_build_object('items', v_msgs);
+end $$;
+
+-- Résultat d'un envoi : appareil disparu (404, 410) → supprimé ; autre échec → compté, supprimé après 20 ; réussite → compteur remis à 0.
+create or replace function public.noel_push_result(p_endpoint text, p_ok boolean, p_gone boolean)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_gone then delete from public.noel_push_subs where endpoint = p_endpoint; return; end if;
+  if p_ok then update public.noel_push_subs set fails = 0 where endpoint = p_endpoint and fails <> 0; return; end if;
+  update public.noel_push_subs set fails = fails + 1 where endpoint = p_endpoint;
+  delete from public.noel_push_subs where endpoint = p_endpoint and fails >= 20;
+end $$;
+
+revoke all on function public.noel_push_save(text,text,text,text), public.noel_push_delete(text,text),
+  public.noel_push_due(), public.noel_push_result(text,boolean,boolean) from public, anon, authenticated;
+grant execute on function public.noel_push_save(text,text,text,text), public.noel_push_delete(text,text) to anon, authenticated;
+grant execute on function public.noel_push_due(), public.noel_push_result(text,boolean,boolean) to service_role;
+
+-- Corrections (2 décembre 2026).
+-- À appliquer après 2026-12-18-noel-notifications, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc. Dev d'abord.
+-- 1. Profil enfant géré par deux personnes : si Papa a mis une photo (couverture ou sticker photo) sur la liste de Léo, Maman recevait
+--    « invalid » à chaque changement de style de Léo (noel_style_clean exigeait que TOUTES les photos soient à celui qui enregistre).
+--    Désormais, une photo déjà présente dans le style actuel de la liste est acceptée ; une NOUVELLE photo doit toujours être à soi.
+--    noel_style_clean prend un 3e paramètre (p_keep, le style actuel) ; sinon copie EXACTE de 2026-12-17-noel-fiche.
+-- 2. Plafond de 100 idées : les cadeaux de « Déjà reçus » ne comptent plus (noel_received non nul).
+--    noel_gift_save : copie EXACTE de 2026-12-14-noel-multi sauf ce compte.
+-- 3. « Je l'ai déjà reçu » pendant qu'un proche l'offrait : le cadeau disparaissait sans un mot de son « J'offre ».
+--    noel_home.offering le garde jusqu'au 26 décembre suivant, avec `received` (alerte dans la page) ; noel_release permet alors
+--    de le retirer de « J'offre » (le cadeau reste dans « Déjà reçus » du propriétaire : received_at ne bouge pas).
+--    noel_home : copie EXACTE de 2026-12-16-noel-suggestions sauf `received` et le filtre ; noel_release : copie de 2026-12-14-noel-multi.
+-- Aucune table touchée. supabase/functions/style-parity.test.mjs compare désormais la page à CETTE migration.
+
+drop function public.noel_style_clean(bigint, jsonb);
+create or replace function public.noel_style_clean(p_me bigint, p_style jsonb, p_keep jsonb default null)
+returns jsonb language plpgsql stable set search_path = public as $$
+declare
+  colors   text[] := array['sapin','rouge','or','bleu','violet','rose','orange','ardoise'];
+  fonds    text[] := array['flocons','etoiles','coeurs','sapins','points','espace','magie','bd','pixel','ocean','neon'];
+  polices  text[] := array['manuscrite','elegante','ronde','galactique','magique','bd','pixel','western'];
+  formes   text[] := array['carre','polaroid','etiquette'];
+  dispos   text[] := array['grille','grande'];
+  seps     text[] := array['guirlande','etoiles','ligne','sabre','eclair','vagues','pixels'];
+  ouvs     text[] := array['paquet','confettis','hyperespace'];
+  cadres   text[] := array['bonnet','couronne','etoiles'];
+  emojis   text[] := array['🎄','🎁','⭐','🌟','⛄','🎅','🦌','🔔','🧦','🍪','🍫','🍬','🎀','🎉','🎊','🥂','✨',
+                           '🌈','🌸','🌻','🍀','🌙','🌊','🍁','🌲','🌵','🐻','🐱','🐶','🦊','🦄','🐼','🐨','🐰',
+                           '🦋','🐢','🐙','🦉','🍕','🍔','🍟','🍩','🍰','🍓','🍒','🍉','🥐','☕','🍷','🧋','⚽',
+                           '🏀','🎾','🏐','🏄','🚴','🥊','🎮','🎲','🧩','📚','🎨','🎬','🎵','🎸','🎹','📷','🎧',
+                           '🚀','🌍','🚗','⛵','💖','💚','💙','💜','🧡','💛','🔥','💎','👑','🧸','🛸','🪐','🌌',
+                           '👽','🤖','👾','🌠','🔭','🌑','💫','🌕','🦾','🪄','🧙','📜','🏰','🧚','👸','🌹','🔮',
+                           '🧪','🐉','⚡','🦢','🧊','💥','🦸','🦹','🦇','💪','🥷','🎯','🏆','🦜','⚓','💰','🧭',
+                           '🦑','🤠','🐴','🦖','🦕','🌋','🥚','🌴','🐠','🐬','🐳','🧜','🐚','🦀','🐡','🦈','🍄',
+                           '🪙','🟩','🟫','🧱','🐷','🏁','🚲','📼','🧇','🔦','📻','📺','🛹','💾','🍜','🍥','🍙',
+                           '🎏','🏯','🐲'];
+  k text; v jsonb; el jsonb; kk text; kind text; t text; s text;
+  o jsonb := '{}'; arr jsonb := '[]'; one jsonb; n int := 0; n_p int := 0; n_i int := 0; n_b int := 0;
+  allowed text[];
+  -- Photos déjà sur la liste (couverture, stickers photo) : gardées même si un autre gestionnaire les a envoyées
+  keep text[] := array(select p_keep->>'cv' where jsonb_typeof(p_keep->'cv') = 'string'
+                       union select e.v->>'i' from jsonb_array_elements(case when jsonb_typeof(p_keep->'s') = 'array' then p_keep->'s' else '[]' end) as e(v)
+                        where jsonb_typeof(e.v) = 'object' and jsonb_typeof(e.v->'i') = 'string');
+begin
+  if jsonb_typeof(p_style) <> 'object' then return null; end if;
+  for k, v in select key, value from jsonb_each(p_style) loop
+    s := case when jsonb_typeof(v) = 'string' then v #>> '{}' end;
+    if k = 'c' then
+      if s is null or not (s = any(colors)) then return null; end if;
+      if s <> 'sapin' then o := o || jsonb_build_object('c', s); end if;
+    elsif k in ('k', 'd') then
+      if s is null or s !~ '^#[0-9a-f]{6}$' then return null; end if;
+      o := o || jsonb_build_object(k, s);
+    elsif k = 'f'  then if s is null or not (s = any(fonds))   then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'p'  then if s is null or not (s = any(polices)) then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'fm' then if s is null or not (s = any(formes))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'ds' then if s is null or not (s = any(dispos))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'sp' then if s is null or not (s = any(seps))    then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'ou' then if s is null or not (s = any(ouvs))    then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'fr' then if s is null or not (s = any(cadres))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'tc' then if s is null or not (s = any(colors))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k in ('sg', 'av', 'te') then if s is null or not (s = any(emojis)) then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k in ('sd', 'an') then
+      if v <> '1'::jsonb then return null; end if;
+      o := o || jsonb_build_object(k, 1);
+    elsif k in ('ti', 'm', 'h', 'ca') then
+      t := public.noel_clean_txt(v, case k when 'ti' then 40 when 'm' then 60 when 'h' then 40 else 300 end);
+      if t is null then return null; end if;
+      if t <> '' then o := o || jsonb_build_object(k, t); end if;
+    elsif k = 'cd' then
+      if jsonb_typeof(v) <> 'object' or exists (select 1 from jsonb_object_keys(v) x where x not in ('l', 'd')) then return null; end if;
+      t := public.noel_clean_txt(v->'l', 30); s := v->>'d';
+      if t is null or t = '' or s is null or s !~ '^\d{4}-\d{2}-\d{2}$' then return null; end if;
+      begin
+        if (s::date)::text <> s then return null; end if;
+      exception when others then return null;
+      end;
+      o := o || jsonb_build_object('cd', jsonb_build_object('l', t, 'd', s));
+    elsif k = 'cv' then
+      if s is null or s !~ '^[a-f0-9]{24}$' or not (exists (select 1 from public.noel_photos p where p.id = s and p.member_id = p_me) or s = any(keep)) then return null; end if;
+      o := o || jsonb_build_object('cv', s);
+    elsif k = 's' then
+      if jsonb_typeof(v) <> 'array' or jsonb_array_length(v) > 12 then return null; end if;
+      for el in select value from jsonb_array_elements(v) loop
+        if jsonb_typeof(el) <> 'object' then return null; end if;
+        kind := coalesce(el->>'k', 'e');
+        if kind not in ('e', 'b', 'p', 'r', 'w', 'i') or (el ? 'k' and jsonb_typeof(el->'k') <> 'string') then return null; end if;
+        allowed := array['k','x','y','z','r','fl'] || case kind when 'e' then array['e'] when 'b' then array['t'] when 'p' then array['t','q']
+                                                               when 'i' then array['i'] else array['q'] end;
+        if exists (select 1 from jsonb_object_keys(el) x where not (x = any(allowed))) then return null; end if;
+        -- Position (0 à 100), taille (1 à 3), inclinaison (-45 à 45), miroir (0 ou 1) : des nombres, rien d'autre
+        if coalesce(jsonb_typeof(el->'x'), '') <> 'number' or coalesce(jsonb_typeof(el->'y'), '') <> 'number' or coalesce(jsonb_typeof(el->'z'), '') <> 'number'
+           or (el ? 'r' and jsonb_typeof(el->'r') <> 'number') or (el ? 'fl' and jsonb_typeof(el->'fl') <> 'number') then return null; end if;
+        if not ((el->>'x')::numeric between 0 and 100 and (el->>'y')::numeric between 0 and 1000 and (el->>'z')::numeric in (1, 2, 3)
+                and coalesce((el->>'r')::numeric, 0) between -45 and 45 and coalesce((el->>'fl')::numeric, 0) in (0, 1)) then return null; end if;
+        one := jsonb_build_object('x', round((el->>'x')::numeric)::int, 'y', round((el->>'y')::numeric)::int, 'z', (el->>'z')::int,
+                                  'r', round(coalesce((el->>'r')::numeric, 0))::int);
+        if coalesce((el->>'fl')::numeric, 0) = 1 then one := one || '{"fl":1}'; end if;
+        if kind = 'e' then
+          if coalesce(jsonb_typeof(el->'e'), '') <> 'string' or not ((el->>'e') = any(emojis)) then return null; end if;
+          one := one || jsonb_build_object('e', el->>'e');
+        else
+          one := one || jsonb_build_object('k', kind);
+          if kind in ('b', 'p') then
+            t := public.noel_clean_txt(el->'t', case kind when 'b' then 24 else 40 end);
+            if t is null or t = '' then return null; end if;
+            one := one || jsonb_build_object('t', t);
+            if kind = 'p' then n_p := n_p + 1; else n_b := n_b + 1; end if;
+          end if;
+          if kind in ('p', 'r', 'w') then
+            if coalesce(jsonb_typeof(el->'q'), '') <> 'number' or (el->>'q')::numeric not in (0, 1, 2, 3) then return null; end if;
+            one := one || jsonb_build_object('q', (el->>'q')::int);
+          end if;
+          if kind = 'i' then
+            if coalesce(jsonb_typeof(el->'i'), '') <> 'string' or (el->>'i') !~ '^[a-f0-9]{24}$'
+               or not (exists (select 1 from public.noel_photos p where p.id = el->>'i' and p.member_id = p_me) or (el->>'i') = any(keep)) then return null; end if;
+            one := one || jsonb_build_object('i', el->>'i'); n_i := n_i + 1;
+          end if;
+        end if;
+        arr := arr || jsonb_build_array(one); n := n + 1;
+      end loop;
+      if n_p > 3 or n_b > 4 or n_i > 3 then return null; end if;
+      if n > 0 then o := o || jsonb_build_object('s', arr); end if;
+    else
+      return null;      -- clé inconnue
+    end if;
+  end loop;
+  return o;
+end $$;
+
+create or replace function public.noel_style_save(p_token text, p_member bigint, p_style jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); v_target bigint; v_new jsonb; v_old jsonb;
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  v_target := coalesce(p_member, me.id);
+  if v_target <> me.id and not public.noel_manages(me.id, v_target) then return jsonb_build_object('error', 'denied'); end if;
+  select style into v_old from public.noel_members where id = v_target and removed_at is null;
+  if not found then return jsonb_build_object('error', 'denied'); end if;
+  if p_style is null or p_style = '{}'::jsonb or p_style = 'null'::jsonb then
+    update public.noel_members set style = null where id = v_target;
+    return jsonb_build_object('ok', true);
+  end if;
+  v_new := public.noel_style_clean(me.id, p_style, v_old);
+  if v_new is null then return jsonb_build_object('error', 'invalid'); end if;
+  update public.noel_members set style = nullif(v_new, '{}'::jsonb) where id = v_target;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.noel_gift_save(p_token text, p_id bigint, p_title text, p_url text, p_size text, p_color text, p_note text,
+                                                 p_image text, p_price numeric, p_store text, p_top boolean, p_owner bigint default null,
+                                                 p_multi boolean default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); prev public.noel_gifts; v_owner bigint; v_id bigint;
+        t text := trim(coalesce(p_title, '')); u text := nullif(trim(coalesce(p_url, '')), ''); n text := nullif(trim(coalesce(p_note, '')), '');
+        z text := nullif(trim(coalesce(p_size, '')), ''); k text := nullif(trim(coalesce(p_color, '')), '');
+        i text := nullif(trim(coalesce(p_image, '')), ''); s text := nullif(left(trim(coalesce(p_store, '')), 80), '');
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  if char_length(t) not between 1 and 120 or char_length(n) > 500 or char_length(z) > 80 or char_length(k) > 80
+     or (u is not null and (u !~* '^https?://' or char_length(u) > 2000))
+     or (i is not null and (i !~ '^https://' or char_length(i) > 2000))
+     or (p_price is not null and (p_price <= 0 or p_price >= 100000)) then
+    return jsonb_build_object('error', 'invalid');
+  end if;
+  if p_id is null then
+    v_owner := coalesce(p_owner, me.id);
+    if v_owner <> me.id and not public.noel_manages(me.id, v_owner)
+       and not (me.is_admin and exists (select 1 from public.noel_members where id = v_owner)) then
+      return jsonb_build_object('error', 'denied');
+    end if;
+    if (select count(*) from public.noel_gifts g where g.owner_id = v_owner and g.removed_at is null
+        and public.noel_received(g.id) is null) >= 100 then return jsonb_build_object('error', 'full'); end if;
+    insert into public.noel_gifts(owner_id, title, url, size, color, note, image_url, price, store, top, multi)
+    values (v_owner, t, u, z, k, n, i, p_price, s, coalesce(p_top, false), coalesce(p_multi, false)) returning id into v_id;
+  else
+    select * into prev from public.noel_gifts where id = p_id and (owner_id = me.id or me.is_admin or public.noel_manages(me.id, owner_id))
+       and removed_at is null for update;
+    if prev.id is null then return jsonb_build_object('error', 'denied'); end if;
+    v_id := prev.id;
+    -- Passée en « plusieurs » alors qu'elle est prise : la prise devient une offre multi (sans rien en dire)
+    if coalesce(p_multi, prev.multi) and not prev.multi and public.noel_received(prev.id) is null then
+      insert into public.noel_multi_claims(gift_id, member_id, claimed_at, bought, paid)
+        select c.gift_id, c.member_id, c.claimed_at, c.bought, c.paid from public.noel_claims c
+         where c.gift_id = prev.id and c.member_id is not null
+        on conflict do nothing;
+      delete from public.noel_claims where gift_id = prev.id and member_id is not null;
+    end if;
+    update public.noel_gifts set title = t, url = u, size = z, color = k, note = n, variant = null, image_url = i, price = p_price, store = s,
+      top = coalesce(p_top, false), multi = coalesce(p_multi, prev.multi),
+      -- Daté qu'il soit réservé ou non (règle 1)
+      changed_at = case when (prev.title, prev.url, prev.size, prev.color, nullif(concat_ws(' · ', prev.variant, prev.note), ''))
+                             is distinct from (t, u, z, k, n) then now() else prev.changed_at end
+     where id = p_id;
+  end if;
+  return jsonb_build_object('ok', true, 'id', v_id);
+end $$;
+
+create or replace function public.noel_home(p_token text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  return jsonb_build_object(
+    'me', jsonb_build_object('id', me.id, 'name', me.name, 'admin', me.is_admin, 'hasList', me.has_list, 'birth', case when me.birth_month is null then null else jsonb_build_array(me.birth_month, me.birth_day) end,
+                             'count', (select count(*) from public.noel_gifts g where g.owner_id = me.id and g.removed_at is null and public.noel_received(g.id) is null)),
+    'managed', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'birth', case when m.birth_month is null then null else jsonb_build_array(m.birth_month, m.birth_day) end,
+          'count', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null),
+          -- encore libres (ni prises, ni d'une idée pour plusieurs « prise » avant d'être repassée en ordinaire) : même règle que `taken` de noel_list
+          'free', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                     and (g.multi or (not exists (select 1 from public.noel_claims c where c.gift_id = g.id)
+                                      and not exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and public.noel_multi_open(mc.claimed_at))))),
+          'offered', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                        and (exists (select 1 from public.noel_claims c where c.gift_id = g.id and c.member_id = me.id)
+                          or exists (select 1 from public.noel_shares s where s.gift_id = g.id and s.member_id = me.id)
+                          or exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and mc.member_id = me.id and public.noel_multi_open(mc.claimed_at))))) order by m.name)
+        from public.noel_member_managers x join public.noel_members m on m.id = x.child_id
+       where x.manager_id = me.id and m.removed_at is null), '[]'::jsonb),
+    'groups', coalesce((select jsonb_agg(jsonb_build_object('id', gr.id, 'name', gr.name,
+        'members', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'birth', case when m.birth_month is null then null else jsonb_build_array(m.birth_month, m.birth_day) end,
+              'count', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null),
+          -- encore libres (ni prises, ni d'une idée pour plusieurs « prise » avant d'être repassée en ordinaire) : même règle que `taken` de noel_list
+          'free', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                     and (g.multi or (not exists (select 1 from public.noel_claims c where c.gift_id = g.id)
+                                      and not exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and public.noel_multi_open(mc.claimed_at))))),
+              -- ce que JE lui offre (m n'est jamais moi)
+              'offered', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                            and (exists (select 1 from public.noel_claims c where c.gift_id = g.id and c.member_id = me.id)
+                              or exists (select 1 from public.noel_shares s where s.gift_id = g.id and s.member_id = me.id)
+                          or exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and mc.member_id = me.id and public.noel_multi_open(mc.claimed_at))))) order by m.name)
+            from public.noel_group_members x join public.noel_members m on m.id = x.member_id
+           where x.group_id = gr.id and m.id <> me.id and m.has_list
+             and not public.noel_manages(me.id, m.id)
+             and not exists (select 1 from public.noel_member_hidden h where h.owner_id = m.id and h.viewer_id = me.id)
+             and (me.sees_all or exists (select 1 from public.noel_member_sees v where v.member_id = me.id and v.owner_id = m.id))), '[]'::jsonb)) order by gr.name)
+      from public.noel_groups gr join public.noel_group_members y on y.group_id = gr.id and y.member_id = me.id), '[]'::jsonb),
+    'offering', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'title', g.title, 'price', g.price, 'url', g.url, 'image', g.image_url,
+          'details', concat_ws(' · ', g.size, g.color, g.variant, g.note),
+          'ownerId', o.id, 'ownerName', o.name, 'removed', g.removed_at is not null,
+          -- « Je l'ai déjà reçu » posé par la personne pendant que je l'offrais : je suis prévenu (rien n'en revient à la personne)
+          'received', g.received_at is not null,
+          'changed', coalesce(g.changed_at > x.at, false),
+          'bought', x.bought, 'amount', x.amount, 'paid', x.paid, 'buyer', x.buyer, 'settled', x.settled, 'multi', x.multi,
+          -- Entre participants seulement (jamais dans noel_list) : qui achète, si c'est acheté, son prix payé, qui a réglé sa part
+          'shares', case when x.amount is null then '[]'::jsonb else
+              (select jsonb_agg(jsonb_build_object('name', m.name, 'amount', s.amount, 'mine', m.id = me.id,
+                        'buyer', s.buyer, 'bought', s.bought and s.buyer, 'paid', case when s.buyer then s.paid end, 'settled', s.settled) order by s.created_at)
+                 from public.noel_shares s join public.noel_members m on m.id = s.member_id where s.gift_id = g.id) end)
+        order by o.name, x.at)
+        from (select c.gift_id, c.claimed_at as at, c.bought, null::numeric as amount, c.paid, false as buyer, false as settled, false as multi
+                from public.noel_claims c where c.member_id = me.id
+              union all
+              select s.gift_id, s.created_at, s.bought and s.buyer, s.amount, case when s.buyer then s.paid end, s.buyer, s.settled, false
+                from public.noel_shares s where s.member_id = me.id
+              union all
+              -- Mes offres sur une idée pour plusieurs, encore en cours (ni remise, ni d'un Noël passé)
+              select mc.gift_id, mc.claimed_at, mc.bought, null, mc.paid, false, false, true
+                from public.noel_multi_claims mc where mc.member_id = me.id and public.noel_multi_open(mc.claimed_at)) x
+        join public.noel_gifts g on g.id = x.gift_id
+        join public.noel_members o on o.id = g.owner_id
+       where g.owner_id <> me.id and (public.noel_received(g.id) is null
+              or (g.received_at >= public.noel_season_start() and x.at >= public.noel_season_start()))), '[]'::jsonb));
+end $$;
+
+create or replace function public.noel_release(p_token text, p_gift bigint)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  -- Un cadeau d'un Noël passé ne se libère pas (il reviendrait sur la liste) ; un cadeau déclaré reçu cette saison, si
+  if public.noel_received(p_gift) is not null
+     and not exists (select 1 from public.noel_gifts g where g.id = p_gift and g.received_at >= public.noel_season_start()) then
+    return jsonb_build_object('error', 'denied');
+  end if;
+  delete from public.noel_claims where gift_id = p_gift and member_id = me.id;
+  delete from public.noel_shares where gift_id = p_gift and member_id = me.id;
+  -- Offre multi : seulement si elle est de cette saison (une offre d'un Noël passé reste)
+  delete from public.noel_multi_claims mc where mc.gift_id = p_gift and mc.member_id = me.id and public.noel_multi_open(mc.claimed_at);
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public.noel_style_clean(bigint,jsonb,jsonb) from public, anon, authenticated;
+revoke all on function public.noel_style_save(text,bigint,jsonb) from public;
+grant execute on function public.noel_style_save(text,bigint,jsonb) to anon, authenticated;
+revoke all on function public.noel_gift_save(text,bigint,text,text,text,text,text,text,numeric,text,boolean,bigint,boolean) from public;
+grant execute on function public.noel_gift_save(text,bigint,text,text,text,text,text,text,numeric,text,boolean,bigint,boolean) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+-- Réponses aux suggestions (2 décembre 2026, demande de Dorian).
+-- Chacun voit ses propres suggestions envoyées, avec la réponse de l'administrateur en dessous ; l'administrateur répond depuis #idee.
+-- 1. noel_suggestions gagne `reply` (1 000 caractères au plus) et `replied_at`. Table toujours fermée, jamais effacée, journalisée
+--    (déclencheur noel_journal_trg de 2026-12-16-noel-suggestions : chaque réponse modifiée garde l'état d'avant).
+-- 2. noel_suggestions (administrateur) renvoie aussi la réponse.
+-- 3. noel_suggestion_reply (administrateur) : pose, change ou efface (texte vide) la réponse ; répondre marque la suggestion lue.
+-- 4. noel_my_suggestions (tout membre) : SES suggestions seulement, les plus récentes d'abord (50 au plus), avec la réponse.
+-- Aucun lien avec les listes ni les réservations (règle 1). Mise en ligne : migration AVANT la page.
+
+alter table public.noel_suggestions
+  add column reply text check (reply is null or char_length(reply) between 1 and 1000),
+  add column replied_at timestamptz;
+
+create or replace function public.noel_suggestions(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  if not me.is_admin then return jsonb_build_object('error', 'denied'); end if;
+  return jsonb_build_object('suggestions', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', m.name, 'body', s.body,
+           'at', to_char(s.created_at at time zone 'Europe/Paris', 'YYYY-MM-DD'), 'done', s.done_at is not null, 'reply', s.reply) order by s.done_at is not null, s.created_at desc)
+         from public.noel_suggestions s join public.noel_members m on m.id = s.member_id), '[]'::jsonb));
+end $$;
+
+create or replace function public.noel_suggestion_reply(p_token text, p_id bigint, p_reply text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); v text := nullif(btrim(coalesce(p_reply, '')), '');
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  if not me.is_admin then return jsonb_build_object('error', 'denied'); end if;
+  if char_length(v) > 1000 then return jsonb_build_object('error', 'invalid'); end if;
+  update public.noel_suggestions
+     set reply = v,
+         replied_at = case when v is null then null when v is distinct from reply then now() else replied_at end,
+         done_at = case when v is null then done_at else coalesce(done_at, now()) end
+   where id = p_id;
+  if not found then return jsonb_build_object('error', 'invalid'); end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.noel_my_suggestions(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  return jsonb_build_object('suggestions', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'body', x.body,
+           'at', to_char(x.created_at at time zone 'Europe/Paris', 'YYYY-MM-DD'), 'reply', x.reply,
+           'replied', to_char(x.replied_at at time zone 'Europe/Paris', 'YYYY-MM-DD"T"HH24:MI:SS')) order by x.created_at desc)
+         from (select * from public.noel_suggestions s where s.member_id = me.id order by s.created_at desc limit 50) x), '[]'::jsonb));
+end $$;
+
+revoke all on function public.noel_suggestion_reply(text,bigint,text), public.noel_my_suggestions(text) from public;
+grant execute on function public.noel_suggestion_reply(text,bigint,text), public.noel_my_suggestions(text) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+-- Réactions sur la déco d'une liste (2 décembre 2026, demande de Dorian) : un seul bouton « 💚 Bravo pour la déco », sans texte libre.
+-- Jamais lié aux cadeaux ni aux réservations (règle 1) : la réaction porte sur la LISTE (son style), pas sur un cadeau.
+-- Limite acceptée : une réaction montre au propriétaire que la personne a ouvert sa liste.
+-- 1. Table noel_style_likes (fermée : RLS, aucune policy, revoke) : une ligne par personne et par liste, jamais effacée ;
+--    retirer sa réaction = liked_at null. Journalisée (noel_log) et protégée contre delete / truncate (noel_no_delete).
+-- 2. noel_style_like(p_token, p_member, p_on) : quelqu'un qui VOIT la liste (noel_sees), ni le propriétaire ni qui la gère,
+--    seulement si la liste est décorée (style non vide).
+-- 3. noel_style_likes(p_token, p_member) : propriétaire et gestionnaires → prénoms ; les autres → leur propre réaction et le nombre.
+--    Les comptes supprimés ne comptent pas.
+-- Mise en ligne : migration AVANT la page.
+
+create table public.noel_style_likes (
+  owner_id bigint not null references public.noel_members(id),
+  member_id bigint not null references public.noel_members(id),
+  liked_at timestamptz,
+  created_at timestamptz not null default now(),
+  primary key (owner_id, member_id),
+  check (owner_id <> member_id)
+);
+alter table public.noel_style_likes enable row level security;
+revoke all on public.noel_style_likes from public, anon, authenticated;
+create trigger noel_journal_trg after update or delete on public.noel_style_likes for each row execute function public.noel_log();
+create trigger noel_keep_row before delete on public.noel_style_likes for each row execute function public.noel_no_delete();
+create trigger noel_keep_all before truncate on public.noel_style_likes for each statement execute function public.noel_no_delete();
+
+create or replace function public.noel_style_like(p_token text, p_member bigint, p_on boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); st jsonb;
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  if p_member is null or p_member = me.id or public.noel_manages(me.id, p_member) or not public.noel_sees(me.id, p_member) then
+    return jsonb_build_object('error', 'denied');
+  end if;
+  select style into st from public.noel_members where id = p_member and removed_at is null;
+  if st is null or st = '{}'::jsonb then return jsonb_build_object('error', 'invalid'); end if;
+  insert into public.noel_style_likes as l (owner_id, member_id, liked_at) values (p_member, me.id, case when p_on then now() end)
+  on conflict (owner_id, member_id) do update
+    set liked_at = case when p_on then coalesce(l.liked_at, now()) end
+    where l.liked_at is distinct from case when p_on then coalesce(l.liked_at, now()) end;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.noel_style_likes(p_token text, p_member bigint)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); n int;
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  if p_member is null or not public.noel_sees(me.id, p_member) then return jsonb_build_object('error', 'denied'); end if;
+  select count(*) into n from public.noel_style_likes l join public.noel_members m on m.id = l.member_id
+   where l.owner_id = p_member and l.liked_at is not null and m.removed_at is null;
+  if p_member = me.id or public.noel_manages(me.id, p_member) then
+    return jsonb_build_object('count', n, 'names', coalesce((select jsonb_agg(m.name order by l.liked_at)
+      from public.noel_style_likes l join public.noel_members m on m.id = l.member_id
+     where l.owner_id = p_member and l.liked_at is not null and m.removed_at is null), '[]'::jsonb));
+  end if;
+  return jsonb_build_object('count', n, 'mine', exists (select 1 from public.noel_style_likes l
+    where l.owner_id = p_member and l.member_id = me.id and l.liked_at is not null));
+end $$;
+
+revoke all on function public.noel_style_like(text,bigint,boolean), public.noel_style_likes(text,bigint) from public;
+grant execute on function public.noel_style_like(text,bigint,boolean), public.noel_style_likes(text,bigint) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+-- « Depuis ta dernière visite » (2 décembre 2026, choix de Dorian : une fenêtre à l'arrivée, pas une page à part).
+-- Ce qui s'est passé sur les listes des AUTRES depuis la dernière visite : jamais rien sur les réservations de sa propre liste (règle 1).
+-- Compté PAR LISTE (« Sur la liste de Papi : 2 cadeaux pris »), jamais par personne qui offre : « Léa a pris 2 cadeaux » sans dire où
+-- laisserait deviner, par élimination, qu'ils sont sur sa propre liste.
+-- 1. Table noel_since (fermée : RLS, aucune policy, revoke) : date de la dernière visite, une ligne par compte, sur le serveur
+--    (pas sur l'appareil : passer du téléphone à l'ordinateur ne remontre pas les mêmes nouvelles). Pas une donnée de liste : non journalisée.
+-- 2. noel_since(p_token) : la première fois, note la date et ne renvoie rien (rien d'ancien). Ensuite, depuis la dernière visite :
+--    people  : listes de mes groupes et listes que je gère (pas les listes vues seulement comme administrateur) : idées ajoutées
+--              (pas pour une liste que je gère, c'est moi qui les ajoute) et cadeaux pris, participations ou offres « à plusieurs »
+--              par d'autres que moi, avec leurs prénoms (déjà visibles sur la liste : « Pris par X ») ;
+--    offers  : ce que j'offre et qui a changé, a été retiré ou déclaré déjà reçu (comme l'alerte de « J'offre ») ;
+--    likes   : « Bravo pour la déco » reçus sur ma liste ou une liste que je gère (prénoms, déjà visibles sous la liste) ;
+--    replies : réponses de Dorian à mes suggestions.
+-- 3. noel_since_done(p_token, p_at) : la fenêtre a été vue (ou il n'y avait rien) ; p_at = le `now` renvoyé par noel_since, pour ne
+--    rien perdre de ce qui arrive entre les deux appels.
+-- Mise en ligne : migration AVANT la page.
+
+create table public.noel_since (
+  member_id bigint primary key references public.noel_members(id),
+  seen_at timestamptz not null default now()
+);
+alter table public.noel_since enable row level security;
+revoke all on public.noel_since from public, anon, authenticated;
+
+create or replace function public.noel_since(p_token text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); t timestamptz; v_now timestamptz := now(); s0 timestamptz := public.noel_season_start();
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  select seen_at into t from public.noel_since where member_id = me.id;
+  if t is null then
+    insert into public.noel_since (member_id, seen_at) values (me.id, v_now) on conflict (member_id) do nothing;
+    return jsonb_build_object('now', v_now, 'since', null);
+  end if;
+  return jsonb_build_object('now', v_now, 'since', t,
+    'people', coalesce((
+      with o as (
+        select m.id, m.name, public.noel_manages(me.id, m.id) as kid
+          from public.noel_members m
+         where m.id <> me.id and m.removed_at is null and public.noel_sees(me.id, m.id)
+           and (public.noel_manages(me.id, m.id)
+                or exists (select 1 from public.noel_group_members a join public.noel_group_members b on b.group_id = a.group_id
+                            where a.member_id = me.id and b.member_id = m.id))),
+      -- Prises, participations et offres « à plusieurs » faites depuis la dernière visite, par d'autres que moi, sur des cadeaux encore sur la liste
+      acts as (
+        select g.owner_id, a.gift_id, a.member_id
+          from (select c.gift_id, c.member_id, c.claimed_at as at from public.noel_claims c
+                union all select s.gift_id, s.member_id, s.created_at from public.noel_shares s
+                union all select mc.gift_id, mc.member_id, mc.claimed_at from public.noel_multi_claims mc) a
+          join public.noel_gifts g on g.id = a.gift_id
+         where a.at > t and a.at >= s0 and a.member_id is distinct from me.id
+           and g.removed_at is null and public.noel_received(g.id) is null),
+      x as (
+        select o.id, o.name, o.kid,
+               case when o.kid then 0 else (select count(*) from public.noel_gifts g where g.owner_id = o.id and g.removed_at is null
+                                              and g.created_at > t and public.noel_received(g.id) is null) end as ideas,
+               (select count(distinct a.gift_id) from acts a where a.owner_id = o.id) as taken,
+               (select coalesce(jsonb_agg(n.name order by n.name), '[]'::jsonb) from (select distinct m.name from acts a
+                  join public.noel_members m on m.id = a.member_id and m.removed_at is null where a.owner_id = o.id) n) as names
+          from o)
+      select jsonb_agg(jsonb_build_object('id', x.id, 'name', x.name, 'kid', x.kid, 'ideas', x.ideas, 'taken', x.taken, 'by', x.names)
+                       order by x.kid desc, x.ideas + x.taken desc, x.name)
+        from x where x.ideas > 0 or x.taken > 0), '[]'::jsonb),
+    'offers', coalesce((
+      select jsonb_agg(jsonb_build_object('id', g.id, 'title', g.title, 'ownerId', o.id, 'ownerName', o.name,
+               'kind', case when g.removed_at is not null then 'removed' when g.received_at is not null then 'received' else 'changed' end)
+             order by o.name, g.title)
+        from public.noel_gifts g join public.noel_members o on o.id = g.owner_id
+       where g.owner_id <> me.id
+         and (exists (select 1 from public.noel_claims c where c.gift_id = g.id and c.member_id = me.id)
+           or exists (select 1 from public.noel_shares s where s.gift_id = g.id and s.member_id = me.id)
+           or exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and mc.member_id = me.id and public.noel_multi_open(mc.claimed_at)))
+         and (g.removed_at > t or g.received_at > t
+              -- modifié après la dernière visite ET après que je l'ai pris (sinon je l'ai vu tel quel)
+              or (g.changed_at > t and g.changed_at > coalesce((select max(z.at) from (
+                    select c.claimed_at as at from public.noel_claims c where c.gift_id = g.id and c.member_id = me.id
+                    union all select s.created_at from public.noel_shares s where s.gift_id = g.id and s.member_id = me.id
+                    union all select mc.claimed_at from public.noel_multi_claims mc where mc.gift_id = g.id and mc.member_id = me.id) z), g.changed_at)))
+         and (public.noel_received(g.id) is null or g.received_at > t)), '[]'::jsonb),
+    'likes', coalesce((
+      select jsonb_agg(jsonb_build_object('id', o.id, 'name', o.name, 'mine', o.id = me.id, 'names', y.names) order by o.id <> me.id, o.name)
+        from (select l.owner_id, jsonb_agg(m.name order by l.liked_at) as names
+                from public.noel_style_likes l join public.noel_members m on m.id = l.member_id and m.removed_at is null
+               where l.liked_at > t and (l.owner_id = me.id or public.noel_manages(me.id, l.owner_id))
+               group by l.owner_id) y
+        join public.noel_members o on o.id = y.owner_id), '[]'::jsonb),
+    'replies', (select count(*) from public.noel_suggestions s where s.member_id = me.id and s.reply is not null and s.replied_at > t));
+end $$;
+
+create or replace function public.noel_since_done(p_token text, p_at timestamptz)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); v timestamptz := least(coalesce(p_at, now()), now());
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  insert into public.noel_since as s (member_id, seen_at) values (me.id, v)
+  on conflict (member_id) do update set seen_at = greatest(s.seen_at, excluded.seen_at);
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public.noel_since(text), public.noel_since_done(text,timestamptz) from public;
+grant execute on function public.noel_since(text), public.noel_since_done(text,timestamptz) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===== Migration 2026-12-23-noel-fetes (PAS encore appliquée) =====
+-- Fêtes et souvenirs (2 décembre 2026, idées 21 à 25 de Dorian).
+-- À appliquer après 2026-12-22-noel-depuis, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc. Dev d'abord.
+-- Mise en ligne : migration AVANT la page (sinon « invalid » au premier sticker dessiné, nouveau fond ou nouvel effet).
+-- 1. noel_style_clean : copie EXACTE de 2026-12-19-noel-corrections plus
+--    - 4 fonds de saison : printemps, ete, automne, fete ;
+--    - 4 effets d'ouverture : enveloppe (cachet de cire), rideaux, neige, gratter (carte à gratter sur le titre) ;
+--    - un 7e genre de sticker, k = 'v' : dessin fait maison (SVG de la page), clé v dans la liste fermée svgs.
+--    supabase/functions/style-parity.test.mjs compare désormais la page à CETTE migration.
+-- 2. « 🎉 Souhaiter bon anniversaire » (le jour même, heure de Paris) : table fermée noel_birthday_wishes, une ligne par personne,
+--    par liste et par année, jamais effacée. Porte sur la personne, jamais sur un cadeau (règle 1). Même logique que « Bravo pour la déco » :
+--    noel_birthday_wish (qui voit la liste, ni le propriétaire ni qui la gère), noel_birthday_wishes (propriétaire et gestionnaires :
+--    les prénoms ; les autres : mine et le nombre). Limite acceptée : un vœu montre que la personne a ouvert la liste.
+-- 3. Livre des cadeaux : table fermée noel_souvenirs (une ligne par cadeau reçu : petit mot de 200 caractères, photo), journalisée,
+--    jamais effacée. noel_souvenir_save : le propriétaire ou qui gère sa liste, seulement pour un cadeau « reçu » (noel_received non nul) ;
+--    une NOUVELLE photo doit être à celui qui enregistre. noel_souvenirs : mêmes personnes, souvenirs des cadeaux reçus.
+--    Rien n'est montré à ceux qui offrent (règle 1 : seule la personne écrit, sur ce qu'elle a déjà reçu).
+
+create or replace function public.noel_style_clean(p_me bigint, p_style jsonb, p_keep jsonb default null)
+returns jsonb language plpgsql stable set search_path = public as $$
+declare
+  colors   text[] := array['sapin','rouge','or','bleu','violet','rose','orange','ardoise'];
+  fonds    text[] := array['flocons','etoiles','coeurs','sapins','points','espace','magie','bd','pixel','ocean','neon','printemps','ete','automne','fete'];
+  polices  text[] := array['manuscrite','elegante','ronde','galactique','magique','bd','pixel','western'];
+  formes   text[] := array['carre','polaroid','etiquette'];
+  dispos   text[] := array['grille','grande'];
+  seps     text[] := array['guirlande','etoiles','ligne','sabre','eclair','vagues','pixels'];
+  ouvs     text[] := array['paquet','confettis','hyperespace','enveloppe','rideaux','neige','gratter'];
+  svgs     text[] := array['polenord','kraft','houx','couronne','etoile','fleur','soleil','feuille','ballon'];
+  cadres   text[] := array['bonnet','couronne','etoiles'];
+  emojis   text[] := array['🎄','🎁','⭐','🌟','⛄','🎅','🦌','🔔','🧦','🍪','🍫','🍬','🎀','🎉','🎊','🥂','✨',
+                           '🌈','🌸','🌻','🍀','🌙','🌊','🍁','🌲','🌵','🐻','🐱','🐶','🦊','🦄','🐼','🐨','🐰',
+                           '🦋','🐢','🐙','🦉','🍕','🍔','🍟','🍩','🍰','🍓','🍒','🍉','🥐','☕','🍷','🧋','⚽',
+                           '🏀','🎾','🏐','🏄','🚴','🥊','🎮','🎲','🧩','📚','🎨','🎬','🎵','🎸','🎹','📷','🎧',
+                           '🚀','🌍','🚗','⛵','💖','💚','💙','💜','🧡','💛','🔥','💎','👑','🧸','🛸','🪐','🌌',
+                           '👽','🤖','👾','🌠','🔭','🌑','💫','🌕','🦾','🪄','🧙','📜','🏰','🧚','👸','🌹','🔮',
+                           '🧪','🐉','⚡','🦢','🧊','💥','🦸','🦹','🦇','💪','🥷','🎯','🏆','🦜','⚓','💰','🧭',
+                           '🦑','🤠','🐴','🦖','🦕','🌋','🥚','🌴','🐠','🐬','🐳','🧜','🐚','🦀','🐡','🦈','🍄',
+                           '🪙','🟩','🟫','🧱','🐷','🏁','🚲','📼','🧇','🔦','📻','📺','🛹','💾','🍜','🍥','🍙',
+                           '🎏','🏯','🐲'];
+  k text; v jsonb; el jsonb; kk text; kind text; t text; s text;
+  o jsonb := '{}'; arr jsonb := '[]'; one jsonb; n int := 0; n_p int := 0; n_i int := 0; n_b int := 0;
+  allowed text[];
+  -- Photos déjà sur la liste (couverture, stickers photo) : gardées même si un autre gestionnaire les a envoyées
+  keep text[] := array(select p_keep->>'cv' where jsonb_typeof(p_keep->'cv') = 'string'
+                       union select e.v->>'i' from jsonb_array_elements(case when jsonb_typeof(p_keep->'s') = 'array' then p_keep->'s' else '[]' end) as e(v)
+                        where jsonb_typeof(e.v) = 'object' and jsonb_typeof(e.v->'i') = 'string');
+begin
+  if jsonb_typeof(p_style) <> 'object' then return null; end if;
+  for k, v in select key, value from jsonb_each(p_style) loop
+    s := case when jsonb_typeof(v) = 'string' then v #>> '{}' end;
+    if k = 'c' then
+      if s is null or not (s = any(colors)) then return null; end if;
+      if s <> 'sapin' then o := o || jsonb_build_object('c', s); end if;
+    elsif k in ('k', 'd') then
+      if s is null or s !~ '^#[0-9a-f]{6}$' then return null; end if;
+      o := o || jsonb_build_object(k, s);
+    elsif k = 'f'  then if s is null or not (s = any(fonds))   then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'p'  then if s is null or not (s = any(polices)) then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'fm' then if s is null or not (s = any(formes))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'ds' then if s is null or not (s = any(dispos))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'sp' then if s is null or not (s = any(seps))    then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'ou' then if s is null or not (s = any(ouvs))    then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'fr' then if s is null or not (s = any(cadres))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'tc' then if s is null or not (s = any(colors))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k in ('sg', 'av', 'te') then if s is null or not (s = any(emojis)) then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k in ('sd', 'an') then
+      if v <> '1'::jsonb then return null; end if;
+      o := o || jsonb_build_object(k, 1);
+    elsif k in ('ti', 'm', 'h', 'ca') then
+      t := public.noel_clean_txt(v, case k when 'ti' then 40 when 'm' then 60 when 'h' then 40 else 300 end);
+      if t is null then return null; end if;
+      if t <> '' then o := o || jsonb_build_object(k, t); end if;
+    elsif k = 'cd' then
+      if jsonb_typeof(v) <> 'object' or exists (select 1 from jsonb_object_keys(v) x where x not in ('l', 'd')) then return null; end if;
+      t := public.noel_clean_txt(v->'l', 30); s := v->>'d';
+      if t is null or t = '' or s is null or s !~ '^\d{4}-\d{2}-\d{2}$' then return null; end if;
+      begin
+        if (s::date)::text <> s then return null; end if;
+      exception when others then return null;
+      end;
+      o := o || jsonb_build_object('cd', jsonb_build_object('l', t, 'd', s));
+    elsif k = 'cv' then
+      if s is null or s !~ '^[a-f0-9]{24}$' or not (exists (select 1 from public.noel_photos p where p.id = s and p.member_id = p_me) or s = any(keep)) then return null; end if;
+      o := o || jsonb_build_object('cv', s);
+    elsif k = 's' then
+      if jsonb_typeof(v) <> 'array' or jsonb_array_length(v) > 12 then return null; end if;
+      for el in select value from jsonb_array_elements(v) loop
+        if jsonb_typeof(el) <> 'object' then return null; end if;
+        kind := coalesce(el->>'k', 'e');
+        if kind not in ('e', 'b', 'p', 'r', 'w', 'i', 'v') or (el ? 'k' and jsonb_typeof(el->'k') <> 'string') then return null; end if;
+        allowed := array['k','x','y','z','r','fl'] || case kind when 'e' then array['e'] when 'b' then array['t'] when 'p' then array['t','q']
+                                                               when 'i' then array['i'] when 'v' then array['v'] else array['q'] end;
+        if exists (select 1 from jsonb_object_keys(el) x where not (x = any(allowed))) then return null; end if;
+        -- Position (0 à 100), taille (1 à 3), inclinaison (-45 à 45), miroir (0 ou 1) : des nombres, rien d'autre
+        if coalesce(jsonb_typeof(el->'x'), '') <> 'number' or coalesce(jsonb_typeof(el->'y'), '') <> 'number' or coalesce(jsonb_typeof(el->'z'), '') <> 'number'
+           or (el ? 'r' and jsonb_typeof(el->'r') <> 'number') or (el ? 'fl' and jsonb_typeof(el->'fl') <> 'number') then return null; end if;
+        if not ((el->>'x')::numeric between 0 and 100 and (el->>'y')::numeric between 0 and 1000 and (el->>'z')::numeric in (1, 2, 3)
+                and coalesce((el->>'r')::numeric, 0) between -45 and 45 and coalesce((el->>'fl')::numeric, 0) in (0, 1)) then return null; end if;
+        one := jsonb_build_object('x', round((el->>'x')::numeric)::int, 'y', round((el->>'y')::numeric)::int, 'z', (el->>'z')::int,
+                                  'r', round(coalesce((el->>'r')::numeric, 0))::int);
+        if coalesce((el->>'fl')::numeric, 0) = 1 then one := one || '{"fl":1}'; end if;
+        if kind = 'e' then
+          if coalesce(jsonb_typeof(el->'e'), '') <> 'string' or not ((el->>'e') = any(emojis)) then return null; end if;
+          one := one || jsonb_build_object('e', el->>'e');
+        else
+          one := one || jsonb_build_object('k', kind);
+          if kind in ('b', 'p') then
+            t := public.noel_clean_txt(el->'t', case kind when 'b' then 24 else 40 end);
+            if t is null or t = '' then return null; end if;
+            one := one || jsonb_build_object('t', t);
+            if kind = 'p' then n_p := n_p + 1; else n_b := n_b + 1; end if;
+          end if;
+          if kind in ('p', 'r', 'w') then
+            if coalesce(jsonb_typeof(el->'q'), '') <> 'number' or (el->>'q')::numeric not in (0, 1, 2, 3) then return null; end if;
+            one := one || jsonb_build_object('q', (el->>'q')::int);
+          end if;
+          if kind = 'v' then
+            if coalesce(jsonb_typeof(el->'v'), '') <> 'string' or not ((el->>'v') = any(svgs)) then return null; end if;
+            one := one || jsonb_build_object('v', el->>'v');
+          end if;
+          if kind = 'i' then
+            if coalesce(jsonb_typeof(el->'i'), '') <> 'string' or (el->>'i') !~ '^[a-f0-9]{24}$'
+               or not (exists (select 1 from public.noel_photos p where p.id = el->>'i' and p.member_id = p_me) or (el->>'i') = any(keep)) then return null; end if;
+            one := one || jsonb_build_object('i', el->>'i'); n_i := n_i + 1;
+          end if;
+        end if;
+        arr := arr || jsonb_build_array(one); n := n + 1;
+      end loop;
+      if n_p > 3 or n_b > 4 or n_i > 3 then return null; end if;
+      if n > 0 then o := o || jsonb_build_object('s', arr); end if;
+    else
+      return null;      -- clé inconnue
+    end if;
+  end loop;
+  return o;
+end $$;
+revoke all on function public.noel_style_clean(bigint,jsonb,jsonb) from public, anon, authenticated;
+
+-- 2. Vœux d'anniversaire
+create table public.noel_birthday_wishes (
+  owner_id bigint not null references public.noel_members(id),
+  member_id bigint not null references public.noel_members(id),
+  year int not null check (year between 2026 and 2200),
+  wished_at timestamptz not null default now(),
+  primary key (owner_id, member_id, year),
+  check (owner_id <> member_id)
+);
+alter table public.noel_birthday_wishes enable row level security;
+revoke all on public.noel_birthday_wishes from public, anon, authenticated;
+create trigger noel_journal_trg after update or delete on public.noel_birthday_wishes for each row execute function public.noel_log();
+create trigger noel_keep_row before delete on public.noel_birthday_wishes for each row execute function public.noel_no_delete();
+create trigger noel_keep_all before truncate on public.noel_birthday_wishes for each statement execute function public.noel_no_delete();
+
+-- C'est son anniversaire aujourd'hui (heure de Paris) ? 29 février : le 28 les autres années.
+create or replace function public.noel_birthday_today(p_member bigint)
+returns boolean language sql stable set search_path = public as $$
+  select coalesce((select m.birth_month = extract(month from d)::int
+                      and (m.birth_day = extract(day from d)::int
+                           or (m.birth_month = 2 and m.birth_day = 29 and extract(day from d)::int = 28
+                               and extract(day from (date_trunc('year', d) + interval '1 month 28 days'))::int <> 29))
+                     from public.noel_members m, (select (now() at time zone 'Europe/Paris')::date as d) t
+                    where m.id = p_member and m.removed_at is null and m.birth_month is not null), false)
+$$;
+revoke all on function public.noel_birthday_today(bigint) from public, anon, authenticated;
+
+create or replace function public.noel_birthday_wish(p_token text, p_member bigint)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  if p_member is null or p_member = me.id or public.noel_manages(me.id, p_member) or not public.noel_sees(me.id, p_member) then
+    return jsonb_build_object('error', 'denied');
+  end if;
+  if not public.noel_birthday_today(p_member) then return jsonb_build_object('error', 'invalid'); end if;
+  insert into public.noel_birthday_wishes (owner_id, member_id, year)
+  values (p_member, me.id, extract(year from now() at time zone 'Europe/Paris')::int)
+  on conflict do nothing;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.noel_birthday_wishes(p_token text, p_member bigint)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); y int := extract(year from now() at time zone 'Europe/Paris')::int; n int;
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  if p_member is null or not (p_member = me.id or public.noel_sees(me.id, p_member)) then return jsonb_build_object('error', 'denied'); end if;
+  if not public.noel_birthday_today(p_member) then return jsonb_build_object('today', false, 'count', 0); end if;
+  select count(*) into n from public.noel_birthday_wishes w join public.noel_members m on m.id = w.member_id
+   where w.owner_id = p_member and w.year = y and m.removed_at is null;
+  if p_member = me.id or public.noel_manages(me.id, p_member) then
+    return jsonb_build_object('today', true, 'count', n, 'names', coalesce((select jsonb_agg(m.name order by w.wished_at)
+      from public.noel_birthday_wishes w join public.noel_members m on m.id = w.member_id
+     where w.owner_id = p_member and w.year = y and m.removed_at is null), '[]'::jsonb));
+  end if;
+  return jsonb_build_object('today', true, 'count', n, 'mine', exists (select 1 from public.noel_birthday_wishes w
+    where w.owner_id = p_member and w.member_id = me.id and w.year = y));
+end $$;
+
+revoke all on function public.noel_birthday_wish(text,bigint), public.noel_birthday_wishes(text,bigint) from public;
+grant execute on function public.noel_birthday_wish(text,bigint), public.noel_birthday_wishes(text,bigint) to anon, authenticated;
+
+-- 3. Livre des cadeaux : souvenirs des cadeaux reçus
+create table public.noel_souvenirs (
+  gift_id bigint primary key references public.noel_gifts(id),
+  note text check (note is null or char_length(note) <= 200),
+  photo text check (photo is null or photo ~ '^[a-f0-9]{24}$'),
+  by_id bigint not null references public.noel_members(id),
+  updated_at timestamptz not null default now()
+);
+alter table public.noel_souvenirs enable row level security;
+revoke all on public.noel_souvenirs from public, anon, authenticated;
+create trigger noel_journal_trg after update or delete on public.noel_souvenirs for each row execute function public.noel_log();
+create trigger noel_keep_row before delete on public.noel_souvenirs for each row execute function public.noel_no_delete();
+create trigger noel_keep_all before truncate on public.noel_souvenirs for each statement execute function public.noel_no_delete();
+
+create or replace function public.noel_souvenir_save(p_token text, p_gift bigint, p_note text, p_photo text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); g public.noel_gifts; v_note text; v_photo text; old public.noel_souvenirs;
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  select * into g from public.noel_gifts where id = p_gift and removed_at is null;
+  if g.id is null or not (g.owner_id = me.id or public.noel_manages(me.id, g.owner_id)) then return jsonb_build_object('error', 'denied'); end if;
+  if public.noel_received(g.id) is null then return jsonb_build_object('error', 'invalid'); end if;
+  v_note := public.noel_clean_txt(to_jsonb(coalesce(p_note, '')), 200);
+  if v_note is null then return jsonb_build_object('error', 'invalid'); end if;
+  v_photo := nullif(coalesce(p_photo, ''), '');
+  select * into old from public.noel_souvenirs where gift_id = g.id;
+  if v_photo is not null and (v_photo !~ '^[a-f0-9]{24}$' or not (v_photo is not distinct from old.photo
+     or exists (select 1 from public.noel_photos p where p.id = v_photo and p.member_id = me.id))) then
+    return jsonb_build_object('error', 'invalid');
+  end if;
+  insert into public.noel_souvenirs as s (gift_id, note, photo, by_id) values (g.id, nullif(v_note, ''), v_photo, me.id)
+  on conflict (gift_id) do update set note = excluded.note, photo = excluded.photo, by_id = excluded.by_id, updated_at = now()
+    where s.note is distinct from excluded.note or s.photo is distinct from excluded.photo;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.noel_souvenirs(p_token text, p_member bigint)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); v_id bigint;
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  v_id := coalesce(p_member, me.id);
+  if v_id <> me.id and not public.noel_manages(me.id, v_id) then return jsonb_build_object('error', 'denied'); end if;
+  return jsonb_build_object('souvenirs', coalesce((select jsonb_object_agg(s.gift_id::text, jsonb_strip_nulls(jsonb_build_object('n', s.note, 'i', s.photo)))
+    from public.noel_souvenirs s join public.noel_gifts g on g.id = s.gift_id
+   where g.owner_id = v_id and g.removed_at is null and public.noel_received(g.id) is not null
+     and (s.note is not null or s.photo is not null)), '{}'::jsonb));
+end $$;
+
+revoke all on function public.noel_souvenir_save(text,bigint,text,text), public.noel_souvenirs(text,bigint) from public;
+grant execute on function public.noel_souvenir_save(text,bigint,text,text), public.noel_souvenirs(text,bigint) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+-- Mode simple, alertes sur ce que j'offre, rappel avant Noël (2 décembre 2026, demande de Dorian).
+-- À appliquer après 2026-12-23-noel-fetes, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc. Dev d'abord.
+-- Mise en ligne : migration AVANT la page.
+-- 1. Mode « simple » enregistré sur le COMPTE (pas seulement sur l'appareil), pour qu'il suive la personne d'un téléphone à une tablette :
+--    noel_members.simple. La personne le règle (noel_simple_save, profil et premier accueil) ; l'administrateur peut le pré-régler
+--    (noel_admin_simple, fiche de #famille) en créant le compte d'un grand-parent. Rendu par noel_faces (`simple`) et noel_admin_views.
+--    Réglage d'affichage seulement : rien sur les listes ni les réservations, pas de journal (comme la photo de profil n'en a pas besoin ici :
+--    l'ancien état n'a aucune valeur à restaurer).
+-- 2. Deux nouvelles notifications dans noel_push_due (copie de 2026-12-18-noel-notifications, plus deux parties) :
+--    - « ⚠️ Léa a modifié un cadeau que tu lui offres » (ou retiré, ou déjà reçu) : à celui qui offre, 15 minutes après le changement
+--      (on laisse finir), une fois par changement. Table fermée noel_push_offer (une ligne par personne et par cadeau : date du dernier
+--      changement annoncé). Ne concerne que les cadeaux des AUTRES que j'offre (comme noel_home.offering) : rien sur sa propre liste.
+--    - « 🎄 Noël approche : il te reste 3 cadeaux à acheter » : une fois par an, à partir du 12 décembre (jusqu'au 23), seulement s'il reste
+--      des cadeaux que J'offre pas encore cochés « C'est acheté » (même compte que la pastille de « J'offre » : ce que j'offre seul,
+--      mes offres sur une idée pour plusieurs, et les cadeaux à plusieurs dont je m'occupe de l'achat). Basé sur mes propres offres seulement.
+--    Règle 1 : ces deux messages partent vers celui qui OFFRE et ne parlent que de ses offres ; rien ne revient jamais au propriétaire.
+--    Limite acceptée : l'administrateur (ou un gestionnaire) qui modifie un cadeau qu'il offre lui-même reçoit aussi l'alerte
+--    (la base ne note pas qui a modifié).
+-- 3. noel_push_due() appelle noel_push_due_on(date du jour à Paris) : les essais passent une date (supabase/tests/simple.sql).
+--    Les deux restent réservées à la clé de service.
+
+alter table public.noel_members add column simple boolean not null default false;
+
+create or replace function public.noel_simple_save(p_token text, p_on boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  update public.noel_members set simple = coalesce(p_on, false) where id = me.id;
+  return jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.noel_admin_simple(p_token text, p_member bigint, p_on boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public.noel_is_admin(p_token) then return jsonb_build_object('error', 'denied'); end if;
+  update public.noel_members set simple = coalesce(p_on, false) where id = p_member and removed_at is null;
+  if not found then return jsonb_build_object('error', 'invalid'); end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- noel_faces : copie de 2026-12-08-noel-style, plus `simple` (le mien)
+create or replace function public.noel_faces(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  return jsonb_build_object('login', me.login, 'simple', me.simple,
+    'faces', coalesce((select jsonb_object_agg(m.id::text, m.photo) from public.noel_members m
+      where m.photo is not null and m.removed_at is null and public.noel_sees(me.id, m.id)), '{}'::jsonb),
+    'styles', coalesce((select jsonb_object_agg(m.id::text, m.style) from public.noel_members m
+      where m.style is not null and m.removed_at is null and public.noel_sees(me.id, m.id)), '{}'::jsonb));
+end $$;
+
+-- noel_admin_views : copie de 2026-12-05-noel-enfants, plus `simple`
+create or replace function public.noel_admin_views(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.noel_is_admin(p_token) then return jsonb_build_object('error', 'denied'); end if;
+  return jsonb_build_object('members', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'hasList', m.has_list, 'seesAll', m.sees_all, 'simple', m.simple,
+      'sees', coalesce((select jsonb_agg(v.owner_id order by v.owner_id) from public.noel_member_sees v where v.member_id = m.id), '[]'::jsonb),
+      'hiddenFrom', coalesce((select jsonb_agg(h.viewer_id order by h.viewer_id) from public.noel_member_hidden h where h.owner_id = m.id), '[]'::jsonb),
+      'managers', coalesce((select jsonb_agg(x.manager_id order by x.manager_id) from public.noel_member_managers x where x.child_id = m.id), '[]'::jsonb)))
+    from public.noel_members m where m.removed_at is null), '[]'::jsonb));
+end $$;
+
+-- Ce qui a déjà été annoncé sur ce que j'offre : la date du dernier changement annoncé, par cadeau
+create table public.noel_push_offer (
+  member_id bigint not null references public.noel_members(id),
+  gift_id bigint not null references public.noel_gifts(id),
+  at timestamptz not null,
+  primary key (member_id, gift_id)
+);
+alter table public.noel_push_offer enable row level security;
+revoke all on public.noel_push_offer from public, anon, authenticated;
+
+alter table public.noel_push_sent drop constraint noel_push_sent_kind_check;
+alter table public.noel_push_sent add constraint noel_push_sent_kind_check check (kind in ('idees', 'anniv', 'rappel'));
+
+drop function public.noel_push_due();
+
+create or replace function public.noel_push_due_on(p_today date)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_in7 date := p_today + 7;
+  v_rappel boolean := extract(month from p_today) = 12 and extract(day from p_today) between 12 and 23;
+  v_msgs jsonb;
+begin
+  perform pg_advisory_xact_lock(hashtext('noel_push_due'));
+  drop table if exists pd_who, pd_pairs, pd_idees, pd_anniv, pd_mine, pd_offre, pd_rappel;   -- appel répété dans la même transaction (essais)
+
+  -- Personnes qui peuvent recevoir : un appareil abonné, un compte actif et au moins une session ouverte
+  create temp table pd_who on commit drop as
+    select m.id, (select min(s.created_at) from public.noel_push_subs s where s.member_id = m.id) as since
+      from public.noel_members m
+     where m.removed_at is null
+       and exists (select 1 from public.noel_push_subs s where s.member_id = m.id)
+       and exists (select 1 from public.noel_sessions x where x.member_id = m.id);
+
+  -- Listes des AUTRES que je vois et avec qui je partage un groupe (jamais la mienne, jamais celles que je gère)
+  create temp table pd_pairs on commit drop as
+    select w.id as member_id, w.since, o.id as owner_id, o.name as owner_name, o.birth_month, o.birth_day
+      from pd_who w join public.noel_members o on o.id <> w.id and o.removed_at is null and o.has_list
+     where not public.noel_manages(w.id, o.id)
+       and public.noel_sees(w.id, o.id)
+       and exists (select 1 from public.noel_group_members a join public.noel_group_members b on b.group_id = a.group_id
+                    where a.member_id = w.id and b.member_id = o.id);
+
+  -- 1. Nouvelles idées : depuis l'abonnement, la dernière visite de la liste et la dernière annonce ; 15 min d'attente ; 6 h entre deux
+  create temp table pd_idees on commit drop as
+    select p.member_id, p.owner_id, p.owner_name, count(*) as n
+      from pd_pairs p join public.noel_gifts g on g.owner_id = p.owner_id
+     where g.removed_at is null and public.noel_received(g.id) is null
+       and g.created_at < now() - interval '15 minutes'
+       and g.created_at > greatest(p.since,
+             (select ls.seen_at from public.noel_list_seen ls where ls.member_id = p.member_id and ls.owner_id = p.owner_id),
+             (select ps.at from public.noel_push_sent ps where ps.member_id = p.member_id and ps.kind = 'idees' and ps.owner_id = p.owner_id))
+       and not exists (select 1 from public.noel_push_sent ps where ps.member_id = p.member_id and ps.kind = 'idees' and ps.owner_id = p.owner_id
+                        and ps.at > now() - interval '6 hours')
+     group by p.member_id, p.owner_id, p.owner_name;
+  insert into public.noel_push_sent(member_id, kind, owner_id) select member_id, 'idees', owner_id from pd_idees
+  on conflict (member_id, kind, owner_id) do update set at = now();
+
+  -- 2. Anniversaire dans 7 jours (29 février : le 28 les années non bissextiles), une fois par an
+  create temp table pd_anniv on commit drop as
+    select p.member_id, p.owner_id, p.owner_name from pd_pairs p
+     where p.birth_month is not null
+       and (( p.birth_month = extract(month from v_in7) and p.birth_day = extract(day from v_in7))
+         or ( p.birth_month = 2 and p.birth_day = 29 and extract(month from v_in7) = 2 and extract(day from v_in7) = 28
+              and extract(day from (date_trunc('year', v_in7) + interval '1 month 28 days')::date) <> 29))
+       and not exists (select 1 from public.noel_push_sent ps where ps.member_id = p.member_id and ps.kind = 'anniv' and ps.owner_id = p.owner_id
+                        and ps.at > now() - interval '300 days');
+  insert into public.noel_push_sent(member_id, kind, owner_id) select member_id, 'anniv', owner_id from pd_anniv
+  on conflict (member_id, kind, owner_id) do update set at = now();
+
+  -- Ce que chacun offre en ce moment sur les listes des AUTRES (comme noel_home.offering) : prise seule, participation, offre multi
+  create temp table pd_mine on commit drop as
+    select w.id as member_id, w.since, x.gift_id, x.at, x.bought
+      from pd_who w
+      join lateral (
+        select c.gift_id, c.claimed_at as at, c.bought from public.noel_claims c where c.member_id = w.id
+        union all
+        -- À plusieurs : « acheté » ne compte que pour celui qui s'occupe de l'achat ; les autres n'ont rien à acheter (bought vrai)
+        select s.gift_id, s.created_at, not s.buyer or s.bought from public.noel_shares s where s.member_id = w.id
+        union all
+        select mc.gift_id, mc.claimed_at, mc.bought from public.noel_multi_claims mc where mc.member_id = w.id and public.noel_multi_open(mc.claimed_at)) x on true
+      join public.noel_gifts g on g.id = x.gift_id
+     where g.owner_id <> w.id
+       and (public.noel_received(g.id) is null or (g.received_at >= public.noel_season_start() and x.at >= public.noel_season_start()));
+
+  -- 3. Un cadeau que j'offre a été modifié, retiré ou déclaré reçu : 15 min après, une fois par changement, après mon abonnement
+  create temp table pd_offre on commit drop as
+    select y.member_id, y.gift_id, y.ev, y.kind, o.id as owner_id, o.name as owner_name, g.title
+      from (select m.member_id, m.gift_id, m.since,
+                   case when g.removed_at is not null then 'removed' when g.received_at is not null then 'received' else 'changed' end as kind,
+                   greatest(case when g.changed_at > m.at then g.changed_at end,
+                            case when g.removed_at > m.at then g.removed_at end,
+                            case when g.received_at > m.at then g.received_at end) as ev
+              from pd_mine m join public.noel_gifts g on g.id = m.gift_id) y
+      join public.noel_gifts g on g.id = y.gift_id
+      join public.noel_members o on o.id = g.owner_id
+     where y.ev is not null and y.ev > y.since and y.ev < now() - interval '15 minutes'
+       and y.ev > coalesce((select po.at from public.noel_push_offer po where po.member_id = y.member_id and po.gift_id = y.gift_id), '-infinity');
+  insert into public.noel_push_offer(member_id, gift_id, at) select member_id, gift_id, ev from pd_offre
+  on conflict (member_id, gift_id) do update set at = excluded.at;
+
+  -- 4. Rappel avant Noël (12 au 23 décembre), une fois par an, s'il reste quelque chose à acheter
+  create temp table pd_rappel on commit drop as
+    select m.member_id, count(*) as n
+      from pd_mine m join public.noel_gifts g on g.id = m.gift_id
+     where v_rappel and not m.bought and g.removed_at is null and public.noel_received(g.id) is null
+       and not exists (select 1 from public.noel_push_sent ps where ps.member_id = m.member_id and ps.kind = 'rappel' and ps.owner_id = m.member_id
+                        and ps.at > now() - interval '300 days')
+     group by m.member_id;
+  insert into public.noel_push_sent(member_id, kind, owner_id) select member_id, 'rappel', member_id from pd_rappel
+  on conflict (member_id, kind, owner_id) do update set at = now();
+
+  -- Un message par personne et par type (plusieurs listes : un seul message), puis un envoi par appareil
+  with msg as (
+    select member_id,
+           case when count(*) = 1 then '🎁 ' || min(owner_name) || case when sum(n) > 1 then ' a ajouté ' || sum(n) || ' idées' else ' a ajouté une idée' end
+                else '🎁 Nouvelles idées sur ' || count(*) || ' listes' end as title,
+           case when count(*) = 1 then 'Touche pour voir sa liste.'
+                else string_agg(owner_name, ', ' order by owner_name) || ' ont ajouté des idées.' end as body,
+           case when count(*) = 1 then '/#liste/' || min(owner_id) else '/#' end as url,
+           'idees' as tag
+      from pd_idees group by member_id
+    union all
+    select member_id, '🎂 Anniversaire de ' || owner_name || ' dans 7 jours', 'Regarde sa liste pour trouver une idée.',
+           '/#liste/' || owner_id, 'anniv-' || owner_id
+      from pd_anniv
+    union all
+    select member_id,
+           case when count(*) > 1 then '⚠️ ' || count(*) || ' cadeaux que tu offres ont changé'
+                when min(kind) = 'removed' then '⚠️ ' || min(owner_name) || ' a retiré un cadeau que tu offrais'
+                when min(kind) = 'received' then '⚠️ ' || min(owner_name) || ' a déjà reçu un cadeau que tu offres'
+                else '⚠️ ' || min(owner_name) || ' a modifié un cadeau que tu offres' end,
+           case when count(*) > 1 then 'Regarde « J''offre » avant d''acheter.'
+                else '« ' || left(min(title), 60) || ' » : regarde « J''offre » avant d''acheter.' end,
+           '/#offre', 'offre'
+      from pd_offre group by member_id
+    union all
+    select member_id, '🎄 Noël approche',
+           case when n > 1 then 'Il te reste ' || n || ' cadeaux à acheter.' else 'Il te reste un cadeau à acheter.' end || ' Touche pour voir « J''offre ».',
+           '/#offre', 'rappel'
+      from pd_rappel)
+  select coalesce(jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth,
+           'title', msg.title, 'body', msg.body, 'url', msg.url, 'tag', msg.tag)), '[]'::jsonb)
+    into v_msgs
+    from msg join public.noel_push_subs s on s.member_id = msg.member_id;
+  return jsonb_build_object('items', v_msgs);
+end $$;
+
+create or replace function public.noel_push_due()
+returns jsonb language sql security definer set search_path = public as $$
+  select public.noel_push_due_on((now() at time zone 'Europe/Paris')::date);
+$$;
+
+revoke all on function public.noel_simple_save(text,boolean), public.noel_admin_simple(text,bigint,boolean),
+  public.noel_push_due(), public.noel_push_due_on(date) from public, anon, authenticated;
+grant execute on function public.noel_simple_save(text,boolean), public.noel_admin_simple(text,bigint,boolean) to anon, authenticated;
+grant execute on function public.noel_push_due(), public.noel_push_due_on(date) to service_role;
+
+notify pgrst, 'reload schema';
+
+-- ===== Migration 2026-12-25-noel-occasions (PAS encore appliquée) =====
+-- Grand tri, seconde main, occasions spéciales, fêtes des mères et des pères (3 décembre 2026, idées de Dorian).
+-- À appliquer après 2026-12-24-noel-simple, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc. Dev d'abord.
+-- Mise en ligne : migration AVANT la page (la page envoie p_used et p_occasion à noel_gift_save).
+-- Aucune migration de données : des colonnes nouvelles, vides par défaut.
+-- 1. « ♻️ Seconde main bienvenue » : noel_gifts.used, case du formulaire (noel_gift_save gagne p_used). Ne compte pas comme une
+--    modification (changed_at). Renvoyé par noel_list (`used`) à tout le monde : c'est une précision du cadeau, pas une réservation.
+-- 2. Grand tri annuel : noel_list renvoie `added` (date d'ajout, ou du dernier « Je le veux toujours »). noel_gift_keep pose
+--    noel_gifts.kept_at (la personne ou qui gère sa liste ; pas une modification). « Retirer » = le retrait habituel (corbeille).
+--    Règle 1 : basé seulement sur ces dates ; noel_gift_keep répond pareil pour un cadeau libre ou pris.
+-- 3. Occasions spéciales (🍼 naissance, 🏡 crémaillère, 💍 mariage, 🎓 diplôme, 🎉 autre fête) : l'administrateur ouvre une occasion sur la
+--    liste d'une personne (noel_admin_occasion : genre, date, titre facultatif). Les idées cochées « pour l'occasion » (noel_gifts.occasion_on =
+--    date de l'occasion, p_occasion de noel_gift_save) sont montrées à part, en haut de SA liste, avec exactement les mêmes mécaniques
+--    (« Je l'offre », participation, surprise : la personne ne voit rien, règle 1). Ouverte jusqu'à 15 jours après la date (noel_occasion_of),
+--    puis ses idées redeviennent des idées ordinaires de la liste. Naissance : sur le profil enfant du bébé (créé par l'administrateur).
+--    `occasion` ({k, d, t}) dans noel_home (moi, listes gérées, groupes) et noel_list (member).
+-- 4. Fête des mères / des pères : l'administrateur indique qui est maman ou papa (noel_members.parent, noel_admin_parent). `fete` dans
+--    noel_home et noel_list ; la page affiche un petit bandeau deux semaines avant, vers sa liste (jamais à la personne elle-même).
+-- noel_list : copie de 2026-12-14-noel-multi ; noel_home et noel_gift_save : copies de 2026-12-19-noel-corrections ; noel_admin_views : copie
+-- de 2026-12-24-noel-simple. Seuls les ajouts décrits ci-dessus changent.
+
+alter table public.noel_gifts add column used boolean not null default false;
+alter table public.noel_gifts add column kept_at timestamptz;
+alter table public.noel_gifts add column occasion_on date;
+alter table public.noel_members add column occasion_kind text check (occasion_kind in ('naissance', 'cremaillere', 'mariage', 'diplome', 'fete'));
+alter table public.noel_members add column occasion_date date;
+alter table public.noel_members add column occasion_title text check (char_length(occasion_title) <= 40);
+alter table public.noel_members add constraint noel_members_occasion_ck check ((occasion_kind is null) = (occasion_date is null));
+alter table public.noel_members add column parent text check (parent in ('mere', 'pere'));
+
+-- Occasion ouverte d'une personne ({k, d, t}), ou null : jusqu'à 15 jours après sa date (heure de Paris)
+create or replace function public.noel_occasion_of(p_member bigint)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select case when m.occasion_kind is not null and m.occasion_date >= (now() at time zone 'Europe/Paris')::date - 15
+              then jsonb_build_object('k', m.occasion_kind, 'd', m.occasion_date, 't', m.occasion_title) end
+    from public.noel_members m where m.id = p_member;
+$$;
+revoke all on function public.noel_occasion_of(bigint) from public, anon, authenticated;
+
+-- Grand tri : « Je le veux toujours » (la personne, ou qui gère sa liste). Même réponse pour un cadeau libre ou pris (règle 1).
+create or replace function public.noel_gift_keep(p_token text, p_gift bigint)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  update public.noel_gifts g set kept_at = now()
+   where g.id = p_gift and g.removed_at is null and (g.owner_id = me.id or public.noel_manages(me.id, g.owner_id));
+  if not found then return jsonb_build_object('error', 'denied'); end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Ouvrir (ou changer) une occasion sur la liste d'une personne ; p_kind null = la fermer
+create or replace function public.noel_admin_occasion(p_token text, p_member bigint, p_kind text, p_date date, p_title text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare t text := nullif(trim(coalesce(p_title, '')), ''); today date := (now() at time zone 'Europe/Paris')::date;
+begin
+  if not public.noel_is_admin(p_token) then return jsonb_build_object('error', 'denied'); end if;
+  if p_kind is not null and (p_kind not in ('naissance', 'cremaillere', 'mariage', 'diplome', 'fete') or p_date is null
+     or p_date < today - 15 or p_date > today + 400 or char_length(t) > 40) then
+    return jsonb_build_object('error', 'invalid');
+  end if;
+  update public.noel_members set occasion_kind = p_kind, occasion_date = case when p_kind is not null then p_date end,
+         occasion_title = case when p_kind is not null then t end
+   where id = p_member and removed_at is null;
+  if not found then return jsonb_build_object('error', 'invalid'); end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- Maman / papa (fête des mères, des pères) ; null = ni l'un ni l'autre
+create or replace function public.noel_admin_parent(p_token text, p_member bigint, p_parent text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+begin
+  if not public.noel_is_admin(p_token) then return jsonb_build_object('error', 'denied'); end if;
+  if p_parent is not null and p_parent not in ('mere', 'pere') then return jsonb_build_object('error', 'invalid'); end if;
+  update public.noel_members set parent = p_parent where id = p_member and removed_at is null;
+  if not found then return jsonb_build_object('error', 'invalid'); end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- noel_admin_views : copie de 2026-12-24-noel-simple, plus `parent` et `occasion` (même passée, pour la fiche)
+create or replace function public.noel_admin_views(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.noel_is_admin(p_token) then return jsonb_build_object('error', 'denied'); end if;
+  return jsonb_build_object('members', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'hasList', m.has_list, 'seesAll', m.sees_all, 'simple', m.simple,
+      'parent', m.parent,
+      'occasion', case when m.occasion_kind is not null then jsonb_build_object('k', m.occasion_kind, 'd', m.occasion_date, 't', m.occasion_title,
+                     'open', public.noel_occasion_of(m.id) is not null) end,
+      'sees', coalesce((select jsonb_agg(v.owner_id order by v.owner_id) from public.noel_member_sees v where v.member_id = m.id), '[]'::jsonb),
+      'hiddenFrom', coalesce((select jsonb_agg(h.viewer_id order by h.viewer_id) from public.noel_member_hidden h where h.owner_id = m.id), '[]'::jsonb),
+      'managers', coalesce((select jsonb_agg(x.manager_id order by x.manager_id) from public.noel_member_managers x where x.child_id = m.id), '[]'::jsonb)))
+    from public.noel_members m where m.removed_at is null), '[]'::jsonb));
+end $$;
+
+create or replace function public.noel_list(p_token text, p_member bigint)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
+declare me public.noel_members := public.noel_auth(p_token); who public.noel_members; v_mine boolean; res jsonb; recv jsonb := '[]'::jsonb; v_occ date;
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  select * into who from public.noel_members where id = p_member;
+  if who.id is null or not public.noel_sees(me.id, who.id) then return jsonb_build_object('error', 'denied'); end if;
+  v_mine := who.id = me.id;
+  -- Occasion ouverte (naissance, crémaillère…) : ses idées sont montrées à part, en haut de la liste
+  v_occ := case when public.noel_occasion_of(who.id) is not null then who.occasion_date end;
+  if v_mine then
+    -- Aucune lecture de noel_claims ni de noel_shares (règle 1)
+    select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'title', g.title, 'size', g.size, 'color', g.color, 'note', concat_ws(' · ', g.variant, g.note),
+             'url', g.url, 'image', g.image_url, 'price', g.price, 'store', g.store, 'top', g.top, 'deco', g.deco, 'multi', g.multi,
+             'used', g.used, 'occ', coalesce(g.occasion_on = v_occ, false), 'added', to_char(greatest(g.created_at, g.kept_at) at time zone 'Europe/Paris', 'YYYY-MM-DD'))
+           order by g.top desc, g.rank nulls last, g.created_at, g.id), '[]'::jsonb)
+      into res from public.noel_gifts g where g.owner_id = who.id and g.removed_at is null and public.noel_received(g.id) is null;
+  else
+    select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'title', g.title, 'size', g.size, 'color', g.color, 'note', concat_ws(' · ', g.variant, g.note),
+             'url', g.url, 'image', g.image_url, 'price', g.price, 'store', g.store, 'top', g.top, 'deco', g.deco, 'multi', g.multi,
+             'used', g.used, 'occ', coalesce(g.occasion_on = v_occ, false), 'added', to_char(greatest(g.created_at, g.kept_at) at time zone 'Europe/Paris', 'YYYY-MM-DD'),
+             -- Idée pour plusieurs (multi) : jamais « prise », on montre qui l'offre déjà cette saison (givers)
+             'taken', not g.multi and (c.gift_id is not null or exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and public.noel_multi_open(mc.claimed_at))),
+             'mine', coalesce(c.member_id = me.id, false)
+                     or exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and mc.member_id = me.id and public.noel_multi_open(mc.claimed_at)),
+             -- Les anciennes réservations sans prénom portent un jeton de 16 caractères : pas de nom à montrer
+             'by', case when not g.multi then coalesce((select m.name from public.noel_members m where m.id = c.member_id),
+                            case when c.claimed_by !~ '^[0-9a-f]{16}$' then c.claimed_by end,
+                            (select string_agg(m.name, ', ' order by mc.claimed_at) from public.noel_multi_claims mc join public.noel_members m on m.id = mc.member_id
+                              where mc.gift_id = g.id and public.noel_multi_open(mc.claimed_at))) end,
+             'givers', case when g.multi then coalesce((select jsonb_agg(jsonb_build_object('name', m.name, 'mine', m.id = me.id) order by mc.claimed_at)
+                              from public.noel_multi_claims mc join public.noel_members m on m.id = mc.member_id
+                             where mc.gift_id = g.id and public.noel_multi_open(mc.claimed_at)), '[]'::jsonb) end,
+             'shares', coalesce((select jsonb_agg(jsonb_build_object('name', m.name, 'amount', s.amount, 'mine', m.id = me.id) order by s.created_at)
+                                   from public.noel_shares s join public.noel_members m on m.id = s.member_id where s.gift_id = g.id), '[]'::jsonb))
+           order by g.top desc, g.rank nulls last, g.created_at, g.id), '[]'::jsonb)
+      into res from public.noel_gifts g left join public.noel_claims c on c.gift_id = g.id
+     where g.owner_id = who.id and g.removed_at is null and public.noel_received(g.id) is null;
+  end if;
+  -- Cadeaux reçus aux Noëls passés : montrés à la personne (et à qui gère sa liste) une fois ce Noël passé, jamais avant (règle 1).
+  if v_mine or public.noel_manages(me.id, who.id) then
+    select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'title', g.title, 'size', g.size, 'color', g.color, 'note', g.note,
+             'url', g.url, 'image', g.image_url, 'price', g.price, 'store', g.store, 'top', g.top, 'year', public.noel_received(g.id),
+             -- Remis en cours d'année (« Marquer comme offert ») : le mois, pour « Offert en mai 2027 »
+             'given', to_char(public.noel_given_at(g.id) at time zone 'Europe/Paris', 'YYYY-MM'))
+           order by public.noel_received(g.id) desc, g.title), '[]'::jsonb)
+      into recv from public.noel_gifts g where g.owner_id = who.id and g.removed_at is null and public.noel_received(g.id) is not null;
+  end if;
+  return jsonb_build_object('member', jsonb_build_object('id', who.id, 'name', who.name, 'birth', case when who.birth_month is null then null else jsonb_build_array(who.birth_month, who.birth_day) end,
+                            'occasion', public.noel_occasion_of(who.id), 'fete', who.parent), 'mine', v_mine,
+                            'manage', public.noel_manages(me.id, who.id), 'gifts', res, 'received', recv);
+end $$;
+
+create or replace function public.noel_home(p_token text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  return jsonb_build_object(
+    'me', jsonb_build_object('id', me.id, 'name', me.name, 'admin', me.is_admin, 'hasList', me.has_list, 'birth', case when me.birth_month is null then null else jsonb_build_array(me.birth_month, me.birth_day) end,
+                             'occasion', public.noel_occasion_of(me.id),
+                             'count', (select count(*) from public.noel_gifts g where g.owner_id = me.id and g.removed_at is null and public.noel_received(g.id) is null)),
+    'managed', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'birth', case when m.birth_month is null then null else jsonb_build_array(m.birth_month, m.birth_day) end,
+          'occasion', public.noel_occasion_of(m.id), 'fete', m.parent,
+          'count', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null),
+          -- encore libres (ni prises, ni d'une idée pour plusieurs « prise » avant d'être repassée en ordinaire) : même règle que `taken` de noel_list
+          'free', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                     and (g.multi or (not exists (select 1 from public.noel_claims c where c.gift_id = g.id)
+                                      and not exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and public.noel_multi_open(mc.claimed_at))))),
+          'offered', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                        and (exists (select 1 from public.noel_claims c where c.gift_id = g.id and c.member_id = me.id)
+                          or exists (select 1 from public.noel_shares s where s.gift_id = g.id and s.member_id = me.id)
+                          or exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and mc.member_id = me.id and public.noel_multi_open(mc.claimed_at))))) order by m.name)
+        from public.noel_member_managers x join public.noel_members m on m.id = x.child_id
+       where x.manager_id = me.id and m.removed_at is null), '[]'::jsonb),
+    'groups', coalesce((select jsonb_agg(jsonb_build_object('id', gr.id, 'name', gr.name,
+        'members', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'birth', case when m.birth_month is null then null else jsonb_build_array(m.birth_month, m.birth_day) end,
+          'occasion', public.noel_occasion_of(m.id), 'fete', m.parent,
+              'count', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null),
+          -- encore libres (ni prises, ni d'une idée pour plusieurs « prise » avant d'être repassée en ordinaire) : même règle que `taken` de noel_list
+          'free', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                     and (g.multi or (not exists (select 1 from public.noel_claims c where c.gift_id = g.id)
+                                      and not exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and public.noel_multi_open(mc.claimed_at))))),
+              -- ce que JE lui offre (m n'est jamais moi)
+              'offered', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                            and (exists (select 1 from public.noel_claims c where c.gift_id = g.id and c.member_id = me.id)
+                              or exists (select 1 from public.noel_shares s where s.gift_id = g.id and s.member_id = me.id)
+                          or exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and mc.member_id = me.id and public.noel_multi_open(mc.claimed_at))))) order by m.name)
+            from public.noel_group_members x join public.noel_members m on m.id = x.member_id
+           where x.group_id = gr.id and m.id <> me.id and m.has_list
+             and not public.noel_manages(me.id, m.id)
+             and not exists (select 1 from public.noel_member_hidden h where h.owner_id = m.id and h.viewer_id = me.id)
+             and (me.sees_all or exists (select 1 from public.noel_member_sees v where v.member_id = me.id and v.owner_id = m.id))), '[]'::jsonb)) order by gr.name)
+      from public.noel_groups gr join public.noel_group_members y on y.group_id = gr.id and y.member_id = me.id), '[]'::jsonb),
+    'offering', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'title', g.title, 'price', g.price, 'url', g.url, 'image', g.image_url,
+          'details', concat_ws(' · ', g.size, g.color, g.variant, g.note),
+          'ownerId', o.id, 'ownerName', o.name, 'removed', g.removed_at is not null,
+          -- « Je l'ai déjà reçu » posé par la personne pendant que je l'offrais : je suis prévenu (rien n'en revient à la personne)
+          'received', g.received_at is not null,
+          'changed', coalesce(g.changed_at > x.at, false),
+          'bought', x.bought, 'amount', x.amount, 'paid', x.paid, 'buyer', x.buyer, 'settled', x.settled, 'multi', x.multi,
+          -- Entre participants seulement (jamais dans noel_list) : qui achète, si c'est acheté, son prix payé, qui a réglé sa part
+          'shares', case when x.amount is null then '[]'::jsonb else
+              (select jsonb_agg(jsonb_build_object('name', m.name, 'amount', s.amount, 'mine', m.id = me.id,
+                        'buyer', s.buyer, 'bought', s.bought and s.buyer, 'paid', case when s.buyer then s.paid end, 'settled', s.settled) order by s.created_at)
+                 from public.noel_shares s join public.noel_members m on m.id = s.member_id where s.gift_id = g.id) end)
+        order by o.name, x.at)
+        from (select c.gift_id, c.claimed_at as at, c.bought, null::numeric as amount, c.paid, false as buyer, false as settled, false as multi
+                from public.noel_claims c where c.member_id = me.id
+              union all
+              select s.gift_id, s.created_at, s.bought and s.buyer, s.amount, case when s.buyer then s.paid end, s.buyer, s.settled, false
+                from public.noel_shares s where s.member_id = me.id
+              union all
+              -- Mes offres sur une idée pour plusieurs, encore en cours (ni remise, ni d'un Noël passé)
+              select mc.gift_id, mc.claimed_at, mc.bought, null, mc.paid, false, false, true
+                from public.noel_multi_claims mc where mc.member_id = me.id and public.noel_multi_open(mc.claimed_at)) x
+        join public.noel_gifts g on g.id = x.gift_id
+        join public.noel_members o on o.id = g.owner_id
+       where g.owner_id <> me.id and (public.noel_received(g.id) is null
+              or (g.received_at >= public.noel_season_start() and x.at >= public.noel_season_start()))), '[]'::jsonb));
+end $$;
+
+drop function public.noel_gift_save(text,bigint,text,text,text,text,text,text,numeric,text,boolean,bigint,boolean);
+create or replace function public.noel_gift_save(p_token text, p_id bigint, p_title text, p_url text, p_size text, p_color text, p_note text,
+                                                 p_image text, p_price numeric, p_store text, p_top boolean, p_owner bigint default null,
+                                                 p_multi boolean default null,
+                                                 p_used boolean default null, p_occasion boolean default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); prev public.noel_gifts; v_owner bigint; v_id bigint; v_occ date;
+        t text := trim(coalesce(p_title, '')); u text := nullif(trim(coalesce(p_url, '')), ''); n text := nullif(trim(coalesce(p_note, '')), '');
+        z text := nullif(trim(coalesce(p_size, '')), ''); k text := nullif(trim(coalesce(p_color, '')), '');
+        i text := nullif(trim(coalesce(p_image, '')), ''); s text := nullif(left(trim(coalesce(p_store, '')), 80), '');
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  if char_length(t) not between 1 and 120 or char_length(n) > 500 or char_length(z) > 80 or char_length(k) > 80
+     or (u is not null and (u !~* '^https?://' or char_length(u) > 2000))
+     or (i is not null and (i !~ '^https://' or char_length(i) > 2000))
+     or (p_price is not null and (p_price <= 0 or p_price >= 100000)) then
+    return jsonb_build_object('error', 'invalid');
+  end if;
+  if p_id is null then
+    v_owner := coalesce(p_owner, me.id);
+    if v_owner <> me.id and not public.noel_manages(me.id, v_owner)
+       and not (me.is_admin and exists (select 1 from public.noel_members where id = v_owner)) then
+      return jsonb_build_object('error', 'denied');
+    end if;
+    if (select count(*) from public.noel_gifts g where g.owner_id = v_owner and g.removed_at is null
+        and public.noel_received(g.id) is null) >= 100 then return jsonb_build_object('error', 'full'); end if;
+    v_occ := (select case when public.noel_occasion_of(o.id) is not null then o.occasion_date end from public.noel_members o where o.id = v_owner);
+    insert into public.noel_gifts(owner_id, title, url, size, color, note, image_url, price, store, top, multi, used, occasion_on)
+    values (v_owner, t, u, z, k, n, i, p_price, s, coalesce(p_top, false), coalesce(p_multi, false), coalesce(p_used, false),
+            case when p_occasion then v_occ end) returning id into v_id;
+  else
+    select * into prev from public.noel_gifts where id = p_id and (owner_id = me.id or me.is_admin or public.noel_manages(me.id, owner_id))
+       and removed_at is null for update;
+    if prev.id is null then return jsonb_build_object('error', 'denied'); end if;
+    v_id := prev.id;
+    v_occ := (select case when public.noel_occasion_of(o.id) is not null then o.occasion_date end from public.noel_members o where o.id = prev.owner_id);
+    -- Passée en « plusieurs » alors qu'elle est prise : la prise devient une offre multi (sans rien en dire)
+    if coalesce(p_multi, prev.multi) and not prev.multi and public.noel_received(prev.id) is null then
+      insert into public.noel_multi_claims(gift_id, member_id, claimed_at, bought, paid)
+        select c.gift_id, c.member_id, c.claimed_at, c.bought, c.paid from public.noel_claims c
+         where c.gift_id = prev.id and c.member_id is not null
+        on conflict do nothing;
+      delete from public.noel_claims where gift_id = prev.id and member_id is not null;
+    end if;
+    update public.noel_gifts set title = t, url = u, size = z, color = k, note = n, variant = null, image_url = i, price = p_price, store = s,
+      top = coalesce(p_top, false), multi = coalesce(p_multi, prev.multi),
+      -- Ni « seconde main », ni l'occasion ne comptent comme une modification (changed_at) : l'objet est le même
+      used = coalesce(p_used, prev.used),
+      occasion_on = case when p_occasion is null then prev.occasion_on when p_occasion then coalesce(v_occ, prev.occasion_on) end,
+      -- Daté qu'il soit réservé ou non (règle 1)
+      changed_at = case when (prev.title, prev.url, prev.size, prev.color, nullif(concat_ws(' · ', prev.variant, prev.note), ''))
+                             is distinct from (t, u, z, k, n) then now() else prev.changed_at end
+     where id = p_id;
+  end if;
+  return jsonb_build_object('ok', true, 'id', v_id);
+end $$;
+
+revoke all on function public.noel_gift_save(text,bigint,text,text,text,text,text,text,numeric,text,boolean,bigint,boolean,boolean,boolean) from public;
+grant execute on function public.noel_gift_save(text,bigint,text,text,text,text,text,text,numeric,text,boolean,bigint,boolean,boolean,boolean) to anon, authenticated;
+revoke all on function public.noel_gift_keep(text,bigint), public.noel_admin_occasion(text,bigint,text,date,text), public.noel_admin_parent(text,bigint,text) from public;
+grant execute on function public.noel_gift_keep(text,bigint), public.noel_admin_occasion(text,bigint,text,date,text), public.noel_admin_parent(text,bigint,text) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===== Migration 2026-12-26-noel-livraison (PAS encore appliquée) =====
+-- Délai de livraison annoncé, alerte dans « J'offre », textes des stickers plus longs (3 décembre 2026, idées de Dorian).
+-- À appliquer après 2026-12-25-noel-occasions, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc. Dev d'abord.
+-- Mise en ligne : migration AVANT la page (la page envoie p_ship_min / p_ship_max et des textes de stickers plus longs).
+-- Aucune migration de données.
+-- 1. noel_gifts.ship_min / ship_max (jours, 0 à 60) : délai de livraison standard lu à l'ajout (données structurées de la page, Gemini sur la page,
+--    recherche Google, ou délai habituel du magasin). noel_gift_save gagne p_ship_min / p_ship_max : null = garder, sauf si le lien change.
+--    Ne compte pas comme une modification (changed_at). Pas une donnée de réservation.
+-- 2. noel_home.offering : `ship` ([min, max]) et `at` (date de ma prise, heure de Paris) : la page prévient celui qui offre quand il n'a pas
+--    encore coché « C'est acheté » et que la date approche (Noël, anniversaire, occasion) ou que sa prise date. Seulement à celui qui offre (règle 1).
+-- 3. noel_style_clean : bulle 60 caractères (au lieu de 24), post-it 120 (au lieu de 40). Copie EXACTE de 2026-12-23-noel-fetes sauf ces deux nombres.
+-- noel_home et noel_gift_save : copies de 2026-12-25-noel-occasions, plus ce qui est décrit ci-dessus.
+
+alter table public.noel_gifts add column ship_min smallint check (ship_min between 0 and 60);
+alter table public.noel_gifts add column ship_max smallint check (ship_max between 0 and 60);
+alter table public.noel_gifts add constraint noel_gifts_ship_ck check ((ship_min is null) = (ship_max is null) and (ship_min is null or ship_min <= ship_max));
+
+create or replace function public.noel_style_clean(p_me bigint, p_style jsonb, p_keep jsonb default null)
+returns jsonb language plpgsql stable set search_path = public as $$
+declare
+  colors   text[] := array['sapin','rouge','or','bleu','violet','rose','orange','ardoise'];
+  fonds    text[] := array['flocons','etoiles','coeurs','sapins','points','espace','magie','bd','pixel','ocean','neon','printemps','ete','automne','fete'];
+  polices  text[] := array['manuscrite','elegante','ronde','galactique','magique','bd','pixel','western'];
+  formes   text[] := array['carre','polaroid','etiquette'];
+  dispos   text[] := array['grille','grande'];
+  seps     text[] := array['guirlande','etoiles','ligne','sabre','eclair','vagues','pixels'];
+  ouvs     text[] := array['paquet','confettis','hyperespace','enveloppe','rideaux','neige','gratter'];
+  svgs     text[] := array['polenord','kraft','houx','couronne','etoile','fleur','soleil','feuille','ballon'];
+  cadres   text[] := array['bonnet','couronne','etoiles'];
+  emojis   text[] := array['🎄','🎁','⭐','🌟','⛄','🎅','🦌','🔔','🧦','🍪','🍫','🍬','🎀','🎉','🎊','🥂','✨',
+                           '🌈','🌸','🌻','🍀','🌙','🌊','🍁','🌲','🌵','🐻','🐱','🐶','🦊','🦄','🐼','🐨','🐰',
+                           '🦋','🐢','🐙','🦉','🍕','🍔','🍟','🍩','🍰','🍓','🍒','🍉','🥐','☕','🍷','🧋','⚽',
+                           '🏀','🎾','🏐','🏄','🚴','🥊','🎮','🎲','🧩','📚','🎨','🎬','🎵','🎸','🎹','📷','🎧',
+                           '🚀','🌍','🚗','⛵','💖','💚','💙','💜','🧡','💛','🔥','💎','👑','🧸','🛸','🪐','🌌',
+                           '👽','🤖','👾','🌠','🔭','🌑','💫','🌕','🦾','🪄','🧙','📜','🏰','🧚','👸','🌹','🔮',
+                           '🧪','🐉','⚡','🦢','🧊','💥','🦸','🦹','🦇','💪','🥷','🎯','🏆','🦜','⚓','💰','🧭',
+                           '🦑','🤠','🐴','🦖','🦕','🌋','🥚','🌴','🐠','🐬','🐳','🧜','🐚','🦀','🐡','🦈','🍄',
+                           '🪙','🟩','🟫','🧱','🐷','🏁','🚲','📼','🧇','🔦','📻','📺','🛹','💾','🍜','🍥','🍙',
+                           '🎏','🏯','🐲'];
+  k text; v jsonb; el jsonb; kk text; kind text; t text; s text;
+  o jsonb := '{}'; arr jsonb := '[]'; one jsonb; n int := 0; n_p int := 0; n_i int := 0; n_b int := 0;
+  allowed text[];
+  -- Photos déjà sur la liste (couverture, stickers photo) : gardées même si un autre gestionnaire les a envoyées
+  keep text[] := array(select p_keep->>'cv' where jsonb_typeof(p_keep->'cv') = 'string'
+                       union select e.v->>'i' from jsonb_array_elements(case when jsonb_typeof(p_keep->'s') = 'array' then p_keep->'s' else '[]' end) as e(v)
+                        where jsonb_typeof(e.v) = 'object' and jsonb_typeof(e.v->'i') = 'string');
+begin
+  if jsonb_typeof(p_style) <> 'object' then return null; end if;
+  for k, v in select key, value from jsonb_each(p_style) loop
+    s := case when jsonb_typeof(v) = 'string' then v #>> '{}' end;
+    if k = 'c' then
+      if s is null or not (s = any(colors)) then return null; end if;
+      if s <> 'sapin' then o := o || jsonb_build_object('c', s); end if;
+    elsif k in ('k', 'd') then
+      if s is null or s !~ '^#[0-9a-f]{6}$' then return null; end if;
+      o := o || jsonb_build_object(k, s);
+    elsif k = 'f'  then if s is null or not (s = any(fonds))   then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'p'  then if s is null or not (s = any(polices)) then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'fm' then if s is null or not (s = any(formes))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'ds' then if s is null or not (s = any(dispos))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'sp' then if s is null or not (s = any(seps))    then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'ou' then if s is null or not (s = any(ouvs))    then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'fr' then if s is null or not (s = any(cadres))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k = 'tc' then if s is null or not (s = any(colors))  then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k in ('sg', 'av', 'te') then if s is null or not (s = any(emojis)) then return null; end if; o := o || jsonb_build_object(k, s);
+    elsif k in ('sd', 'an') then
+      if v <> '1'::jsonb then return null; end if;
+      o := o || jsonb_build_object(k, 1);
+    elsif k in ('ti', 'm', 'h', 'ca') then
+      t := public.noel_clean_txt(v, case k when 'ti' then 40 when 'm' then 60 when 'h' then 40 else 300 end);
+      if t is null then return null; end if;
+      if t <> '' then o := o || jsonb_build_object(k, t); end if;
+    elsif k = 'cd' then
+      if jsonb_typeof(v) <> 'object' or exists (select 1 from jsonb_object_keys(v) x where x not in ('l', 'd')) then return null; end if;
+      t := public.noel_clean_txt(v->'l', 30); s := v->>'d';
+      if t is null or t = '' or s is null or s !~ '^\d{4}-\d{2}-\d{2}$' then return null; end if;
+      begin
+        if (s::date)::text <> s then return null; end if;
+      exception when others then return null;
+      end;
+      o := o || jsonb_build_object('cd', jsonb_build_object('l', t, 'd', s));
+    elsif k = 'cv' then
+      if s is null or s !~ '^[a-f0-9]{24}$' or not (exists (select 1 from public.noel_photos p where p.id = s and p.member_id = p_me) or s = any(keep)) then return null; end if;
+      o := o || jsonb_build_object('cv', s);
+    elsif k = 's' then
+      if jsonb_typeof(v) <> 'array' or jsonb_array_length(v) > 12 then return null; end if;
+      for el in select value from jsonb_array_elements(v) loop
+        if jsonb_typeof(el) <> 'object' then return null; end if;
+        kind := coalesce(el->>'k', 'e');
+        if kind not in ('e', 'b', 'p', 'r', 'w', 'i', 'v') or (el ? 'k' and jsonb_typeof(el->'k') <> 'string') then return null; end if;
+        allowed := array['k','x','y','z','r','fl'] || case kind when 'e' then array['e'] when 'b' then array['t'] when 'p' then array['t','q']
+                                                               when 'i' then array['i'] when 'v' then array['v'] else array['q'] end;
+        if exists (select 1 from jsonb_object_keys(el) x where not (x = any(allowed))) then return null; end if;
+        -- Position (0 à 100), taille (1 à 3), inclinaison (-45 à 45), miroir (0 ou 1) : des nombres, rien d'autre
+        if coalesce(jsonb_typeof(el->'x'), '') <> 'number' or coalesce(jsonb_typeof(el->'y'), '') <> 'number' or coalesce(jsonb_typeof(el->'z'), '') <> 'number'
+           or (el ? 'r' and jsonb_typeof(el->'r') <> 'number') or (el ? 'fl' and jsonb_typeof(el->'fl') <> 'number') then return null; end if;
+        if not ((el->>'x')::numeric between 0 and 100 and (el->>'y')::numeric between 0 and 1000 and (el->>'z')::numeric in (1, 2, 3)
+                and coalesce((el->>'r')::numeric, 0) between -45 and 45 and coalesce((el->>'fl')::numeric, 0) in (0, 1)) then return null; end if;
+        one := jsonb_build_object('x', round((el->>'x')::numeric)::int, 'y', round((el->>'y')::numeric)::int, 'z', (el->>'z')::int,
+                                  'r', round(coalesce((el->>'r')::numeric, 0))::int);
+        if coalesce((el->>'fl')::numeric, 0) = 1 then one := one || '{"fl":1}'; end if;
+        if kind = 'e' then
+          if coalesce(jsonb_typeof(el->'e'), '') <> 'string' or not ((el->>'e') = any(emojis)) then return null; end if;
+          one := one || jsonb_build_object('e', el->>'e');
+        else
+          one := one || jsonb_build_object('k', kind);
+          if kind in ('b', 'p') then
+            t := public.noel_clean_txt(el->'t', case kind when 'b' then 60 else 120 end);
+            if t is null or t = '' then return null; end if;
+            one := one || jsonb_build_object('t', t);
+            if kind = 'p' then n_p := n_p + 1; else n_b := n_b + 1; end if;
+          end if;
+          if kind in ('p', 'r', 'w') then
+            if coalesce(jsonb_typeof(el->'q'), '') <> 'number' or (el->>'q')::numeric not in (0, 1, 2, 3) then return null; end if;
+            one := one || jsonb_build_object('q', (el->>'q')::int);
+          end if;
+          if kind = 'v' then
+            if coalesce(jsonb_typeof(el->'v'), '') <> 'string' or not ((el->>'v') = any(svgs)) then return null; end if;
+            one := one || jsonb_build_object('v', el->>'v');
+          end if;
+          if kind = 'i' then
+            if coalesce(jsonb_typeof(el->'i'), '') <> 'string' or (el->>'i') !~ '^[a-f0-9]{24}$'
+               or not (exists (select 1 from public.noel_photos p where p.id = el->>'i' and p.member_id = p_me) or (el->>'i') = any(keep)) then return null; end if;
+            one := one || jsonb_build_object('i', el->>'i'); n_i := n_i + 1;
+          end if;
+        end if;
+        arr := arr || jsonb_build_array(one); n := n + 1;
+      end loop;
+      if n_p > 3 or n_b > 4 or n_i > 3 then return null; end if;
+      if n > 0 then o := o || jsonb_build_object('s', arr); end if;
+    else
+      return null;      -- clé inconnue
+    end if;
+  end loop;
+  return o;
+end $$;
+
+
+create or replace function public.noel_home(p_token text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $$
+declare me public.noel_members := public.noel_auth(p_token);
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  return jsonb_build_object(
+    'me', jsonb_build_object('id', me.id, 'name', me.name, 'admin', me.is_admin, 'hasList', me.has_list, 'birth', case when me.birth_month is null then null else jsonb_build_array(me.birth_month, me.birth_day) end,
+                             'occasion', public.noel_occasion_of(me.id),
+                             'count', (select count(*) from public.noel_gifts g where g.owner_id = me.id and g.removed_at is null and public.noel_received(g.id) is null)),
+    'managed', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'birth', case when m.birth_month is null then null else jsonb_build_array(m.birth_month, m.birth_day) end,
+          'occasion', public.noel_occasion_of(m.id), 'fete', m.parent,
+          'count', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null),
+          -- encore libres (ni prises, ni d'une idée pour plusieurs « prise » avant d'être repassée en ordinaire) : même règle que `taken` de noel_list
+          'free', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                     and (g.multi or (not exists (select 1 from public.noel_claims c where c.gift_id = g.id)
+                                      and not exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and public.noel_multi_open(mc.claimed_at))))),
+          'offered', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                        and (exists (select 1 from public.noel_claims c where c.gift_id = g.id and c.member_id = me.id)
+                          or exists (select 1 from public.noel_shares s where s.gift_id = g.id and s.member_id = me.id)
+                          or exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and mc.member_id = me.id and public.noel_multi_open(mc.claimed_at))))) order by m.name)
+        from public.noel_member_managers x join public.noel_members m on m.id = x.child_id
+       where x.manager_id = me.id and m.removed_at is null), '[]'::jsonb),
+    'groups', coalesce((select jsonb_agg(jsonb_build_object('id', gr.id, 'name', gr.name,
+        'members', coalesce((select jsonb_agg(jsonb_build_object('id', m.id, 'name', m.name, 'birth', case when m.birth_month is null then null else jsonb_build_array(m.birth_month, m.birth_day) end,
+          'occasion', public.noel_occasion_of(m.id), 'fete', m.parent,
+              'count', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null),
+          -- encore libres (ni prises, ni d'une idée pour plusieurs « prise » avant d'être repassée en ordinaire) : même règle que `taken` de noel_list
+          'free', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                     and (g.multi or (not exists (select 1 from public.noel_claims c where c.gift_id = g.id)
+                                      and not exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and public.noel_multi_open(mc.claimed_at))))),
+              -- ce que JE lui offre (m n'est jamais moi)
+              'offered', (select count(*) from public.noel_gifts g where g.owner_id = m.id and g.removed_at is null and public.noel_received(g.id) is null
+                            and (exists (select 1 from public.noel_claims c where c.gift_id = g.id and c.member_id = me.id)
+                              or exists (select 1 from public.noel_shares s where s.gift_id = g.id and s.member_id = me.id)
+                          or exists (select 1 from public.noel_multi_claims mc where mc.gift_id = g.id and mc.member_id = me.id and public.noel_multi_open(mc.claimed_at))))) order by m.name)
+            from public.noel_group_members x join public.noel_members m on m.id = x.member_id
+           where x.group_id = gr.id and m.id <> me.id and m.has_list
+             and not public.noel_manages(me.id, m.id)
+             and not exists (select 1 from public.noel_member_hidden h where h.owner_id = m.id and h.viewer_id = me.id)
+             and (me.sees_all or exists (select 1 from public.noel_member_sees v where v.member_id = me.id and v.owner_id = m.id))), '[]'::jsonb)) order by gr.name)
+      from public.noel_groups gr join public.noel_group_members y on y.group_id = gr.id and y.member_id = me.id), '[]'::jsonb),
+    'offering', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'title', g.title, 'price', g.price, 'url', g.url, 'image', g.image_url,
+          'details', concat_ws(' · ', g.size, g.color, g.variant, g.note),
+          'ownerId', o.id, 'ownerName', o.name, 'removed', g.removed_at is not null,
+          -- « Je l'ai déjà reçu » posé par la personne pendant que je l'offrais : je suis prévenu (rien n'en revient à la personne)
+          'received', g.received_at is not null,
+          'changed', coalesce(g.changed_at > x.at, false),
+          -- Délai de livraison annoncé par le site ([min, max] jours) et date de ma prise : alerte « pas encore acheté » dans « J'offre »
+          'ship', case when g.ship_min is not null then jsonb_build_array(g.ship_min, g.ship_max) end,
+          'at', to_char(x.at at time zone 'Europe/Paris', 'YYYY-MM-DD'),
+          'bought', x.bought, 'amount', x.amount, 'paid', x.paid, 'buyer', x.buyer, 'settled', x.settled, 'multi', x.multi,
+          -- Entre participants seulement (jamais dans noel_list) : qui achète, si c'est acheté, son prix payé, qui a réglé sa part
+          'shares', case when x.amount is null then '[]'::jsonb else
+              (select jsonb_agg(jsonb_build_object('name', m.name, 'amount', s.amount, 'mine', m.id = me.id,
+                        'buyer', s.buyer, 'bought', s.bought and s.buyer, 'paid', case when s.buyer then s.paid end, 'settled', s.settled) order by s.created_at)
+                 from public.noel_shares s join public.noel_members m on m.id = s.member_id where s.gift_id = g.id) end)
+        order by o.name, x.at)
+        from (select c.gift_id, c.claimed_at as at, c.bought, null::numeric as amount, c.paid, false as buyer, false as settled, false as multi
+                from public.noel_claims c where c.member_id = me.id
+              union all
+              select s.gift_id, s.created_at, s.bought and s.buyer, s.amount, case when s.buyer then s.paid end, s.buyer, s.settled, false
+                from public.noel_shares s where s.member_id = me.id
+              union all
+              -- Mes offres sur une idée pour plusieurs, encore en cours (ni remise, ni d'un Noël passé)
+              select mc.gift_id, mc.claimed_at, mc.bought, null, mc.paid, false, false, true
+                from public.noel_multi_claims mc where mc.member_id = me.id and public.noel_multi_open(mc.claimed_at)) x
+        join public.noel_gifts g on g.id = x.gift_id
+        join public.noel_members o on o.id = g.owner_id
+       where g.owner_id <> me.id and (public.noel_received(g.id) is null
+              or (g.received_at >= public.noel_season_start() and x.at >= public.noel_season_start()))), '[]'::jsonb));
+end $$;
+
+
+drop function public.noel_gift_save(text,bigint,text,text,text,text,text,text,numeric,text,boolean,bigint,boolean,boolean,boolean);
+create or replace function public.noel_gift_save(p_token text, p_id bigint, p_title text, p_url text, p_size text, p_color text, p_note text,
+                                                 p_image text, p_price numeric, p_store text, p_top boolean, p_owner bigint default null,
+                                                 p_multi boolean default null,
+                                                 p_used boolean default null, p_occasion boolean default null,
+                                                 p_ship_min int default null, p_ship_max int default null)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.noel_members := public.noel_auth(p_token); prev public.noel_gifts; v_owner bigint; v_id bigint; v_occ date;
+        t text := trim(coalesce(p_title, '')); u text := nullif(trim(coalesce(p_url, '')), ''); n text := nullif(trim(coalesce(p_note, '')), '');
+        z text := nullif(trim(coalesce(p_size, '')), ''); k text := nullif(trim(coalesce(p_color, '')), '');
+        i text := nullif(trim(coalesce(p_image, '')), ''); s text := nullif(left(trim(coalesce(p_store, '')), 80), '');
+begin
+  if me.id is null then return jsonb_build_object('error', 'session'); end if;
+  if char_length(t) not between 1 and 120 or char_length(n) > 500 or char_length(z) > 80 or char_length(k) > 80
+     or (u is not null and (u !~* '^https?://' or char_length(u) > 2000))
+     or (i is not null and (i !~ '^https://' or char_length(i) > 2000))
+     or (p_price is not null and (p_price <= 0 or p_price >= 100000))
+     or (p_ship_min is null) <> (p_ship_max is null) or p_ship_min < 0 or p_ship_max > 60 or p_ship_min > p_ship_max then
+    return jsonb_build_object('error', 'invalid');
+  end if;
+  if p_id is null then
+    v_owner := coalesce(p_owner, me.id);
+    if v_owner <> me.id and not public.noel_manages(me.id, v_owner)
+       and not (me.is_admin and exists (select 1 from public.noel_members where id = v_owner)) then
+      return jsonb_build_object('error', 'denied');
+    end if;
+    if (select count(*) from public.noel_gifts g where g.owner_id = v_owner and g.removed_at is null
+        and public.noel_received(g.id) is null) >= 100 then return jsonb_build_object('error', 'full'); end if;
+    v_occ := (select case when public.noel_occasion_of(o.id) is not null then o.occasion_date end from public.noel_members o where o.id = v_owner);
+    insert into public.noel_gifts(owner_id, title, url, size, color, note, image_url, price, store, top, multi, used, occasion_on, ship_min, ship_max)
+    values (v_owner, t, u, z, k, n, i, p_price, s, coalesce(p_top, false), coalesce(p_multi, false), coalesce(p_used, false),
+            case when p_occasion then v_occ end, p_ship_min, p_ship_max) returning id into v_id;
+  else
+    select * into prev from public.noel_gifts where id = p_id and (owner_id = me.id or me.is_admin or public.noel_manages(me.id, owner_id))
+       and removed_at is null for update;
+    if prev.id is null then return jsonb_build_object('error', 'denied'); end if;
+    v_id := prev.id;
+    v_occ := (select case when public.noel_occasion_of(o.id) is not null then o.occasion_date end from public.noel_members o where o.id = prev.owner_id);
+    -- Passée en « plusieurs » alors qu'elle est prise : la prise devient une offre multi (sans rien en dire)
+    if coalesce(p_multi, prev.multi) and not prev.multi and public.noel_received(prev.id) is null then
+      insert into public.noel_multi_claims(gift_id, member_id, claimed_at, bought, paid)
+        select c.gift_id, c.member_id, c.claimed_at, c.bought, c.paid from public.noel_claims c
+         where c.gift_id = prev.id and c.member_id is not null
+        on conflict do nothing;
+      delete from public.noel_claims where gift_id = prev.id and member_id is not null;
+    end if;
+    update public.noel_gifts set title = t, url = u, size = z, color = k, note = n, variant = null, image_url = i, price = p_price, store = s,
+      top = coalesce(p_top, false), multi = coalesce(p_multi, prev.multi),
+      -- Ni « seconde main », ni l'occasion ne comptent comme une modification (changed_at) : l'objet est le même
+      used = coalesce(p_used, prev.used),
+      occasion_on = case when p_occasion is null then prev.occasion_on when p_occasion then coalesce(v_occ, prev.occasion_on) end,
+      -- Délai de livraison : celui du lien relu, sinon celui d'avant ; un autre lien efface l'ancien délai (il était celui d'un autre site)
+      ship_min = case when p_ship_min is not null then p_ship_min when u is distinct from prev.url then null else prev.ship_min end,
+      ship_max = case when p_ship_max is not null then p_ship_max when u is distinct from prev.url then null else prev.ship_max end,
+      -- Daté qu'il soit réservé ou non (règle 1)
+      changed_at = case when (prev.title, prev.url, prev.size, prev.color, nullif(concat_ws(' · ', prev.variant, prev.note), ''))
+                             is distinct from (t, u, z, k, n) then now() else prev.changed_at end
+     where id = p_id;
+  end if;
+  return jsonb_build_object('ok', true, 'id', v_id);
+end $$;
+
+
+revoke all on function public.noel_style_clean(bigint,jsonb,jsonb) from public, anon, authenticated;
+revoke all on function public.noel_gift_save(text,bigint,text,text,text,text,text,text,numeric,text,boolean,bigint,boolean,boolean,boolean,integer,integer) from public;
+grant execute on function public.noel_gift_save(text,bigint,text,text,text,text,text,text,numeric,text,boolean,bigint,boolean,boolean,boolean,integer,integer) to anon, authenticated;
+
+notify pgrst, 'reload schema';

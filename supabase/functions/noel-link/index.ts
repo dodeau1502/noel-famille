@@ -4,7 +4,7 @@
 import { assertPublic, readMerchant } from "../shared/net.ts";
 import { nameFromUrl } from "./guess.js";
 import { allowed as aiAllowed, gemini } from "../noel-capture/index.ts";
-import { lookupRequest, parseLookup } from "../noel-capture/gemini.js";
+import { hostOf, lookupRequest, parseLookup, parseShip, shipRequest } from "../noel-capture/gemini.js";
 import { pageMaterial, pageRequest, parsePage } from "./page.js";
 import { candidates, imageQuery, searchUrl } from "./photos.js";
 
@@ -12,7 +12,7 @@ const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 
 // Identifiant du membre si la session est valide, sinon null
-async function memberOf(token: string): Promise<number | null> {
+export async function memberOf(token: string): Promise<number | null> {
   const url = Deno.env.get("SUPABASE_URL")!, key = Deno.env.get("SUPABASE_ANON_KEY")!;
   const r = await fetch(`${url}/rest/v1/rpc/noel_home`, {
     method: "POST",
@@ -70,6 +70,19 @@ async function findPhotos(id: number, query: string, link: string, now = Date.no
   }
 }
 
+// Délai de livraison standard d'un magasin (recherche Google par Gemini), gardé 7 jours par magasin (en mémoire) : une recherche par site, pas par lien
+const shipCache = new Map<string, { at: number; ship: number[] | null }>();
+async function storeShip(host: string): Promise<number[] | null> {
+  if (!host) return null;
+  const c = shipCache.get(host);
+  if (c && Date.now() - c.at < 7 * 864e5) return c.ship;
+  let ship: number[] | null = null;
+  try { ship = parseShip(await gemini(shipRequest(host), 15_000, true)); } catch (_) { return null; }   // erreur : on retentera plus tard
+  if (shipCache.size > 500) shipCache.clear();
+  shipCache.set(host, { at: Date.now(), ship });
+  return ship;
+}
+
 export async function handler(req: Request): Promise<Response> {
   if (req.method !== "POST") return json({ error: "méthode" }, 405);
   let body: { token?: string; url?: string };
@@ -85,6 +98,8 @@ export async function handler(req: Request): Promise<Response> {
   let store = i?.store || "";
   if (!store) { try { store = new URL(page.url || link).hostname.replace(/^www\./, ""); } catch (_) {} }
   let color = "", size = "", details = "";
+  // Délai de livraison : données structurées de la page, sinon ce que Gemini lit sur la page, la recherche, ou le délai habituel du magasin
+  let ship: number[] | null = i?.ship ?? null;
   // Gemini (si la clé est posée) : une unité des limites par lien, même s'il y a deux appels
   const ai = !!Deno.env.get("GEMINI_API_KEY") && aiAllowed(id);
   // 1. Page lue par notre serveur : Gemini la lit et remplit toute la fiche (couleur, taille, précisions, bon prix, bonne photo)
@@ -97,6 +112,7 @@ export async function handler(req: Request): Promise<Response> {
         price = g.price ?? price;
         image = g.image || image;
         ({ color, size, details } = g);
+        ship = ship ?? g.ship;
       }
     } catch (_) { /* Gemini indisponible : on garde la lecture simple */ }
   }
@@ -110,14 +126,17 @@ export async function handler(req: Request): Promise<Response> {
         if (!title && g.title) { title = g.title; searched = true; }
         if (price == null && g.price != null) { price = g.price; searched = true; }
         if (!image && g.image && await isImage(g.image)) { image = g.image; searched = true; }
+        ship = ship ?? g.ship;
       }
     } catch (_) { /* Gemini indisponible : on garde ce qu'on a */ }
   }
-  // 3. Toujours pas de photo : recherche d'images d'après le nom
+  // 3. Toujours pas de photo : recherche d'images d'après le nom ; en même temps, le délai habituel du magasin s'il manque encore
+  const shipP = ai && !ship ? storeShip(hostOf(page.url || link)) : Promise.resolve(ship);
   const images = image ? [] : await findPhotos(id, imageQuery(title || nameFromUrl(page.url || link) || nameFromUrl(link), color, page.url || link), page.url || link);
   const photoSearched = !image && images.length > 0;
   if (photoSearched) image = images[0];
+  ship = await shipP;
   // Toujours rien : nom deviné d'après l'adresse, signalé par `guessed`
-  if (!title) return json({ title: nameFromUrl(page.url || link) || nameFromUrl(link), image, price, store, color, size, details, guessed: true, searched, images, photoSearched });
-  return json({ title, image, price, store, color, size, details, searched, images, photoSearched });
+  if (!title) return json({ title: nameFromUrl(page.url || link) || nameFromUrl(link), image, price, store, color, size, details, guessed: true, searched, images, photoSearched, ship });
+  return json({ title, image, price, store, color, size, details, searched, images, photoSearched, ship });
 }

@@ -4,6 +4,7 @@
 
 // Thèmes prêts à l'emploi : ne touchent qu'à l'apparence (jamais aux textes, photos, ouverture, cadre)
 const mk = (e, x, y, z = 2, r = 0) => ({k:"e", e, x, y, z, r, fl:0});
+const mv = (v, x, y, z = 2, r = 0) => ({k:"v", v, x, y, z, r, fl:0});     // sticker dessiné (SVG_ART de la page)
 const THEMES = {
   "Nuit étoilée":{c:"violet", f:"etoiles", p:"elegante", fm:"", ds:"", sp:"etoiles", s:[mk("⭐", 90, 5, 2, 10), mk("🌙", 8, 12, 3, -15), mk("✨", 80, 38, 1), mk("🌟", 14, 64, 2)]},
   "Papier kraft":{c:"orange", f:"points", p:"manuscrite", fm:"etiquette", ds:"", sp:"ligne", s:[{k:"w", q:0, x:12, y:2, z:2, r:-18, fl:0}, {k:"w", q:0, x:88, y:2, z:2, r:15, fl:0}]},
@@ -24,17 +25,43 @@ const THEMES = {
   "Far West":{c:"orange", f:"points", p:"western", fm:"etiquette", ds:"", sp:"ligne", s:[mk("🤠", 90, 4, 2, 8), mk("🌵", 8, 3, 2, 0), mk("🐴", 90, 60, 1, 0), mk("⭐", 10, 82, 1, 0)]},
   "Manga":{c:"violet", f:"bd", p:"bd", fm:"carre", ds:"", sp:"eclair", s:[mk("🍥", 90, 4, 2, 0), mk("🥷", 8, 3, 2, -6), mk("🐉", 90, 60, 1, 0), mk("🍜", 10, 82, 1, 0)]},
   "Contes de fées":{c:"rose", f:"etoiles", p:"magique", fm:"polaroid", ds:"", sp:"etoiles", s:[mk("🏰", 90, 4, 2, 0), mk("🦄", 8, 3, 2, -8), mk("👸", 90, 60, 1, 0), mk("🌹", 10, 82, 1, 10)]},
+  "Pôle Nord":{c:"rouge", f:"flocons", p:"manuscrite", fm:"etiquette", ds:"", sp:"guirlande", s:[mv("polenord", 88, 4, 2, 12), mv("houx", 10, 4, 2, -10), mv("kraft", 90, 55, 1, -8), mv("etoile", 10, 80, 1, 0)]},
+  // Thèmes de saison : les listes vivent toute l'année (anniversaires…)
+  "Printemps":{c:"rose", f:"printemps", p:"ronde", fm:"polaroid", ds:"", sp:"", s:[mv("fleur", 10, 5, 2, -12), mk("🦋", 89, 6, 2, 8), mv("fleur", 90, 55, 1, 10), mk("🌸", 11, 82, 1, 0)]},
+  "Été":{c:"orange", f:"ete", p:"manuscrite", fm:"carre", ds:"", sp:"vagues", s:[mv("soleil", 88, 5, 3, 0), mk("🌊", 10, 6, 2, 0), mk("🍉", 90, 60, 1, 10), mk("🏄", 10, 82, 1, 0)]},
+  "Automne":{c:"orange", f:"automne", p:"elegante", fm:"etiquette", ds:"", sp:"ligne", s:[mv("feuille", 10, 5, 2, -20), mk("🍁", 88, 7, 2, 12), mv("feuille", 90, 52, 1, 25), mk("🦊", 12, 84, 2, 0)]},
+  "Anniversaire":{c:"violet", f:"fete", p:"ronde", fm:"polaroid", ds:"", sp:"etoiles", s:[mv("ballon", 9, 4, 3, -8), mv("couronne", 90, 5, 2, 12), mk("🎉", 90, 60, 1, 0), mk("🍰", 10, 84, 2, 0)]},
   "Sobre":{c:"ardoise", f:"", p:"", fm:"carre", ds:"grande", sp:"ligne", s:[]}
 };
 // Thème en cours : son bouton est coché dans l'éditeur (même apparence ; les stickers déplacés ou ajoutés ne comptent pas)
 const THEME_KEYS = ["c", "f", "p", "fm", "ds", "sp"], nz = v => v === "sapin" ? "" : v || "";
 const themeOn = (d, t) => !d.k && !d.d && THEME_KEYS.every(k => nz(d[k]) === nz(t[k]));
-// « Surprends-moi » : un style au hasard, avec quelques stickers bien répartis
+// « 🎲 Décore pour moi ! » : en un geste, une combinaison toute prête et harmonieuse. Chaque ambiance va ensemble (couleur, fond, police,
+// forme, séparateur, stickers de la même famille) ; seuls les détails sont tirés au hasard. 3 stickers posés aux coins, loin des boutons.
 const rnd = a => a[Math.floor(Math.random() * a.length)];
+const AMBIANCES = [
+  {c:["sapin", "rouge"], f:["flocons", "sapins"], p:["manuscrite", "elegante"], fm:["etiquette", "polaroid"], sp:["guirlande", "etoiles"], e:["🎄", "⭐", "🎁", "🔔", "🦌", "⛄"], v:["houx", "etoile", "polenord"]},
+  {c:["violet", "bleu"], f:["etoiles"], p:["elegante", "magique"], fm:["", "polaroid"], sp:["etoiles"], e:["🌙", "⭐", "✨", "🌟", "💫"]},
+  {c:["rose", "violet"], f:["coeurs", "printemps"], p:["ronde", "manuscrite"], fm:["polaroid"], sp:["", "etoiles"], e:["💖", "🎀", "🌸", "🍓", "🦋"], v:["fleur"]},
+  {c:["orange", "or"], f:["automne", "points"], p:["elegante", "manuscrite"], fm:["etiquette"], sp:["ligne"], e:["🍁", "🦊", "🍄", "🦉", "☕"], v:["feuille"]},
+  {c:["bleu", "sapin"], f:["ocean"], p:["ronde"], fm:["", "carre"], sp:["vagues"], e:["🐠", "🐚", "🐙", "🌊", "⚓"]},
+  {c:["orange", "rose"], f:["ete"], p:["manuscrite", "ronde"], fm:["carre", "polaroid"], sp:["vagues", ""], e:["🍉", "🌴", "🏄", "🌈", "🍓"], v:["soleil"]},
+  {c:["violet", "rose", "or"], f:["fete"], p:["ronde"], fm:["polaroid"], sp:["etoiles"], e:["🎉", "🍰", "🎊", "🎁", "✨"], v:["ballon", "couronne"]},
+  {c:["ardoise", "sapin"], f:["", "points"], p:["elegante"], fm:["carre"], sp:["ligne"], e:["☕", "📚", "🌲", "🍀"], v:["feuille"]},
+  {c:["rouge", "or"], f:["bd"], p:["bd"], fm:["carre"], sp:["eclair"], e:["💥", "⚡", "⭐", "🚀"]}
+].map(a => ({...a, c:a.c.filter(k => k in PAL), f:a.f.filter(k => !k || k in FONDS), p:a.p.filter(k => k in POLICES), fm:a.fm.filter(k => !k || k in FORMES),
+  sp:a.sp.filter(k => !k || k in SEPS), e:a.e.filter(x => EMOJIS.includes(x))   /* sécurité : valeurs acceptées par la base */, v:(a.v || []).filter(k => k in SVGS)}));
+let lastLook = -1;
 function randomLook(){
-  const cols = Object.keys(PAL), col = rnd(cols), n = 3 + Math.floor(Math.random() * 3), at = [[10, 8], [90, 8], [8, 45], [92, 50], [12, 85], [88, 88]].sort(() => Math.random() - .5);
-  return {c:col === "sapin" ? "" : col, k:"", d:"", f:rnd(["", ...Object.keys(FONDS)]), p:rnd(["", ...Object.keys(POLICES)]), fm:rnd(["", ...Object.keys(FORMES)]), ds:"", sp:rnd(["", ...Object.keys(SEPS)]),
-    s:at.slice(0, n).map(([x, y]) => mk(rnd(EMOJIS), x, y, 1 + Math.floor(Math.random() * 3), Math.floor(Math.random() * 41) - 20))};
+  let i = Math.floor(Math.random() * AMBIANCES.length);
+  if(i === lastLook) i = (i + 1) % AMBIANCES.length;          // jamais deux fois de suite la même ambiance
+  lastLook = i;
+  const a = AMBIANCES[i], col = rnd(a.c.length ? a.c : ["sapin"]);
+  // Coins du haut, puis un côté plus bas : rien au milieu, où sont les cadeaux et leurs boutons
+  const spots = [[9, 4, -12], [90, 5, 10], rnd([[91, 48, 8], [9, 55, -8]])];
+  const pool = [...a.e.map(e => x => mk(e, ...x)), ...a.v.map(v => x => mv(v, ...x))].sort(() => Math.random() - .5);
+  return {c:col === "sapin" ? "" : col, k:"", d:"", f:rnd(a.f.length ? a.f : [""]), p:rnd(a.p.length ? a.p : [""]), fm:rnd(a.fm.length ? a.fm : [""]), ds:"",
+    sp:rnd(a.sp.length ? a.sp : [""]), s:spots.map(([x, y, r], n) => pool[n % pool.length]([x, y, n === 2 ? 1 : 2, r]))};
 }
 
 /* ---------- Personnaliser une liste ---------- */
@@ -73,11 +100,11 @@ function canvasHtml(d){
 }
 // Outils du sticker choisi (à la place des onglets)
 function toolsHtml(d){
-  const cur = d.s[d.sel], kind = cur.k, label = kind === "b" ? "la bulle" : kind === "p" ? "le post-it" : kind === "r" ? "le ruban" : kind === "w" ? "le scotch" : kind === "i" ? "la photo" : "le sticker";
+  const cur = d.s[d.sel], kind = cur.k, label = kind === "b" ? "la bulle" : kind === "p" ? "le post-it" : kind === "r" ? "le ruban" : kind === "w" ? "le scotch" : kind === "i" ? "la photo" : kind === "v" ? "le dessin" : "le sticker";
   const btn = (a, text, on = true) => `<button type="button" class="btn small ghost" data-sa="${a}"${on ? "" : " disabled"}>${text}</button>`;
   return `<div class="edtools" role="group" aria-label="Le sticker choisi">
     <p><b>Glisse ${label}</b> avec le doigt (ou la souris) pour le placer.</p>
-    ${kind === "b" || kind === "p" ? `<label>Texte<input type="text" data-stxt maxlength="${kind === "b" ? 24 : 40}" value="${esc(cur.t)}"></label>` : ""}
+    ${kind === "b" || kind === "p" ? `<label>Texte<textarea class="field" data-stxt rows="2" maxlength="${kind === "b" ? STK_TXT_B : STK_TXT_P}">${esc(cur.t)}</textarea></label>` : ""}
     <div class="tools">${btn("small", "− Plus petit", cur.z > 1)}${btn("big", "+ Plus grand", cur.z < 3)}${btn("turn", "↻ Pencher")}
       ${kind !== "b" && kind !== "p" ? btn("flip", "⇋ Miroir") : ""}${kind === "p" || kind === "r" || kind === "w" ? btn("col", "🎨 Couleur") : ""}
       <button type="button" class="btn small danger" data-sa="del">Enlever</button></div>
@@ -87,13 +114,15 @@ function toolsHtml(d){
 // Contenu de chaque onglet du tiroir
 function panelHtml(d, person, mine){
   const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX, pack = Object.keys(PACKS)[d.pack] || Object.keys(PACKS)[0];
-  if(d.tab === "th") return `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).map(([n, t]) => { const on = themeOn(d, t), e = (t.s.find(x => x.k === "e") || {}).e || "🎨"; return `<button type="button" class="btn small thm" data-theme="${esc(n)}" aria-pressed="${on}"><span aria-hidden="true">${on ? "✓" : e}</span> ${esc(n)}</button>`; }).join("")}<button type="button" class="btn small" data-dice>🎲 Surprends-moi</button></div>
+  if(d.tab === "th") return `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).map(([n, t]) => { const on = themeOn(d, t), e = (t.s.find(x => x.k === "e") || {}).e || "🎨"; return `<button type="button" class="btn small thm" data-theme="${esc(n)}" aria-pressed="${on}"><span aria-hidden="true">${on ? "✓" : e}</span> ${esc(n)}</button>`; }).join("")}<button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button></div>
     <p class="muted">Un thème change l'apparence ; tes textes et tes photos restent.</p>`;
   if(d.tab === "st") return `<h2>Stickers <span class="muted">${d.s.length} sur ${STK_MAX}</span></h2>
     <p class="muted">Touche-en un : il se pose sur la partie de la liste que tu vois. Tu le glisses ensuite où tu veux.</p>
     <div class="row packs">${Object.keys(PACKS).map((n, i) => `<button type="button" class="btn small" data-pack="${i}" aria-pressed="${n === pack}">${n}</button>`).join("")}</div>
     <div class="stkgrid" role="group" aria-label="Ajouter un sticker">${PACKS[pack].map(e => `<button type="button" data-ss="${e}"${full ? " disabled" : ""}>${e}</button>`).join("")}</div>
-    <label>Texte d'une bulle ou d'un post-it<input type="text" name="newt" maxlength="40" placeholder="Ex. : J'adore !"></label>
+    <p class="muted">Dessins faits maison</p>
+    <div class="stkgrid svgs" role="group" aria-label="Ajouter un dessin">${Object.entries(SVGS).map(([k, l]) => `<button type="button" data-sv="${k}" title="${esc(l)}" aria-label="${esc(l)}"${full ? " disabled" : ""}>${SVG_ART[k]}</button>`).join("")}</div>
+    <label>Texte d'une bulle (${STK_TXT_B} lettres) ou d'un post-it (${STK_TXT_P})<textarea class="field" name="newt" rows="2" maxlength="${STK_TXT_P}" placeholder="Ex. : J'adore les livres et les jeux de société !"></textarea></label>
     <div class="row"><button type="button" class="btn small ghost" data-addk="b"${full || nS("b") >= STK_BULLE ? " disabled" : ""}>💬 Bulle</button>
       <button type="button" class="btn small ghost" data-addk="p"${full || nS("p") >= STK_POSTIT ? " disabled" : ""}>📝 Post-it</button>
       <button type="button" class="btn small ghost" data-addk="r"${full ? " disabled" : ""}>🎀 Ruban</button>
@@ -146,6 +175,7 @@ function styleView(){
     <button type="button" class="btn" data-savestyle>Enregistrer</button></div>
   ${errHtml()}${d.note ? `<p class="muted">${esc(d.note)}</p>` : ""}
   <p class="muted">${mine ? "Voici ta liste comme la famille la verra." : "Voici la liste de " + esc(person.name) + " comme la famille la verra."} Choisis en bas. Touche un sticker pour le bouger.</p>
+  <div class="row"><button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button><span class="muted">Encore une fois pour une autre idée.</span></div>
   <div data-preview>${canvasHtml(d)}</div>
   ${sheetHtml(d, person, mine)}`;
 }
@@ -181,7 +211,25 @@ function dragTo(cx, cy){
   const r = drag.box.getBoundingClientRect(), x = sdraft.s[sdraft.sel];
   if(!x || !r.width || !r.height) return;
   x.x = Math.round(clampN((cx - r.left) / r.width * 100, 0, 100, 50)); x.y = Math.round(clampN((cy - r.top) / 6, 0, yMax(r), 50)); drag.moved = true;   // y : même règle que .sp
+  // Aimant d'alignement : près du milieu de la liste, ou de la colonne / de la ligne d'un autre sticker, il s'y colle et une fine ligne guide apparaît
+  const others = sdraft.s.filter((_, i) => i !== sdraft.sel), near = (vals, v) => vals.reduce((b, w) => Math.abs(w - v) < Math.abs(b - v) ? w : b, Infinity);
+  const nx = near([50, ...others.map(o => o.x)], x.x), ny = near(others.map(o => o.y), x.y);
+  const sx = Math.abs(nx - x.x) <= SNAP_X ? nx : null, sy = Math.abs(ny - x.y) <= SNAP_Y ? ny : null;
+  if(sx != null) x.x = sx;
+  if(sy != null) x.y = sy;
+  if((sx != null && drag.sx == null) || (sy != null && drag.sy == null)) try{ navigator.vibrate && navigator.vibrate(6); }catch(e){}   // petit « clic » au doigt (Android)
+  drag.sx = sx; drag.sy = sy;
+  guide(drag.box, "v", sx); guide(drag.box, "h", sy);
   drag.el.style.setProperty("--x", x.x); drag.el.style.setProperty("--y", x.y);
+}
+// Aimant : 2,5 % de la largeur (une dizaine de pixels sur téléphone), 2 points de 6 px en hauteur
+const SNAP_X = 2.5, SNAP_Y = 2;
+// Ligne guide (verticale v à x %, horizontale h à y points) posée dans le cadre pendant le glisser ; v null = l'enlever
+function guide(box, kind, v){
+  let g = box.querySelector(":scope > .edguide." + kind);
+  if(v == null){ if(g) g.remove(); return; }
+  if(!g){ g = document.createElement("i"); g.className = "edguide " + kind; g.setAttribute("aria-hidden", "true"); box.append(g); }
+  g.style.setProperty(kind === "v" ? "--x" : "--y", v);
 }
 function autoScroll(){
   if(!drag) return void (dragScroll = 0);
@@ -201,7 +249,7 @@ app.addEventListener("pointermove", e=>{
   drag.cx = e.clientX; drag.cy = e.clientY; dragTo(e.clientX, e.clientY);
   if(!dragScroll) autoScroll();
 });
-const dragEnd = () => { if(drag){ if(drag.moved){ HIST.u.push(drag.before); HIST.r = []; } drag = null; cancelAnimationFrame(dragScroll); dragScroll = 0; render(); } };
+const dragEnd = () => { if(drag){ drag.box.querySelectorAll(":scope > .edguide").forEach(g => g.remove()); if(drag.moved){ HIST.u.push(drag.before); HIST.r = []; } drag = null; cancelAnimationFrame(dragScroll); dragScroll = 0; render(); } };
 app.addEventListener("pointerup", dragEnd); app.addEventListener("pointercancel", dragEnd);
 
 // Boutons de l'éditeur, dont « copier l'apparence d'une autre liste » pendant l'édition
@@ -221,9 +269,9 @@ app.addEventListener("click", e=>{
     if(sdraft){ const base = cleanStyle(Object.fromEntries(STYLE_KEYS.map(k => [k, sdraft[k]]).concat([["cd", draftRaw(sdraft).cd]])));
       commit(); Object.assign(sdraft, {...base, ...copyVisual(+d.copy)}, {sel:-1, note:"Style copié : touche « Enregistrer » pour le garder."}); return render(); }
   }
-  if(sdraft && ("sc" in d || "sf" in d || "ss" in d || "sa" in d || "sreset" in d || "opt" in d || "pickf" in d || "theme" in d || "dice" in d || "pack" in d || "addk" in d
+  if(sdraft && ("sc" in d || "sf" in d || "ss" in d || "sv" in d || "sa" in d || "sreset" in d || "opt" in d || "pickf" in d || "theme" in d || "dice" in d || "pack" in d || "addk" in d
       || "clr" in d || "undo" in d || "redo" in d || "savestyle" in d)){
-    const newt = app.querySelector('input[name="newt"]');
+    const newt = app.querySelector('[name="newt"]');
     if("pack" in d){ sdraft.pack = +d.pack; return render(); }
     if("savestyle" in d) return saveStyle();
     if("undo" in d){ if(HIST.u.length){ HIST.r.push(snap()); restore(HIST.u.pop()); } return render(); }
@@ -240,8 +288,12 @@ app.addEventListener("click", e=>{
       const n = sdraft.s.length; sdraft.s.push({k:"e", e:d.ss, ...spotForNew(n), z:2, r:0, fl:0}); sdraft.sel = n;
       render(); return showSel();
     }
+    if("sv" in d && SVGS[d.sv] && sdraft.s.length < STK_MAX){
+      const n = sdraft.s.length; sdraft.s.push({k:"v", v:d.sv, ...spotForNew(n), z:2, r:0, fl:0}); sdraft.sel = n;
+      render(); return showSel();
+    }
     if("addk" in d && sdraft.s.length < STK_MAX){
-      const n = sdraft.s.length, k = d.addk, t = txt(newt && newt.value, k === "b" ? 24 : 40);
+      const n = sdraft.s.length, k = d.addk, t = txt(newt && newt.value, k === "b" ? STK_TXT_B : STK_TXT_P);
       if((k === "b" || k === "p") && !t){ error = "Écris d'abord le texte, en dessous des emojis."; return render(); }
       if((k === "b" && sdraft.s.filter(x => x.k === "b").length >= STK_BULLE) || (k === "p" && sdraft.s.filter(x => x.k === "p").length >= STK_POSTIT)){ error = k === "b" ? "4 bulles au plus." : "3 post-it au plus."; return render(); }
       const o = {k, ...spotForNew(n), z:2, r:k === "r" || k === "w" ? -20 : 0, fl:0}; if(k === "b" || k === "p") o.t = t; if(k !== "b") o.q = 0;
@@ -277,7 +329,7 @@ app.addEventListener("input", e=>{
     sdraft[t.name] = t.name === "k" || t.name === "d" ? t.value.toLowerCase() : t.value;
     return refreshPreview();
   }
-  if(sdraft && "stxt" in t.dataset && sdraft.s[sdraft.sel]){ sdraft.s[sdraft.sel].t = txt(t.value, 40) || sdraft.s[sdraft.sel].t; return refreshPreview(); }
+  if(sdraft && "stxt" in t.dataset && sdraft.s[sdraft.sel]){ sdraft.s[sdraft.sel].t = txt(t.value, sdraft.s[sdraft.sel].k === "b" ? STK_TXT_B : STK_TXT_P) || sdraft.s[sdraft.sel].t; return refreshPreview(); }
 });
 
 app.addEventListener("change", e=>{

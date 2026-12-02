@@ -108,6 +108,34 @@ export function pickLink(inText, resolved, store) {
 
 // Lien collé illisible ou incomplet : recherche Google du produit de cette adresse (nom, prix, photo).
 // Pas d'outil de lecture de la page par Google (refusé : ce serait faire lire par un autre un site qui nous bloque).
+// Délai de livraison annoncé, en jours : [min, max] entiers de 0 à 60, min ≤ max ; sinon null (jamais inventé, jamais « à peu près » farfelu)
+export function cleanShip(a, b) {
+  if (Array.isArray(a)) [a, b] = a;
+  const ok = (v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 60;
+  if (ok(a) && b == null) b = a;        // un seul nombre annoncé (« livré en 3 jours »)
+  if (ok(b) && a == null) a = b;
+  return ok(a) && ok(b) && a <= b ? [a, b] : null;
+}
+
+// Délai de livraison standard d'un MAGASIN (pas d'un produit), par une recherche Google : quand la page du produit n'en dit rien
+export function shipRequest(host) {
+  return {
+    contents: [{ role: "user", parts: [{ text:
+      `Fais une recherche Google (obligatoire, ne réponds jamais de mémoire) : quel est le délai de livraison standard à domicile en France annoncé par le magasin en ligne ${host} ?\n` +
+      `Réponds UNIQUEMENT par un objet JSON, sans texte autour : {"min": jours, "max": jours, "found": true} (nombres entiers de jours entre la commande et la réception, ` +
+      `livraison standard, pas express), ou {"found": false} si tu ne trouves pas l'information annoncée par ce magasin. N'invente rien.` }] }],
+    tools: [{ google_search: {} }],
+  };
+}
+export function parseShip(res) {
+  const sources = res?.candidates?.[0]?.groundingMetadata?.groundingChunks;
+  if (!Array.isArray(sources) || !sources.length) return null;
+  const m = textOf(res).match(/\{[\s\S]*\}/);
+  let o;
+  try { o = JSON.parse(m ? m[0] : ""); } catch (_) { return null; }
+  return o && o.found === true ? cleanShip(o.min, o.max) : null;
+}
+
 export function lookupRequest(url, guess) {
   return {
     contents: [{ role: "user", parts: [{ text:
@@ -116,6 +144,7 @@ export function lookupRequest(url, guess) {
       `"title" : nom exact du produit, marque comprise, sans le nom du magasin ;\n` +
       `"price" : prix actuel en euros pour un client ordinaire chez CE magasin (nombre ; null si tu ne le trouves pas dans les résultats ; jamais un prix barré ou réservé aux membres) ;\n` +
       `"image" : adresse https directe d'une photo de ce produit (fichier image) si elle apparaît dans les résultats, sinon "" ;\n` +
+      `"delivery" : [min, max] délai de livraison standard en France annoncé par CE magasin, en jours entiers entre la commande et la réception ; null si tu ne le trouves pas ;\n` +
       `"found" : true seulement si tu as trouvé CE produit précis.\n` +
       `N'invente rien : en cas de doute, null ou "".` }] }],
     tools: [{ google_search: {} }],
@@ -132,5 +161,5 @@ export function parseLookup(res) {
   if (!o || typeof o !== "object" || o.found !== true) return null;
   const price = typeof o.price === "number" && isFinite(o.price) && o.price > 0 && o.price < 100000 ? Math.round(o.price * 100) / 100 : null;
   const image = httpsUrl(o.image);
-  return { title: str(o.title, 120), price, image: image.length <= 2000 ? image : "" };
+  return { title: str(o.title, 120), price, image: image.length <= 2000 ? image : "", ship: cleanShip(o.delivery) };
 }
