@@ -159,12 +159,15 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Accueil : bonjour + compte à rebours + petite scène (`SCENE`, saison seulement), filtre par groupe si plus d'un (`hgroup`, `localStorage` `hg` ; pastilles
   qui passent à la ligne, choix en cours plein avec ✓),
   UNE grille en 2 colonnes sans doublon (listes gérées d'abord, « Tu gères sa liste » ; personnes sans aucune idée en dernier), une seule indication par tuile (nouveautés, sinon
-  anniversaire dans les 30 jours, sinon nombre d'idées), « ✓ N » si j'offre déjà quelque chose. REFUSÉ : accueil type tableau de bord.
+  anniversaire dans les 30 jours, sinon « N idées restantes » d'après `free` de `noel_home`, « Tout est déjà pris », « Pas encore d'idée »), « ✓ N » si j'offre déjà quelque chose. REFUSÉ : accueil type tableau de bord.
 - Carte de cadeau : photo à gauche (92 px), tout le haut ouvre le produit (pas de fiche : refusé), « Je l'offre » + « Participer » côte à côte ;
   pris par un autre → bloc « Déjà pris · N » en bas, lignes compactes (`miniHtml`) ; après « Je l'offre », message avec « Annuler » (`toast(text, undo)`).
   Liste décorée avec stickers (`.pal.fixe`) : ancienne géométrie gardée (photo 112 px, boutons empilés, zone de 124 px) pour ne pas déplacer les stickers.
 - Ma liste : « Ajouter une idée » + « 🎨 Décorer » sur une ligne ; « Décorer » n'est PLUS dans le profil (choix de Dorian).
-- Profil en lignes groupées (Moi, Affichage avec fond Auto / Clair / Sombre `themeMode`, Administration). Pastille de « J'offre » = ce qui reste à acheter.
+- Profil en lignes groupées (Moi, Affichage avec fond Auto / Clair / Sombre `themeMode`, Le site, Administration).
+- « 💡 Une suggestion pour le site » (`#idee`, migration `2026-12-16-noel-suggestions`) : chacun écrit (`noel_suggest`, 1 000 caractères,
+  10 par heure, table `noel_suggestions` fermée, jamais effacée) ; l'administrateur les lit sous le formulaire (`noel_suggestions`) et coche « ✓ Lu »
+  (`noel_suggestion_done`). Pastille de « J'offre » = ce qui reste à acheter.
 - Ordinateur (≥ 900 px) : la barre du bas devient une barre en haut (nom du site, Listes, Ma liste, J'offre, bouton Ajouter, avatar) ; listes en 3 colonnes
   à partir de 1180 px.
 
@@ -190,8 +193,8 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Essai rapide hors serveur : PGlite (`@electric-sql/pglite` + `pgcrypto`) sur la structure de la production (`pg_dump --schema-only --no-owner`, rôles
   `anon`, `authenticated`, `service_role`, `noel_owner`, `backup_reader` créés d'abord, puis `set search_path = public, extensions`). `comptes.sql`,
   `enfants.sql` et `vues.sql` ont besoin des données d'une vraie copie : ils échouent sur une base vide.
-- Toutes les migrations sont appliquées en production jusqu'à `2026-12-14-noel-multi` (le 2 décembre, page `ae7a222`). `2026-12-15-noel-stickers` :
-  À APPLIQUER avant la page qui s'en sert. Après une migration :
+- Toutes les migrations sont appliquées en production jusqu'à `2026-12-14-noel-multi` (le 2 décembre, page `ae7a222`). `2026-12-15-noel-stickers` et
+  `2026-12-16-noel-suggestions` (`noel_home` gagne `free`) : À APPLIQUER avant la page qui s'en sert. Après une migration :
   `notify pgrst, 'reload schema'`. Essais sur une copie : `comptes.sql` bute sur les données réelles ; `enfants.sql` et `vues.sql` laissent des
   comptes d'essai (pas de `rollback`), passer `prenom.sql` avant eux. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
   `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est en retard de plusieurs migrations (prénom, nouveautés,

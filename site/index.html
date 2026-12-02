@@ -487,6 +487,10 @@
   .person .cap{color:var(--muted); font-size:.88rem; font-weight:600}
   .person .cap.new{color:var(--main)}
   .person .cap.bd{color:var(--gold)}
+  .suggs{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
+  .suggs .body{white-space:pre-wrap; overflow-wrap:anywhere}
+  .suggs .done{opacity:.6}
+  .suggs .btn{align-self:flex-start}
   .person .cap.none{opacity:.65; font-weight:500}
   .person .ok{position:absolute; top:8px; left:8px; min-width:24px; height:24px; padding:0 7px; border-radius:99px; background:var(--soft); color:var(--main); font:800 .78rem/24px var(--f-body)}
   .person:active{transform:scale(.98)}
@@ -611,7 +615,7 @@ const store = {
   del(k){ try{ localStorage.removeItem(k) }catch(e){} }
 };
 let token = store.get("session");
-let home = null, list = null, admin = null, trash = [];   // dernières réponses du serveur
+let home = null, list = null, admin = null, trash = [], suggs = null;   // suggs : suggestions reçues (administrateur, écran #idee)   // dernières réponses du serveur
 let faces = {}, myLogin = "";                       // photos de profil visibles, et mon identifiant
 let styles = {}, sdraft = null, ddraft = null, copyFrom = 0;   // styles des listes visibles ; réglage en cours (écran « Personnaliser ») ; décor du cadeau en cours ; liste dont je copie l'apparence
 let pname = null;                                  // prénom en cours de saisie sur le profil
@@ -869,7 +873,10 @@ const personBtn = (m, kid) => { const st = styleOf(m.id), badge = st.s.find(x =>
   const cap = news[m.id] ? `<span class="cap new">● ${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</span>`
     : n != null && n <= 30 ? `<span class="cap bd">🎂 ${n === 0 ? "Anniv. aujourd'hui" : n === 1 ? "Anniv. demain" : `Anniv. dans ${n} j`}</span>`
     : kid ? `<span class="cap">Tu gères sa liste</span>`
-    : m.count ? `<span class="cap">${m.count > 1 ? m.count + " idées" : "1 idée"}</span>` : `<span class="cap none">Pas encore d'idée</span>`;
+    : !m.count ? `<span class="cap none">Pas encore d'idée</span>`
+    // Ce qui reste à offrir (free, d'après noel_home) ; ancien serveur sans free : le total
+    : m.free == null ? `<span class="cap">${m.count > 1 ? m.count + " idées" : "1 idée"}</span>`
+    : m.free ? `<span class="cap">${m.free > 1 ? m.free + " idées restantes" : "1 idée restante"}</span>` : `<span class="cap none">Tout est déjà pris</span>`;
   return `<li><button type="button" class="person"${st.k ? ` style="border-color:${readableMain(st.k)}"` : st.c ? ` data-pal="${st.c}"` : ""} data-go="liste/${m.id}">${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${m.offered ? `<small class="ok" title="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}" aria-label="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}">✓ ${m.offered}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b>${cap}</button></li>` };
 // Un seul conseil à la fois : d'abord la photo de profil, puis l'écran d'accueil du téléphone
 function tip(){
@@ -1002,6 +1009,8 @@ function profileView(){
     ${toggleRow("data-size", document.documentElement.dataset.size === "big", "Texte plus grand")}
     ${toggleRow("data-plain", plainOthers(), "Listes des autres sans décor", "Cache les couleurs et stickers qu'ils ont choisis")}
   </section>
+  <h2>Le site</h2>
+  <section class="card group"><button type="button" class="prow" data-go="idee"><span class="grow"><b>💡 Une suggestion pour le site</b><small>${me.admin ? "Lire celles de la famille" : "Une idée, un souci ? Écris-le à Dorian"}</small></span>${CHEV}</button></section>
   ${me.admin ? `<h2>Administration</h2><section class="card group"><button type="button" class="prow" data-go="famille"><span class="grow"><b>Gérer la famille</b><small>Personnes, groupes, codes oubliés</small></span>${CHEV}</button></section>` : ""}
   <button type="button" class="btn ghost" data-logout>Se déconnecter</button>`;
 }
@@ -1014,7 +1023,7 @@ function tabsHtml(){
   const noList = me.hasList === false, kid = managed()[0];
   const mineTo = noList ? kid && "liste/" + kid.id : own;
   const isMine = r === own || managed().some(m => r === "liste/" + m.id);
-  const here = r === "offre" ? "offre" : isMine ? mineTo : ["profil","code","famille"].includes(r.split("/")[0]) ? "profil" : "";
+  const here = r === "offre" ? "offre" : isMine ? mineTo : ["profil","code","famille","idee"].includes(r.split("/")[0]) ? "profil" : "";
   const tab = (to, label, pic, extra = "", cls = "") => `<button type="button"${cls ? ` class="${cls}"` : ""} data-go="${to}"${here === to ? ' aria-current="page"' : ""}${cls === "me" ? ` aria-label="${label}"` : ""}>${pic}<span>${label}</span>${extra}</button>`;
   // Pastille de « J'offre » : ce qu'il me reste à acheter (ce que j'offre seul, ou dont je m'occupe de l'achat, pas encore coché « acheté »)
   const n = home.offering.filter(o => !o.removed && (o.amount == null || o.buyer) && !o.bought).length;
@@ -1539,6 +1548,20 @@ async function readCapture(file){
 
 /* ---------- Changer mon code ---------- */
 const pinInput = (name, label) => `<label>${label}<input class="pin" type="password" name="${name}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="${name === "old" ? "current-password" : "new-password"}"></label>`;
+// Suggestions pour le site : tout le monde écrit ; l'administrateur les lit en dessous (noel_suggestions) et les marque lues
+let ideeTxt = "";   // gardé si l'envoi échoue (l'écran est redessiné)
+const ideeView = () => `${backBtn("profil", "Profil")}<h1>Une suggestion pour le site</h1>
+  ${errHtml()}
+  <form class="card" data-form="idee">
+    <label>Ton idée, ou ce qui ne marche pas bien<textarea class="field" name="body" rows="5" maxlength="1000" required placeholder="Par exemple : ce serait bien de pouvoir…">${esc(ideeTxt)}</textarea></label>
+    <p class="muted">${home.me.admin ? "Ta note sera rangée avec les autres." : "Seul Dorian la lira, avec ton prénom."}</p>
+    <button class="btn">Envoyer</button>
+  </form>
+  ${suggs ? `<h2>Reçues${suggs.some(x => !x.done) ? ` · ${suggs.filter(x => !x.done).length} à lire` : ""}</h2>
+    ${suggs.length ? `<ul class="suggs">${suggs.map(x => `<li class="card${x.done ? " done" : ""}"><p class="muted"><b>${esc(x.name)}</b> · ${esc(dateFr(x.at))}</p><p class="body">${esc(x.body)}</p>
+      <button type="button" class="btn small ghost" data-sdone="${x.id}" data-v="${x.done ? 0 : 1}">${x.done ? "Remettre à lire" : "✓ Lu"}</button></li>`).join("")}</ul>`
+      : `<p class="muted">Rien pour l'instant.</p>`}` : ""}`;
+const dateFr = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? `${+m[3]} ${MOIS[+m[2] - 1]} ${m[1]}` : ""; };
 const codeView = () => `${backBtn("profil", "Profil")}<h1>Changer mon code</h1>
   <form class="card" data-form="code">${pinInput("old", "Code actuel")}${pinInput("pin", "Nouveau code")}${pinInput("pin2", "Nouveau code, encore une fois")}
     ${errHtml()}<button class="btn">Changer</button></form>`;
@@ -1815,6 +1838,7 @@ function screen(r){
   if(r.split("/")[0] === "style" && sdraft) return styleView();
   if(r === "profil") return profileView();
   if(r === "code") return codeView();
+  if(r === "idee") return ideeView();
   if(r === "favori") return favoriView();
   return homeView();
 }
@@ -1838,6 +1862,7 @@ async function load(){
   if(page === "liste" || page === "modifier" || (page === "ajouter" && a1)) l = await api("noel_list", {p_member:who});
   if(page === "style") l = await api("noel_list", {p_member:who}).catch(()=>null);    // pour l'aperçu sur la vraie liste
   if(page === "style") await needEditor();
+  const sg = page === "idee" && h.me.admin ? (await api("noel_suggestions")).suggestions : null;
   if(page === "famille" && h.me.admin){ a = await api("noel_admin"); a.views = (await api("noel_admin_views")).members; }
   let t = [];
   if(page === "liste" && l && (l.mine || l.manage || h.me.admin)) t = (await api("noel_trash", {p_member:who})).gifts;
@@ -1852,7 +1877,7 @@ async function load(){
   }
   if(r !== route()) return;                 // l'écran a changé pendant le chargement
   if(n) news = n.news;
-  home = h; list = l; admin = a; trash = t;
+  home = h; list = l; admin = a; trash = t; suggs = sg;
   if(f){ faces = f.faces; styles = f.styles || {}; myLogin = f.login; }
   if(page === "style"){
     const sid = +a1 || h.me.id, ok = sid === h.me.id ? h.me.hasList !== false : (h.managed || []).some(x => x.id === sid);
@@ -1981,6 +2006,7 @@ app.addEventListener("submit", async e=>{
     if(route().startsWith("ajouter")){ lastHtml = ""; render(); }
     return;
   }
+  if(kind === "idee"){ ideeTxt = v("body"); return run(async()=>{ await api("noel_suggest", {p_body:ideeTxt}); ideeTxt = ""; f.reset(); }, "Merci, c'est envoyé ✓"); }
   if(kind === "code"){
     if(v("pin") !== v("pin2")){ error = "Les deux nouveaux codes sont différents."; render(); return; }
     return run(async()=>{ await api("noel_change_pin", {p_old:v("old"), p_new:v("pin")}); location.hash = "profil"; }, "Code changé ✓");
@@ -2096,6 +2122,7 @@ app.addEventListener("click", async e=>{
     const g = list && list.gifts.find(x => x.id === +d.take), what = g ? `« ${g.title.length > 30 ? g.title.slice(0, 28).trim() + "…" : g.title} »` : "ce cadeau";
     return run(()=>api("noel_take", {p_gift:+d.take}), `Noté : tu offres ${what}`, +d.take);
   }
+  if("sdone" in d) return run(()=>api("noel_suggestion_done", {p_id:+d.sdone, p_done:d.v === "1"}));
   if("hg" in d){ hgroup = d.hg; store.set("hg", hgroup); return render(); }
   if("release" in d) return run(()=>api("noel_release", {p_gift:+d.release}), "C'est annulé");
   if("buyer" in d) return run(async()=>{
