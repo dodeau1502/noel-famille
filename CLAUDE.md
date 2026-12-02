@@ -49,7 +49,8 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
 - Sur la liste d'un autre : « Je l'offre » (`noel_take`) ou « Participer à plusieurs » avec un montant (`noel_shares`, exclusif avec la prise seule),
   « Pris par X ». Les cadeaux pris passent en bas de chaque section (tri dans `listView`, jamais sur sa propre liste). Pris par moi : cadre vert et
   bandeau « C'est toi qui l'offres » ; pris par un autre : grisé.
-- « J'offre » (`#offre`) : un volet par personne (nombre, montant, achetés), alerte si un cadeau a changé (`changed_at`) ou a été retiré.
+- « J'offre » (`#offre`) : un volet par personne (nombre, montant, achetés), alerte si un cadeau a changé (`changed_at`) ou a été retiré. En bas,
+  « Rien encore pris pour : » (personnes de mes groupes et listes gérées avec au moins une idée et `offered` à 0, d'après `noel_home`).
 - Nouvelles idées (`noel_list_seen`, `noel_news`) : « ● 2 nouvelles idées » sur l'accueil, « ● Nouveau » sur la liste. Seuls les ajouts comptent ;
   jamais sur sa propre liste ; liste jamais ouverte : rien.
 - Précisions par cadeau seulement : taille, couleur, autre info. REFUSÉS par Dorian : profil « tailles et goûts », idée cachée.
@@ -89,6 +90,8 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
 - Favori « 🎁 Ma liste de Noël » (`#favori`, ordinateur seulement : jamais proposé sur écran tactile) : `site/favori.txt` s'exécute sur la page du
   magasin déjà affichée et ouvre `/#ajout=<JSON>` ; `fromPage` filtre (https, prix 0 à 100 000, texte échappé). Notre serveur ne lit rien.
 - Attente : étapes cochées et barre (`STEPS`, `progStart`), au temps écoulé (« même si c'est un peu faux », accepté).
+- Idée proche (ajout seulement) : bandeau « Tu as déjà une idée proche… » si le lien nettoyé (`normUrl` : sans `#`, sans paramètres de suivi,
+  numéro Amazon) ou les mots du titre (`wordsOf`) ressemblent à un cadeau de la liste ou de « Déjà reçus » (`loadPool`). Ne bloque jamais.
 - Rien n'est enregistré sans « Enregistrer ».
 
 ## Personnaliser une liste (migrations `2026-12-08-noel-style`, `2026-12-09-noel-galaxie`)
@@ -113,7 +116,9 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
 
 ## Habillage
 Festif mais DISCRET (une version chargée a été refusée « trop ») : vert sapin = action principale, rouge et or en décor, guirlande immobile, flocons
-discrets, liseré sucre d'orge sur la barre du bas, sapins avec cadeaux. `--err` réservé aux erreurs et suppressions. Thème sombre, clair ou
+discrets, liseré sucre d'orge sur la barre du bas, sapins avec cadeaux. `--err` réservé aux erreurs et suppressions.
+Saison : ce décor (et le titre « Listes de Noël », « Noël dans N jours ») seulement du 1er novembre au 5 janvier, date de l'appareil (`NOEL`,
+`data-season="noel"` sur `<html>`, règles CSS préfixées) ; le reste de l'année page sobre, « Listes de la famille ». Les styles des listes ne changent pas. Thème sombre, clair ou
 automatique, texte agrandi. Gros boutons, téléphone d'abord.
 
 ## Structure

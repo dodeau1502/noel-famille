@@ -31,14 +31,16 @@
   html{-webkit-text-size-adjust:100%}
   html[data-size="big"]{font-size:118%}
   body{margin:0; background:var(--bg); color:var(--ink); font:1.0625rem/1.5 var(--f-body);
-    padding:max(16px,env(safe-area-inset-top,0px)) 16px max(48px,env(safe-area-inset-bottom,0px));
-    background-image:radial-gradient(circle at 20px 30px,var(--snow) 2.5px,transparent 3px),radial-gradient(circle at 110px 100px,var(--snow) 1.5px,transparent 2px),radial-gradient(circle at 70px 170px,var(--snow) 2px,transparent 2.5px);
+    padding:max(16px,env(safe-area-inset-top,0px)) 16px max(48px,env(safe-area-inset-bottom,0px))}
+  /* Habillage de Noël (sapins, guirlande, flocons, sucre d'orge) : du 1er novembre au 5 janvier seulement (data-season, posé au chargement).
+     Le reste de l'année, page sobre ; les styles choisis par chacun sur sa liste restent actifs toute l'année. */
+  [data-season="noel"] body{background-image:radial-gradient(circle at 20px 30px,var(--snow) 2.5px,transparent 3px),radial-gradient(circle at 110px 100px,var(--snow) 1.5px,transparent 2px),radial-gradient(circle at 70px 170px,var(--snow) 2px,transparent 2.5px);
     background-size:170px 210px}
   main{max-width:640px; margin:0 auto; display:flex; flex-direction:column; gap:16px}
   h1,h2,h3,p{margin:0}
-  h2::before{content:"❄ "; color:var(--gold)}
+  [data-season="noel"] h2::before{content:"❄ "; color:var(--gold)}
   /* Guirlande en haut de chaque écran (immobile) */
-  main::before{content:""; flex:none; height:24px; margin-bottom:-6px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='24'%3E%3Cpath d='M0 3Q15 11 30 5T60 5T90 5T120 3' fill='none' stroke='%235f8f72' stroke-width='1.5'/%3E%3Cg fill='%238a8f8c'%3E%3Cpath d='M13 7h4v4h-4zM43 7h4v4h-4zM73 7h4v4h-4zM103 7h4v4h-4z'/%3E%3C/g%3E%3Cellipse cx='15' cy='16' rx='4' ry='6' fill='%23e0454f'/%3E%3Cellipse cx='45' cy='16' rx='4' ry='6' fill='%23eeb52f'/%3E%3Cellipse cx='75' cy='16' rx='4' ry='6' fill='%2336a86b'/%3E%3Cellipse cx='105' cy='16' rx='4' ry='6' fill='%234d9be0'/%3E%3C/svg%3E") repeat-x center top}
+  [data-season="noel"] main::before{content:""; flex:none; height:24px; margin-bottom:-6px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='24'%3E%3Cpath d='M0 3Q15 11 30 5T60 5T90 5T120 3' fill='none' stroke='%235f8f72' stroke-width='1.5'/%3E%3Cg fill='%238a8f8c'%3E%3Cpath d='M13 7h4v4h-4zM43 7h4v4h-4zM73 7h4v4h-4zM103 7h4v4h-4z'/%3E%3C/g%3E%3Cellipse cx='15' cy='16' rx='4' ry='6' fill='%23e0454f'/%3E%3Cellipse cx='45' cy='16' rx='4' ry='6' fill='%23eeb52f'/%3E%3Cellipse cx='75' cy='16' rx='4' ry='6' fill='%2336a86b'/%3E%3Cellipse cx='105' cy='16' rx='4' ry='6' fill='%234d9be0'/%3E%3C/svg%3E") repeat-x center top}
   h1{font:400 clamp(2rem,9vw,2.6rem)/1.05 var(--f-display); text-wrap:balance; overflow-wrap:anywhere}
   h2{font:400 1.45rem/1.2 var(--f-display)}
   h3{font:400 1.35rem/1.2 var(--f-display); overflow-wrap:anywhere}
@@ -63,7 +65,7 @@
   .row > .btn.small{flex:0 0 auto}
   .link{background:none; border:0; padding:10px 4px; min-height:44px; color:var(--main); font-weight:600; text-decoration:underline; cursor:pointer}
   .back{align-self:flex-start}
-  .days::before{content:"🎄 "}
+  [data-season="noel"] .days::before{content:"🎄 "}
   .days{align-self:flex-start; background:var(--red); color:#fff; border-radius:999px; padding:5px 14px; font-weight:700; font-size:.92rem}
 
   .people{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px}
@@ -161,13 +163,15 @@
   .line{display:flex; gap:12px; align-items:flex-start}
   .line > div{min-width:0; overflow-wrap:anywhere}
 
+  .dup{background:var(--soft); border-left:4px solid var(--gold); border-radius:12px; padding:10px 14px; overflow-wrap:anywhere}
   .offer{display:flex; flex-direction:column; gap:6px; border-top:1px solid var(--line); padding-top:10px}
   .offer:first-of-type{border-top:0; padding-top:0}
   /* Barre du bas : toujours les mêmes places */
   main:has(.tabs){padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
   .tabs{position:fixed; left:0; right:0; bottom:0; z-index:5; display:flex; justify-content:center; background:var(--surface); padding:9px 4px max(6px,env(safe-area-inset-bottom,0px))}
   /* Liseré sucre d'orge */
-  .tabs::before{content:""; position:absolute; left:0; right:0; top:0; height:3px; background:repeating-linear-gradient(-45deg,var(--red) 0 8px,#f6f3ea 8px 16px)}
+  :root:not([data-season="noel"]) .tabs{border-top:1px solid var(--line)}
+  [data-season="noel"] .tabs::before{content:""; position:absolute; left:0; right:0; top:0; height:3px; background:repeating-linear-gradient(-45deg,var(--red) 0 8px,#f6f3ea 8px 16px)}
   .tabs button{position:relative; flex:1 1 0; max-width:128px; min-width:0; min-height:56px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:2px; background:none; border:0; border-radius:12px; color:var(--muted); font-size:.74rem; font-weight:700; cursor:pointer; white-space:nowrap}
   .tabs button[aria-current]{color:var(--main); background:var(--soft)}
   .tabs svg{width:26px; height:26px}
@@ -197,13 +201,13 @@
   /* Sapins et cadeaux, discrets : en bas de page sur petit écran, de chaque côté quand l'écran est large */
   :root{--sapin:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 150'%3E%3Cpath d='M54 116h12v20H54z' fill='%238a5a35'/%3E%3Cpath d='M60 14L88 56H32z' fill='%233f9468'/%3E%3Cpath d='M60 36L98 90H22z' fill='%2334825b'/%3E%3Cpath d='M60 62L108 122H12z' fill='%232a704e'/%3E%3Cpath d='M60 2l3.4 7 7.6 1-5.5 5.4 1.4 7.6-6.9-3.7-6.9 3.7 1.4-7.6-5.5-5.4 7.6-1z' fill='%23eeb52f'/%3E%3Cg fill='%23d9505a'%3E%3Ccircle cx='50' cy='50' r='4'/%3E%3Ccircle cx='76' cy='82' r='4'/%3E%3Ccircle cx='34' cy='110' r='4'/%3E%3C/g%3E%3Cg fill='%23eeb52f'%3E%3Ccircle cx='68' cy='47' r='3.5'/%3E%3Ccircle cx='44' cy='80' r='3.5'/%3E%3Ccircle cx='76' cy='111' r='3.5'/%3E%3C/g%3E%3Crect x='8' y='126' width='30' height='22' rx='2' fill='%23c0434d'/%3E%3Cpath d='M21.0 126h4v22h-4z' fill='%23f2d27a'/%3E%3Cpath d='M23.0 126q-9-9-7-1zM23.0 126q9-9 7-1z' fill='%23f2d27a' stroke='%23f2d27a' stroke-width='1.5' stroke-linejoin='round'/%3E%3Crect x='40' y='134' width='20' height='14' rx='2' fill='%23d9a62e'/%3E%3Cpath d='M48.0 134h4v14h-4z' fill='%23fff4d6'/%3E%3Cpath d='M50.0 134q-9-9-7-1zM50.0 134q9-9 7-1z' fill='%23fff4d6' stroke='%23fff4d6' stroke-width='1.5' stroke-linejoin='round'/%3E%3Crect x='82' y='129' width='26' height='19' rx='2' fill='%234a84b8'/%3E%3Cpath d='M93.0 129h4v19h-4z' fill='%23f6f3ea'/%3E%3Cpath d='M95.0 129q-9-9-7-1zM95.0 129q9-9 7-1z' fill='%23f6f3ea' stroke='%23f6f3ea' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E"); --sapin2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 150'%3E%3Cpath d='M54 116h12v20H54z' fill='%238a5a35'/%3E%3Cpath d='M60 14L88 56H32z' fill='%233f9468'/%3E%3Cpath d='M60 36L98 90H22z' fill='%2334825b'/%3E%3Cpath d='M60 62L108 122H12z' fill='%232a704e'/%3E%3Cpath d='M60 2l3.4 7 7.6 1-5.5 5.4 1.4 7.6-6.9-3.7-6.9 3.7 1.4-7.6-5.5-5.4 7.6-1z' fill='%23eeb52f'/%3E%3Cg fill='%23d9505a'%3E%3Ccircle cx='50' cy='50' r='4'/%3E%3Ccircle cx='76' cy='82' r='4'/%3E%3Ccircle cx='34' cy='110' r='4'/%3E%3C/g%3E%3Cg fill='%23eeb52f'%3E%3Ccircle cx='68' cy='47' r='3.5'/%3E%3Ccircle cx='44' cy='80' r='3.5'/%3E%3Ccircle cx='76' cy='111' r='3.5'/%3E%3C/g%3E%3Crect x='18' y='132' width='22' height='16' rx='2' fill='%234a84b8'/%3E%3Cpath d='M27.0 132h4v16h-4z' fill='%23f6f3ea'/%3E%3Cpath d='M29.0 132q-9-9-7-1zM29.0 132q9-9 7-1z' fill='%23f6f3ea' stroke='%23f6f3ea' stroke-width='1.5' stroke-linejoin='round'/%3E%3Crect x='70' y='124' width='28' height='24' rx='2' fill='%23d9a62e'/%3E%3Cpath d='M82.0 124h4v24h-4z' fill='%23c0434d'/%3E%3Cpath d='M84.0 124q-9-9-7-1zM84.0 124q9-9 7-1z' fill='%23c0434d' stroke='%23c0434d' stroke-width='1.5' stroke-linejoin='round'/%3E%3Crect x='100' y='134' width='22' height='14' rx='2' fill='%23c0434d'/%3E%3Cpath d='M109.0 134h4v14h-4z' fill='%23f2d27a'/%3E%3Cpath d='M111.0 134q-9-9-7-1zM111.0 134q9-9 7-1z' fill='%23f2d27a' stroke='%23f2d27a' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")}
   main{min-height:calc(100vh - 64px); min-height:calc(100dvh - 64px)}
-  main::after{content:""; flex:none; height:96px; margin-top:auto; opacity:.7; pointer-events:none;
+  [data-season="noel"] main::after{content:""; flex:none; height:96px; margin-top:auto; opacity:.7; pointer-events:none;
     background:var(--sapin) left bottom/auto 96px no-repeat, var(--sapin2) right bottom/auto 72px no-repeat}
   @media (min-width:1060px){
-    main::after{content:none}
-    body::before,body::after{content:""; position:fixed; bottom:84px; width:min(220px,calc((100vw - 880px)/2 - 16px)); aspect-ratio:130/150; opacity:.75; pointer-events:none; background:var(--sapin) center bottom/contain no-repeat}
-    body::before{left:max(8px,calc((100vw - 880px)/4 - 110px))}
-    body::after{right:max(8px,calc((100vw - 880px)/4 - 110px)); background-image:var(--sapin2)}
+    [data-season="noel"] main::after{content:none}
+    [data-season="noel"] body::before,[data-season="noel"] body::after{content:""; position:fixed; bottom:84px; width:min(220px,calc((100vw - 880px)/2 - 16px)); aspect-ratio:130/150; opacity:.75; pointer-events:none; background:var(--sapin) center bottom/contain no-repeat}
+    [data-season="noel"] body::before{left:max(8px,calc((100vw - 880px)/4 - 110px))}
+    [data-season="noel"] body::after{right:max(8px,calc((100vw - 880px)/4 - 110px)); background-image:var(--sapin2)}
   }
 
   /* Personnalisation d'une liste : thème (--main, --main-ink, --soft), fond, police, cartes, stickers posés librement. Décor seulement. */
@@ -413,6 +417,11 @@
 <script>
 const SUPABASE_KEY = "__SUPABASE_ANON_KEY__"; // remplacé par le serveur au service de la page (clé publique par conception)
 const app = document.getElementById("app");
+// Saison de Noël : du 1er novembre au 5 janvier (heure de l'appareil). Hors saison : page sobre, titre « Listes de la famille ».
+const NOEL = (d => d.getMonth() >= 10 || (d.getMonth() === 0 && d.getDate() <= 5))(new Date());
+if(NOEL) document.documentElement.dataset.season = "noel";
+const SITE = NOEL ? "🎄 Listes de Noël" : "Listes de la famille";
+document.title = NOEL ? "Listes de Noël" : "Listes de la famille";
 // Téléphone ou tablette (écran tactile) : le favori y est trop compliqué à installer, la capture d'écran le remplace
 const PHONE = matchMedia("(pointer: coarse)").matches;
 const store = {
@@ -612,7 +621,7 @@ const go = h => { if(route() === h) show(); else location.hash = h; };
 
 /* ---------- Écrans sans connexion ---------- */
 function loginView(note){
-  return `<h1>🎄 Listes de Noël</h1>
+  return `<h1>${SITE}</h1>
   <form class="card" data-form="login">
     ${note ? `<p>${esc(note)}</p>` : ""}
     <label>Ton prénom<input type="text" name="login" autocomplete="username" autocapitalize="words" required maxlength="40" value="${esc(store.get("login"))}"></label>
@@ -620,7 +629,7 @@ function loginView(note){
     <button class="btn">Continuer</button>
   </form>`;
 }
-const pinView = who => `<h1>🎄 Listes de Noël</h1>
+const pinView = who => `<h1>${SITE}</h1>
   <form class="card" data-form="pin">
     <p>Bonjour <b>${esc(who.login)}</b> !</p>
     <input type="text" name="username" autocomplete="username" value="${esc(who.login)}" hidden>
@@ -652,7 +661,9 @@ const setupView = () => `<h1>Installation</h1>
 
 /* ---------- Accueil ---------- */
 const days = () => {
+  if(!NOEL) return "";
   const now = new Date(), d = new Date(now.getFullYear(), 11, 25), n = Math.round((d - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
+  // Du 26 décembre au 5 janvier, n est négatif : rien (jamais « Noël dans 360 jours »)
   return n > 1 ? `Noël dans ${n} jours` : n === 1 ? "Noël est demain" : n === 0 ? "Joyeux Noël !" : "";
 };
 const personBtn = m => { const st = styleOf(m.id), badge = st.s.find(x => x.k === "e"); return `<li><button type="button" class="person"${st.k ? ` style="border-color:${readableMain(st.k)}"` : st.c ? ` data-pal="${st.c}"` : ""} data-go="liste/${m.id}">${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b><span>${plural(m.count)}</span>${news[m.id] ? `<em class="news">● ${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</em>` : ""}${m.offered ? `<em>✓ tu offres ${m.offered}</em>` : ""}</button></li>` };
@@ -710,12 +721,17 @@ function offerView(){
       <span class="grow"><b>${esc(name)}</b><small>${bits.join(" · ")}</small>${alert ? `<small class="err">⚠ Un cadeau a changé : à vérifier</small>` : ""}</span></summary>
       ${gifts.map(card).join("")}</details>`;
   };
+  // Rappel discret en bas : les personnes de mes groupes (et les listes que je gère) qui ont des idées et pour qui je n'ai encore rien pris
+  const seen = new Set(), none = [...managed(), ...home.groups.flatMap(g => g.members)].filter(m => !seen.has(m.id) && seen.add(m.id) && m.count > 0 && !m.offered);
+  const reminder = none.length ? `<section class="card"><p class="muted">Rien encore pris pour :</p><div class="row">${none.map(m =>
+    `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}${esc(m.name)}</button>`).join("")}</div></section>` : "";
   return `<h1>Ce que j'offre</h1>
   ${errHtml()}
   ${live.length ? `<section class="card sum"><p><b>${eur(sum)}</b></p><p>${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}${solo.length ? ` · ${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}` : ""}</p>
     <p class="muted">Total à peu près, d'après les prix des listes et tes participations.${unknown ? ` Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.` : ""}</p></section>` : ""}
   ${all.length ? people.map(person).join("")
-    : `<section class="card"><p>Rien pour l'instant. Ouvre la liste de quelqu'un et touche « Je l'offre ».</p><button type="button" class="btn" data-go="">Voir les listes</button></section>`}`;
+    : `<section class="card"><p>Rien pour l'instant. Ouvre la liste de quelqu'un et touche « Je l'offre ».</p><button type="button" class="btn" data-go="">Voir les listes</button></section>`}
+  ${reminder}`;
 }
 
 /* ---------- Mon profil ---------- */
@@ -945,12 +961,56 @@ function editView(){
       ${field("price", "Prix à peu près (€)", 12, "Ex. : 25", ' inputmode="decimal"')}
       <label>Lien du produit<input type="url" name="url" maxlength="2000" placeholder="https://…" value="${esc(d.url)}"></label>
       <label class="check"><input type="checkbox" name="top"${d.top ? " checked" : ""}> ★ ${other() ? "Très envie" : "J'en ai très envie"}</label>
+      ${d.id ? "" : `<p class="dup" data-dup role="status"${dupText(d.title, d.url) ? "" : " hidden"}>${esc(dupText(d.title, d.url))}</p>`}
       ${errHtml()}
       <button class="btn">Enregistrer</button>
       ${d.id ? (confirming === "gift" ? `<p>Retirer ce cadeau de ${other() ? "la liste de " + esc(other()) : "ta liste"} ? Il restera dans la corbeille.</p><div class="row"><button type="button" class="btn danger" data-delyes="${d.id}">Oui, retirer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
         : `<button type="button" class="btn danger" data-confirm="gift">Retirer de ${other() ? "sa" : "ma"} liste</button>`) : ""}
     </form>
     ${decoCard()}`;
+}
+/* ---------- Idée proche déjà sur la liste : prévient, ne bloque jamais ---------- */
+// Cadeaux de la liste concernée (et « Déjà reçus » pour la sienne ou celle qu'on gère), chargés à l'ouverture de l'ajout
+let pool = null;   // {owner, items}
+async function loadPool(owner){
+  if(pool && pool.owner === owner) return;
+  pool = {owner, items:[]};
+  const l = list && list.member.id === owner ? list : await api("noel_list", {p_member:owner}).catch(() => null);
+  if(!pool || pool.owner !== owner || !l || !l.gifts) return;
+  pool.items = [...l.gifts, ...(l.received || []).map(g => ({...g, got:true}))];
+  showDup();
+}
+// Adresse comparable : sans #, sans paramètres de suivi, sans www ni / final ; un produit Amazon se reconnaît à son numéro
+const TRACK = /^(utm_|fbclid$|gclid$|gbraid$|wbraid$|msclkid$|mc_|igshid$|srsltid$|_ga$|ref$|ref_|tag$|si$|spm$|from$|source$)/i;
+function normUrl(u){
+  let x; try{ x = new URL(String(u || "").trim()); }catch(e){ return ""; }
+  if(!/^https?:$/.test(x.protocol)) return "";
+  const asin = x.pathname.match(/\/(?:dp|gp\/product)\/([A-Z0-9]{10})/i);
+  if(asin && /amazon\./i.test(x.hostname)) return "amazon:" + asin[1].toUpperCase();
+  [...x.searchParams.keys()].forEach(k => { if(TRACK.test(k)) x.searchParams.delete(k); });
+  x.searchParams.sort();
+  return (x.hostname.replace(/^www\./i, "") + x.pathname.replace(/\/+$/, "") + x.search).toLowerCase();
+}
+// Mots significatifs du titre : minuscules, sans accents, sans petits mots
+const STOP = new Set("les des une pour avec sans sur par aux the and for with set lot pack".split(" "));
+const wordsOf = t => new Set(String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !STOP.has(w)));
+function dupText(title, url){
+  if(!pool || !pool.items.length) return "";
+  const u = normUrl(url), w = wordsOf(title);
+  const g = pool.items.find(x => u && normUrl(x.url) === u) || (w.size ? pool.items.find(x => {
+    const v = wordsOf(x.title); if(!v.size) return false;
+    const same = [...w].filter(y => v.has(y)).length;
+    return same / Math.min(w.size, v.size) >= .6 && (same >= 2 || Math.min(w.size, v.size) === 1);
+  }) : null);
+  if(!g) return "";
+  const where = g.got ? " dans « Déjà reçus »" : "", t = `« ${g.title} »${g.got && g.year ? ` (Noël ${+g.year})` : ""}`;
+  return other() ? `Il y a déjà une idée proche sur la liste de ${other()}${where} : ${t}.` : `Tu as déjà une idée proche${where} : ${t}. Tu peux quand même l'enregistrer.`;
+}
+function showDup(){
+  const f = giftForm(), el = f && f.querySelector("[data-dup]"); if(!el || !draft) return;
+  const text = dupText(f.elements.title.value, f.elements.url.value);
+  if(el.textContent !== text) el.textContent = text;
+  el.hidden = !text;
 }
 function readForm(){
   const f = app.querySelector('form[data-form="gift"]'); if(!f || !draft) return;
@@ -1023,6 +1083,7 @@ function linkChanged(){
       for(const k of ["title","price","image","size","color","note"]) giftForm().elements.namedItem(k).value = d[k];
       showPhoto(); showPicks(); showHint(linkHint(info, d));
     }else showHint("Ce site ne se laisse pas lire. Le lien est gardé.");
+    showDup();
   });
 }
 
@@ -1273,7 +1334,7 @@ function statusOf(m){
 }
 // Le même lien pour tout le monde : chacun écrit son prénom (ou son identifiant s'il est différent) et choisit son code
 const nameKey = n => n.normalize("NFD").toLowerCase().replace(/[^a-z0-9]/g, "");
-const inviteText = m => `Bonjour ${m.name} ! Les listes de Noël sont ici : ${location.origin}\nÉcris « ${nameKey(m.name) === m.login ? m.name : m.login} », puis choisis ton code à 4 chiffres.`;
+const inviteText = m => `Bonjour ${m.name} ! Les listes ${NOEL ? "de Noël" : "de la famille"} sont ici : ${location.origin}\nÉcris « ${nameKey(m.name) === m.login ? m.name : m.login} », puis choisis ton code à 4 chiffres.`;
 const inviteCard = m => `<section class="card sum"><h2>Message pour ${esc(m.name)}</h2><textarea readonly id="inviteText">${esc(inviteText(m))}</textarea>
   <button type="button" class="btn" data-share="${m.id}">${navigator.share ? "Envoyer le message" : "Copier le message"}</button>
   <p class="muted">Tant que son code n'est pas choisi, quelqu'un qui écrit son prénom peut le choisir à sa place.</p></section>`;
@@ -1554,6 +1615,7 @@ async function show(){
   if(r === "" && session.get()){ history.replaceState(null, "", location.pathname + "#ajouter"); return show(); }
   if(r !== "famille/ajouter") person = newPerson();
   if(r.startsWith("ajouter") || r.startsWith("modifier/")) await checkCapture();
+  pool = null;
   if(r === "ajouter"){ const p = session.get(); session.del(); draft = p ? fromPage(p) : {step:1}; }
   else if(r.startsWith("ajouter")) draft = {step:1};
   else if(!r.startsWith("modifier/")) draft = null;
@@ -1569,6 +1631,7 @@ async function show(){
     }
     if(r === "favori"){ render(); await loadFav().catch(()=>{}); }
     render(); window.scrollTo(0,0);
+    if(r.startsWith("ajouter") && draft) loadPool(draft.owner || home.me.id);
   }catch(e){
     if(e.code === "denied") return go("");
     fail(e);
@@ -1699,7 +1762,7 @@ app.addEventListener("click", async e=>{
     if(busy || reading || !draft) return;       // une lecture en cours remplacerait le choix
     const p = mineOrManaged().find(x => x.id === +d.who); if(!p) return;
     readForm();                                 // ce qui est déjà écrit est gardé
-    Object.assign(draft, {owner:p.id, ownerName:p.name}); error = ""; return render();
+    Object.assign(draft, {owner:p.id, ownerName:p.name}); error = ""; render(); return loadPool(p.id);
   }
   if("retry" in d) return show();
   if("pick" in d) return setPhoto(d.pick);
@@ -1761,6 +1824,7 @@ app.addEventListener("toggle", e=>{
 app.addEventListener("input", e=>{
   if(e.target.closest('form[data-form="profile"]')) pname = e.target.value;
   const t = e.target;
+  if((t.name === "title" || t.name === "url") && t.closest('form[data-form="gift"]')) showDup();
   if(ddraft && "dk" in t.dataset){ ddraft[t.name] = t.type === "checkbox" ? (t.checked ? 1 : 0) : t.value; return; }
   const f = e.target.closest('form[data-form="person"]'); if(f) readPerson(f);
 });
