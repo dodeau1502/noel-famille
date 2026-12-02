@@ -16,6 +16,22 @@ vue publique, prix vérifiés, comparateurs, radar, balayage) sont HISTORIQUES :
   `noel_list_seen` note la dernière ouverture de chaque liste (`noel_seen`), `noel_news` compte les ajouts depuis. Accueil : « ● 2 nouvelles idées » sous la
   personne ; sur la liste : « ● Nouveau » jusqu'au retour à l'accueil. Seuls les ajouts comptent (pas les modifications). Liste jamais ouverte : rien.
   Jamais sur sa propre liste.
+- Personnalisation d'une liste (2 décembre, demande de Dorian : « sobre et efficace », le plaisir de créer ; migration `2026-12-08-noel-style`, NON APPLIQUÉE, ni dev ni production).
+  Deux colonnes, du décor seulement, jamais lié aux réservations (règle 1) : `noel_members.style` (jsonb) et `noel_gifts.deco` (jsonb).
+  Style : `c` couleur (8 thèmes), `k` / `d` couleur libre et dégradé (hex minuscule ; la page règle le contraste à l'affichage, `readableMain`), `f` fond, `p` police (titre, prix, noms),
+  `fm` forme des cartes, `ds` disposition (grille, grandes photos), `sp` séparateur de sections, `sd` stickers derrière, `an` stickers animés (coupés si « réduire les animations »),
+  `ou` ouverture (paquet à ouvrir, confettis ; une fois par 24 h et par appareil, `localStorage` `o_…`), `ti` titre, `m` petit mot, `h` humeur, `ca` carte de vœux, `cd` compte à rebours {l, d},
+  `sg` signature, `fr` cadre de photo de profil, `av` emoji à la place de la photo, `cv` photo de couverture, `s` jusqu'à 12 stickers posés librement `{k, x, y, z, r, fl, …}` en % de la page
+  (genres : emoji `e`, bulle `b` 24 car., post-it `p` 40 car. et 3 au plus, ruban `r`, scotch `w`, photo `i` 3 au plus). Décor d'un cadeau : étiquette, couleur du cadre, envie en cœurs, emoji sans photo,
+  section nommée (les cadeaux sont groupés par section sur la liste), grande carte ; `noel_gift_deco` ne compte PAS comme une modification du cadeau (pas d'alerte aux offrants).
+  Fonctions : `noel_style_save(token, membre, style)` (moi, ou un enfant que je gère), `noel_gift_deco`, `noel_style_clean` (validation, interne), `noel_faces` renvoie `styles`, `noel_list` renvoie `deco`.
+  Les photos (couverture, stickers photo) doivent avoir été envoyées par celui qui enregistre. Listes fermées EN DOUBLE (migration et `PAL` / `FONDS` / `PACKS`… de la page) :
+  `node supabase/functions/style-parity.test.mjs` les compare, et vérifie que `schema.sql` reprend la migration.
+  Écran `#style` (`#style/<id>` pour un enfant) : aperçu glissable (toucher un sticker pour l'ajouter, le glisser, plus petit / grand / pencher / miroir / couleur / enlever), annuler / rétablir,
+  thèmes prêts à l'emploi et « Surprends-moi », copier l'apparence d'une autre liste, « Voir ma vraie liste » avant d'enregistrer, un seul « Enregistrer ». Décor d'un cadeau : sous le formulaire de `#modifier/<id>`.
+  Réglage de lecture : « Masquer les styles des autres listes » (profil, `localStorage` `plain`). Essais : `supabase/tests/style.sql` (PASSÉ sur PostgreSQL via PGlite avec des tables minimales ; pas encore sur une copie de
+  la vraie base) et page essayée à 390 px, clair et sombre, avec réponses simulées. NON essayé : vrai téléphone (glisser au doigt, envoi de photos), vraie base. Mise en ligne : migration AVANT la page.
+  Poids (2 décembre) : les polices décoratives (Caveat, Playfair, Fredoka) ne se chargent que si une liste vue ou l'éditeur s'en sert (`loadFont`) ; la porte « paquet » et les confettis reviennent au bout de 24 h par appareil (`localStorage` `o_<clé>`) ; « Décor du cadeau » est un volet fermé ; l'étiquette d'un cadeau règle son contraste (`--hci`). Page : ~157 Ko, ~49 Ko compressée. PAS fait : éditeur dans un fichier chargé à la demande, hauteur des stickers ancrée en pixels (ils dérivent un peu sur une très longue liste).
 - Plusieurs groupes (gérés par l'administrateur seul) : on voit les listes des personnes qui partagent un groupe. Chacun une seule liste, la sienne.
 - Comptes SANS liste et listes visibles (28 novembre, migration `2026-12-03-noel-vues`, en production) : `noel_members.has_list` (faux = la personne
   offre seulement : invisible des autres, liste refusée sauf à l'administrateur ; identifiant + code comme tout le monde) et `sees_all` (faux = ne voit,

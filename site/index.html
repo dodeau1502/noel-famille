@@ -205,6 +205,151 @@
     body::before{left:max(8px,calc((100vw - 880px)/4 - 110px))}
     body::after{right:max(8px,calc((100vw - 880px)/4 - 110px)); background-image:var(--sapin2)}
   }
+
+  /* Personnalisation d'une liste : thème (--main, --main-ink, --soft), fond, police, cartes, stickers posés librement. Décor seulement. */
+  [data-pal="rouge"]{--main:#ff8a94; --main-ink:#2a050a; --soft:#3a1a20}
+  [data-pal="or"]{--main:#f2c765; --main-ink:#2b2000; --soft:#3a3016}
+  [data-pal="bleu"]{--main:#7cc0ff; --main-ink:#04203d; --soft:#162a40}
+  [data-pal="violet"]{--main:#c4a2ff; --main-ink:#1d0b3d; --soft:#2a1f40}
+  [data-pal="rose"]{--main:#ff9cc7; --main-ink:#3a0a1f; --soft:#40202f}
+  [data-pal="orange"]{--main:#ffb066; --main-ink:#3a1b00; --soft:#402a16}
+  [data-pal="ardoise"]{--main:#b4c3cf; --main-ink:#0b1a24; --soft:#1f2a33}
+  :root[data-theme="light"] [data-pal="rouge"]{--main:#b4232f; --main-ink:#fff; --soft:#fbe4e6}
+  :root[data-theme="light"] [data-pal="or"]{--main:#8a5d00; --main-ink:#fff; --soft:#f8ecc8}
+  :root[data-theme="light"] [data-pal="bleu"]{--main:#1f5fa8; --main-ink:#fff; --soft:#e1edf9}
+  :root[data-theme="light"] [data-pal="violet"]{--main:#6b3fb0; --main-ink:#fff; --soft:#ece4f8}
+  :root[data-theme="light"] [data-pal="rose"]{--main:#b02f6b; --main-ink:#fff; --soft:#fae3ee}
+  :root[data-theme="light"] [data-pal="orange"]{--main:#b3560a; --main-ink:#fff; --soft:#fbe9d8}
+  :root[data-theme="light"] [data-pal="ardoise"]{--main:#3d5566; --main-ink:#fff; --soft:#e4eaef}
+  [data-fond="flocons"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Ctext x='8' y='30' font-size='24'%3E❄%3C/text%3E%3Ctext x='52' y='76' font-size='18'%3E❄%3C/text%3E%3C/svg%3E")}
+  [data-fond="etoiles"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Ctext x='8' y='30' font-size='22'%3E⭐%3C/text%3E%3Ctext x='52' y='76' font-size='16'%3E✨%3C/text%3E%3C/svg%3E")}
+  [data-fond="coeurs"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Ctext x='8' y='30' font-size='22'%3E💖%3C/text%3E%3Ctext x='52' y='76' font-size='16'%3E💗%3C/text%3E%3C/svg%3E")}
+  [data-fond="sapins"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Ctext x='8' y='30' font-size='22'%3E🎄%3C/text%3E%3Ctext x='52' y='76' font-size='16'%3E🎁%3C/text%3E%3C/svg%3E")}
+  [data-fond="points"]{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Ccircle cx='10' cy='10' r='3' fill='%23808080'/%3E%3Ccircle cx='30' cy='30' r='3' fill='%23808080'/%3E%3C/svg%3E")}
+  /* Polices : le titre, les prix et les noms de cadeaux */
+  [data-font="manuscrite"]{--f-display:"Caveat","Bradley Hand","Segoe Script","Comic Sans MS",cursive}
+  [data-font="elegante"]{--f-display:"Playfair Display","Georgia","Times New Roman",serif}
+  [data-font="ronde"]{--f-display:"Fredoka","Nunito","Arial Rounded MT Bold",system-ui,sans-serif}
+  [data-font="manuscrite"] h1,[data-font="manuscrite"] .ptitle{font-size:clamp(2.4rem,11vw,3.2rem); font-weight:700}
+  [data-font="manuscrite"] h3,[data-font="manuscrite"] .gift .price{font-size:1.6rem; font-weight:700}
+  [data-font="elegante"] h1,[data-font="elegante"] .ptitle{font-size:clamp(1.7rem,8vw,2.2rem); font-weight:700; line-height:1.15}
+  [data-font="elegante"] h3{font-size:1.15rem; font-weight:700}
+  [data-font="ronde"] h1,[data-font="ronde"] .ptitle{font-size:clamp(1.8rem,8.5vw,2.3rem); font-weight:600}
+  [data-font="ronde"] h3{font-size:1.2rem; font-weight:600}
+  .pal{display:flex; flex-direction:column; gap:16px}
+  .pal.styled{position:relative; isolation:isolate; overflow:clip; padding:14px; border-radius:24px; border:2px solid color-mix(in srgb,var(--main) 50%,transparent); background:color-mix(in srgb,var(--main) 9%,transparent)}
+  .pal.styled[data-grad]{background:linear-gradient(160deg,color-mix(in srgb,var(--main) 16%,transparent),color-mix(in srgb,var(--d) 24%,transparent))}
+  .pal.styled::before{content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit; opacity:.18; pointer-events:none; background:var(--pat) 0 0/90px 90px}
+  .pal.styled .gift{border-color:color-mix(in srgb,var(--main) 40%,var(--line))}
+  .pal.styled h1,.pal.styled .ptitle{color:var(--main)}
+  .cover{height:150px; border-radius:16px; background:var(--soft) center/cover no-repeat; flex:none}
+  .devise{font-style:italic; color:var(--muted); overflow-wrap:anywhere}
+  .mood{align-self:flex-start; background:var(--soft); border-radius:999px; padding:5px 14px; font-weight:600; font-size:.95rem; overflow-wrap:anywhere}
+  .mood::before{content:"💬 "}
+  .count{align-self:flex-start; color:var(--main); font-weight:700; font-size:.95rem}
+  .count::before{content:"⏳ "}
+  .voeux{background:linear-gradient(135deg,var(--soft),var(--surface)); border:1.5px solid var(--main); border-radius:6px 18px 6px 18px; padding:16px 18px; font:italic 1.1rem/1.5 var(--f-body); overflow-wrap:anywhere; position:relative}
+  .voeux::before{content:"✉"; position:absolute; top:-12px; left:14px; background:var(--surface); color:var(--main); padding:0 8px; font-style:normal}
+  .signature{text-align:center; font-size:2.2rem; line-height:1; opacity:.9}
+  .sec{overflow-wrap:anywhere}
+  [data-sep="guirlande"] .sec::before{content:"🎄 "}
+  [data-sep="guirlande"] .sec::after{content:""; display:block; height:6px; margin-top:6px; border-radius:99px; background:repeating-linear-gradient(90deg,var(--red) 0 12px,var(--gold) 12px 24px,var(--main) 24px 36px)}
+  [data-sep="etoiles"] .sec::before{content:"✦ "; color:var(--gold)}
+  [data-sep="etoiles"] .sec::after{content:"✦ ✦ ✦"; display:block; color:var(--gold); font-size:.8rem; letter-spacing:.5em; margin-top:2px}
+  [data-sep="ligne"] .sec::before{content:none}
+  [data-sep="ligne"] .sec{border-bottom:2px solid var(--main); padding-bottom:6px}
+  /* Stickers posés sur la page : position en % de la zone décorée */
+  .sp{position:absolute; left:calc(var(--x) * 1%); top:calc(var(--y) * 1%); z-index:2; font-size:calc(1.3rem + var(--z) * .9rem); line-height:1; pointer-events:none; user-select:none; -webkit-user-select:none;
+    transform:translate(-50%,-50%) rotate(calc(var(--r) * 1deg)) scaleX(var(--fl,1))}
+  .pal.behind .sp{z-index:0}
+  .pal.behind > :not(.sp){position:relative; z-index:1}
+  .sp.bulle{font:700 calc(.7rem + var(--z) * .18rem)/1.2 var(--f-body); background:#fff; color:#15231b; border:2px solid #15231b; border-radius:16px; padding:5px 11px; max-width:70%; width:max-content; white-space:normal; text-align:center}
+  .sp.bulle::after{content:""; position:absolute; left:18px; bottom:-9px; width:12px; height:12px; background:#fff; border-right:2px solid #15231b; border-bottom:2px solid #15231b; transform:rotate(45deg) skew(10deg,10deg)}
+  .sp.postit{font:700 calc(.85rem + var(--z) * .22rem)/1.15 "Caveat","Bradley Hand","Segoe Script",cursive; width:calc(4.2rem + var(--z) * 2rem); min-height:calc(4.2rem + var(--z) * 2rem); padding:10px 8px; color:#2a2a20; background:var(--pc,#fff3a3); box-shadow:0 4px 8px #0005; overflow-wrap:anywhere; text-align:center; display:flex; align-items:center; justify-content:center}
+  .sp.ruban{width:calc(5rem + var(--z) * 3rem); height:calc(.9rem + var(--z) * .5rem); background:repeating-linear-gradient(90deg,var(--pc) 0 100%); box-shadow:inset 0 0 0 2px #fff6, 0 2px 4px #0004}
+  .sp.ruban::before{content:""; position:absolute; left:50%; top:0; bottom:0; width:16%; transform:translateX(-50%); background:#ffffff40}
+  .sp.scotch{width:calc(3rem + var(--z) * 2rem); height:calc(1.2rem + var(--z) * .5rem); background:color-mix(in srgb,var(--pc) 55%,transparent); border-left:3px dotted #fff8; border-right:3px dotted #fff8}
+  .sp.photo{width:calc(2rem + var(--z) * 2.6rem); height:calc(2rem + var(--z) * 2.6rem); border-radius:50%; border:3px solid #fff; box-shadow:0 3px 8px #0006; overflow:hidden; background:var(--soft)}
+  .sp.photo img{width:100%; height:100%; object-fit:cover; display:block}
+  .q0{--pc:#fff3a3} .q1{--pc:#ffc2d6} .q2{--pc:#b9e4ff} .q3{--pc:#c7f0c0}
+  .ruban.q0{--pc:#e0454f} .ruban.q1{--pc:#f2c765} .ruban.q2{--pc:#3b8fe0} .ruban.q3{--pc:#2f9e6a}
+  .pal.edit .sp{pointer-events:auto; touch-action:none; cursor:grab}
+  .pal.edit .sp.sel{outline:2px dashed var(--main); outline-offset:3px; z-index:3}
+  @media (prefers-reduced-motion:no-preference){
+    .pal.anim:not(.edit) .sp{animation:sway 3.4s ease-in-out infinite alternate; animation-delay:calc(var(--i,0) * -.6s)}
+    @keyframes sway{from{transform:translate(-50%,-50%) rotate(calc(var(--r) * 1deg - 5deg)) scaleX(var(--fl,1))} to{transform:translate(-50%,-50%) rotate(calc(var(--r) * 1deg + 5deg)) scaleX(var(--fl,1))}}
+    .conf{position:fixed; top:-20px; z-index:20; width:10px; height:16px; border-radius:2px; pointer-events:none; animation:fall 1.9s ease-in forwards}
+    @keyframes fall{to{transform:translateY(105vh) rotate(540deg); opacity:.9}}
+  }
+  @media (prefers-reduced-motion:reduce){ .conf{display:none} }
+  .person{position:relative}
+  .person[data-pal]{border-color:var(--main); background:linear-gradient(var(--soft),var(--surface))}
+  .person .stk{position:absolute; top:6px; right:8px; font-size:1.3rem; line-height:1}
+  /* Cartes de cadeaux : forme, disposition, étiquette, envie, grande carte */
+  .gift{position:relative}
+  .gift[style*="--hc"]{border-color:var(--hc)}
+  .tagchip{align-self:flex-start; background:var(--hc,var(--main)); color:var(--hci,#fff); font-weight:800; font-size:.82rem; padding:2px 10px; border-radius:99px; overflow-wrap:anywhere}
+  .hearts{color:var(--hc,var(--red)); letter-spacing:.12em; font-size:1.05rem; line-height:1}
+  .hearts i{font-style:normal; opacity:.3}
+  .img.emo{font-size:3.2rem; line-height:1; color:inherit}
+  [data-card="carre"] .gift{border-radius:4px}
+  [data-card="carre"] .gift .img,[data-card="carre"] .btn,[data-card="carre"] .chips li{border-radius:3px}
+  [data-card="polaroid"] .gift{--ink:#15231b; --muted:#56645b; --surface:#fff; --soft:#f3efe4; --line:#ddd6c4; background:#fff; color:#15231b; border-radius:6px; padding:8px 8px 6px; box-shadow:0 6px 16px #0005; transform:rotate(-1.2deg)}
+  [data-card="polaroid"] .gifts > .gift:nth-child(even){transform:rotate(1.1deg)}
+  [data-card="polaroid"] .gift .img{border-radius:2px}
+  [data-card="etiquette"] .gift{border:2px dashed var(--hc,var(--main)); border-radius:8px 24px 24px 8px; padding-left:18px}
+  [data-card="etiquette"] .gift::before{content:""; position:absolute; left:6px; top:50%; width:12px; height:12px; margin-top:-6px; border-radius:50%; background:var(--bg); border:2px solid var(--hc,var(--main)); z-index:1}
+  [data-grid] .gifts{gap:10px}
+  [data-grid="grille"] .gifts{grid-template-columns:1fr 1fr}
+  @media (min-width:760px){ [data-grid="grille"] .gifts{grid-template-columns:1fr 1fr 1fr} }
+  [data-grid="grande"] .gifts{grid-template-columns:1fr}
+  [data-grid] .gift .top,.gift.big .top{display:block; padding:0}
+  [data-grid] .gift .top > .img,.gift.big .top > .img{width:100%; height:auto; aspect-ratio:4/3; border-radius:0}
+  [data-grid="grille"] .gift .top > .img{aspect-ratio:1}
+  [data-grid] .gift .top > .txt,.gift.big .top > .txt{padding:12px 14px}
+  [data-grid="grille"] .gift .top > .txt{padding:8px 10px; gap:4px}
+  [data-grid="grille"] .gift h3{font-size:1.05rem}
+  [data-grid="grille"] .gift .price{font-size:1.25rem}
+  [data-grid="grille"] .gift .acts{padding:0 10px 10px}
+  [data-grid="grille"] .gift .btn{min-height:44px; padding:6px 8px; font-size:.9rem}
+  .gift.big{grid-column:1 / -1}
+  .gift.big h3{font-size:1.6rem}
+  /* Ouverture : paquet à ouvrir */
+  .paquet{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:6px; width:100%; max-width:340px; aspect-ratio:1; margin:0 auto; padding:18px; border:0; border-radius:22px; cursor:pointer; color:var(--ink); font-weight:700;
+    background:linear-gradient(var(--main),var(--main)) center/14% 100% no-repeat, linear-gradient(var(--main),var(--main)) center 56%/100% 14% no-repeat, var(--soft); box-shadow:0 8px 24px #0004}
+  .paquet b{position:absolute; top:6%; left:50%; transform:translateX(-50%); font-size:4.4rem; line-height:1}
+  .paquet span{position:relative; background:var(--surface); border-radius:12px; padding:8px 14px}
+  .paquet:active{transform:scale(.98)}
+  /* Éditeur */
+  .swatches{display:flex; flex-wrap:wrap; gap:10px}
+  .sw{width:48px; height:48px; padding:0; border-radius:50%; border:3px solid var(--bg); background:var(--sw); box-shadow:0 0 0 2px var(--line); cursor:pointer}
+  .sw[aria-pressed="true"]{box-shadow:0 0 0 4px var(--ink)}
+  input[type=color]{width:56px; height:48px; padding:2px; border:1.5px solid var(--line); border-radius:12px; background:var(--bg); cursor:pointer}
+  .stkgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(52px,1fr)); gap:8px}
+  .stkgrid button{min-height:52px; font-size:1.7rem; line-height:1; border:1.5px solid var(--line); border-radius:14px; background:var(--bg); cursor:pointer}
+  .stkgrid button[aria-pressed="true"]{border-color:var(--main); background:var(--soft); box-shadow:0 0 0 2px var(--main)}
+  .stkgrid button[disabled]{opacity:.35; cursor:default}
+  .btn[aria-pressed="false"]{background:transparent; color:var(--ink); border-color:var(--line)}
+  .tools{display:flex; gap:8px; flex-wrap:wrap}
+  .tools .btn{flex:1 1 0; min-width:max-content}
+  .tools input{flex:1 1 100%}
+  .edfold > summary{font:400 1.3rem/1.2 var(--f-display)}
+  .edfold > summary::before{content:"▸"; margin-right:8px; color:var(--main)}
+  .edfold[open] > summary::before{content:"▾"}
+  .edfold.more{margin:4px 0 10px}
+  .themes{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .themes .btn{min-width:0}
+  /* Cadre de la photo de profil, et emoji comme avatar */
+  .fr{position:absolute; pointer-events:none; font-style:normal; line-height:1}
+  .fr-bonnet{top:-24%; left:6%; width:76%; height:52%; transform:rotate(-14deg); background:#d33a46; clip-path:polygon(0 100%,18% 28%,70% 0,100% 100%)}
+  .fr-bonnet::before{content:""; position:absolute; left:-4%; right:-4%; bottom:0; height:26%; background:#fff; border-radius:99px}
+  .fr-bonnet::after{content:""; position:absolute; top:2%; left:62%; width:22%; aspect-ratio:1; border-radius:50%; background:#fff}
+  .fr-couronne{top:-34%; left:50%; transform:translateX(-50%) rotate(-8deg); font-size:.95em}
+  .fr-etoiles::before,.fr-etoiles::after{content:"✨"; position:absolute; font-size:.7em}
+  .fr-etoiles::before{top:-18%; left:-10%} .fr-etoiles::after{bottom:-12%; right:-12%}
+  .ava{position:relative; overflow:visible}
+  .ava img{border-radius:50%}
+  .tabs .fr,.ava.xs .fr{display:none}
 </style>
 </head>
 <body>
@@ -224,6 +369,7 @@ const store = {
 let token = store.get("session");
 let home = null, list = null, admin = null, trash = [];   // dernières réponses du serveur
 let faces = {}, myLogin = "";                       // photos de profil visibles, et mon identifiant
+let styles = {}, sdraft = null, ddraft = null, copyFrom = 0;   // styles des listes visibles ; réglage en cours (écran « Personnaliser ») ; décor du cadeau en cours ; liste dont je copie l'apparence
 let pname = null;                                  // prénom en cours de saisie sur le profil
 let draft = null;                                  // cadeau en cours d'ajout ou de modification
 let news = {};                                     // idées ajoutées depuis ma dernière ouverture, par personne
@@ -268,12 +414,130 @@ const eur = n => new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",
 const plural = n => n === 0 ? "liste vide" : n + (n > 1 ? " cadeaux" : " cadeau");
 const errHtml = () => error ? `<p class="err" role="alert">${esc(error)}</p>` : "";
 const GIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>';
-const picture = (u, cls = "") => `<div class="img ${cls}">${imgUrl(u) ? `<img src="${esc(u)}" alt="" loading="lazy">` : GIFT}</div>`;
+const picture = (u, cls = "", emoji = "") => `<div class="img ${cls}${!imgUrl(u) && emoji ? " emo" : ""}">${imgUrl(u) ? `<img src="${esc(u)}" alt="" loading="lazy">` : emoji ? `<span aria-hidden="true">${emoji}</span>` : GIFT}</div>`;
 const COLORS = ["#f2a9a9","#9fdcb4","#f6d58a","#a9d3f0","#e9bcd9","#cbe092","#f6c1a0","#a8dfe0"];
 // Photo de profil, sinon l'initiale sur une pastille de couleur
 function avatar(id, name, cls = ""){
-  const photo = /^[a-f0-9]{24}$/.test(faces[id] || "") ? faces[id] : "", letter = esc([...String(name || "?")][0].toUpperCase());
-  return `<i class="ava ${cls}" aria-hidden="true" style="--c:${COLORS[id % COLORS.length]}" data-letter="${letter}">${photo ? `<img src="/photo/${photo}.jpg" alt="">` : letter}</i>`;
+  const st = styleOf(id), photo = /^[a-f0-9]{24}$/.test(faces[id] || "") ? faces[id] : "", letter = esc([...String(name || "?")][0].toUpperCase());
+  return `<i class="ava ${cls}" aria-hidden="true" style="--c:${COLORS[id % COLORS.length]}" data-letter="${letter}">${photo ? `<img src="/photo/${photo}.jpg" alt="">` : st.av || letter}${st.fr ? `<b class="fr fr-${st.fr}">${st.fr === "couronne" ? "👑" : ""}</b>` : ""}</i>`;
+}
+/* Personnalisation d'une liste : les listes fermées sont les mêmes que dans la migration 2026-12-08-noel-style
+   (supabase/functions/style-parity.test.mjs les compare : tout ce qui est entre ce commentaire et FIN-TABLES-STYLE doit rester autonome) */
+const PAL = {sapin:["Sapin","#2f9e6a"], rouge:["Rouge","#d6404f"], or:["Or","#e0a82e"], bleu:["Bleu","#3b8fe0"], violet:["Violet","#8a5bd6"], rose:["Rose","#e0559a"], orange:["Orange","#e8812a"], ardoise:["Ardoise","#6b8294"]};
+const FONDS = {flocons:["Flocons","❄"], etoiles:["Étoiles","⭐"], coeurs:["Cœurs","💖"], sapins:["Sapins","🎄"], points:["Points","●"]};
+const POLICES = {manuscrite:"Manuscrite", elegante:"Élégante", ronde:"Ronde"};
+const FORMES = {carre:"Carrées", polaroid:"Polaroïd", etiquette:"Étiquette"};
+const DISPOS = {grille:"Grille", grande:"Grandes photos"};
+const SEPS = {guirlande:"Guirlande", etoiles:"Étoiles", ligne:"Ligne"};
+const OUVS = {paquet:"Paquet à ouvrir", confettis:"Confettis"};
+const CADRES = {bonnet:"Bonnet", couronne:"Couronne", etoiles:"Étoiles"};
+const PACKS = {
+  "Fêtes":["🎄","🎁","⭐","🌟","⛄","🎅","🦌","🔔","🧦","🍪","🍫","🍬","🎀","🎉","🎊","🥂","✨"],
+  "Nature":["🌈","🌸","🌻","🍀","🌙","🌊","🍁","🌲","🌵"],
+  "Animaux":["🐻","🐱","🐶","🦊","🦄","🐼","🐨","🐰","🦋","🐢","🐙","🦉"],
+  "Gourmand":["🍕","🍔","🍟","🍩","🍰","🍓","🍒","🍉","🥐","☕","🍷","🧋"],
+  "Sport":["⚽","🏀","🎾","🏐","🏄","🚴","🥊"],
+  "Culture":["🎮","🎲","🧩","📚","🎨","🎬","🎵","🎸","🎹","📷","🎧","🚀","🌍","🚗","⛵"],
+  "Cœurs":["💖","💚","💙","💜","🧡","💛","🔥","💎","👑","🧸"]
+};
+const EMOJIS = Object.values(PACKS).flat();
+const STK_MAX = 12, STK_POSTIT = 3, STK_BULLE = 4, STK_PHOTO = 3;
+const POSTIT = ["Jaune","Rose","Bleu","Vert"], RUBAN = ["Rouge","Or","Bleu","Vert"];
+/*FIN-TABLES-STYLE*/
+const clampN = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== "" ? Math.round(Math.min(hi, Math.max(lo, +v))) : d;
+const HEX = /^#[0-9a-f]{6}$/, PHOTO_ID = /^[a-f0-9]{24}$/;
+const txt = (v, n) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "";
+const pick = (v, table) => typeof v === "string" && Object.prototype.hasOwnProperty.call(table, v) ? v : "";
+const EMPTY_STYLE = () => ({c:"", k:"", d:"", f:"", p:"", fm:"", ds:"", sp:"", sd:0, an:0, ou:"", fr:"", av:"", sg:"", ti:"", m:"", h:"", ca:"", cd:null, cv:"", s:[]});
+const plainOthers = () => !!store.get("plain");
+// Ce que la base renvoie est revérifié ici : seules les valeurs des listes fermées passent ; les textes sont échappés à l'affichage
+function cleanStyle(s){
+  const o = EMPTY_STYLE(); if(!s || typeof s !== "object" || Array.isArray(s)) return o;
+  o.c = s.c !== "sapin" ? pick(s.c, PAL) : ""; o.k = HEX.test(s.k) ? s.k : ""; o.d = HEX.test(s.d) ? s.d : "";
+  o.f = pick(s.f, FONDS); o.p = pick(s.p, POLICES); o.fm = pick(s.fm, FORMES); o.ds = pick(s.ds, DISPOS); o.sp = pick(s.sp, SEPS); o.ou = pick(s.ou, OUVS); o.fr = pick(s.fr, CADRES);
+  o.sd = s.sd === 1 ? 1 : 0; o.an = s.an === 1 ? 1 : 0;
+  o.av = EMOJIS.includes(s.av) ? s.av : ""; o.sg = EMOJIS.includes(s.sg) ? s.sg : "";
+  o.ti = txt(s.ti, 40); o.m = txt(s.m, 60); o.h = txt(s.h, 40); o.ca = txt(s.ca, 300);
+  o.cv = PHOTO_ID.test(s.cv) ? s.cv : "";
+  if(s.cd && typeof s.cd === "object" && txt(s.cd.l, 30) && /^\d{4}-\d{2}-\d{2}$/.test(s.cd.d || "")) o.cd = {l:txt(s.cd.l, 30), d:s.cd.d};
+  if(Array.isArray(s.s)) o.s = s.s.slice(0, STK_MAX).map(x => {
+    if(!x || typeof x !== "object") return null;
+    const k = ["b", "p", "r", "w", "i"].includes(x.k) ? x.k : "e", b = {k, x:clampN(x.x, 0, 100, 50), y:clampN(x.y, 0, 100, 50), z:clampN(x.z, 1, 3, 2), r:clampN(x.r, -45, 45, 0), fl:x.fl === 1 ? 1 : 0};
+    if(k === "e"){ if(!EMOJIS.includes(x.e)) return null; b.e = x.e; }
+    if(k === "b" || k === "p"){ b.t = txt(x.t, k === "b" ? 24 : 40); if(!b.t) return null; }
+    if(k === "p" || k === "r" || k === "w") b.q = clampN(x.q, 0, 3, 0);
+    if(k === "i"){ if(!PHOTO_ID.test(x.i)) return null; b.i = x.i; }
+    return b;
+  }).filter(Boolean);
+  return o;
+}
+// Style d'une personne, tel que je dois l'afficher ; « Masquer les styles des autres » (profil) ne garde que le mien
+const styleOf = id => cleanStyle(plainOthers() && home && id !== home.me.id ? null : styles[id]);
+const isStyled = st => !!(st.c || st.k || st.d || st.f || st.s.length || st.cv);
+/* Couleur libre : le texte doit rester lisible sur le fond clair ou sombre de la personne qui regarde */
+const lumOf = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
+const contrast = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const mixHex = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+function readableMain(hex){
+  const dark = document.documentElement.dataset.theme !== "light", bg = dark ? "#0b1612" : "#f8f4ec";
+  for(let i = 0; i < 24 && contrast(hex, bg) < 4.5; i++) hex = mixHex(hex, dark ? "#ffffff" : "#000000", .1);
+  return hex;
+}
+// Ouverture de la zone décorée : classes, attributs de style (thème, fond, police, cartes…) et variables de couleur libre
+// Polices décoratives : chargées seulement quand une liste vue (ou l'éditeur) s'en sert
+const FONT_Q = {manuscrite:"Caveat:wght@600;700", elegante:"Playfair+Display:wght@600;700", ronde:"Fredoka:wght@500;600"}, fontOn_ = {};
+function loadFont(k){
+  if(!FONT_Q[k] || fontOn_[k]) return; fontOn_[k] = 1;
+  const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=" + FONT_Q[k] + "&display=swap"; document.head.appendChild(l);
+}
+function palOpen(st, extra = "", extraCls = ""){
+  if(st.p) loadFont(st.p);
+  if(Array.isArray(st.s) && st.s.some(x => x && x.k === "p")) loadFont("manuscrite");
+  const cls = [isStyled(st) ? "styled" : "", st.sd ? "behind" : "", st.an ? "anim" : "", extraCls].filter(Boolean).join(" ");
+  const at = [st.c && !st.k ? `data-pal="${st.c}"` : "", st.f ? `data-fond="${st.f}"` : "", st.p ? `data-font="${st.p}"` : "", st.fm ? `data-card="${st.fm}"` : "",
+    st.ds ? `data-grid="${st.ds}"` : "", st.sp ? `data-sep="${st.sp}"` : "", st.d ? "data-grad" : ""].filter(Boolean);
+  const v = [];
+  if(st.k){ const m = readableMain(st.k); v.push(`--main:${m}`, `--main-ink:${lumOf(m) > .4 ? "#101010" : "#ffffff"}`, `--soft:color-mix(in srgb, ${m} 22%, var(--surface))`); }
+  if(st.d) v.push(`--d:${st.d}`);
+  return `<div class="pal${cls ? " " + cls : ""}"${at.length ? " " + at.join(" ") : ""}${v.length ? ` style="${v.join(";")}"` : ""}${extra ? " " + extra : ""}>`;
+}
+const decorHtml = st => `${st.h ? `<p class="mood">${esc(st.h)}</p>` : ""}${st.m ? `<p class="devise">« ${esc(st.m)} »</p>` : ""}${countdown(st)}`;
+function countdown(st){
+  if(!st.cd) return "";
+  const t = new Date(), d = new Date(st.cd.d + "T00:00:00"), n = Math.round((d - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5);
+  if(n < 0) return "";
+  return `<p class="count">${esc(st.cd.l)} : ${n > 1 ? "dans " + n + " jours" : n === 1 ? "demain" : "c'est aujourd'hui !"}</p>`;
+}
+const voeuxHtml = st => st.ca ? `<section class="voeux">${esc(st.ca)}</section>` : "";
+const signatureHtml = st => st.sg ? `<p class="signature" aria-hidden="true">${st.sg}</p>` : "";
+// Un sticker posé : position, taille, inclinaison, miroir ; seul l'aperçu de l'éditeur (sel >= -1) les rend sélectionnables
+function stickerHtml(x, i, sel){
+  const vars = `--x:${x.x}; --y:${x.y}; --z:${x.z}; --r:${x.r}; --fl:${x.fl ? -1 : 1}; --i:${i}`, at = sel > -2 ? ` data-sp="${i}"` : "", on = i === sel ? " sel" : "";
+  if(x.k === "b") return `<span class="sp bulle${on}" style="${vars}"${at}>${esc(x.t)}</span>`;
+  if(x.k === "p") return `<span class="sp postit q${x.q}${on}" style="${vars}"${at}>${esc(x.t)}</span>`;
+  if(x.k === "r") return `<span class="sp ruban q${x.q}${on}" style="${vars}"${at} aria-hidden="true"></span>`;
+  if(x.k === "w") return `<span class="sp scotch q${x.q}${on}" style="${vars}"${at} aria-hidden="true"></span>`;
+  if(x.k === "i") return `<span class="sp photo${on}" style="${vars}"${at} aria-hidden="true"><img src="/photo/${x.i}.jpg" alt="" draggable="false"></span>`;
+  return `<span class="sp${on}" style="${vars}"${at} aria-hidden="true">${x.e}</span>`;
+}
+const stickersHtml = (st, sel = -2) => st.s.map((x, i) => stickerHtml(x, i, sel)).join("");
+const coverHtml = st => st.cv ? `<div class="cover" role="img" aria-label="Photo de couverture" style="background-image:url(/photo/${st.cv}.jpg)"></div>` : "";
+// Thèmes prêts à l'emploi : ne touchent qu'à l'apparence (jamais aux textes, photos, ouverture, cadre)
+const mk = (e, x, y, z = 2, r = 0) => ({k:"e", e, x, y, z, r, fl:0});
+const THEMES = {
+  "Nuit étoilée":{c:"violet", f:"etoiles", p:"elegante", fm:"", ds:"", sp:"etoiles", s:[mk("⭐", 90, 5, 2, 10), mk("🌙", 8, 12, 3, -15), mk("✨", 80, 38, 1), mk("🌟", 14, 64, 2)]},
+  "Papier kraft":{c:"orange", f:"points", p:"manuscrite", fm:"etiquette", ds:"", sp:"ligne", s:[{k:"w", q:0, x:12, y:2, z:2, r:-18, fl:0}, {k:"w", q:0, x:88, y:2, z:2, r:15, fl:0}]},
+  "Bonbon":{c:"rose", f:"coeurs", p:"ronde", fm:"polaroid", ds:"", sp:"", s:[mk("🍬", 10, 6, 2, -20), mk("🎀", 88, 6, 3, 15), mk("🍓", 92, 55, 2), mk("💖", 8, 80, 2)]},
+  "Forêt":{c:"sapin", f:"sapins", p:"elegante", fm:"", ds:"", sp:"guirlande", s:[mk("🌲", 8, 8, 3), mk("🍁", 90, 12, 2, 20), mk("🦊", 88, 70, 3), mk("🍀", 10, 55, 1)]},
+  "Rétro":{c:"or", f:"points", p:"ronde", fm:"carre", ds:"", sp:"ligne", s:[mk("🎸", 10, 8, 2, -12), mk("📷", 90, 10, 2, 10), mk("🎧", 88, 60, 2)]},
+  "Sobre":{c:"ardoise", f:"", p:"", fm:"carre", ds:"grande", sp:"ligne", s:[]}
+};
+// « Surprends-moi » : un style au hasard, avec quelques stickers bien répartis
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+function randomLook(){
+  const cols = Object.keys(PAL), col = rnd(cols), n = 3 + Math.floor(Math.random() * 3), at = [[10, 8], [90, 8], [8, 45], [92, 50], [12, 85], [88, 88]].sort(() => Math.random() - .5);
+  return {c:col === "sapin" ? "" : col, k:"", d:"", f:rnd(["", ...Object.keys(FONDS)]), p:rnd(["", ...Object.keys(POLICES)]), fm:rnd(["", ...Object.keys(FORMES)]), ds:"", sp:rnd(["", ...Object.keys(SEPS)]),
+    s:at.slice(0, n).map(([x, y]) => mk(rnd(EMOJIS), x, y, 1 + Math.floor(Math.random() * 3), Math.floor(Math.random() * 41) - 20))};
 }
 const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -345,7 +609,7 @@ const days = () => {
   const now = new Date(), d = new Date(now.getFullYear(), 11, 25), n = Math.round((d - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
   return n > 1 ? `Noël dans ${n} jours` : n === 1 ? "Noël est demain" : n === 0 ? "Joyeux Noël !" : "";
 };
-const personBtn = m => `<li><button type="button" class="person" data-go="liste/${m.id}">${avatar(m.id, m.name)}<b>${esc(m.name)}</b><span>${plural(m.count)}</span>${news[m.id] ? `<em class="news">● ${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</em>` : ""}${m.offered ? `<em>✓ tu offres ${m.offered}</em>` : ""}</button></li>`;
+const personBtn = m => { const st = styleOf(m.id), badge = st.s.find(x => x.k === "e"); return `<li><button type="button" class="person"${st.k ? ` style="border-color:${readableMain(st.k)}"` : st.c ? ` data-pal="${st.c}"` : ""} data-go="liste/${m.id}">${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b><span>${plural(m.count)}</span>${news[m.id] ? `<em class="news">● ${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</em>` : ""}${m.offered ? `<em>✓ tu offres ${m.offered}</em>` : ""}</button></li>` };
 // Un seul conseil à la fois : d'abord la photo de profil, puis l'écran d'accueil du téléphone
 function tip(){
   const me = home.me;
@@ -424,6 +688,8 @@ function profileView(){
   <section class="card"><h2>Réglages</h2>
     <button type="button" class="btn ghost" data-size>Texte ${document.documentElement.dataset.size === "big" ? "normal" : "plus grand"}</button>
     <button type="button" class="btn ghost" data-theme-toggle>Fond ${document.documentElement.dataset.theme === "light" ? "sombre" : "clair"}</button>
+    <button type="button" class="btn ghost" data-plain>${plainOthers() ? "Afficher" : "Masquer"} les styles des autres listes</button>
+    ${me.hasList === false ? "" : `<button type="button" class="btn ghost" data-go="style">🎨 Personnaliser ma liste</button>`}
     <button type="button" class="btn ghost" data-go="code">Changer mon code</button>
     ${me.admin ? `<button type="button" class="btn ghost" data-go="famille">Gérer la famille</button>` : ""}
     <button type="button" class="link" data-logout>Se déconnecter</button>
@@ -450,7 +716,13 @@ function tabsHtml(){
 }
 
 /* ---------- Une liste ---------- */
+const cleanDeco = d => {
+  const o = {tg:"", hc:"", w:0, em:"", sc:"", bg:0}; if(!d || typeof d !== "object" || Array.isArray(d)) return o;
+  o.tg = txt(d.tg, 20); o.sc = txt(d.sc, 30); o.hc = d.hc !== "sapin" ? pick(d.hc, PAL) : ""; o.w = [1, 2, 3].includes(d.w) ? d.w : 0; o.em = EMOJIS.includes(d.em) ? d.em : ""; o.bg = d.bg === 1 ? 1 : 0;
+  return o;
+};
 function giftHtml(g, mine){
+  const dc = cleanDeco(g.deco);
   const editBtn = mine || !(home.me.admin || list.manage) ? "" : `<button type="button" class="link" data-go="modifier/${g.id}/${list.member.id}">Modifier ce cadeau</button>`;
   const url = webUrl(g.url), shares = mine ? [] : g.shares, my = shares.find(x => x.mine), taken = !mine && g.taken && !g.mine;
   const tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
@@ -467,31 +739,190 @@ function giftHtml(g, mine){
       + (my && !form ? `<button type="button" class="link" data-release="${g.id}">Retirer ma participation</button>` : "");
   }
   const byMe = !mine && g.mine;
-  return `<li class="gift${taken ? " taken" : byMe ? " byme" : ""}">${byMe ? `<p class="ribbon">✓ C'est toi qui l'offres</p>` : ""}<${tag} class="top"${href}>
-      ${picture(g.image)}
-      <div class="txt">${!mine && fresh.ids.has(g.id) ? `<span class="star">● Nouveau</span>` : ""}${g.top && !g.taken ? `<span class="star">★ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
+  return `<li class="gift${taken ? " taken" : byMe ? " byme" : ""}${dc.bg ? " big" : ""}"${dc.hc ? ` style="--hc:${PAL[dc.hc][1]};--hci:${lumOf(PAL[dc.hc][1]) > .5 ? "#101010" : "#fff"}"` : ""}>${byMe ? `<p class="ribbon">✓ C'est toi qui l'offres</p>` : ""}<${tag} class="top"${href}>
+      ${picture(g.image, "", dc.em)}
+      <div class="txt">${dc.tg ? `<span class="tagchip">${esc(dc.tg)}</span>` : ""}${!mine && fresh.ids.has(g.id) ? `<span class="star">● Nouveau</span>` : ""}${g.top && !g.taken ? `<span class="star">★ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
+      ${dc.w ? `<span class="hearts" role="img" aria-label="Envie : ${dc.w} sur 3">${"♥".repeat(dc.w)}<i>${"♥".repeat(3 - dc.w)}</i></span>` : ""}
       ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
       ${g.price != null ? `<p class="price">${eur(g.price)}${g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}
       ${url ? `<span class="see">Voir le produit ↗</span>` : ""}</div></${tag}>
     <div class="acts">${acts}${editBtn}</div></li>`;
 }
-function listView(){
-  const mine = list.mine, name = list.member.name, manage = !!list.manage;
+// Paquet à ouvrir : un écran avant la liste d'une personne qui l'a choisi ; ouvert une fois par session de navigation
+// Porte « paquet » et confettis : une fois par 24 h et par appareil (pas à chaque ouverture)
+const opened_ = {get(k){ try{ const t = +localStorage.getItem("o_" + k) || 0; return Date.now() - t < 864e5 ? "1" : ""; }catch(e){ return ""; } }, set(k){ try{ localStorage.setItem("o_" + k, String(Date.now())); }catch(e){} }};
+let burstPending = false;
+function gateView(st, id, name){
+  return `${backBtn("", "Les listes")}${palOpen(st, "", "styled")}<h1>${st.ti ? esc(st.ti) : "La liste de " + esc(name)}</h1>
+    <button type="button" class="paquet" data-open="${id}"><b aria-hidden="true">🎀</b><span>Touche pour ouvrir</span></button></div>`;
+}
+// over : style en cours d'essai (aperçu réel de l'éditeur) ; sans lui, le style enregistré
+function listView(over){
+  const mine = list.mine, name = list.member.name, manage = !!list.manage, id = list.member.id;
   // Liste d'un autre : les cadeaux pris vont tout en bas, sans tri par « Très envie » (qui ne compte que pour ceux encore libres).
   // Jamais sur sa propre liste : l'ordre y trahirait la surprise.
   const gifts = mine ? list.gifts : [...list.gifts].sort((a, b) => !!a.taken - !!b.taken || (a.taken ? 0 : !!b.top - !!a.top));
-  return `${mine ? "" : backBtn("", "Les listes")}
-  ${whoSwitch(list.member.id, id => `data-go="liste/${id}"`, "Quelle liste ?")}
-  <div class="head">${avatar(list.member.id, name)}<div><h1>${mine ? "Ma liste" : "La liste de " + esc(name)}</h1>${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}</span>` : ""}</div></div>
+  const st = over || styleOf(id), canStyle = !over && (mine || manage);
+  if(!over && !mine && st.ou && !opened_.get("ouv" + id)){
+    if(st.ou === "paquet") return gateView(st, id, name);
+    opened_.set("ouv" + id); burstPending = true;
+  }
+  // Sections : « sans section » d'abord, puis dans l'ordre où elles apparaissent ; les cadeaux pris restent en bas de chacune
+  const secs = [];
+  gifts.forEach(g => { const k = cleanDeco(g.deco).sc; let x = secs.find(y => y.k === k); if(!x) secs.push(x = {k, items:[]}); x.items.push(g); });
+  secs.sort((a, b) => !!a.k - !!b.k);
+  const body = secs.map(x => `${x.k ? `<h2 class="sec">${esc(x.k)}</h2>` : ""}<ul class="gifts">${x.items.map(g => giftHtml(g, mine)).join("")}</ul>`).join("");
+  const title = st.ti ? esc(st.ti) : mine ? "Ma liste" : "La liste de " + esc(name);
+  const copy = !over && !mine && home.me.hasList !== false && (st.c || st.k || st.f || st.s.length || st.p || st.fm || st.ds) ? `<button type="button" class="btn ghost" data-copy="${id}">🎨 Prendre le même style pour ma liste</button>` : "";
+  return `${mine || over ? "" : backBtn("", "Les listes")}
+  ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
+  ${palOpen(st)}
+  ${coverHtml(st)}
+  <div class="head">${avatar(id, name)}<div><h1>${title}</h1>${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}</span>` : ""}</div></div>
+  ${decorHtml(st)}
+  ${voeuxHtml(st)}
   ${mine ? `<button type="button" class="btn" data-go="ajouter">+ Ajouter un cadeau</button><p class="muted">Tu ne vois pas qui a pris quoi : c'est la surprise.</p>` : ""}
+  ${canStyle ? `<button type="button" class="btn ghost" data-go="style${mine ? "" : "/" + id}">🎨 Personnaliser ${mine ? "ma liste" : "cette liste"}</button>` : ""}
   ${manage ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
-  ${!mine && (home.me.admin || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${list.member.id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
+  ${!mine && !over && (home.me.admin || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${errHtml()}
-  ${list.gifts.length ? `<ul class="gifts">${gifts.map(g => giftHtml(g, mine)).join("")}</ul>`
-    : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
-  ${trash.length ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>Corbeille (${trash.length})</summary>
+  ${list.gifts.length ? body : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
+  ${signatureHtml(st)}
+  ${stickersHtml(st)}
+  </div>
+  ${copy}
+  ${trash.length && !over ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>Corbeille (${trash.length})</summary>
     <p class="muted">Les cadeaux retirés sont gardés ici.</p>
     ${trash.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><button type="button" class="btn ghost small" data-restore="${g.id}">Remettre dans la liste</button></div></div>`).join("")}</details>` : ""}`;
+}
+
+/* ---------- Personnaliser une liste ---------- */
+// Le brouillon (sdraft) contient les champs d'un style, plus : id (de qui), sel (sticker choisi), pack (onglet d'emojis), cdl / cdd (anniversaire en cours de saisie),
+// real (aperçu sur la vraie liste), note. Annuler / rétablir : piles d'instantanés (HIST).
+const STYLE_KEYS = Object.keys(EMPTY_STYLE()).filter(k => k !== "cd").concat(["cdl", "cdd"]);
+const HIST = {u:[], r:[]};
+const newDraft = (id, st, note = "") => ({id, ...st, cdl:st.cd ? st.cd.l : "", cdd:st.cd ? st.cd.d : "", sel:-1, pack:0, real:false, note});
+const draftRaw = d => ({...d, cd:txt(d.cdl, 30) && d.cdd ? {l:d.cdl, d:d.cdd} : null});
+const draftStyle = d => ({...cleanStyle(draftRaw(d)), s:d.s});         // les stickers du brouillon sont déjà valides : leurs numéros ne doivent pas bouger
+const snap = () => JSON.stringify(Object.fromEntries(STYLE_KEYS.map(k => [k, sdraft[k]])));
+const commit = () => { HIST.u.push(snap()); if(HIST.u.length > 60) HIST.u.shift(); HIST.r = []; };
+const restore = str => { Object.assign(sdraft, JSON.parse(str)); sdraft.sel = -1; };
+// Ce que la base reçoit : seulement les champs remplis, dans la forme que noel_style_clean vérifie
+function toPayload(st){
+  const o = {};
+  for(const k of ["c", "k", "d", "f", "p", "fm", "ds", "sp", "ou", "fr", "av", "sg", "ti", "m", "h", "ca", "cv"]) if(st[k]) o[k] = st[k];
+  if(st.sd) o.sd = 1; if(st.an) o.an = 1; if(st.cd) o.cd = st.cd;
+  if(st.s.length) o.s = st.s.map(x => {
+    const b = {x:x.x, y:x.y, z:x.z, r:x.r}; if(x.fl) b.fl = 1;
+    if(x.k === "e") b.e = x.e; else{ b.k = x.k; if(x.t) b.t = x.t; if(x.k === "p" || x.k === "r" || x.k === "w") b.q = x.q; if(x.k === "i") b.i = x.i; }
+    return b;
+  });
+  return o;
+}
+// Ce qui se copie d'une autre liste : l'apparence seulement (pas ses textes ni ses photos)
+const VISUAL = ["c", "k", "d", "f", "p", "fm", "ds", "sp", "sd", "an"];
+function copyVisual(fromId){
+  const o = cleanStyle(styles[fromId]), r = {};
+  VISUAL.forEach(k => r[k] = o[k]); r.s = o.s.filter(x => x.k !== "i");
+  return r;
+}
+const optBtn = (f, v, label, cur) => `<button type="button" class="btn small" data-opt="${f}:${v}" aria-pressed="${String(cur) === String(v)}">${label}</button>`;
+const emojiPick = (f, cur) => `<div class="stkgrid" role="group">${EMOJIS.map(e => `<button type="button" data-pickf="${f}:${e}" aria-pressed="${cur === e}" aria-label="${e}">${e}</button>`).join("")}</div>`;
+const edFold = (k, title, inner, open = false) => `<details class="card edfold" data-k="${k}"${open || opened.has(k) ? " open" : ""}><summary>${title}</summary>${inner}</details>`;
+function previewHtml(d, person, mine){
+  const st = draftStyle(d), cur = d.s[d.sel], kind = cur && cur.k;
+  const demoGift = (t, p) => `<li class="gift"><div class="top">${picture("")}<div class="txt"><h3>${t}</h3><p class="price">${p}</p></div></div></li>`;
+  const btn = (a, label, on = cur) => `<button type="button" class="btn small ghost" data-sa="${a}"${on ? "" : " disabled"}>${label}</button>`;
+  return `${palOpen(st, 'aria-label="Aperçu de la liste"', "edit")}
+    ${coverHtml(st)}
+    <div class="head">${avatar(person.id, person.name)}<div><p class="ptitle">${st.ti ? esc(st.ti) : mine ? "Ma liste" : "La liste de " + esc(person.name)}</p></div></div>${decorHtml(st)}${voeuxHtml(st)}
+    <ul class="gifts">${demoGift("Un cadeau", "25 €")}${demoGift("Un autre", "40 €")}</ul>${signatureHtml(st)}${stickersHtml(st, d.sel)}</div>
+  <div class="tools" role="group" aria-label="Le sticker choisi">
+    <button type="button" class="btn small ghost" data-undo${HIST.u.length ? "" : " disabled"}>↶ Annuler</button>
+    <button type="button" class="btn small ghost" data-redo${HIST.r.length ? "" : " disabled"}>↷ Rétablir</button>
+    ${btn("small", "− Plus petit")}${btn("big", "+ Plus grand")}${btn("turn", "↻ Pencher")}
+    ${btn("flip", "⇋ Miroir", cur && kind !== "b" && kind !== "p")}${btn("col", "🎨 Couleur", cur && (kind === "p" || kind === "r" || kind === "w"))}
+    <button type="button" class="btn small danger" data-sa="del"${cur ? "" : " disabled"}>Enlever</button>
+    ${cur && (kind === "b" || kind === "p") ? `<input type="text" data-stxt maxlength="${kind === "b" ? 24 : 40}" value="${esc(cur.t)}" aria-label="Texte du sticker">` : ""}
+  </div>`;
+}
+function styleView(){
+  Object.keys(FONT_Q).forEach(loadFont);
+  const d = sdraft, mine = d.id === home.me.id, person = mine ? home.me : managed().find(x => x.id === d.id) || home.me, st = draftStyle(d);
+  if(d.real && list) return `<div class="row"><button type="button" class="btn ghost small" data-unreal>← Revenir à l'édition</button><button type="button" class="btn small" data-savestyle>Enregistrer</button></div>
+    <p class="muted">Aperçu sur ta vraie liste (rien n'est enregistré tant que tu ne touches pas « Enregistrer »).</p>${errHtml()}<div inert>${listView(st)}</div>`;
+  const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX, pack = Object.keys(PACKS)[d.pack] || Object.keys(PACKS)[0];
+  const others = [...home.groups.flatMap(g => g.members), ...managed()].filter((m, i, all) => m.id !== d.id && all.findIndex(x => x.id === m.id) === i && cleanStyle(styles[m.id]).s.length + (cleanStyle(styles[m.id]).c ? 1 : 0) + (cleanStyle(styles[m.id]).f ? 1 : 0) + (cleanStyle(styles[m.id]).k ? 1 : 0) > 0);
+  return `${backBtn("liste/" + d.id, mine ? "Ma liste" : "Sa liste")}<h1>Personnaliser${mine ? "" : " · " + esc(person.name)}</h1>
+  ${errHtml()}${d.note ? `<p class="muted">${esc(d.note)}</p>` : ""}
+  <p class="muted">Touche un sticker pour l'ajouter, puis glisse-le où tu veux sur l'aperçu.</p>
+  <div data-preview>${previewHtml(d, person, mine)}</div>
+  <form class="card" data-form="style">
+    ${edFold("e-th", "Thèmes", `<div class="themes">${Object.keys(THEMES).map(n => `<button type="button" class="btn small ghost" data-theme="${esc(n)}">${esc(n)}</button>`).join("")}<button type="button" class="btn small" data-dice>🎲 Surprends-moi</button></div>
+      <p class="muted">Un thème change l'apparence ; tes textes et tes photos restent.</p>`, true)}
+    ${edFold("e-st", "Stickers", `<p class="muted">${d.s.length} sur ${STK_MAX}</p>
+      <div class="row">${Object.keys(PACKS).map((n, i) => `<button type="button" class="btn small" data-pack="${i}" aria-pressed="${n === pack}">${n}</button>`).join("")}</div>
+      <div class="stkgrid" role="group" aria-label="Ajouter un sticker">${PACKS[pack].map(e => `<button type="button" data-ss="${e}"${full ? " disabled" : ""}>${e}</button>`).join("")}</div>
+      <label>Texte d'une bulle ou d'un post-it<input type="text" name="newt" maxlength="40" placeholder="Ex. : J'adore !"></label>
+      <div class="row"><button type="button" class="btn small ghost" data-addk="b"${full || nS("b") >= STK_BULLE ? " disabled" : ""}>💬 Bulle</button>
+        <button type="button" class="btn small ghost" data-addk="p"${full || nS("p") >= STK_POSTIT ? " disabled" : ""}>📝 Post-it</button>
+        <button type="button" class="btn small ghost" data-addk="r"${full ? " disabled" : ""}>🎀 Ruban</button>
+        <button type="button" class="btn small ghost" data-addk="w"${full ? " disabled" : ""}>📎 Scotch</button>
+        <label class="btn small ghost">🖼️ Ma photo<input type="file" accept="image/*" data-stkphoto hidden${full || nS("i") >= STK_PHOTO ? " disabled" : ""}></label></div>
+      <p class="muted">Bulle : 24 caractères. Post-it : 40, trois au plus. Photo : trois au plus.</p>`, true)}
+    ${edFold("e-co", "Couleur et fond", `<div class="swatches" role="group" aria-label="Couleur">${Object.entries(PAL).map(([k, [label, hex]]) =>
+        `<button type="button" class="sw" style="--sw:${hex}" data-sc="${k}" aria-label="${label}" aria-pressed="${!d.k && (d.c || "sapin") === k}"></button>`).join("")}</div>
+      <div class="row"><label>Couleur libre<input type="color" data-sk name="k" value="${d.k || "#2f9e6a"}"></label>${d.k ? `<button type="button" class="btn small ghost" data-clr="k">Retirer</button>` : ""}
+        <label>Dégradé vers<input type="color" data-sk name="d" value="${d.d || "#e0559a"}"></label>${d.d ? `<button type="button" class="btn small ghost" data-clr="d">Retirer</button>` : ""}</div>
+      <p class="muted">Le texte reste lisible : si une couleur est trop claire ou trop sombre, je l'ajuste à l'affichage.</p>
+      <div class="row">${optBtn("f", "", "Aucun fond", d.f)}${Object.entries(FONDS).map(([k, [label, e]]) => optBtn("f", k, e + " " + label, d.f)).join("")}</div>`)}
+    <details class="edfold more" data-k="e-more"${opened.has("e-more") ? " open" : ""}><summary>Plus d'options</summary>
+    ${edFold("e-ca", "Cartes et page", `<p class="muted">Police du titre</p><div class="row">${optBtn("p", "", "Normale", d.p)}${Object.entries(POLICES).map(([k, l]) => optBtn("p", k, l, d.p)).join("")}</div>
+      <p class="muted">Forme des cartes</p><div class="row">${optBtn("fm", "", "Arrondies", d.fm)}${Object.entries(FORMES).map(([k, l]) => optBtn("fm", k, l, d.fm)).join("")}</div>
+      <p class="muted">Disposition</p><div class="row">${optBtn("ds", "", "Liste", d.ds)}${Object.entries(DISPOS).map(([k, l]) => optBtn("ds", k, l, d.ds)).join("")}</div>
+      <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>
+      <p class="muted">Stickers</p><div class="row">${optBtn("sd", 0, "Devant", d.sd)}${optBtn("sd", 1, "Derrière", d.sd)}${optBtn("an", 0, "Immobiles", d.an)}${optBtn("an", 1, "Animés", d.an)}</div>`)}
+    ${edFold("e-tx", "Textes", `<label>Titre<input type="text" data-sk name="ti" maxlength="40" placeholder="${mine ? "Ma liste" : "La liste de " + esc(person.name)}" value="${esc(d.ti)}"></label>
+      <label>Petit mot sous le titre<input type="text" data-sk name="m" maxlength="60" placeholder="Ex. : Surprenez-moi !" value="${esc(d.m)}"></label>
+      <label>Humeur du moment<input type="text" data-sk name="h" maxlength="40" placeholder="Ex. : Cette année, plutôt cosy" value="${esc(d.h)}"></label>
+      <label>Carte de vœux<textarea class="field" data-sk name="ca" rows="3" maxlength="300" placeholder="Un mot plus long pour la famille">${esc(d.ca)}</textarea></label>
+      <label>Compte à rebours : de quoi ?<input type="text" data-sk name="cdl" maxlength="30" placeholder="Ex. : Mon anniversaire" value="${esc(d.cdl)}"></label>
+      <label>Compte à rebours : quel jour ?<input type="date" data-sk name="cdd" value="${esc(d.cdd)}"></label>
+      <p class="muted">Signature, en bas de la liste</p><div class="row"><button type="button" class="btn small ghost" data-pickf="sg:">Aucune</button></div>${emojiPick("sg", d.sg)}`)}
+    ${edFold("e-cv", "Photo de couverture", `${d.cv ? `<div class="cover" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
+      <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)}
+    ${edFold("e-pr", "Photo de profil", `<p class="muted">Un cadre sur ta photo</p><div class="row">${optBtn("fr", "", "Aucun", d.fr)}${Object.entries(CADRES).map(([k, l]) => optBtn("fr", k, l, d.fr)).join("")}</div>
+      <p class="muted">Un emoji à la place de la photo (si tu n'en as pas)</p><div class="row"><button type="button" class="btn small ghost" data-pickf="av:">Aucun</button></div>${emojiPick("av", d.av)}`)}
+    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Ce que voient les autres quand ils ouvrent ta liste (une fois par visite)</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
+    ${others.length ? edFold("e-in", "S'inspirer des autres", `<p class="muted">Copie l'apparence d'une liste (pas ses textes ni ses photos). Tu peux ensuite tout retoucher.</p>
+      ${others.map(m => `<div class="line"><div class="grow"><b>${esc(m.name)}</b></div><button type="button" class="btn small ghost" data-copy="${m.id}">Copier</button></div>`).join("")}`) : ""}
+    </details>
+    <button class="btn">Enregistrer</button>
+    <button type="button" class="btn ghost" data-real>👀 Voir ma vraie liste avec ce style</button>
+    <button type="button" class="link" data-sreset>Revenir au style d'origine</button>
+  </form>`;
+}
+
+/* ---------- Décor d'un cadeau (écran « Modifier ») ---------- */
+function decoCard(){
+  if(!draft || !draft.id || !ddraft || ddraft.id !== draft.id || !list) return "";
+  const x = ddraft, secs = [...new Set(list.gifts.map(g => cleanDeco(g.deco).sc).filter(Boolean))];
+  return `<form class="card" data-form="deco"><details data-k="e-deco"${opened.has("e-deco") ? " open" : ""}>
+    <summary><b>Décor du cadeau</b> <span class="muted">(facultatif)</span></summary>
+    <label>Étiquette<input type="text" data-dk name="tg" maxlength="20" placeholder="Ex. : Coup de cœur" value="${esc(x.tg)}"></label>
+    <label>Section<input type="text" data-dk name="sc" maxlength="30" list="decosecs" placeholder="Ex. : Pour la maison" value="${esc(x.sc)}"></label>
+    <datalist id="decosecs">${secs.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
+    <p class="muted">Envie</p><div class="row">${[0, 1, 2, 3].map(n => `<button type="button" class="btn small" data-dw="${n}" aria-pressed="${x.w === n}">${n ? "♥".repeat(n) : "Aucune"}</button>`).join("")}</div>
+    <p class="muted">Couleur du cadre</p>
+    <div class="swatches" role="group" aria-label="Couleur du cadre"><button type="button" class="btn small" data-dh="" aria-pressed="${!x.hc}">Aucune</button>${Object.entries(PAL).filter(([k]) => k !== "sapin").map(([k, [label, hex]]) =>
+      `<button type="button" class="sw" style="--sw:${hex}" data-dh="${k}" aria-label="${label}" aria-pressed="${x.hc === k}"></button>`).join("")}</div>
+    <details class="edfold" data-k="e-de"${opened.has("e-de") ? " open" : ""}><summary>Emoji à la place de la photo</summary>
+      <div class="row"><button type="button" class="btn small ghost" data-de="">Aucun</button></div>
+      <div class="stkgrid" role="group">${EMOJIS.map(e => `<button type="button" data-de="${e}" aria-pressed="${x.em === e}" aria-label="${e}">${e}</button>`).join("")}</div></details>
+    <label class="check"><input type="checkbox" data-dk name="bg"${x.bg ? " checked" : ""}> Grande carte</label>
+    ${errHtml()}
+    <button class="btn">Enregistrer le décor</button>
+  </details></form>`;
 }
 
 /* ---------- Écran d'attente par étapes ---------- */
@@ -567,7 +998,8 @@ function editView(){
       <button class="btn">Enregistrer</button>
       ${d.id ? (confirming === "gift" ? `<p>Retirer ce cadeau de ${other() ? "la liste de " + esc(other()) : "ta liste"} ? Il restera dans la corbeille.</p><div class="row"><button type="button" class="btn danger" data-delyes="${d.id}">Oui, retirer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
         : `<button type="button" class="btn danger" data-confirm="gift">Retirer de ${other() ? "sa" : "ma"} liste</button>`) : ""}
-    </form>`;
+    </form>
+    ${decoCard()}`;
 }
 function readForm(){
   const f = app.querySelector('form[data-form="gift"]'); if(!f || !draft) return;
@@ -741,6 +1173,12 @@ async function shrink(file, max, quality, box){
   g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   if(img.close) img.close();
   return c.toDataURL("image/jpeg", quality).split(",")[1];
+}
+// Cadre du carré pris au centre d'une image, au format de shrink ([ymin, xmin, ymax, xmax] de 0 à 1000)
+async function centerBox(file){
+  const img = await createImageBitmap(file), {width:w, height:h} = img, side = Math.min(w, h); if(img.close) img.close();
+  const x = (w - side) / 2 / w * 1000, y = (h - side) / 2 / h * 1000;
+  return [y, x, 1000 - y, 1000 - x];
 }
 // Photo de profil : carré pris au centre
 async function squareFace(file){
@@ -1051,7 +1489,7 @@ function paint(html){
   if(html === lastHtml) return;
   lastHtml = html; app.innerHTML = html;
 }
-function toLogin(note){ token = ""; store.del("session"); home = list = admin = draft = null; faces = {}; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; paint(loginView(note)); }
+function toLogin(note){ token = ""; store.del("session"); home = list = admin = draft = null; faces = {}; styles = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -1063,12 +1501,22 @@ function render(){
   const r = route();
   if(!home) return paint(error ? errHtml() + `<button type="button" class="btn" data-retry>Réessayer</button>` : `<p class="muted">Chargement…</p>`);
   paint(screen(r) + tabsHtml());
+  if(burstPending){ burstPending = false; burst(); }
+}
+// Quelques confettis, une seule fois à l'ouverture de la liste de quelqu'un (rien si « réduire les animations »)
+function burst(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cols = ["#e0454f", "#f2c765", "#2f9e6a", "#3b8fe0", "#e0559a", "#ffffff"];
+  const bits = Array.from({length:36}, (_, i) => { const b = document.createElement("i"); b.className = "conf";
+    b.style.cssText = `left:${Math.round(Math.random() * 100)}vw; background:${cols[i % cols.length]}; animation-delay:${(Math.random() * .5).toFixed(2)}s; width:${6 + i % 5 * 2}px`; return b; });
+  document.body.append(...bits); setTimeout(() => bits.forEach(b => b.remove()), 2800);
 }
 function screen(r){
   if(r.startsWith("liste/") && list) return listView();
   if((r.startsWith("ajouter") || r.startsWith("modifier/")) && draft) return editView();
   if(r.split("/")[0] === "famille" && admin) return adminView();
   if(r === "offre") return offerView();
+  if(r.split("/")[0] === "style" && sdraft) return styleView();
   if(r === "profil") return profileView();
   if(r === "code") return codeView();
   if(r === "favori") return favoriView();
@@ -1084,6 +1532,7 @@ async function load(){
   // liste/3 · ajouter/3 · modifier/12/3 : le dernier nombre est la personne ; sans lui, c'est moi
   const [page, a1, a2] = r.split("/"), who = +(page === "modifier" ? a2 : a1) || h.me.id;
   if(page === "liste" || page === "modifier" || (page === "ajouter" && a1)) l = await api("noel_list", {p_member:who});
+  if(page === "style") l = await api("noel_list", {p_member:who}).catch(()=>null);    // pour l'aperçu sur la vraie liste
   if(page === "famille" && h.me.admin){ a = await api("noel_admin"); a.views = (await api("noel_admin_views")).members; }
   let t = [];
   if(page === "liste" && l && (l.mine || l.manage || h.me.admin)) t = (await api("noel_trash", {p_member:who})).gifts;
@@ -1099,11 +1548,27 @@ async function load(){
   if(r !== route()) return;                 // l'écran a changé pendant le chargement
   if(n) news = n.news;
   home = h; list = l; admin = a; trash = t;
-  if(f){ faces = f.faces; myLogin = f.login; }
+  if(f){ faces = f.faces; styles = f.styles || {}; myLogin = f.login; }
+  if(page === "style"){
+    const sid = +a1 || h.me.id, ok = sid === h.me.id ? h.me.hasList !== false : (h.managed || []).some(x => x.id === sid);
+    if(!ok) return go("profil");
+    if(!sdraft || sdraft.id !== sid){
+      HIST.u = []; HIST.r = [];
+      const mine = cleanStyle(styles[sid]);
+      sdraft = copyFrom ? newDraft(sid, {...mine, ...copyVisual(copyFrom)}, "Style copié : touche « Enregistrer » pour le garder.") : newDraft(sid, mine);
+      copyFrom = 0;
+    }
+  }
+  if(page === "modifier"){
+    const g = l && l.gifts.find(x => x.id === +a1);
+    if(g && (!ddraft || ddraft.id !== g.id)) ddraft = {id:g.id, ...cleanDeco(g.deco)};
+  }
 }
 async function show(){
   const r = route();
   error = ""; confirming = ""; pname = null; opened.clear(); danger = {key:"", step:0};
+  if(!r.startsWith("style")) sdraft = null;
+  if(!r.startsWith("modifier/")) ddraft = null;
   const inv = r.match(/^inv=([a-f0-9]{32})$/);
   if(inv){
     try{ const i = await rpc("noel_invite_info", {p_invite:inv[1]}); pre = {kind:"activate", token:inv[1], name:i.name, login:i.login}; render(); }
@@ -1164,6 +1629,12 @@ async function signedIn(t){
   await show();
 }
 
+// Enregistre le style du brouillon, puis retourne sur la liste
+function saveStyle(){
+  if(!sdraft) return;
+  const id = sdraft.id, style = toPayload(draftStyle(sdraft));
+  return run(async()=>{ await api("noel_style_save", {p_member:id === home.me.id ? null : id, p_style:style}); location.hash = "liste/" + id; }, "Style enregistré ✓");
+}
 app.addEventListener("submit", async e=>{
   e.preventDefault();
   const f = e.target, kind = f.dataset.form, v = n => f.elements.namedItem(n).value.trim();
@@ -1236,6 +1707,13 @@ app.addEventListener("submit", async e=>{
       const back = listBack(); draft = null; location.hash = back;
     }, "Cadeau enregistré ✓");
   }
+  if(kind === "style") return saveStyle();
+  if(kind === "deco"){
+    if(!ddraft) return;
+    const x = ddraft, deco = {}; if(x.tg) deco.tg = x.tg; if(x.sc) deco.sc = x.sc; if(x.hc) deco.hc = x.hc; if(x.w) deco.w = x.w; if(x.em) deco.em = x.em; if(x.bg) deco.bg = 1;
+    if(giftForm()) readForm();
+    return run(()=>api("noel_gift_deco", {p_id:x.id, p_deco:deco}), "Décor enregistré ✓");
+  }
   if(kind === "profile"){
     const name = v("name"); if(!name) return;
     pname = name;
@@ -1250,6 +1728,24 @@ app.addEventListener("submit", async e=>{
   if(kind === "group") return run(async()=>{ await api("noel_admin_group_add", {p_name:v("name")}); f.reset(); }, "Groupe créé ✓");
 });
 
+// Glisser un sticker sur l'aperçu : position en % de la zone, gardée dans le brouillon ; l'écran est redessiné au lâcher
+let drag = null;
+app.addEventListener("pointerdown", e=>{
+  const el = e.target.closest("[data-sp]"); if(!el || !sdraft || e.button > 0) return;
+  e.preventDefault();
+  sdraft.sel = +el.dataset.sp; drag = {el, box:el.closest(".pal"), before:snap(), moved:false};
+  app.querySelectorAll(".sp.sel").forEach(x => x.classList.remove("sel")); el.classList.add("sel");
+  try{ el.setPointerCapture(e.pointerId); }catch(err){}
+});
+app.addEventListener("pointermove", e=>{
+  if(!drag || !sdraft) return;
+  const r = drag.box.getBoundingClientRect(), x = sdraft.s[sdraft.sel];
+  if(!x || !r.width || !r.height) return;
+  x.x = clampN((e.clientX - r.left) / r.width * 100, 0, 100, 50); x.y = clampN((e.clientY - r.top) / r.height * 100, 0, 100, 50); drag.moved = true;
+  drag.el.style.setProperty("--x", x.x); drag.el.style.setProperty("--y", x.y);
+});
+const dragEnd = () => { if(drag){ if(drag.moved){ HIST.u.push(drag.before); HIST.r = []; } drag = null; render(); } };
+app.addEventListener("pointerup", dragEnd); app.addEventListener("pointercancel", dragEnd);
 app.addEventListener("click", async e=>{
   // Le favori se glisse dans la barre de favoris : le toucher ici n'a pas de sens
   if(e.target.closest("a[data-fav]")){ e.preventDefault(); const m = app.querySelector("[data-favmsg]"); if(m){ m.textContent = "Ne touche pas le bouton : fais-le glisser dans la barre de favoris, ou utilise « Copier le favori »."; m.hidden = false; } return; }
@@ -1278,6 +1774,57 @@ app.addEventListener("click", async e=>{
   if("grestore" in d) return run(()=>api("noel_admin_group_restore", {p_entry:+d.grestore}));
   if("confirm" in d){ readForm(); confirming = d.confirm; error = ""; return render(); }
   if("tip" in d){ store.set(d.tip, "1"); return render(); }
+  if("plain" in d){ plainOthers() ? store.del("plain") : store.set("plain", "1"); return render(); }
+  if("open" in d){ opened_.set("ouv" + d.open); burstPending = true; return render(); }
+  if("copy" in d){
+    if(sdraft){ const base = cleanStyle(Object.fromEntries(STYLE_KEYS.map(k => [k, sdraft[k]]).concat([["cd", draftRaw(sdraft).cd]])));
+      commit(); Object.assign(sdraft, {...base, ...copyVisual(+d.copy)}, {sel:-1, note:"Style copié : touche « Enregistrer » pour le garder."}); return render(); }
+    copyFrom = +d.copy; return go("style");
+  }
+  if(("dw" in d || "dh" in d || "de" in d) && ddraft){
+    if(giftForm()) readForm();
+    if("dw" in d) ddraft.w = +d.dw; if("dh" in d) ddraft.hc = d.dh; if("de" in d) ddraft.em = ddraft.em === d.de ? "" : d.de;
+    return render();
+  }
+  if(sdraft && ("sc" in d || "sf" in d || "ss" in d || "sa" in d || "sreset" in d || "opt" in d || "pickf" in d || "theme" in d || "dice" in d || "pack" in d || "addk" in d
+      || "clr" in d || "undo" in d || "redo" in d || "real" in d || "unreal" in d || "savestyle" in d)){
+    const newt = app.querySelector('input[name="newt"]');
+    if("pack" in d){ sdraft.pack = +d.pack; return render(); }
+    if("unreal" in d){ sdraft.real = false; return render(); }
+    if("real" in d){ sdraft.real = true; return render(); }
+    if("savestyle" in d) return saveStyle();
+    if("undo" in d){ if(HIST.u.length){ HIST.r.push(snap()); restore(HIST.u.pop()); } return render(); }
+    if("redo" in d){ if(HIST.r.length){ HIST.u.push(snap()); restore(HIST.r.pop()); } return render(); }
+    commit();
+    if("sc" in d){ sdraft.c = d.sc === "sapin" ? "" : d.sc; sdraft.k = ""; }
+    if("sf" in d) sdraft.f = d.sf;
+    if("opt" in d){ const i = d.opt.indexOf(":"), f = d.opt.slice(0, i), v = d.opt.slice(i + 1); if(["f", "p", "fm", "ds", "sp", "ou", "fr", "sd", "an"].includes(f)) sdraft[f] = f === "sd" || f === "an" ? +v : v; }
+    if("pickf" in d){ const i = d.pickf.indexOf(":"), f = d.pickf.slice(0, i), v = d.pickf.slice(i + 1); if(f === "sg" || f === "av") sdraft[f] = sdraft[f] === v ? "" : v; }
+    if("clr" in d && ["k", "d", "cv"].includes(d.clr)) sdraft[d.clr] = "";
+    if("theme" in d && THEMES[d.theme]){ const t = JSON.parse(JSON.stringify(THEMES[d.theme])); Object.assign(sdraft, {c:"", k:"", d:"", sd:0, an:0}, t, {sel:-1}); }
+    if("dice" in d) Object.assign(sdraft, {k:"", d:""}, randomLook(), {sel:-1});
+    if("ss" in d && sdraft.s.length < STK_MAX){   // posé près du milieu, décalé à chaque ajout ; on le glisse ensuite
+      const n = sdraft.s.length; sdraft.s.push({k:"e", e:d.ss, x:25 + (n * 23) % 50, y:18 + (n * 31) % 40, z:2, r:0, fl:0}); sdraft.sel = n;
+    }
+    if("addk" in d && sdraft.s.length < STK_MAX){
+      const n = sdraft.s.length, k = d.addk, t = txt(newt && newt.value, k === "b" ? 24 : 40);
+      if((k === "b" || k === "p") && !t){ error = "Écris d'abord le texte, en dessous des emojis."; return render(); }
+      if((k === "b" && sdraft.s.filter(x => x.k === "b").length >= STK_BULLE) || (k === "p" && sdraft.s.filter(x => x.k === "p").length >= STK_POSTIT)){ error = k === "b" ? "4 bulles au plus." : "3 post-it au plus."; return render(); }
+      const o = {k, x:25 + (n * 23) % 50, y:18 + (n * 31) % 40, z:2, r:k === "r" || k === "w" ? -20 : 0, fl:0}; if(k === "b" || k === "p") o.t = t; if(k !== "b") o.q = k === "p" ? 0 : 0;
+      sdraft.s.push(o); sdraft.sel = n; error = "";
+    }
+    if("sa" in d && sdraft.s[sdraft.sel]){
+      const x = sdraft.s[sdraft.sel];
+      if(d.sa === "del"){ sdraft.s.splice(sdraft.sel, 1); sdraft.sel = -1; }
+      else if(d.sa === "small") x.z = Math.max(1, x.z - 1);
+      else if(d.sa === "big") x.z = Math.min(3, x.z + 1);
+      else if(d.sa === "turn") x.r = x.r >= 30 ? -30 : x.r + 15;
+      else if(d.sa === "flip") x.fl = x.fl ? 0 : 1;
+      else if(d.sa === "col") x.q = ((x.q || 0) + 1) % 4;
+    }
+    if("sreset" in d){ const keep = {id:sdraft.id}; sdraft = newDraft(keep.id, EMPTY_STYLE()); }
+    return render();
+  }
   if("noface" in d) return run(()=>api("noel_profile_save", {p_photo:""}), "Photo retirée");
   if("nophoto" in d) return setPhoto("");
   if("paste" in d) return pastePhoto();
@@ -1303,8 +1850,22 @@ app.addEventListener("toggle", e=>{
   const k = e.target.dataset && e.target.dataset.k; if(!k || !e.target.isConnected) return;
   e.target.open ? opened.add(k) : opened.delete(k);
 }, true);
+// Un champ du style prend le focus : on garde l'état d'avant pour « Annuler »
+app.addEventListener("focusin", e=>{ if(sdraft && ("sk" in e.target.dataset || "stxt" in e.target.dataset)) commit(); });
+function refreshPreview(){
+  const el = app.querySelector("[data-preview]"); if(!el || !sdraft) return;
+  const mine = sdraft.id === home.me.id;
+  el.innerHTML = previewHtml(sdraft, mine ? home.me : managed().find(x => x.id === sdraft.id) || home.me, mine); lastHtml = "";
+}
 app.addEventListener("input", e=>{
   if(e.target.closest('form[data-form="profile"]')) pname = e.target.value;
+  const t = e.target;
+  if(sdraft && "sk" in t.dataset){          // champ du style : le brouillon et l'aperçu suivent, sans redessiner l'écran (le sélecteur de couleur doit rester ouvert)
+    sdraft[t.name] = t.name === "k" || t.name === "d" ? t.value.toLowerCase() : t.value;
+    return refreshPreview();
+  }
+  if(sdraft && "stxt" in t.dataset && sdraft.s[sdraft.sel]){ sdraft.s[sdraft.sel].t = txt(t.value, 40) || sdraft.s[sdraft.sel].t; return refreshPreview(); }
+  if(ddraft && "dk" in t.dataset){ ddraft[t.name] = t.type === "checkbox" ? (t.checked ? 1 : 0) : t.value; return; }
   const f = e.target.closest('form[data-form="person"]'); if(f) readPerson(f);
 });
 app.addEventListener("change", e=>{
@@ -1316,6 +1877,18 @@ app.addEventListener("change", e=>{
       const photo = await api("noel_photo_add", {p_data:await squareFace(file)});
       await api("noel_profile_save", {p_photo:photo.id});
     }, "Photo enregistrée ✓");
+  }
+  if(sdraft && ("cover" in i.dataset || "stkphoto" in i.dataset) && i.files && i.files[0]){
+    const file = i.files[0], cover = "cover" in i.dataset;
+    toast("J'envoie la photo…");
+    return run(async()=>{
+      let b = await shrink(file, cover ? 900 : 260, 0.8, cover ? null : await centerBox(file));
+      if(b.length > 400000) b = await shrink(file, cover ? 600 : 200, 0.65, cover ? null : await centerBox(file));
+      const ph = await api("noel_photo_add", {p_data:b});
+      commit();
+      if(cover) sdraft.cv = ph.id;
+      else if(sdraft.s.length < STK_MAX){ sdraft.s.push({k:"i", i:ph.id, x:30 + (sdraft.s.length * 23) % 40, y:30, z:2, r:0, fl:0}); sdraft.sel = sdraft.s.length - 1; }
+    }, cover ? "Photo de couverture ajoutée ✓" : "Photo ajoutée ✓");
   }
   if("capture" in i.dataset && i.files && i.files[0]){
     const file = i.files[0], {owner, ownerName} = draft;

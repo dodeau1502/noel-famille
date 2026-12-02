@@ -1,0 +1,38 @@
+// Les listes fermées de la personnalisation existent deux fois : dans la page (site/index.html) et dans la migration (noel_style_clean, noel_gift_deco).
+// Ce test les compare, et vérifie que le bloc de tables de la page est autonome.
+// node supabase/functions/style-parity.test.mjs
+import fs from "fs";
+import assert from "assert";
+const html = fs.readFileSync(new URL("../../site/index.html", import.meta.url), "utf8");
+const sql = fs.readFileSync(new URL("../migrations/2026-12-08-noel-style.sql", import.meta.url), "utf8");
+const schema = fs.readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
+
+const a = html.indexOf("const PAL = "), b = html.indexOf("/*FIN-TABLES-STYLE*/");
+assert(a > 0 && b > a, "bloc de tables introuvable");
+const T = new Function(html.slice(a, b) + "; return {PAL, FONDS, POLICES, FORMES, DISPOS, SEPS, OUVS, CADRES, EMOJIS, STK_MAX, STK_POSTIT, STK_BULLE, STK_PHOTO};")();
+
+// Premier tableau « nom text[] := array[...]; » de la migration, dans l'ordre d'apparition
+const arrays = name => [...sql.matchAll(new RegExp(name + "\\s+text\\[\\]\\s*:=\\s*array\\[([^\\]]*)\\]", "g"))].map(m => [...m[1].matchAll(/'([^']*)'/g)].map(x => x[1]));
+const same = (label, got, want) => assert.deepStrictEqual([...got].sort(), [...want].sort(), label);
+
+same("couleurs", arrays("colors")[0], Object.keys(T.PAL));
+same("fonds", arrays("fonds")[0], Object.keys(T.FONDS));
+same("polices", arrays("polices")[0], Object.keys(T.POLICES));
+same("formes", arrays("formes")[0], Object.keys(T.FORMES));
+same("dispositions", arrays("dispos")[0], Object.keys(T.DISPOS));
+same("séparateurs", arrays("seps")[0], Object.keys(T.SEPS));
+same("ouvertures", arrays("ouvs")[0], Object.keys(T.OUVS));
+same("cadres", arrays("cadres")[0], Object.keys(T.CADRES));
+const emo = arrays("emojis");
+assert.strictEqual(emo.length, 2, "deux listes d'emojis dans la migration (style et décor)");
+emo.forEach((e, i) => same("emojis " + i, e, T.EMOJIS));
+assert.strictEqual(new Set(T.EMOJIS).size, T.EMOJIS.length, "emoji en double");
+for(const e of T.EMOJIS) assert.strictEqual([...e].length, 1, "emoji à plusieurs points de code : " + e);
+// Le décor accepte les mêmes couleurs, sauf l'ordre
+same("couleurs du décor", arrays("colors")[1], Object.keys(T.PAL));
+// Limites
+assert(sql.includes("jsonb_array_length(v) > " + T.STK_MAX), "limite de stickers");
+assert(sql.includes("n_p > " + T.STK_POSTIT) && sql.includes("n_b > " + T.STK_BULLE) && sql.includes("n_i > " + T.STK_PHOTO), "limites post-it, bulles, photos");
+// schema.sql reprend la migration telle quelle
+assert(schema.includes(sql.trim()), "schema.sql n'est pas à jour avec la migration");
+console.log("style : listes fermées identiques (page et migration), schema.sql à jour");
