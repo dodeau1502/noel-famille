@@ -37,10 +37,10 @@ vue publique, prix vérifiés, comparateurs, radar, balayage) sont HISTORIQUES :
   même en thème clair : couleurs du thème sombre dans la zone décorée), police `galactique` (Orbitron, chargée à la demande), séparateur `sabre` (lame lumineuse
   de la couleur de la liste), ouverture `hyperespace` (traînées d'étoiles, `warp()`, coupée si « réduire les animations »), pack de stickers « Espace » (12 emojis).
   Migration `2026-12-09-noel-galaxie` (redéfinit `noel_style_clean` et `noel_gift_deco`, listes allongées seulement ; `style-parity.test.mjs` compare désormais la page
-  à CETTE migration), PAS encore appliquée. Essais : PGlite avec tables minimales (passé), `supabase/tests/galaxie.sql` (copie jetable) ; page à 390 px, clair et sombre,
+  à CETTE migration), EN PRODUCTION le 2 décembre (commit `4e27d82`, répétée sur une copie). Essais : PGlite avec tables minimales (passé), `supabase/tests/galaxie.sql` (copie jetable) ; page à 390 px, clair et sombre,
   réponses simulées. Mise en ligne : migration AVANT la page (sinon « invalid » à l'enregistrement d'un style galaxie). Vraies images de la saga : refusées (droits d'auteur) ;
   chacun peut mettre SA photo en couverture ou en sticker.
-- Thèmes populaires (2 décembre, demande de Dorian : films, séries, jeux connus ; même migration `2026-12-09-noel-galaxie`, régénérée depuis la page, PAS appliquée) :
+- Thèmes populaires (2 décembre, demande de Dorian : films, séries, jeux connus ; même migration `2026-12-09-noel-galaxie`, régénérée depuis la page, EN PRODUCTION le 2 décembre) :
   « École de sorciers », « Super-héros », « Reine des neiges », « Années 80 », « Pirates », « Dinosaures », « Monde en cubes », « Arcade », « Sous l'océan »,
   « Far West », « Manga », « Contes de fées » (20 thèmes en tout). Toujours des créations originales (aucun nom, logo, image ni police d'une œuvre).
   Nouvelles valeurs : fonds `magie`, `bd`, `pixel`, `ocean`, `neon` (sombre comme `espace` : attribut `data-night`, `NIGHT()`), polices `magique` (Cinzel Decorative),
