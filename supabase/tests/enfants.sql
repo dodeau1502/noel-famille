@@ -20,7 +20,7 @@ begin
   kid := (noel_admin_child_add(tadm, 'Essai Enfant', array[g], array[p])->>'id')::bigint;
   assert kid is not null, 'enfant non créé';
   assert (select pin_hash is null and invite_hash is null and reset_until is null from noel_members where id = kid), 'un enfant n''a ni code ni lien';
-  assert noel_admin_invite(tadm, kid)->>'error' = 'denied', 'lien donné à un enfant';
+  assert not public.noel_is_new((select m from noel_members m where m.id = kid)), 'un enfant ne se connecte pas';
   assert noel_admin_member_managers(tadm, act, array[p])->>'error' = 'activated', 'compte activé géré';
   assert noel_admin_member_managers(tadm, p, array[o])->>'error' = 'invalid', 'un gestionnaire ne peut pas être géré';
   assert noel_admin_child_add(tadm, 'Essai Petit', array[g], array[kid])->>'error' = 'invalid', 'un enfant ne gère pas';
@@ -71,7 +71,7 @@ begin
   -- Plus de gestionnaire : compte ordinaire, invitable, plus aucun droit pour l'ancien parent
   assert noel_admin_member_managers(tadm, kid, '{}')->>'ok' = 'true';
   assert noel_gift_save(tp, gid, 'Après', null, null, null, null, null, null, null, false)->>'error' = 'denied';
-  assert noel_admin_invite(tadm, kid)->>'ok' = 'true';
+  assert public.noel_is_new((select m from noel_members m where m.id = kid)), 'sans gestionnaire, première connexion possible';
   assert exists (select 1 from noel_journal where tbl = 'noel_member_managers' and op = 'delete'), 'retrait non journalisé';
   assert exists (select 1 from noel_journal where tbl = 'noel_member_hidden' and op = 'delete'), 'réaffichage non journalisé';
   raise notice 'enfants : création, droits du gestionnaire, listes cachées, retour au compte ordinaire OK';

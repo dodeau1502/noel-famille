@@ -45,7 +45,7 @@ async function devAccessDenied(req: Request): Promise<Response | null> {
 
 const MIME: Record<string, string> = {
   html: "text/html; charset=utf-8", png: "image/png", ico: "image/x-icon", svg: "image/svg+xml",
-  json: "application/json", webmanifest: "application/manifest+json", txt: "text/plain; charset=utf-8",
+  json: "application/json", js: "text/javascript; charset=utf-8", webmanifest: "application/manifest+json", txt: "text/plain; charset=utf-8",
 };
 const SEC = {
   "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
@@ -77,7 +77,9 @@ async function serveStatic(pathname: string): Promise<Response> {
       });
     }
     const data = await Deno.readFile(file);
-    return new Response(data, { headers: { "Content-Type": MIME[ext], "Cache-Control": "public, max-age=3600", ...SEC } });
+    // Scripts (editeur.js) : toujours revalidés, sinon un appareil garderait une heure un éditeur plus vieux que la page.
+    const cache = ext === "js" ? "no-cache" : "public, max-age=3600";
+    return new Response(data, { headers: { "Content-Type": MIME[ext], "Cache-Control": cache, ...SEC } });
   } catch (_) {
     return text("Introuvable", 404);
   }

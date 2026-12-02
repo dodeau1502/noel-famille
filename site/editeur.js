@@ -1,0 +1,252 @@
+// Éditeur « Personnaliser une liste » (#style), chargé à la demande par needEditor() de index.html.
+// Script classique (pas un module) : il partage les variables globales de la page (sdraft, home, render, api…).
+// Ne rien y appeler au chargement : seulement des définitions et des écouteurs sur « app ».
+
+// Thèmes prêts à l'emploi : ne touchent qu'à l'apparence (jamais aux textes, photos, ouverture, cadre)
+const mk = (e, x, y, z = 2, r = 0) => ({k:"e", e, x, y, z, r, fl:0});
+const THEMES = {
+  "Nuit étoilée":{c:"violet", f:"etoiles", p:"elegante", fm:"", ds:"", sp:"etoiles", s:[mk("⭐", 90, 5, 2, 10), mk("🌙", 8, 12, 3, -15), mk("✨", 80, 38, 1), mk("🌟", 14, 64, 2)]},
+  "Papier kraft":{c:"orange", f:"points", p:"manuscrite", fm:"etiquette", ds:"", sp:"ligne", s:[{k:"w", q:0, x:12, y:2, z:2, r:-18, fl:0}, {k:"w", q:0, x:88, y:2, z:2, r:15, fl:0}]},
+  "Bonbon":{c:"rose", f:"coeurs", p:"ronde", fm:"polaroid", ds:"", sp:"", s:[mk("🍬", 10, 6, 2, -20), mk("🎀", 88, 6, 3, 15), mk("🍓", 92, 55, 2), mk("💖", 8, 80, 2)]},
+  "Forêt":{c:"sapin", f:"sapins", p:"elegante", fm:"", ds:"", sp:"guirlande", s:[mk("🌲", 8, 8, 3), mk("🍁", 90, 12, 2, 20), mk("🦊", 88, 70, 3), mk("🍀", 10, 55, 1)]},
+  "Rétro":{c:"or", f:"points", p:"ronde", fm:"carre", ds:"", sp:"ligne", s:[mk("🎸", 10, 8, 2, -12), mk("📷", 90, 10, 2, 10), mk("🎧", 88, 60, 2)]},
+  "Galaxie lointaine":{c:"bleu", f:"espace", p:"galactique", fm:"carre", ds:"", sp:"sabre", s:[mk("🪐", 90, 4, 3, 12), mk("🛸", 7, 2, 2, -14), mk("🌠", 86, 42, 1, 0), mk("🤖", 10, 70, 2, 0), mk("👽", 90, 88, 1, 8)]},
+  "Côté obscur":{c:"rouge", f:"espace", p:"galactique", fm:"carre", ds:"", sp:"sabre", s:[mk("🌑", 88, 5, 3, 0), mk("🦾", 10, 9, 2, -10), mk("👾", 90, 60, 1, 12), mk("💫", 9, 82, 1, 0)]},
+  "École de sorciers":{c:"rouge", f:"magie", p:"magique", fm:"etiquette", ds:"", sp:"etoiles", s:[mk("🪄", 90, 4, 2, 25), mk("🦉", 8, 3, 2, -8), mk("⚡", 92, 45, 1, 10), mk("📜", 9, 75, 1, -12)]},
+  "Super-héros":{c:"rouge", f:"bd", p:"bd", fm:"carre", ds:"", sp:"eclair", s:[mk("💥", 90, 4, 3, 12), mk("🦸", 8, 3, 2, -6), mk("⚡", 92, 55, 1, 0), mk("🦇", 9, 80, 1, -10)]},
+  "Reine des neiges":{c:"bleu", f:"flocons", p:"elegante", fm:"polaroid", ds:"", sp:"etoiles", s:[mk("⛄", 90, 4, 2, 8), mk("🧊", 8, 3, 2, -10), mk("👸", 90, 60, 1, 0), mk("💎", 10, 82, 1, 10)]},
+  "Années 80":{c:"rose", f:"neon", p:"galactique", fm:"carre", ds:"", sp:"ligne", s:[mk("📼", 90, 4, 2, 12), mk("🚲", 8, 3, 2, -8), mk("🧇", 91, 55, 1, 0), mk("🔦", 9, 80, 1, -20)]},
+  "Pirates":{c:"or", f:"ocean", p:"western", fm:"etiquette", ds:"", sp:"vagues", s:[mk("🦜", 90, 4, 2, 10), mk("⚓", 8, 3, 2, -12), mk("💰", 91, 55, 1, 0), mk("🧭", 9, 80, 1, 0)]},
+  "Dinosaures":{c:"orange", f:"sapins", p:"bd", fm:"carre", ds:"", sp:"ligne", s:[mk("🦖", 90, 4, 3, 0), mk("🌋", 8, 3, 2, 0), mk("🦕", 90, 60, 2, 0), mk("🥚", 10, 82, 1, 12)]},
+  "Monde en cubes":{c:"", f:"pixel", p:"pixel", fm:"carre", ds:"", sp:"pixels", s:[mk("🟩", 90, 4, 2, 0), mk("🧱", 8, 3, 2, 0), mk("🐷", 90, 60, 1, 0), mk("💎", 10, 82, 1, 0)]},
+  "Arcade":{c:"rouge", f:"pixel", p:"pixel", fm:"carre", ds:"", sp:"pixels", s:[mk("🍄", 90, 4, 2, 0), mk("🪙", 8, 3, 2, 0), mk("👾", 90, 60, 1, 0), mk("⭐", 10, 82, 1, 0)]},
+  "Sous l'océan":{c:"bleu", f:"ocean", p:"ronde", fm:"", ds:"", sp:"vagues", s:[mk("🐠", 90, 4, 2, 0), mk("🐚", 8, 3, 2, -10), mk("🧜", 90, 60, 1, 0), mk("🐙", 10, 82, 1, 8)]},
+  "Far West":{c:"orange", f:"points", p:"western", fm:"etiquette", ds:"", sp:"ligne", s:[mk("🤠", 90, 4, 2, 8), mk("🌵", 8, 3, 2, 0), mk("🐴", 90, 60, 1, 0), mk("⭐", 10, 82, 1, 0)]},
+  "Manga":{c:"violet", f:"bd", p:"bd", fm:"carre", ds:"", sp:"eclair", s:[mk("🍥", 90, 4, 2, 0), mk("🥷", 8, 3, 2, -6), mk("🐉", 90, 60, 1, 0), mk("🍜", 10, 82, 1, 0)]},
+  "Contes de fées":{c:"rose", f:"etoiles", p:"magique", fm:"polaroid", ds:"", sp:"etoiles", s:[mk("🏰", 90, 4, 2, 0), mk("🦄", 8, 3, 2, -8), mk("👸", 90, 60, 1, 0), mk("🌹", 10, 82, 1, 10)]},
+  "Sobre":{c:"ardoise", f:"", p:"", fm:"carre", ds:"grande", sp:"ligne", s:[]}
+};
+// Thème en cours : son bouton est coché dans l'éditeur (même apparence ; les stickers déplacés ou ajoutés ne comptent pas)
+const THEME_KEYS = ["c", "f", "p", "fm", "ds", "sp"], nz = v => v === "sapin" ? "" : v || "";
+const themeOn = (d, t) => !d.k && !d.d && THEME_KEYS.every(k => nz(d[k]) === nz(t[k]));
+// « Surprends-moi » : un style au hasard, avec quelques stickers bien répartis
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+function randomLook(){
+  const cols = Object.keys(PAL), col = rnd(cols), n = 3 + Math.floor(Math.random() * 3), at = [[10, 8], [90, 8], [8, 45], [92, 50], [12, 85], [88, 88]].sort(() => Math.random() - .5);
+  return {c:col === "sapin" ? "" : col, k:"", d:"", f:rnd(["", ...Object.keys(FONDS)]), p:rnd(["", ...Object.keys(POLICES)]), fm:rnd(["", ...Object.keys(FORMES)]), ds:"", sp:rnd(["", ...Object.keys(SEPS)]),
+    s:at.slice(0, n).map(([x, y]) => mk(rnd(EMOJIS), x, y, 1 + Math.floor(Math.random() * 3), Math.floor(Math.random() * 41) - 20))};
+}
+
+/* ---------- Personnaliser une liste ---------- */
+// Le brouillon (sdraft) contient les champs d'un style, plus : id (de qui), sel (sticker choisi), pack (onglet d'emojis), cdl / cdd (anniversaire en cours de saisie),
+// real (aperçu sur la vraie liste), note. Annuler / rétablir : piles d'instantanés (HIST).
+const STYLE_KEYS = Object.keys(EMPTY_STYLE()).filter(k => k !== "cd").concat(["cdl", "cdd"]);
+const HIST = {u:[], r:[]};
+const newDraft = (id, st, note = "") => ({id, ...st, cdl:st.cd ? st.cd.l : "", cdd:st.cd ? st.cd.d : "", sel:-1, pack:0, real:false, note});
+const draftRaw = d => ({...d, cd:txt(d.cdl, 30) && d.cdd ? {l:d.cdl, d:d.cdd} : null});
+const draftStyle = d => ({...cleanStyle(draftRaw(d)), s:d.s});         // les stickers du brouillon sont déjà valides : leurs numéros ne doivent pas bouger
+const snap = () => JSON.stringify(Object.fromEntries(STYLE_KEYS.map(k => [k, sdraft[k]])));
+const commit = () => { HIST.u.push(snap()); if(HIST.u.length > 60) HIST.u.shift(); HIST.r = []; };
+const restore = str => { Object.assign(sdraft, JSON.parse(str)); sdraft.sel = -1; };
+// Ce que la base reçoit : seulement les champs remplis, dans la forme que noel_style_clean vérifie
+function toPayload(st){
+  const o = {};
+  for(const k of ["c", "k", "d", "f", "p", "fm", "ds", "sp", "ou", "fr", "av", "sg", "ti", "m", "h", "ca", "cv"]) if(st[k]) o[k] = st[k];
+  if(st.sd) o.sd = 1; if(st.an) o.an = 1; if(st.cd) o.cd = st.cd;
+  if(st.s.length) o.s = st.s.map(x => {
+    const b = {x:x.x, y:x.y, z:x.z, r:x.r}; if(x.fl) b.fl = 1;
+    if(x.k === "e") b.e = x.e; else{ b.k = x.k; if(x.t) b.t = x.t; if(x.k === "p" || x.k === "r" || x.k === "w") b.q = x.q; if(x.k === "i") b.i = x.i; }
+    return b;
+  });
+  return o;
+}
+// Ce qui se copie d'une autre liste : l'apparence seulement (pas ses textes ni ses photos)
+const VISUAL = ["c", "k", "d", "f", "p", "fm", "ds", "sp", "sd", "an"];
+function copyVisual(fromId){
+  const o = cleanStyle(styles[fromId]), r = {};
+  VISUAL.forEach(k => r[k] = o[k]); r.s = o.s.filter(x => x.k !== "i");
+  return r;
+}
+const optBtn = (f, v, label, cur) => `<button type="button" class="btn small" data-opt="${f}:${v}" aria-pressed="${String(cur) === String(v)}">${label}</button>`;
+const emojiPick = (f, cur) => `<div class="stkgrid" role="group">${EMOJIS.map(e => `<button type="button" data-pickf="${f}:${e}" aria-pressed="${cur === e}" aria-label="${e}">${e}</button>`).join("")}</div>`;
+const edFold = (k, title, inner, open = false) => `<details class="card edfold" data-k="${k}"${open || opened.has(k) ? " open" : ""}><summary>${title}</summary>${inner}</details>`;
+function previewHtml(d, person, mine){
+  const st = draftStyle(d), cur = d.s[d.sel], kind = cur && cur.k;
+  const demoGift = (t, p) => `<li class="gift"><div class="top">${picture("")}<div class="txt"><h3>${t}</h3><p class="price">${p}</p></div></div></li>`;
+  const btn = (a, label, on = cur) => `<button type="button" class="btn small ghost" data-sa="${a}"${on ? "" : " disabled"}>${label}</button>`;
+  return `${palOpen(st, 'aria-label="Aperçu de la liste"', "edit")}
+    ${coverHtml(st)}
+    <div class="head">${avatar(person.id, person.name)}<div><p class="ptitle">${st.ti ? esc(st.ti) : mine ? "Ma liste" : "La liste de " + esc(person.name)}</p></div></div>${decorHtml(st)}${voeuxHtml(st)}
+    <ul class="gifts">${demoGift("Un cadeau", "25 €")}${demoGift("Un autre", "40 €")}</ul>${signatureHtml(st)}${stickersHtml(st, d.sel)}</div>
+  <div class="tools" role="group" aria-label="Le sticker choisi">
+    <button type="button" class="btn small ghost" data-undo${HIST.u.length ? "" : " disabled"}>↶ Annuler</button>
+    <button type="button" class="btn small ghost" data-redo${HIST.r.length ? "" : " disabled"}>↷ Rétablir</button>
+    ${btn("small", "− Plus petit")}${btn("big", "+ Plus grand")}${btn("turn", "↻ Pencher")}
+    ${btn("flip", "⇋ Miroir", cur && kind !== "b" && kind !== "p")}${btn("col", "🎨 Couleur", cur && (kind === "p" || kind === "r" || kind === "w"))}
+    <button type="button" class="btn small danger" data-sa="del"${cur ? "" : " disabled"}>Enlever</button>
+    ${cur && (kind === "b" || kind === "p") ? `<input type="text" data-stxt maxlength="${kind === "b" ? 24 : 40}" value="${esc(cur.t)}" aria-label="Texte du sticker">` : ""}
+  </div>`;
+}
+function styleView(){
+  Object.keys(FONT_Q).forEach(loadFont);
+  const d = sdraft, mine = d.id === home.me.id, person = mine ? home.me : managed().find(x => x.id === d.id) || home.me, st = draftStyle(d);
+  if(d.real && list) return `<div class="row"><button type="button" class="btn ghost small" data-unreal>← Revenir à l'édition</button><button type="button" class="btn small" data-savestyle>Enregistrer</button></div>
+    <p class="muted">Aperçu sur ta vraie liste (rien n'est enregistré tant que tu ne touches pas « Enregistrer »).</p>${errHtml()}<div inert>${listView(st)}</div>`;
+  const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX, pack = Object.keys(PACKS)[d.pack] || Object.keys(PACKS)[0];
+  const others = [...home.groups.flatMap(g => g.members), ...managed()].filter((m, i, all) => m.id !== d.id && all.findIndex(x => x.id === m.id) === i && cleanStyle(styles[m.id]).s.length + (cleanStyle(styles[m.id]).c ? 1 : 0) + (cleanStyle(styles[m.id]).f ? 1 : 0) + (cleanStyle(styles[m.id]).k ? 1 : 0) > 0);
+  return `${backBtn("liste/" + d.id, mine ? "Ma liste" : "Sa liste")}<h1>Personnaliser${mine ? "" : " · " + esc(person.name)}</h1>
+  ${errHtml()}${d.note ? `<p class="muted">${esc(d.note)}</p>` : ""}
+  <p class="muted">Touche un sticker pour l'ajouter, puis glisse-le où tu veux sur l'aperçu.</p>
+  <div data-preview>${previewHtml(d, person, mine)}</div>
+  <form class="card" data-form="style">
+    ${edFold("e-th", "Thèmes", `<div class="themes">${Object.entries(THEMES).map(([n, t]) => { const on = themeOn(d, t), e = (t.s.find(x => x.k === "e") || {}).e || "🎨"; return `<button type="button" class="btn small thm" data-theme="${esc(n)}" aria-pressed="${on}"><span aria-hidden="true">${on ? "✓" : e}</span> ${esc(n)}</button>`; }).join("")}<button type="button" class="btn small" data-dice>🎲 Surprends-moi</button></div>
+      <p class="muted">Un thème change l'apparence ; tes textes et tes photos restent.</p>`, true)}
+    ${edFold("e-st", "Stickers", `<p class="muted">${d.s.length} sur ${STK_MAX}</p>
+      <div class="row">${Object.keys(PACKS).map((n, i) => `<button type="button" class="btn small" data-pack="${i}" aria-pressed="${n === pack}">${n}</button>`).join("")}</div>
+      <div class="stkgrid" role="group" aria-label="Ajouter un sticker">${PACKS[pack].map(e => `<button type="button" data-ss="${e}"${full ? " disabled" : ""}>${e}</button>`).join("")}</div>
+      <label>Texte d'une bulle ou d'un post-it<input type="text" name="newt" maxlength="40" placeholder="Ex. : J'adore !"></label>
+      <div class="row"><button type="button" class="btn small ghost" data-addk="b"${full || nS("b") >= STK_BULLE ? " disabled" : ""}>💬 Bulle</button>
+        <button type="button" class="btn small ghost" data-addk="p"${full || nS("p") >= STK_POSTIT ? " disabled" : ""}>📝 Post-it</button>
+        <button type="button" class="btn small ghost" data-addk="r"${full ? " disabled" : ""}>🎀 Ruban</button>
+        <button type="button" class="btn small ghost" data-addk="w"${full ? " disabled" : ""}>📎 Scotch</button>
+        <label class="btn small ghost">🖼️ Ma photo<input type="file" accept="image/*" data-stkphoto hidden${full || nS("i") >= STK_PHOTO ? " disabled" : ""}></label></div>
+      <p class="muted">Bulle : 24 caractères. Post-it : 40, trois au plus. Photo : trois au plus.</p>`, true)}
+    ${edFold("e-co", "Couleur et fond", `<div class="swatches" role="group" aria-label="Couleur">${Object.entries(PAL).map(([k, [label, hex]]) =>
+        `<button type="button" class="sw" style="--sw:${hex}" data-sc="${k}" aria-label="${label}" aria-pressed="${!d.k && (d.c || "sapin") === k}"></button>`).join("")}</div>
+      <div class="row"><label>Couleur libre<input type="color" data-sk name="k" value="${d.k || "#2f9e6a"}"></label>${d.k ? `<button type="button" class="btn small ghost" data-clr="k">Retirer</button>` : ""}
+        <label>Dégradé vers<input type="color" data-sk name="d" value="${d.d || "#e0559a"}"></label>${d.d ? `<button type="button" class="btn small ghost" data-clr="d">Retirer</button>` : ""}</div>
+      <p class="muted">Le texte reste lisible : si une couleur est trop claire ou trop sombre, je l'ajuste à l'affichage.</p>
+      <div class="row">${optBtn("f", "", "Aucun fond", d.f)}${Object.entries(FONDS).map(([k, [label, e]]) => optBtn("f", k, e + " " + label, d.f)).join("")}</div>`)}
+    <details class="edfold more" data-k="e-more"${opened.has("e-more") ? " open" : ""}><summary>Plus d'options</summary>
+    ${edFold("e-ca", "Cartes et page", `<p class="muted">Police du titre</p><div class="row">${optBtn("p", "", "Normale", d.p)}${Object.entries(POLICES).map(([k, l]) => optBtn("p", k, l, d.p)).join("")}</div>
+      <p class="muted">Forme des cartes</p><div class="row">${optBtn("fm", "", "Arrondies", d.fm)}${Object.entries(FORMES).map(([k, l]) => optBtn("fm", k, l, d.fm)).join("")}</div>
+      <p class="muted">Disposition</p><div class="row">${optBtn("ds", "", "Liste", d.ds)}${Object.entries(DISPOS).map(([k, l]) => optBtn("ds", k, l, d.ds)).join("")}</div>
+      <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>
+      <p class="muted">Stickers</p><div class="row">${optBtn("sd", 0, "Devant", d.sd)}${optBtn("sd", 1, "Derrière", d.sd)}${optBtn("an", 0, "Immobiles", d.an)}${optBtn("an", 1, "Animés", d.an)}</div>`)}
+    ${edFold("e-tx", "Textes", `<label>Titre<input type="text" data-sk name="ti" maxlength="40" placeholder="${mine ? "Ma liste" : "La liste de " + esc(person.name)}" value="${esc(d.ti)}"></label>
+      <label>Petit mot sous le titre<input type="text" data-sk name="m" maxlength="60" placeholder="Ex. : Surprenez-moi !" value="${esc(d.m)}"></label>
+      <label>Humeur du moment<input type="text" data-sk name="h" maxlength="40" placeholder="Ex. : Cette année, plutôt cosy" value="${esc(d.h)}"></label>
+      <label>Carte de vœux<textarea class="field" data-sk name="ca" rows="3" maxlength="300" placeholder="Un mot plus long pour la famille">${esc(d.ca)}</textarea></label>
+      <label>Compte à rebours : de quoi ?<input type="text" data-sk name="cdl" maxlength="30" placeholder="Ex. : Mon anniversaire" value="${esc(d.cdl)}"></label>
+      <label>Compte à rebours : quel jour ?<input type="date" data-sk name="cdd" value="${esc(d.cdd)}"></label>
+      <p class="muted">Signature, en bas de la liste</p><div class="row"><button type="button" class="btn small ghost" data-pickf="sg:">Aucune</button></div>${emojiPick("sg", d.sg)}`)}
+    ${edFold("e-cv", "Photo de couverture", `${d.cv ? `<div class="cover" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
+      <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)}
+    ${edFold("e-pr", "Photo de profil", `<p class="muted">Un cadre sur ta photo</p><div class="row">${optBtn("fr", "", "Aucun", d.fr)}${Object.entries(CADRES).map(([k, l]) => optBtn("fr", k, l, d.fr)).join("")}</div>
+      <p class="muted">Un emoji à la place de la photo (si tu n'en as pas)</p><div class="row"><button type="button" class="btn small ghost" data-pickf="av:">Aucun</button></div>${emojiPick("av", d.av)}`)}
+    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Ce que voient les autres quand ils ouvrent ta liste (une fois par visite)</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
+    ${others.length ? edFold("e-in", "S'inspirer des autres", `<p class="muted">Copie l'apparence d'une liste (pas ses textes ni ses photos). Tu peux ensuite tout retoucher.</p>
+      ${others.map(m => `<div class="line"><div class="grow"><b>${esc(m.name)}</b></div><button type="button" class="btn small ghost" data-copy="${m.id}">Copier</button></div>`).join("")}`) : ""}
+    </details>
+    <button class="btn">Enregistrer</button>
+    <button type="button" class="btn ghost" data-real>👀 Voir ma vraie liste avec ce style</button>
+    <button type="button" class="link" data-sreset>Revenir au style d'origine</button>
+  </form>`;
+}
+
+// Enregistre le style du brouillon, puis retourne sur la liste
+function saveStyle(){
+  if(!sdraft) return;
+  const id = sdraft.id, style = toPayload(draftStyle(sdraft));
+  return run(async()=>{ await api("noel_style_save", {p_member:id === home.me.id ? null : id, p_style:style}); location.hash = "liste/" + id; }, "Style enregistré ✓");
+}
+
+// Glisser un sticker sur l'aperçu : x en % de la largeur, y en points de 6 px depuis le haut (même règle que .sp) ; l'écran est redessiné au lâcher
+let drag = null;
+app.addEventListener("pointerdown", e=>{
+  const el = e.target.closest("[data-sp]"); if(!el || !sdraft || e.button > 0) return;
+  e.preventDefault();
+  sdraft.sel = +el.dataset.sp; drag = {el, box:el.closest(".pal"), before:snap(), moved:false};
+  app.querySelectorAll(".sp.sel").forEach(x => x.classList.remove("sel")); el.classList.add("sel");
+  try{ el.setPointerCapture(e.pointerId); }catch(err){}
+});
+app.addEventListener("pointermove", e=>{
+  if(!drag || !sdraft) return;
+  const r = drag.box.getBoundingClientRect(), x = sdraft.s[sdraft.sel];
+  if(!x || !r.width || !r.height) return;
+  x.x = clampN((e.clientX - r.left) / r.width * 100, 0, 100, 50); x.y = clampN((e.clientY - r.top) / Math.min(6, r.height / 100), 0, 100, 50); drag.moved = true;   // y : même règle que .sp
+  drag.el.style.setProperty("--x", x.x); drag.el.style.setProperty("--y", x.y);
+});
+const dragEnd = () => { if(drag){ if(drag.moved){ HIST.u.push(drag.before); HIST.r = []; } drag = null; render(); } };
+app.addEventListener("pointerup", dragEnd); app.addEventListener("pointercancel", dragEnd);
+
+// Boutons de l'éditeur, dont « copier l'apparence d'une autre liste » pendant l'édition
+app.addEventListener("click", e=>{
+  const t = e.target.closest("button"); if(!t || t.disabled || !sdraft) return;
+  const d = t.dataset;
+  if("copy" in d){
+    if(sdraft){ const base = cleanStyle(Object.fromEntries(STYLE_KEYS.map(k => [k, sdraft[k]]).concat([["cd", draftRaw(sdraft).cd]])));
+      commit(); Object.assign(sdraft, {...base, ...copyVisual(+d.copy)}, {sel:-1, note:"Style copié : touche « Enregistrer » pour le garder."}); return render(); }
+  }
+  if(sdraft && ("sc" in d || "sf" in d || "ss" in d || "sa" in d || "sreset" in d || "opt" in d || "pickf" in d || "theme" in d || "dice" in d || "pack" in d || "addk" in d
+      || "clr" in d || "undo" in d || "redo" in d || "real" in d || "unreal" in d || "savestyle" in d)){
+    const newt = app.querySelector('input[name="newt"]');
+    if("pack" in d){ sdraft.pack = +d.pack; return render(); }
+    if("unreal" in d){ sdraft.real = false; return render(); }
+    if("real" in d){ sdraft.real = true; return render(); }
+    if("savestyle" in d) return saveStyle();
+    if("undo" in d){ if(HIST.u.length){ HIST.r.push(snap()); restore(HIST.u.pop()); } return render(); }
+    if("redo" in d){ if(HIST.r.length){ HIST.u.push(snap()); restore(HIST.r.pop()); } return render(); }
+    commit();
+    if("sc" in d){ sdraft.c = d.sc === "sapin" ? "" : d.sc; sdraft.k = ""; }
+    if("sf" in d) sdraft.f = d.sf;
+    if("opt" in d){ const i = d.opt.indexOf(":"), f = d.opt.slice(0, i), v = d.opt.slice(i + 1); if(["f", "p", "fm", "ds", "sp", "ou", "fr", "sd", "an"].includes(f)) sdraft[f] = f === "sd" || f === "an" ? +v : v; }
+    if("pickf" in d){ const i = d.pickf.indexOf(":"), f = d.pickf.slice(0, i), v = d.pickf.slice(i + 1); if(f === "sg" || f === "av") sdraft[f] = sdraft[f] === v ? "" : v; }
+    if("clr" in d && ["k", "d", "cv"].includes(d.clr)) sdraft[d.clr] = "";
+    if("theme" in d && THEMES[d.theme]){ const t = JSON.parse(JSON.stringify(THEMES[d.theme])); Object.assign(sdraft, {c:"", k:"", d:"", sd:0, an:0}, t, {sel:-1}); }
+    if("dice" in d) Object.assign(sdraft, {k:"", d:""}, randomLook(), {sel:-1});
+    if("ss" in d && sdraft.s.length < STK_MAX){   // posé près du milieu, décalé à chaque ajout ; on le glisse ensuite
+      const n = sdraft.s.length; sdraft.s.push({k:"e", e:d.ss, x:25 + (n * 23) % 50, y:18 + (n * 31) % 40, z:2, r:0, fl:0}); sdraft.sel = n;
+    }
+    if("addk" in d && sdraft.s.length < STK_MAX){
+      const n = sdraft.s.length, k = d.addk, t = txt(newt && newt.value, k === "b" ? 24 : 40);
+      if((k === "b" || k === "p") && !t){ error = "Écris d'abord le texte, en dessous des emojis."; return render(); }
+      if((k === "b" && sdraft.s.filter(x => x.k === "b").length >= STK_BULLE) || (k === "p" && sdraft.s.filter(x => x.k === "p").length >= STK_POSTIT)){ error = k === "b" ? "4 bulles au plus." : "3 post-it au plus."; return render(); }
+      const o = {k, x:25 + (n * 23) % 50, y:18 + (n * 31) % 40, z:2, r:k === "r" || k === "w" ? -20 : 0, fl:0}; if(k === "b" || k === "p") o.t = t; if(k !== "b") o.q = k === "p" ? 0 : 0;
+      sdraft.s.push(o); sdraft.sel = n; error = "";
+    }
+    if("sa" in d && sdraft.s[sdraft.sel]){
+      const x = sdraft.s[sdraft.sel];
+      if(d.sa === "del"){ sdraft.s.splice(sdraft.sel, 1); sdraft.sel = -1; }
+      else if(d.sa === "small") x.z = Math.max(1, x.z - 1);
+      else if(d.sa === "big") x.z = Math.min(3, x.z + 1);
+      else if(d.sa === "turn") x.r = x.r >= 30 ? -30 : x.r + 15;
+      else if(d.sa === "flip") x.fl = x.fl ? 0 : 1;
+      else if(d.sa === "col") x.q = ((x.q || 0) + 1) % 4;
+    }
+    if("sreset" in d){ const keep = {id:sdraft.id}; sdraft = newDraft(keep.id, EMPTY_STYLE()); }
+    return render();
+  }
+});
+
+// Un champ du style prend le focus : on garde l'état d'avant pour « Annuler »
+app.addEventListener("focusin", e=>{ if(sdraft && ("sk" in e.target.dataset || "stxt" in e.target.dataset)) commit(); });
+function refreshPreview(){
+  const el = app.querySelector("[data-preview]"); if(!el || !sdraft) return;
+  const mine = sdraft.id === home.me.id;
+  el.innerHTML = previewHtml(sdraft, mine ? home.me : managed().find(x => x.id === sdraft.id) || home.me, mine); lastHtml = "";
+}
+app.addEventListener("input", e=>{
+  const t = e.target;
+  if(sdraft && "sk" in t.dataset){          // champ du style : le brouillon et l'aperçu suivent, sans redessiner l'écran (le sélecteur de couleur doit rester ouvert)
+    sdraft[t.name] = t.name === "k" || t.name === "d" ? t.value.toLowerCase() : t.value;
+    return refreshPreview();
+  }
+  if(sdraft && "stxt" in t.dataset && sdraft.s[sdraft.sel]){ sdraft.s[sdraft.sel].t = txt(t.value, 40) || sdraft.s[sdraft.sel].t; return refreshPreview(); }
+});
+
+app.addEventListener("change", e=>{
+  const i = e.target;
+  if(sdraft && ("cover" in i.dataset || "stkphoto" in i.dataset) && i.files && i.files[0]){
+    const file = i.files[0], cover = "cover" in i.dataset;
+    toast("J'envoie la photo…");
+    return run(async()=>{
+      let b = await shrink(file, cover ? 900 : 260, 0.8, cover ? null : await centerBox(file));
+      if(b.length > 400000) b = await shrink(file, cover ? 600 : 200, 0.65, cover ? null : await centerBox(file));
+      const ph = await api("noel_photo_add", {p_data:b});
+      commit();
+      if(cover) sdraft.cv = ph.id;
+      else if(sdraft.s.length < STK_MAX){ sdraft.s.push({k:"i", i:ph.id, x:30 + (sdraft.s.length * 23) % 40, y:30, z:2, r:0, fl:0}); sdraft.sel = sdraft.s.length - 1; }
+    }, cover ? "Photo de couverture ajoutée ✓" : "Photo ajoutée ✓");
+  }
+});

@@ -76,7 +76,7 @@ begin
   assert noel_admin_reset(a, pid) ? 'ok', 'reset';
   assert noel_home(p)->>'error' = 'session', 'session coupée';
   assert (noel_login('Paul', '')->>'reset')::boolean, 'reset proposé';
-  assert noel_admin_invite(a, pid)->>'error' = 'denied', 'pas de lien pendant reset';
+  assert not public.noel_is_new((select m from noel_members m where m.id = pid)), 'pas de première connexion pendant reset';
   p := noel_reset_choose('paul', '5555')->>'token'; assert p is not null, 'nouveau code';
   assert noel_reset_choose('paul', '6666')->>'error' = 'denied', 'usage unique';
   assert noel_login('paul', '5555') ? 'token' and jsonb_array_length(noel_home(p)->'offering') = 2, 'réservations gardées';
@@ -134,7 +134,7 @@ begin
   assert noel_admin_member_remove(a, jid) ? 'ok', 'supprimé';
   assert noel_home(j)->>'error' = 'session' and noel_login('nina', '1212')->>'error' = 'denied', 'plus d''accès';
   r := noel_admin(a); assert r->'removed'->0->>'name' = 'Nina' and r::text not like '%"login": "nina"%', 'listé comme supprimé';
-  assert noel_admin_invite(a, jid)->>'error' = 'denied', 'pas de lien';
+  assert not public.noel_is_new((select m from noel_members m where m.id = jid)), 'pas de première connexion';
   perform set_config('essai.a', a, false);
 end $$;
 do $$
@@ -179,11 +179,11 @@ begin
   raise notice 'suppressions bloquées : % sur 4', n;
 end $$;
 set role anon;
--- Anciennes fonctions et tables fermées
+-- Fonctions internes et tables fermées
 do $$
 declare q text; n int := 0;
 begin
-  foreach q in array array['select noel_public()', 'select noel_get(''essai-proprio'')', 'select noel_claim(''x'',1,''y'')', 'select noel_auth(''x'')',
+  foreach q in array array['select noel_photo_get(''x'')', 'select noel_received(1)', 'select noel_season_start()', 'select noel_auth(''x'')',
                           'select noel_new_session(1)', 'select * from noel_claims', 'select * from noel_journal', 'select * from noel_shares', 'select * from noel_members', 'select * from noel_sessions'] loop
     begin execute q; raise exception 'ACCES OUVERT : %', q;
     exception when insufficient_privilege then n := n + 1; end;
