@@ -74,6 +74,10 @@
   .person span{color:var(--muted); font-size:.85rem}
   .person em{font-style:normal; font-weight:700; font-size:.82rem; color:var(--main)}
   .person em.news{color:var(--gold)}
+  .bday{color:var(--gold); font-weight:700; font-size:.9rem}
+  .person em.bday{color:var(--gold)}
+  select.field{min-height:48px; padding:8px 10px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:inherit; font:inherit}
+  .birth{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
   .ava{display:inline-grid; place-items:center; flex:none; width:64px; height:64px; border-radius:50%; overflow:hidden; background:var(--c); color:#14101f; font:400 2rem/1 var(--f-display); font-style:normal}
   .ava img{width:100%; height:100%; object-fit:cover; display:block}
   .ava.s{width:44px; height:44px; font-size:1.4rem}
@@ -705,7 +709,17 @@ const days = () => {
   // Du 26 décembre au 5 janvier, n est négatif : rien (jamais « Noël dans 360 jours »)
   return n > 1 ? `Noël dans ${n} jours` : n === 1 ? "Noël est demain" : n === 0 ? "Joyeux Noël !" : "";
 };
-const personBtn = m => { const st = styleOf(m.id), badge = st.s.find(x => x.k === "e"); return `<li><button type="button" class="person"${st.k ? ` style="border-color:${readableMain(st.k)}"` : st.c ? ` data-pal="${st.c}"` : ""} data-go="liste/${m.id}">${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b><span>${plural(m.count)}</span>${news[m.id] ? `<em class="news">● ${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</em>` : ""}${m.offered ? `<em>✓ tu offres ${m.offered}</em>` : ""}</button></li>` };
+// Anniversaire (jour et mois, sans année) : « 🎂 Anniversaire dans 12 jours » dans les 30 jours. 29 février : le 28 les autres années.
+const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function birthIn(b){
+  if(!Array.isArray(b) || b.length !== 2) return null;
+  const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const at = y => { const leap = new Date(y, 1, 29).getMonth() === 1; return new Date(y, b[0] - 1, b[0] === 2 && b[1] === 29 && !leap ? 28 : b[1]); };
+  let d = at(today.getFullYear()); if(d < today) d = at(today.getFullYear() + 1);
+  return Math.round((d - today) / 864e5);
+}
+const birthText = b => { const n = birthIn(b); return n == null || n > 30 ? "" : n === 0 ? "🎂 C'est son anniversaire aujourd'hui !" : n === 1 ? "🎂 Anniversaire demain" : `🎂 Anniversaire dans ${n} jours`; };
+const personBtn = m => { const st = styleOf(m.id), badge = st.s.find(x => x.k === "e"); return `<li><button type="button" class="person"${st.k ? ` style="border-color:${readableMain(st.k)}"` : st.c ? ` data-pal="${st.c}"` : ""} data-go="liste/${m.id}">${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${avatar(m.id, m.name)}<b>${esc(m.name)}</b><span>${plural(m.count)}</span>${news[m.id] ? `<em class="news">● ${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</em>` : ""}${m.offered ? `<em>✓ tu offres ${m.offered}</em>` : ""}${birthText(m.birth) ? `<em class="bday">${birthText(m.birth).replace("C'est son anniversaire aujourd'hui !", "Anniversaire aujourd'hui !")}</em>` : ""}</button></li>` };
 // Un seul conseil à la fois : d'abord la photo de profil, puis l'écran d'accueil du téléphone
 function tip(){
   const me = home.me;
@@ -760,6 +774,10 @@ function offerView(){
       ${o.amount != null ? sharesHtml(o.shares, o.price) + (o.removed ? "" : together(o)) : boughtBox(o) + paidBox(o)}
       <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
     </div>`;
+      ${toBuy(o) && !o.removed ? (confirming === "given" + o.id
+        ? `<div class="state"><p>Ce cadeau passera tout de suite dans « Déjà reçus » sur la liste de ${esc(o.ownerName)}. C'est bien déjà offert ?</p>
+          <div class="row"><button type="button" class="btn small" data-given="${o.id}">Oui, c'est offert</button><button type="button" class="btn ghost small" data-confirm="">Pas encore</button></div></div>`
+        : `<button type="button" class="link" data-confirm="given${o.id}">🎁 Marquer comme offert</button>`) : ""}
   // Un volet fermé par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
   const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))];
   const person = key => {
@@ -801,6 +819,14 @@ function profileView(){
   </form>
   <section class="card"><h2>Réglages</h2>
     <button type="button" class="btn ghost" data-size>Texte ${document.documentElement.dataset.size === "big" ? "normal" : "plus grand"}</button>
+  <section class="card"><h2>Anniversaire</h2>
+    <p class="muted">Facultatif : le jour et le mois, sans l'année. La famille voit « 🎂 Anniversaire dans 12 jours » un mois avant.</p>
+    ${[{id:me.id, name:"Moi", birth:me.birth}, ...managed()].map(p => `<form class="birth" data-form="birth" data-id="${p.id}">
+      ${managed().length ? `<b>${esc(p.name)}</b>` : ""}
+      <select class="field" name="day" aria-label="Jour"><option value="">Jour</option>${Array.from({length:31}, (_, i) => `<option${p.birth && p.birth[1] === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
+      <select class="field" name="month" aria-label="Mois"><option value="">Mois</option>${MOIS.map((x, i) => `<option value="${i + 1}"${p.birth && p.birth[0] === i + 1 ? " selected" : ""}>${x}</option>`).join("")}</select>
+      <button class="btn small">Enregistrer</button>${p.birth ? `<button type="button" class="link" data-nobirth="${p.id}">Effacer</button>` : ""}</form>`).join("")}
+  </section>
     <button type="button" class="btn ghost" data-theme-toggle>Fond ${document.documentElement.dataset.theme === "light" ? "sombre" : "clair"}</button>
     <button type="button" class="btn ghost" data-plain>${plainOthers() ? "Afficher" : "Masquer"} les styles des autres listes</button>
     ${me.hasList === false ? "" : `<button type="button" class="btn ghost" data-go="style">🎨 Personnaliser ma liste</button>`}
@@ -899,7 +925,7 @@ function listView(over, sel){
   ${over ? "" : errHtml()}
   ${palOpen(st, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? "edit fixe" : "")}
   ${coverHtml(st)}
-  <div class="head">${avatar(id, name)}<div><h1>${title}</h1>${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}</span>` : ""}</div></div>
+  <div class="head">${avatar(id, name)}<div><h1>${title}</h1>${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${mine ? birthText(list.member.birth).replace("C'est son anniversaire", "Joyeux anniversaire,").replace("aujourd'hui !", "c'est aujourd'hui !") : birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}
   ${voeuxHtml(st)}
   ${list.gifts.length ? body : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
@@ -921,8 +947,8 @@ function receivedHtml(over){
   if(over || !r.length || !(list.mine || list.manage)) return "";
   const who = list.mine ? "t'a été offert" : "a été offert à " + esc(list.member.name);
   return `<details class="card" data-k="recus"${opened.has("recus") ? " open" : ""}><summary>🎁 Déjà reçus (${r.length})</summary>
-    <p class="muted">Ce qui ${who} aux Noëls passés. Ces idées ne sont plus sur la liste.</p>
-    ${r.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><p class="muted">Noël ${+g.year}</p><button type="button" class="btn ghost small" data-again="${g.id}">Le remettre sur la liste</button></div></div>`).join("")}</details>`;
+    <p class="muted">Ce qui ${who}. Ces idées ne sont plus sur la liste.</p>
+    ${r.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><p class="muted">${/^\d{4}-\d{2}$/.test(g.given || "") ? `Offert en ${MOIS[+g.given.slice(5) - 1]} ${g.given.slice(0, 4)}` : `Noël ${+g.year}`}</p><button type="button" class="btn ghost small" data-again="${g.id}">Le remettre sur la liste</button></div></div>`).join("")}</details>`;
 }
 
 
@@ -1796,6 +1822,12 @@ app.addEventListener("submit", async e=>{
   }
   if(kind === "profile"){
     const name = v("name"); if(!name) return;
+  if(kind === "birth"){
+    const day = +f.elements.day.value || null, month = +f.elements.month.value || null, id = +f.dataset.id;
+    if(!day !== !month){ error = "Choisis le jour et le mois."; render(); return; }
+    if(day && new Date(2024, month - 1, day).getMonth() !== month - 1){ error = "Cette date n'existe pas."; render(); return; }
+    return run(()=>api("noel_birthday", {p_member:id, p_month:month, p_day:day}), day ? "Anniversaire enregistré ✓" : "Anniversaire effacé");
+  }
     pname = name;
     return run(async()=>{ await api("noel_profile_save", {p_name:name}); pname = null; }, "Prénom enregistré ✓");
   }
@@ -1836,6 +1868,8 @@ app.addEventListener("click", async e=>{
   if("grestore" in d) return run(()=>api("noel_admin_group_restore", {p_entry:+d.grestore}));
   if("confirm" in d){ readForm(); confirming = d.confirm; error = ""; return render(); }
   if("tip" in d){ store.set(d.tip, "1"); return render(); }
+  if("nobirth" in d) return run(()=>api("noel_birthday", {p_member:+d.nobirth, p_month:null, p_day:null}), "Anniversaire effacé");
+  if("given" in d) return run(()=>api("noel_given", {p_gift:+d.given}), "C'est noté : il passe dans « Déjà reçus »");
   if("plain" in d){ plainOthers() ? store.del("plain") : store.set("plain", "1"); return render(); }
   if("open" in d){ opened_.set("ouv" + d.open); burstPending = true; return render(); }
   if("copy" in d){

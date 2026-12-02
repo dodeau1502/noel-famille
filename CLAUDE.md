@@ -10,8 +10,9 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
 
 ## Règles à ne jamais enfreindre
 1. **La surprise.** Sur SA propre liste, aucune donnée de réservation ni de participation : ni champ, ni compteur, ni ordre, ni réponse différente
-   (`noel_take` répond pareil pour un cadeau libre ou pris). Seule exception, voulue par Dorian : une fois le 26 décembre passé, ce qui avait été pris
-   AVANT disparaît de la liste et passe dans « Déjà reçus » (voir « Liste toute l'année »). Rien sur la saison en cours.
+   (`noel_take` répond pareil pour un cadeau libre ou pris). Seules exceptions, voulues par Dorian : une fois le 26 décembre passé, ce qui avait été pris
+   AVANT disparaît de la liste et passe dans « Déjà reçus » (voir « Liste toute l'année ») ; et ce que l'offrant (ou l'acheteur d'une participation)
+   a lui-même déclaré remis avec « Marquer comme offert ». Rien d'autre sur la saison en cours.
 2. **Ne jamais perdre une liste.** Jamais de `delete` sur `noel_gifts` ni `noel_members` (des déclencheurs le refusent) ; retirer = `removed_at`
    (corbeille dans la page), supprimer un compte = `removed_at` (restaurable). `noel_journal` garde l'état d'avant (jamais exposé : règle 1).
    Toute nouvelle table de données de liste doit être journalisée. Sauvegarde : `--column-inserts` obligatoire. Procédures : `deploy/RESTAURER.md`.
@@ -71,6 +72,12 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   `noel_list`, `noel_home`, `noel_take`, `noel_share`, `noel_release` (une prise d'un Noël passé ne s'annule plus, sinon le cadeau reviendrait).
 - `noel_list` renvoie `received` à la personne et à qui gère sa liste : section repliée « 🎁 Déjà reçus » avec « Le remettre sur la liste »
   (crée une copie par `noel_gift_save`). Essai : `supabase/tests/annee.sql`.
+- « Marquer comme offert » (migration `2026-12-13-noel-anniversaire`) : dans `#offre`, l'offrant seul ou l'acheteur d'une participation, après une
+  confirmation (« Ce cadeau passera tout de suite dans « Déjà reçus »… »). `noel_given` pose `given_at` (`noel_claims`, ou ligne de l'acheteur dans
+  `noel_shares`) ; `noel_received` le compte aussitôt (`noel_given_at`). Pas d'annulation. « Déjà reçus » affiche « Offert en mai 2027 » (`given`).
+- Anniversaire facultatif (même migration) : jour et mois sans année, `noel_members.birth_month` / `birth_day` (contrainte, 29 février permis),
+  réglé dans `#profil` pour soi et les listes qu'on gère (`noel_birthday`). `birth` ([mois, jour]) dans `noel_home` et `noel_list` ;
+  « 🎂 Anniversaire dans 12 jours » sur la carte et sous le titre de la liste dans les 30 jours (`birthIn`). Essai : `supabase/tests/anniversaire.sql`.
 
 ## Ajouter un cadeau
 - Lien collé : `noel-link` lit la page (nom, photo, prix, options ; `noel-link/page.js`, partie commune `supabase/functions/shared/` : `net.ts`
@@ -148,7 +155,8 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `anon`, `authenticated`, `service_role`, `noel_owner`, `backup_reader` créés d'abord, puis `set search_path = public, extensions`). `comptes.sql`,
   `enfants.sql` et `vues.sql` ont besoin des données d'une vraie copie : ils échouent sur une base vide.
 - Migrations PAS encore appliquées (2 décembre) : `2026-12-10-noel-menage` (supprime 30 fonctions de l'ancienne version, aucune table),
-  `2026-12-11-noel-annee` et `2026-12-12-noel-offre` (4 colonnes sur `noel_shares`, aucune donnée modifiée ; la page en dépend). Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
+  `2026-12-11-noel-annee`, `2026-12-12-noel-offre` (4 colonnes sur `noel_shares`) et `2026-12-13-noel-anniversaire` (colonnes facultatives) :
+  aucune donnée modifiée ; la page en dépend, à appliquer dans l'ordre AVANT de la mettre en ligne. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
   `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est en retard de plusieurs migrations (prénom, nouveautés,
   profil, enfants, style, galaxie…).
 
