@@ -11,8 +11,8 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
 ## Règles à ne jamais enfreindre
 1. **La surprise.** Sur SA propre liste, aucune donnée de réservation ni de participation : ni champ, ni compteur, ni ordre, ni réponse différente
    (`noel_take` répond pareil pour un cadeau libre ou pris). Seules exceptions, voulues par Dorian : une fois le 26 décembre passé, ce qui avait été pris
-   AVANT disparaît de la liste et passe dans « Déjà reçus » (voir « Liste toute l'année ») ; et ce que l'offrant (ou l'acheteur d'une participation)
-   a lui-même déclaré remis avec « Marquer comme offert ». Rien d'autre sur la saison en cours.
+   AVANT disparaît de la liste et passe dans « Déjà reçus » (voir « Liste toute l'année »). « Je l'ai déjà reçu » est fait par la personne elle-même
+   (ou qui gère sa liste), jamais par ceux qui offrent, et répond pareil pour un cadeau libre ou pris. Rien d'autre sur la saison en cours.
 2. **Ne jamais perdre une liste.** Jamais de `delete` sur `noel_gifts` ni `noel_members` (des déclencheurs le refusent) ; retirer = `removed_at`
    (corbeille dans la page), supprimer un compte = `removed_at` (restaurable). `noel_journal` garde l'état d'avant (jamais exposé : règle 1).
    Toute nouvelle table de données de liste doit être journalisée. Sauvegarde : `--column-inserts` obligatoire. Procédures : `deploy/RESTAURER.md`.
@@ -50,6 +50,12 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
 - Sur la liste d'un autre : « Je l'offre » (`noel_take`) ou « Participer à plusieurs » avec un montant (`noel_shares`, exclusif avec la prise seule),
   « Pris par X ». Les cadeaux pris passent en bas de chaque section (tri dans `listView`, jamais sur sa propre liste). Pris par moi : cadre vert et
   bandeau « C'est toi qui l'offres » ; pris par un autre : grisé.
+- Idée « à plusieurs » (migration `2026-12-14-noel-multi`) : case « 👥 Plusieurs personnes peuvent offrir cette idée » (`noel_gifts.multi`,
+  `noel_gift_save` paramètre `p_multi`, qui renvoie aussi `id`). Chacun l'offre de son côté (`noel_multi_claims`, une ligne par offrant, journalisée) :
+  jamais grisée, « Offert par Léa, Hugo », « Je l'offre aussi » ; pas de participation (`noel_share` refuse). Le propriétaire ne voit que la case.
+  Après le 26 décembre les offres d'avant ne comptent plus et l'idée reste sur la liste (`noel_multi_open`) ; elle n'en sort que par « Je l'ai déjà reçu ».
+  Passer une idée prise en « plusieurs » convertit la prise ; revenir en ordinaire donne « Pris par B, C ». « Le remettre sur la liste » ne garde pas la
+  case. Supprimer / restaurer un compte retire / remet ses offres multi. Essai : `supabase/tests/multi.sql`.
 - « J'offre » (`#offre`) : un volet par personne (nombre, montant, achetés), alerte si un cadeau a changé (`changed_at`) ou a été retiré. En bas,
   « Rien encore pris pour : » (personnes de mes groupes et listes gérées avec au moins une idée et `offered` à 0, d'après `noel_home`).
 - Prix payé (migration `2026-12-12-noel-offre`) : champ facultatif par cadeau dans `#offre` (`noel_paid` ; `noel_claims.paid`, ou `noel_shares.paid` de
@@ -72,9 +78,10 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   `noel_list`, `noel_home`, `noel_take`, `noel_share`, `noel_release` (une prise d'un Noël passé ne s'annule plus, sinon le cadeau reviendrait).
 - `noel_list` renvoie `received` à la personne et à qui gère sa liste : section repliée « 🎁 Déjà reçus » avec « Le remettre sur la liste »
   (crée une copie par `noel_gift_save`). Essai : `supabase/tests/annee.sql`.
-- « Marquer comme offert » (migration `2026-12-13-noel-anniversaire`) : dans `#offre`, l'offrant seul ou l'acheteur d'une participation, après une
-  confirmation (« Ce cadeau passera tout de suite dans « Déjà reçus »… »). `noel_given` pose `given_at` (`noel_claims`, ou ligne de l'acheteur dans
-  `noel_shares`) ; `noel_received` le compte aussitôt (`noel_given_at`). Pas d'annulation. « Déjà reçus » affiche « Offert en mai 2027 » (`given`).
+- « Je l'ai déjà reçu » (migration `2026-12-13-noel-anniversaire`, choix de Dorian : le propriétaire seul, ou qui gère sa liste ; JAMAIS ceux qui
+  offrent) : dans `#modifier/<id>` de sa liste, après une confirmation. `noel_gift_received` pose `noel_gifts.received_at` (même réponse pour un cadeau
+  libre ou pris) ; `noel_received` le compte aussitôt. Pas d'annulation (« Le remettre sur la liste » crée une copie). « Déjà reçus » affiche
+  « Reçu en mai 2027 » (`given`) ou « Noël 2026 ».
 - Anniversaire facultatif (même migration) : jour et mois sans année, `noel_members.birth_month` / `birth_day` (contrainte, 29 février permis),
   réglé dans `#profil` pour soi et les listes qu'on gère (`noel_birthday`). `birth` ([mois, jour]) dans `noel_home` et `noel_list` ;
   « 🎂 Anniversaire dans 12 jours » sur la carte et sous le titre de la liste dans les 30 jours (`birthIn`). Essai : `supabase/tests/anniversaire.sql`.
@@ -165,7 +172,8 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `anon`, `authenticated`, `service_role`, `noel_owner`, `backup_reader` créés d'abord, puis `set search_path = public, extensions`). `comptes.sql`,
   `enfants.sql` et `vues.sql` ont besoin des données d'une vraie copie : ils échouent sur une base vide.
 - Migrations PAS encore appliquées (2 décembre) : `2026-12-10-noel-menage` (supprime 30 fonctions de l'ancienne version, aucune table),
-  `2026-12-11-noel-annee`, `2026-12-12-noel-offre` (4 colonnes sur `noel_shares`) et `2026-12-13-noel-anniversaire` (colonnes facultatives) :
+  `2026-12-11-noel-annee`, `2026-12-12-noel-offre` (4 colonnes sur `noel_shares`), `2026-12-13-noel-anniversaire` (colonnes facultatives) et `2026-12-14-noel-multi`
+  (colonne `multi`, table `noel_multi_claims`, `noel_gift_save` recréée) :
   aucune donnée modifiée ; la page en dépend, à appliquer dans l'ordre AVANT de la mettre en ligne. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
   `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est en retard de plusieurs migrations (prénom, nouveautés,
   profil, enfants, style, galaxie…).

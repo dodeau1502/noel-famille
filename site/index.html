@@ -771,13 +771,9 @@ function offerView(){
       <label class="check"><input type="checkbox" data-settled="${o.id}"${o.settled ? " checked" : ""}> Ma part est réglée</label></div>`;
   };
   const card = o => `<div class="offer${o.bought ? " done" : ""}">
-      <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.price != null ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
+      <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.multi ? `<p class="muted">👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi</p>` : ""}${o.price != null ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
       ${o.removed ? `<p class="err">Ce cadeau a été retiré de la liste de ${esc(o.ownerName)}.</p>` : o.changed ? `<p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>` : ""}
       ${o.amount != null ? sharesHtml(o.shares, o.price) + (o.removed ? "" : together(o)) : boughtBox(o) + paidBox(o)}
-      ${toBuy(o) && !o.removed ? (confirming === "given" + o.id
-        ? `<div class="state"><p>Ce cadeau passera tout de suite dans « Déjà reçus » sur la liste de ${esc(o.ownerName)}. C'est bien déjà offert ?</p>
-          <div class="row"><button type="button" class="btn small" data-given="${o.id}">Oui, c'est offert</button><button type="button" class="btn ghost small" data-confirm="">Pas encore</button></div></div>`
-        : `<button type="button" class="link" data-confirm="given${o.id}">🎁 Marquer comme offert</button>`) : ""}
       <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
     </div>`;
   // Un volet fermé par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
@@ -871,6 +867,12 @@ function giftHtml(g, mine){
   const chips = [g.size ? "Taille : " + g.size : "", g.color ? "Couleur : " + g.color : "", g.note].filter(Boolean);
   let acts;
   if(mine) acts = `<button type="button" class="btn ghost" data-go="modifier/${g.id}">Modifier</button>`;
+  else if(g.multi){
+    const others = (g.givers || []).filter(x => !x.mine).map(x => x.name);
+    acts = `<p class="muted">${others.length ? "Offert par " + esc(others.join(", ")) + (g.mine ? " et toi" : "") : "👥 Plusieurs personnes peuvent l'offrir"}</p>`
+      + (g.mine ? `<button type="button" class="btn ghost" data-release="${g.id}">Annuler</button>`
+        : `<button type="button" class="btn" data-take="${g.id}">${others.length ? "Je l'offre aussi" : "Je l'offre"}</button>`);
+  }
   else if(g.mine) acts = `<button type="button" class="btn ghost" data-release="${g.id}">Annuler</button>`;
   else if(g.taken) acts = `<p class="state">${g.by ? "Pris par " + esc(g.by) : "Déjà pris"}</p>`;
   else{
@@ -927,7 +929,7 @@ function listView(over, sel){
   ${over ? "" : errHtml()}
   ${palOpen(st, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? "edit fixe" : "")}
   ${coverHtml(st)}
-  <div class="head">${avatar(id, name)}<div><h1>${title}</h1>${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${mine ? birthText(list.member.birth).replace("C'est son anniversaire", "Joyeux anniversaire,").replace("aujourd'hui !", "c'est aujourd'hui !") : birthText(list.member.birth)}</span>` : ""}</div></div>
+  <div class="head">${avatar(id, name)}<div><h1>${title}</h1>${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}
   ${voeuxHtml(st)}
   ${list.gifts.length ? body : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
@@ -935,22 +937,22 @@ function listView(over, sel){
   ${stickersHtml(st, edit ? sel : -2)}
   ${edit ? `<p class="stklim" aria-hidden="true"><span>Les stickers s'arrêtent ici</span></p>` : ""}
   </div>
-  ${mine && !over ? `<p class="muted">Tu ne vois pas qui a pris quoi : c'est la surprise. Après Noël, ce qu'on t'a offert passe dans « Déjà reçus », et ta liste reste ouverte toute l'année.</p>` : ""}
+  ${mine && !over ? `<p class="muted">Tu ne vois pas qui a pris quoi : c'est la surprise. Après Noël, ce qu'on t'a offert passe dans « Déjà reçus » ; un cadeau reçu à un autre moment, mets-le-y toi-même (« Modifier », puis « Je l'ai déjà reçu »). Ta liste reste ouverte toute l'année.</p>` : ""}
   ${copy}
   ${trash.length && !over ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>Corbeille (${trash.length})</summary>
     <p class="muted">Les cadeaux retirés sont gardés ici.</p>
     ${trash.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><button type="button" class="btn ghost small" data-restore="${g.id}">Remettre dans la liste</button></div></div>`).join("")}</details>` : ""}
   ${receivedHtml(over)}`;
 }
-// Liste toute l'année : ce qui a été pris avant le dernier 26 décembre a été offert. La personne (ou qui gère sa liste) le retrouve ici ;
-// les autres ne le voient plus. Rien n'apparaît ici pour la saison en cours (règle 1) : la base ne le renvoie qu'une fois ce Noël passé.
+// Liste toute l'année : ce qui a été pris avant le dernier 26 décembre a été offert, et ce que la personne (ou qui gère sa liste) a déclaré
+// « Déjà reçu ». Elle le retrouve ici ; les autres ne le voient plus. Rien sur les prises de la saison en cours (règle 1).
 function receivedHtml(over){
   const r = list.received || [];
   if(over || !r.length || !(list.mine || list.manage)) return "";
   const who = list.mine ? "t'a été offert" : "a été offert à " + esc(list.member.name);
   return `<details class="card" data-k="recus"${opened.has("recus") ? " open" : ""}><summary>🎁 Déjà reçus (${r.length})</summary>
     <p class="muted">Ce qui ${who}. Ces idées ne sont plus sur la liste.</p>
-    ${r.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><p class="muted">${/^\d{4}-\d{2}$/.test(g.given || "") ? `Offert en ${MOIS[+g.given.slice(5) - 1]} ${g.given.slice(0, 4)}` : `Noël ${+g.year}`}</p><button type="button" class="btn ghost small" data-again="${g.id}">Le remettre sur la liste</button></div></div>`).join("")}</details>`;
+    ${r.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><p class="muted">${/^\d{4}-\d{2}$/.test(g.given || "") ? `Reçu en ${MOIS[+g.given.slice(5) - 1]} ${g.given.slice(0, 4)}` : `Noël ${+g.year}`}</p><button type="button" class="btn ghost small" data-again="${g.id}">Le remettre sur la liste</button></div></div>`).join("")}</details>`;
 }
 
 
@@ -1045,9 +1047,14 @@ function editView(){
       ${field("price", "Prix à peu près (€)", 12, "Ex. : 25", ' inputmode="decimal"')}
       <label>Lien du produit<input type="url" name="url" maxlength="2000" placeholder="https://…" value="${esc(d.url)}"></label>
       <label class="check"><input type="checkbox" name="top"${d.top ? " checked" : ""}> ★ ${other() ? "Très envie" : "J'en ai très envie"}</label>
+      <label class="check"><input type="checkbox" name="multi"${d.multi ? " checked" : ""}> 👥 Plusieurs personnes peuvent offrir cette idée</label>
+      <p class="muted">Pour un livre, des chaussettes, une carte-cadeau… : chacun peut l'offrir, l'idée reste sur la liste.</p>
       ${d.id ? "" : `<p class="dup" data-dup role="status"${dupText(d.title, d.url) ? "" : " hidden"}>${esc(dupText(d.title, d.url))}</p>`}
       ${errHtml()}
       <button class="btn">Enregistrer</button>
+      ${d.id && list && (list.mine || list.manage) ? (confirming === "recu"
+        ? `<div class="state"><p>${other() ? esc(other()) + " l'a" : "Tu l'as"} déjà reçu ? Il quittera la liste et passera dans « Déjà reçus ».</p><div class="row"><button type="button" class="btn small" data-recu="${d.id}">Oui, déjà reçu</button><button type="button" class="btn ghost small" data-confirm="">Non</button></div></div>`
+        : `<button type="button" class="btn ghost" data-confirm="recu">🎁 ${other() ? "Déjà reçu" : "Je l'ai déjà reçu"}</button>`) : ""}
       ${d.id ? (confirming === "gift" ? `<p>Retirer ce cadeau de ${other() ? "la liste de " + esc(other()) : "ta liste"} ? Il restera dans la corbeille.</p><div class="row"><button type="button" class="btn danger" data-delyes="${d.id}">Oui, retirer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
         : `<button type="button" class="btn danger" data-confirm="gift">Retirer de ${other() ? "sa" : "ma"} liste</button>`) : ""}
     </form>
@@ -1099,7 +1106,7 @@ function showDup(){
 function readForm(){
   const f = app.querySelector('form[data-form="gift"]'); if(!f || !draft) return;
   for(const k of ["title","size","color","note","price","url","image"]) draft[k] = f.elements[k].value;
-  draft.top = f.elements.top.checked;
+  draft.top = f.elements.top.checked; draft.multi = f.elements.multi.checked;
 }
 const cleanLink = u => u.trim().replace(/^http:/i, "https:");
 async function readLink(url){
@@ -1711,7 +1718,7 @@ async function show(){
     if(r.startsWith("modifier/")){
       const g = list && list.gifts.find(x => x.id === +r.split("/")[1]);
       if(!g) return go("");
-      draft = {step:2, id:g.id, title:g.title, size:g.size || "", color:g.color || "", note:g.note || "", price:priceText(g.price), url:g.url || "", readUrl:g.url || "", image:g.image || "", store:g.store || "", top:g.top, hint:"", owner:list.member.id, ownerName:list.member.name};
+      draft = {step:2, id:g.id, title:g.title, size:g.size || "", color:g.color || "", note:g.note || "", price:priceText(g.price), url:g.url || "", readUrl:g.url || "", image:g.image || "", store:g.store || "", top:g.top, multi:!!g.multi, hint:"", owner:list.member.id, ownerName:list.member.name};
     }
     if(r === "favori"){ render(); await loadFav().catch(()=>{}); }
     render(); window.scrollTo(0,0);
@@ -1810,7 +1817,7 @@ app.addEventListener("submit", async e=>{
     if(image && !imgUrl(image)){ error = "L'adresse de la photo doit commencer par https://"; render(); return; }
     return run(async()=>{
       await api("noel_gift_save", {p_id:d.id, p_title:d.title.trim(), p_url:url, p_size:d.size.trim(), p_color:d.color.trim(), p_note:d.note.trim(),
-        p_image:image, p_price:price, p_store:url ? d.store : "", p_top:d.top, p_owner:d.owner || null});
+        p_image:image, p_price:price, p_store:url ? d.store : "", p_top:d.top, p_owner:d.owner || null, p_multi:!!d.multi});
       if(!d.id && d.owner && d.owner !== home.me.id) await api("noel_seen", {p_member:d.owner}).catch(()=>{});
       const back = listBack(); draft = null; location.hash = back;
     }, "Cadeau enregistré ✓");
@@ -1869,7 +1876,7 @@ app.addEventListener("click", async e=>{
   if("hold" in d) return;                       // seul l'appui long agit
   if("grestore" in d) return run(()=>api("noel_admin_group_restore", {p_entry:+d.grestore}));
   if("nobirth" in d) return run(()=>api("noel_birthday", {p_member:+d.nobirth, p_month:null, p_day:null}), "Anniversaire effacé");
-  if("given" in d) return run(()=>api("noel_given", {p_gift:+d.given}), "C'est noté : il passe dans « Déjà reçus »");
+  if("recu" in d) return run(async()=>{ await api("noel_gift_received", {p_id:+d.recu}); const back = listBack(); draft = null; location.hash = back; }, "C'est noté : il est dans « Déjà reçus »");
   if("confirm" in d){ readForm(); confirming = d.confirm; error = ""; return render(); }
   if("tip" in d){ store.set(d.tip, "1"); return render(); }
   if("plain" in d){ plainOthers() ? store.del("plain") : store.set("plain", "1"); return render(); }

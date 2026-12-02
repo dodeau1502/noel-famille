@@ -1,4 +1,4 @@
--- Essai de la migration 2026-12-13-noel-anniversaire (anniversaire, « Marquer comme offert ») sur une COPIE jetable (jamais la production).
+-- Essai de la migration 2026-12-13-noel-anniversaire (anniversaire, « Déjà reçu » par le propriétaire) sur une COPIE jetable (jamais la production).
 \set ON_ERROR_STOP 1
 do $$ begin if current_database() <> 'noel_essai' then raise exception 'réservé à la copie noel_essai'; end if; end $$;
 begin;
@@ -31,34 +31,31 @@ begin
   assert noel_home(ta)->'me'->'birth' = 'null'::jsonb, 'effacé';
   assert exists (select 1 from noel_journal where tbl = 'noel_members' and (data->>'id')::bigint = a and data->>'birth_month' = '2'), 'journalisé';
 
-  -- Marquer comme offert : prise seule
-  insert into noel_gifts(title, owner_id) values ('Pris seul', a) returning id into g1;
-  insert into noel_gifts(title, owner_id) values ('À plusieurs', a) returning id into g2;
-  insert into noel_gifts(title, owner_id) values ('Pas encore remis', a) returning id into g3;
-  assert noel_take(tb, g1) ? 'ok' and noel_take(tb, g3) ? 'ok', 'prises';
-  assert noel_given(tc, g1)->>'error' = 'denied', 'pas ma prise';
-  -- Règle 1 : avant la remise, rien pour le propriétaire
-  assert noel_list(ta, a)->'received' = '[]'::jsonb, 'rien avant la remise';
-  r := noel_given(tb, g1); assert r ? 'ok', 'remis';
+  -- « Déjà reçu » : le propriétaire (ou qui gère la liste) seulement, jamais ceux qui offrent
+  insert into noel_gifts(title, owner_id) values ('Pris', a) returning id into g1;
+  insert into noel_gifts(title, owner_id) values ('Libre', a) returning id into g2;
+  insert into noel_gifts(title, owner_id) values ('Partagé', a) returning id into g3;
+  assert noel_take(tb, g1) ? 'ok' and noel_share(tc, g3, 20) ? 'ok', 'prise et participation';
+  assert noel_gift_received(tb, g1)->>'error' = 'denied', 'l''offrant ne peut pas';
+  assert noel_gift_received(tc, g3)->>'error' = 'denied', 'le participant ne peut pas';
+  assert noel_list(ta, a)->'received' = '[]'::jsonb, 'rien avant';
+  -- Règle 1 : même réponse pour un cadeau pris ou libre, même affichage
+  r := noel_gift_received(ta, g1); assert r = '{"ok": true}'::jsonb, 'pris : ' || r::text;
+  r := noel_gift_received(ta, g2); assert r = '{"ok": true}'::jsonb, 'libre : ' || r::text;
   r := noel_list(ta, a);
   select jsonb_agg(x->'id' order by (x->>'id')::bigint) into ids from jsonb_array_elements(r->'gifts') x;
-  assert ids = jsonb_build_array(g2, g3), 'quitte la liste ' || ids::text;
-  assert r->'received'->0->>'id' = g1::text and r->'received'->0->>'given' = to_char(now() at time zone 'Europe/Paris', 'YYYY-MM'), 'déjà reçus ' || r::text;
-  assert not exists (select 1 from jsonb_array_elements(r->'gifts') x where x ? 'taken' or x ? 'by'), 'règle 1 inchangée pour le reste';
+  assert ids = jsonb_build_array(g3), 'quittent la liste ' || ids::text;
+  assert (select count(*) from jsonb_array_elements(r->'received') x where x->>'given' = to_char(now() at time zone 'Europe/Paris', 'YYYY-MM')) = 2, 'déjà reçus ' || r::text;
+  assert (select jsonb_agg(x - 'id' - 'title' order by x->>'id') from jsonb_array_elements(r->'received') x) ->0 = (select jsonb_agg(x - 'id' - 'title' order by x->>'id') from jsonb_array_elements(r->'received') x) ->1, 'pris et libre identiques';
   assert not exists (select 1 from jsonb_array_elements(noel_home(tb)->'offering') x where (x->>'id')::bigint = g1), 'quitte J''offre';
-  assert noel_release(tb, g1)->>'error' = 'denied', 'pas d''annulation';
-  assert noel_take(tc, g1)->>'error' = 'denied', 'ne se reprend pas';
-
-  -- Participation : seul l'acheteur déclare la remise
-  assert noel_share(tc, g2, 20) ? 'ok' and noel_share(td, g2, 20) ? 'ok', 'participations';
-  assert noel_given(tc, g2)->>'error' = 'denied', 'sans acheteur';
-  r := noel_buyer(tc, g2, true); assert r ? 'ok', 'C achète';
-  assert noel_given(td, g2)->>'error' = 'denied', 'D n''est pas l''acheteur';
-  r := noel_given(tc, g2); assert r ? 'ok', 'remis par l''acheteur';
-  assert noel_received(g2) is not null, 'reçu';
-  assert noel_buyer(tc, g2, false)->>'error' = 'denied', 'l''acheteur ne se retire plus';
-  assert noel_release(td, g2)->>'error' = 'denied', 'participation figée';
-  assert noel_received(g3) is null, 'l''autre prise reste en cours';
+  assert noel_release(tb, g1)->>'error' = 'denied' and noel_take(tc, g2)->>'error' = 'denied', 'figés';
+  -- Enfant géré : son gestionnaire peut, un autre non
+  insert into noel_gifts(title, owner_id) values ('Pour l''enfant', k) returning id into g1;
+  assert noel_gift_received(tc, g1)->>'error' = 'denied', 'pas gestionnaire';
+  r := noel_gift_received(tb, g1); assert r ? 'ok', 'gestionnaire';
+  -- La participation encore en cours reste, et l'acheteur ne peut plus se retirer d'un cadeau reçu
+  r := noel_buyer(tc, g3, true); assert r ? 'ok', 'C achète';
+  r := noel_gift_received(ta, g3); assert noel_buyer(tc, g3, false)->>'error' = 'denied', 'acheteur figé';
 end $$;
 rollback;
 select 'anniversaire : OK';

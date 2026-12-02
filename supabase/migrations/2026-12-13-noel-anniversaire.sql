@@ -2,13 +2,13 @@
 -- 1. Anniversaire facultatif (jour et mois, sans année) : noel_members.birth_month / birth_day, posé par la personne ou par qui gère sa liste
 --    (noel_birthday). Renvoyé par noel_home et noel_list (`birth` : [mois, jour] ou null) à ceux qui voient la liste ; la page affiche
 --    « 🎂 Anniversaire dans 12 jours » dans les 30 jours. Rien à voir avec les réservations.
--- 2. « Marquer comme offert » : l'offrant (ou l'acheteur d'une participation) déclare le cadeau remis (given_at sur noel_claims ou sur la ligne
---    de l'acheteur dans noel_shares, noel_given). noel_received le compte aussitôt comme reçu : il quitte la liste et « J'offre », et passe dans
---    « Déjà reçus » du propriétaire (`given` : mois de la remise). Exception à la règle 1 voulue par Dorian, sur le même principe que le
---    26 décembre : le propriétaire ne l'apprend qu'une fois l'offrant ayant confirmé que le cadeau a été remis. Pas d'annulation (comme le 26 décembre).
+-- 2. « Déjà reçu » en cours d'année : SEUL le propriétaire (ou qui gère sa liste) le déclare, jamais ceux qui offrent (choix de Dorian).
+--    noel_gifts.received_at, posé par noel_gift_received ; noel_received le compte aussitôt : le cadeau quitte la liste et « J'offre » de tous,
+--    et passe dans « Déjà reçus » (`given` : mois). Règle 1 respectée : la réponse est la même que le cadeau soit pris ou non, et l'affichage
+--    ne dépend que de received_at (rien sur les réservations). Pour revenir en arrière : « Le remettre sur la liste » (copie), comme après Noël.
 -- Aucune donnée modifiée : colonnes facultatives ajoutées. Journal : les colonnes d'anniversaire rejoignent le déclencheur de noel_members ;
--- noel_claims et noel_shares sont déjà journalisées.
--- Mise en ligne : migration AVANT la page (la page appelle noel_birthday et noel_given).
+-- noel_gifts est déjà journalisée.
+-- Mise en ligne : migration AVANT la page (la page appelle noel_birthday et noel_gift_received).
 
 alter table public.noel_members
   add column birth_month smallint,
@@ -19,21 +19,20 @@ drop trigger noel_journal_trg on public.noel_members;
 create trigger noel_journal_trg after delete or update of name, login, has_list, sees_all, photo, birth_month, birth_day on public.noel_members
   for each row execute function public.noel_log();
 
-alter table public.noel_claims add column given_at timestamptz;
-alter table public.noel_shares add column given_at timestamptz;   -- seulement sur la ligne de l'acheteur
+alter table public.noel_gifts add column received_at timestamptz;   -- « Déjà reçu », déclaré par le propriétaire
 
--- Moment où l'offrant (ou l'acheteur) a déclaré le cadeau remis, ou null
+-- Moment où le propriétaire a déclaré le cadeau reçu, ou null
 create or replace function public.noel_given_at(p_gift bigint)
 returns timestamptz language sql stable set search_path = public as $$
-  select coalesce((select c.given_at from public.noel_claims c where c.gift_id = p_gift),
-                  (select max(s.given_at) from public.noel_shares s where s.gift_id = p_gift and s.buyer))
+  select received_at from public.noel_gifts where id = p_gift
 $$;
 
--- Année où le cadeau a été reçu, ou null : pris avant le dernier 26 décembre (année de ce Noël), sinon déclaré remis (année de la remise).
+-- Année où le cadeau a été reçu, ou null : déclaré reçu par le propriétaire (année de ce jour), sinon pris avant le dernier 26 décembre
+-- (année de ce Noël).
 create or replace function public.noel_received(p_gift bigint)
 returns int language sql stable set search_path = public as $$
-  select case when t < public.noel_season_start() then extract(year from public.noel_season_start(t + interval '1 year') at time zone 'Europe/Paris')::int
-              when gv is not null then extract(year from gv at time zone 'Europe/Paris')::int end
+  select case when gv is not null then extract(year from gv at time zone 'Europe/Paris')::int
+              when t < public.noel_season_start() then extract(year from public.noel_season_start(t + interval '1 year') at time zone 'Europe/Paris')::int end
     from (select least((select c.claimed_at from public.noel_claims c where c.gift_id = p_gift),
                        (select min(s.created_at) from public.noel_shares s where s.gift_id = p_gift)) as t,
                  public.noel_given_at(p_gift) as gv) x
@@ -76,7 +75,7 @@ begin
   if v_mine or public.noel_manages(me.id, who.id) then
     select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'title', g.title, 'size', g.size, 'color', g.color, 'note', g.note,
              'url', g.url, 'image', g.image_url, 'price', g.price, 'store', g.store, 'top', g.top, 'year', public.noel_received(g.id),
-             -- Remis en cours d'année (« Marquer comme offert ») : le mois, pour « Offert en mai 2027 »
+             -- Déclaré reçu par le propriétaire en cours d'année : le mois, pour « Reçu en mai 2027 »
              'given', to_char(public.noel_given_at(g.id) at time zone 'Europe/Paris', 'YYYY-MM'))
            order by public.noel_received(g.id) desc, g.title), '[]'::jsonb)
       into recv from public.noel_gifts g where g.owner_id = who.id and g.removed_at is null and public.noel_received(g.id) is not null;
@@ -154,22 +153,19 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- « Marquer comme offert » : ma prise, ou ma participation si je suis l'acheteur. Une seule fois, sans retour.
-create or replace function public.noel_given(p_token text, p_gift bigint)
+-- « Déjà reçu » : le propriétaire, ou qui gère sa liste (jamais ceux qui offrent). Même réponse que le cadeau soit pris ou non (règle 1).
+create or replace function public.noel_gift_received(p_token text, p_id bigint)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me public.noel_members := public.noel_auth(p_token);
 begin
   if me.id is null then return jsonb_build_object('error', 'session'); end if;
-  if public.noel_received(p_gift) is not null then return jsonb_build_object('ok', true); end if;
-  update public.noel_claims set given_at = now() where gift_id = p_gift and member_id = me.id;
-  if not found then
-    update public.noel_shares set given_at = now() where gift_id = p_gift and member_id = me.id and buyer;
-    if not found then return jsonb_build_object('error', 'denied'); end if;
-  end if;
+  update public.noel_gifts set received_at = coalesce(received_at, now())
+   where id = p_id and removed_at is null and (owner_id = me.id or public.noel_manages(me.id, owner_id));
+  if not found then return jsonb_build_object('error', 'denied'); end if;
   return jsonb_build_object('ok', true);
 end $$;
 
--- Ne plus être l'acheteur : impossible une fois le cadeau déclaré remis (il reviendrait sur la liste)
+-- Ne plus être l'acheteur : impossible une fois le cadeau reçu (comme noel_release)
 create or replace function public.noel_buyer(p_token text, p_gift bigint, p_on boolean)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me public.noel_members := public.noel_auth(p_token);
@@ -189,7 +185,7 @@ exception when unique_violation then
   return jsonb_build_object('error', 'taken');
 end $$;
 
-revoke all on function public.noel_birthday(text,bigint,int,int), public.noel_given(text,bigint) from public;
-grant execute on function public.noel_birthday(text,bigint,int,int), public.noel_given(text,bigint) to anon, authenticated;
+revoke all on function public.noel_birthday(text,bigint,int,int), public.noel_gift_received(text,bigint) from public;
+grant execute on function public.noel_birthday(text,bigint,int,int), public.noel_gift_received(text,bigint) to anon, authenticated;
 
 notify pgrst, 'reload schema';
