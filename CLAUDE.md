@@ -120,17 +120,21 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   une fois par 24 h et par appareil, `localStorage` `o_…`), `ti` titre, `m` petit mot, `h` humeur, `ca` carte de vœux, `cd` compte à rebours, `sg` signature,
   `fr` cadre de photo, `av` emoji, `cv` couverture, `s` jusqu'à 12 stickers `{k, x, y, z, r, fl, …}` (emoji `e`, bulle `b` 24 car., post-it `p` 40 car.
   et 3 au plus, ruban `r`, scotch `w`, photo `i` 3 au plus). Les photos doivent avoir été envoyées par celui qui enregistre.
-- Stickers : `x` en % de la largeur ; `y` (0 à 100) en points de 6 px depuis le haut de la liste (600 px au plus), pas en % de sa hauteur, pour qu'ils ne
-  glissent pas sur une longue liste (CSS `.sp` : `min(y × 6 px, y %)` ; le glisser applique la même règle ; trait « Les stickers s'arrêtent ici » à 600 px).
+- Stickers : `x` en % de la largeur ; `y` (0 à 1000, `STK_YMAX`, migration `2026-12-15-noel-stickers`) en points de 6 px depuis le haut de la liste,
+  pas en % de sa hauteur, pour qu'ils ne glissent pas sur une longue liste ; posables sur TOUTE la liste (CSS `.sp` : `min(y × 6 px, 100 % − 16 px)` ;
+  le glisser et `spotForNew` s'arrêtent au bas de la liste, `yMax`).
 - Pour que les stickers tombent au même endroit pour tous (refait le 2 décembre, Dorian voyait un décalage après « Enregistrer ») :
   dans le cadre décoré (`.pal`), rien qui dépende de qui regarde (boutons « Ajouter » / « Personnaliser », texte d'aide et erreurs sont AU-DESSUS ou
   en dessous) ; une liste avec stickers (`.pal.fixe`, posé par `palOpen`) a la même mise en page sur téléphone et ordinateur (une colonne de 420 px
   au plus, cartes compactes) ; la zone des boutons d'une carte a une hauteur fixe (« Modifier » chez soi = « Je l'offre » + « Participer » chez les autres).
-  Écart restant connu : le lien « Modifier ce cadeau » de l'administrateur ou du gestionnaire sur la liste d'un autre.
+  « Modifier ce cadeau » de l'administrateur ou du gestionnaire sur la liste d'un autre : crayon ✏️ posé sur le coin de la photo (`admEdit`), hors du flux.
+  Avec des stickers, le titre est « La liste de X » pour tous, propriétaire compris (pas « Ma liste »). Écart restant, voulu (règle 1) : l'ordre des
+  cadeaux diffère chez le propriétaire (ni « Déjà pris » en bas, ni tri « Très envie »).
 - 20 thèmes prêts à l'emploi ; deux thèmes ne doivent jamais avoir la même apparence (`themeOn` coche le thème en cours). Fonds sombres `espace`,
   `neon` (`data-night`, `NIGHT()`). Polices décoratives chargées seulement si une liste vue ou l'éditeur s'en sert (`loadFont`).
 - Listes fermées EN DOUBLE (page : `PAL`, `FONDS`, `PACKS`… ; base : `noel_style_clean`, `noel_gift_deco`) :
-  `node supabase/functions/style-parity.test.mjs` compare la page à la migration `2026-12-09-noel-galaxie` et vérifie `schema.sql`.
+  `node supabase/functions/style-parity.test.mjs` compare la page à la migration `2026-12-15-noel-stickers` (copie de `2026-12-09-noel-galaxie`
+  avec la borne de `y`) et vérifie `schema.sql`.
   Ajouter une valeur = migration AVANT la page (sinon « invalid »).
 - Écran `#style` (`#style/<id>` pour un enfant) : son code est dans `site/editeur.js`, chargé à la demande (`needEditor()` dans `load()`). Script
   classique qui partage les variables globales de la page (`sdraft`, `home`, `render`…) et pose ses propres écouteurs sur `app` ; il ne doit rien
@@ -152,7 +156,8 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 ## Mise en page (refonte du 2 décembre 2026, choix de Dorian)
 - Titres en Fraunces (`--f-display` par défaut), texte en Figtree ; intertitres `h2` en petites capitales. Les polices des listes décorées
   (`data-font`) gardent la main sur titre, noms de cadeaux et prix.
-- Accueil : bonjour + compte à rebours + petite scène (`SCENE`, saison seulement), filtre par groupe si plus d'un (`hgroup`, `localStorage` `hg`),
+- Accueil : bonjour + compte à rebours + petite scène (`SCENE`, saison seulement), filtre par groupe si plus d'un (`hgroup`, `localStorage` `hg` ; pastilles
+  qui passent à la ligne, choix en cours plein avec ✓),
   UNE grille en 2 colonnes sans doublon (listes gérées d'abord, « Tu gères sa liste »), une seule indication par tuile (nouveautés, sinon
   anniversaire dans les 30 jours, sinon nombre d'idées), « ✓ N » si j'offre déjà quelque chose. REFUSÉ : accueil type tableau de bord.
 - Carte de cadeau : photo à gauche (92 px), tout le haut ouvre le produit (pas de fiche : refusé), « Je l'offre » + « Participer » côte à côte ;
@@ -185,7 +190,8 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Essai rapide hors serveur : PGlite (`@electric-sql/pglite` + `pgcrypto`) sur la structure de la production (`pg_dump --schema-only --no-owner`, rôles
   `anon`, `authenticated`, `service_role`, `noel_owner`, `backup_reader` créés d'abord, puis `set search_path = public, extensions`). `comptes.sql`,
   `enfants.sql` et `vues.sql` ont besoin des données d'une vraie copie : ils échouent sur une base vide.
-- Toutes les migrations sont appliquées en production (jusqu'à `2026-12-14-noel-multi`, le 2 décembre, page `ae7a222`). Après une migration :
+- Toutes les migrations sont appliquées en production jusqu'à `2026-12-14-noel-multi` (le 2 décembre, page `ae7a222`). `2026-12-15-noel-stickers` :
+  À APPLIQUER avant la page qui s'en sert. Après une migration :
   `notify pgrst, 'reload schema'`. Essais sur une copie : `comptes.sql` bute sur les données réelles ; `enfants.sql` et `vues.sql` laissent des
   comptes d'essai (pas de `rollback`), passer `prenom.sql` avant eux. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
   `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est en retard de plusieurs migrations (prénom, nouveautés,

@@ -132,6 +132,8 @@
   .gift.taken .img,.gift.taken .txt{opacity:.5}
   /* Pris par moi : cadre et bandeau verts pleins, bien distincts du gris des autres */
   .gift.byme{border:3px solid var(--main); background:var(--soft)}
+  .gift .admedit{position:absolute; left:6px; top:6px; z-index:3; width:40px; height:40px; border-radius:50%; border:1.5px solid var(--line); background:var(--surface); font-size:1.05rem; line-height:1; cursor:pointer; box-shadow:0 2px 6px #0004}
+  .gift.taken .admedit{opacity:1}
   .gift .ribbon{background:var(--main); color:var(--main-ink); font-weight:800; text-align:center; padding:9px 12px}
   .chips{display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; list-style:none}
   .chips li{background:var(--soft); border-radius:10px; padding:4px 10px; font-size:.95rem; overflow-wrap:anywhere}
@@ -313,7 +315,7 @@
     box-shadow:0 0 4px var(--main),0 0 12px var(--main),0 0 22px color-mix(in srgb,var(--main) 60%,transparent)}
   [data-sep="ligne"] .sec{border-bottom:2px solid var(--main); padding-bottom:6px}
   /* Stickers posés sur la page : position en % de la zone décorée */
-  .sp{position:absolute; left:calc(var(--x) * 1%); top:min(calc(var(--y) * 6px), calc(var(--y) * 1%)); z-index:2; font-size:calc(1.3rem + var(--z) * .9rem); line-height:1; pointer-events:none; user-select:none; -webkit-user-select:none;
+  .sp{position:absolute; left:calc(var(--x) * 1%); top:min(calc(var(--y) * 6px), calc(100% - 16px)); z-index:2; font-size:calc(1.3rem + var(--z) * .9rem); line-height:1; pointer-events:none; user-select:none; -webkit-user-select:none;
     transform:translate(-50%,-50%) rotate(calc(var(--r) * 1deg)) scaleX(var(--fl,1))}
   .pal.behind .sp{z-index:0}
   .pal.behind > :not(.sp){position:relative; z-index:1}
@@ -327,8 +329,8 @@
   .sp.photo img{width:100%; height:100%; object-fit:cover; display:block}
   .q0{--pc:#fff3a3} .q1{--pc:#ffc2d6} .q2{--pc:#b9e4ff} .q3{--pc:#c7f0c0}
   .ruban.q0{--pc:#e0454f} .ruban.q1{--pc:#f2c765} .ruban.q2{--pc:#3b8fe0} .ruban.q3{--pc:#2f9e6a}
-  /* Stickers : y (0 à 100) vaut 6 px par point depuis le haut de la liste (600 px au plus), et pas un % de sa hauteur :
-     ils restent à la même place sur une longue liste. Une liste plus courte que 600 px les resserre (min). */
+  /* Stickers : y (0 à 1000) vaut 6 px par point depuis le haut de la liste, et pas un % de sa hauteur : ils restent à la même place
+     sur une longue liste, et peuvent aller jusqu'en bas. Sur une liste plus courte, un sticker trop bas reste au bord du bas (min). */
   /* Liste avec stickers (et éditeur) : la même mise en page sur téléphone et sur ordinateur (une colonne de 420 px au plus, cartes compactes),
      sinon un sticker posé à côté d'un cadeau tomberait ailleurs sur un autre écran. Les boutons d'action ont tous la même hauteur
      (« Modifier » sur sa liste, « Je l'offre » + « Participer » chez les autres) pour que les cartes ne glissent pas d'une vue à l'autre. */
@@ -348,8 +350,6 @@
   .pal.edit > :not(.sp){pointer-events:none}
   .pal.edit .sp{pointer-events:auto; touch-action:none; cursor:grab}
   .pal.edit .sp.sel{outline:2px dashed var(--main); outline-offset:3px; z-index:3}
-  .stklim{position:absolute; left:0; right:0; top:600px; margin:0; border-top:2px dashed color-mix(in srgb,var(--main) 60%,transparent); text-align:center; z-index:1}
-  .stklim span{display:inline-block; transform:translateY(-55%); background:var(--surface); color:var(--muted); font-size:.8rem; font-weight:600; padding:2px 10px; border-radius:99px}
   @media (prefers-reduced-motion:no-preference){
     .pal.anim:not(.edit) .sp{animation:sway 3.4s ease-in-out infinite alternate; animation-delay:calc(var(--i,0) * -.6s)}
     @keyframes sway{from{transform:translate(-50%,-50%) rotate(calc(var(--r) * 1deg - 5deg)) scaleX(var(--fl,1))} to{transform:translate(-50%,-50%) rotate(calc(var(--r) * 1deg + 5deg)) scaleX(var(--fl,1))}}
@@ -474,10 +474,12 @@
   .hello > div{flex:1; min-width:0; display:flex; flex-direction:column; gap:8px; align-items:flex-start}
   .scene{flex:none; width:104px; height:88px}
   :root:not([data-season="noel"]) .scene{display:none}
-  .filters{display:flex; gap:8px; overflow-x:auto; margin:0 -16px; padding:2px 16px 4px; scrollbar-width:none}
-  .filters::-webkit-scrollbar{display:none}
-  .filters button{flex:none; min-height:42px; padding:0 16px; border-radius:99px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font-weight:700; font-size:.95rem; cursor:pointer}
-  .filters button[aria-pressed="true"]{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+  /* Filtre par groupe : tout reste visible (retour à la ligne, jamais de défilement de côté) ; le choix en cours est plein, avec une coche */
+  .filters{display:flex; flex-wrap:wrap; gap:8px}
+  .filters button{min-height:44px; max-width:100%; padding:0 16px; border-radius:99px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font-weight:700; font-size:.95rem; cursor:pointer; overflow-wrap:anywhere; -webkit-tap-highlight-color:transparent}
+  .filters button[aria-pressed="true"]{background:var(--main); color:var(--main-ink); border-color:var(--main)}
+  .filters button[aria-pressed="true"]::before{content:"✓ "}
+  @media (hover:hover){ .filters button[aria-pressed="false"]:hover{border-color:var(--main)} }
   .people{grid-template-columns:1fr 1fr; gap:12px}
   @media (min-width:700px){ .people{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))} }
   .person{min-height:150px; padding:18px 10px 14px; gap:6px; border-radius:20px; justify-content:center; text-align:center; color:var(--ink)}
@@ -691,7 +693,7 @@ const PACKS = {
   "Manga":["🍜","🍥","🍙","🎏","🏯","🐲"]
 };
 const EMOJIS = Object.values(PACKS).flat();
-const STK_MAX = 12, STK_POSTIT = 3, STK_BULLE = 4, STK_PHOTO = 3;
+const STK_MAX = 12, STK_POSTIT = 3, STK_BULLE = 4, STK_PHOTO = 3, STK_YMAX = 1000;   // y : points de 6 px, 6 000 px au plus (noel_style_clean)
 const POSTIT = ["Jaune","Rose","Bleu","Vert"], RUBAN = ["Rouge","Or","Bleu","Vert"];
 /*FIN-TABLES-STYLE*/
 const clampN = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== "" ? Math.round(Math.min(hi, Math.max(lo, +v))) : d;
@@ -712,7 +714,7 @@ function cleanStyle(s){
   if(s.cd && typeof s.cd === "object" && txt(s.cd.l, 30) && /^\d{4}-\d{2}-\d{2}$/.test(s.cd.d || "")) o.cd = {l:txt(s.cd.l, 30), d:s.cd.d};
   if(Array.isArray(s.s)) o.s = s.s.slice(0, STK_MAX).map(x => {
     if(!x || typeof x !== "object") return null;
-    const k = ["b", "p", "r", "w", "i"].includes(x.k) ? x.k : "e", b = {k, x:clampN(x.x, 0, 100, 50), y:clampN(x.y, 0, 100, 50), z:clampN(x.z, 1, 3, 2), r:clampN(x.r, -45, 45, 0), fl:x.fl === 1 ? 1 : 0};
+    const k = ["b", "p", "r", "w", "i"].includes(x.k) ? x.k : "e", b = {k, x:clampN(x.x, 0, 100, 50), y:clampN(x.y, 0, STK_YMAX, 50), z:clampN(x.z, 1, 3, 2), r:clampN(x.r, -45, 45, 0), fl:x.fl === 1 ? 1 : 0};
     if(k === "e"){ if(!EMOJIS.includes(x.e)) return null; b.e = x.e; }
     if(k === "b" || k === "p"){ b.t = txt(x.t, k === "b" ? 24 : 40); if(!b.t) return null; }
     if(k === "p" || k === "r" || k === "w") b.q = clampN(x.q, 0, 3, 0);
@@ -887,7 +889,7 @@ function whoSwitch(current, attr, label){
 }
 // Petite scène de Noël à côté du bonjour (saison seulement) : sapin, étoile, boules, paquets
 const SCENE = `<svg class="scene" viewBox="0 0 104 88" aria-hidden="true"><path d="M50 74h8v12h-8z" fill="#8a5a35"/><path d="M54 10 72 38H36z" fill="#3f9468"/><path d="M54 26 80 58H28z" fill="#34825b"/><path d="M54 44 86 78H22z" fill="#2a704e"/><path d="M54 1l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z" fill="#eeb52f"/><circle cx="47" cy="36" r="3" fill="#d9505a"/><circle cx="63" cy="52" r="3" fill="#eeb52f"/><circle cx="42" cy="66" r="3" fill="#eeb52f"/><circle cx="68" cy="70" r="3" fill="#d9505a"/><rect x="4" y="68" width="22" height="18" rx="2" fill="#c0434d"/><path d="M13.5 68h3v18h-3z" fill="#f2d27a"/><rect x="80" y="72" width="20" height="14" rx="2" fill="#4a84b8"/><path d="M88.5 72h3v14h-3z" fill="#f6f3ea"/></svg>`;
-let hgroup = store.get("hg");   // filtre de l'accueil : un groupe, ou "" pour tout le monde
+let hgroup = store.get("hg") || "";   // filtre de l'accueil : un groupe, ou "" pour tout le monde
 function homeView(){
   const me = home.me, kids = managed(), groups = home.groups.filter(g => g.members.length);
   if(hgroup && !groups.some(g => String(g.id ?? g.name) === hgroup)) hgroup = "";
@@ -1031,10 +1033,11 @@ const cleanDeco = d => {
 };
 function giftHtml(g, mine){
   const dc = cleanDeco(g.deco);
-  const editBtn = mine || !(home.me.admin || list.manage) ? "" : `<button type="button" class="link" data-go="modifier/${g.id}/${list.member.id}">Modifier ce cadeau</button>`;
+  const editBtn = mine || !(home.me.admin || list.manage) ? "" : admEdit(g);
   const url = webUrl(g.url), shares = mine ? [] : g.shares, my = shares.find(x => x.mine), taken = !mine && g.taken && !g.mine;
   const tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
-  const chips = [g.size ? "Taille : " + g.size : "", g.color ? "Couleur : " + g.color : "", g.note].filter(Boolean);
+  const unlab = (v, w) => String(v).replace(new RegExp("^\\s*" + w + "\\s*:?\\s*", "i"), "") || String(v);   // « Couleur : rose » lu sur la page → « rose »
+  const chips = [g.size ? "Taille : " + unlab(g.size, "taille") : "", g.color ? "Couleur : " + unlab(g.color, "couleur") : "", g.note].filter(Boolean);
   let acts;
   if(mine) acts = `<button type="button" class="btn ghost" data-go="modifier/${g.id}">Modifier</button>`;
   else if(g.multi){
@@ -1059,12 +1062,15 @@ function giftHtml(g, mine){
       ${dc.w ? `<span class="hearts" role="img" aria-label="Envie : ${dc.w} sur 3">${"♥".repeat(dc.w)}<i>${"♥".repeat(3 - dc.w)}</i></span>` : ""}
       ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
       ${g.price != null || url ? `<p class="meta">${g.price != null ? `<span class="price">${eur(g.price)}</span>` : ""}${url ? `<small>${g.store ? esc(g.store) : "Voir le produit"} ↗</small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div></${tag}>
-    <div class="acts">${acts}${editBtn}</div></li>`;
+    <div class="acts">${acts}</div>${editBtn}</li>`;
 }
+// « Modifier ce cadeau » de l'administrateur ou du gestionnaire sur la liste d'un autre : un crayon posé sur le coin de la photo, hors du flux,
+// pour que la carte garde la même hauteur que chez les autres (sinon les stickers tombent ailleurs).
+const admEdit = g => `<button type="button" class="admedit" data-go="modifier/${g.id}/${list.member.id}" aria-label="Modifier ce cadeau" title="Modifier ce cadeau">✏️</button>`;
 // Déjà pris (liste d'un autre) : une ligne grisée, la photo en petit et qui l'offre
 function miniHtml(g){
   const url = webUrl(g.url), tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
-  const editBtn = home.me.admin || list.manage ? `<div class="acts"><button type="button" class="link" data-go="modifier/${g.id}/${list.member.id}">Modifier ce cadeau</button></div>` : "";
+  const editBtn = home.me.admin || list.manage ? admEdit(g) : "";
   return `<li class="gift taken mini"><${tag} class="top"${href}>${picture(g.image, "", cleanDeco(g.deco).em)}<div class="txt"><h3>${esc(g.title)}</h3><span class="by">${g.by ? "Pris par " + esc(g.by) : "Déjà pris"}</span></div></${tag}>${editBtn}</li>`;
 }
 // Paquet à ouvrir : un écran avant la liste d'une personne qui l'a choisi ; ouvert une fois par session de navigation
@@ -1095,7 +1101,8 @@ function listView(over, sel){
   gifts.forEach(g => { const k = cleanDeco(g.deco).sc; let x = secs.find(y => y.k === k); if(!x) secs.push(x = {k, items:[]}); x.items.push(g); });
   secs.sort((a, b) => !!a.k - !!b.k);
   const body = secs.filter(x => x.items.length).map(x => `${x.k ? `<h2 class="sec">${esc(x.k)}</h2>` : ""}<ul class="gifts">${x.items.map(g => giftHtml(g, mine)).join("")}</ul>`).join("");
-  const title = st.ti ? esc(st.ti) : mine ? "Ma liste" : "La liste de " + esc(name);
+  // Avec des stickers (ou dans l'éditeur), le titre est le même pour tous (« La liste de Joh », pas « Ma liste ») : sinon un sticker posé à côté tombe dessus chez les autres
+  const title = st.ti ? esc(st.ti) : mine && !over && !(st.s && st.s.length) ? "Ma liste" : "La liste de " + esc(name);
   const copy = !over && !mine && home.me.hasList !== false && (st.c || st.k || st.f || st.s.length || st.p || st.fm || st.ds) ? `<button type="button" class="btn ghost" data-copy="${id}">🎨 Prendre le même style pour ma liste</button>` : "";
   return `${mine || over ? "" : backBtn("", "Les listes")}
   ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
@@ -1111,7 +1118,6 @@ function listView(over, sel){
   ${list.gifts.length ? body + (done.length ? `<h2 class="donehead">Déjà pris · ${done.length}</h2><ul class="gifts">${done.map(miniHtml).join("")}</ul>` : "") : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
   ${signatureHtml(st)}
   ${stickersHtml(st, edit ? sel : -2)}
-  ${edit ? `<p class="stklim" aria-hidden="true"><span>Les stickers s'arrêtent ici</span></p>` : ""}
   </div>
   ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas qui a pris quoi : c'est la surprise. Ta liste reste ouverte toute l'année ; un cadeau reçu, passe-le dans « Déjà reçus » avec « Modifier ».</span></p>` : ""}
   ${copy}

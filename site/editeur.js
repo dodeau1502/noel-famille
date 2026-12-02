@@ -166,16 +166,18 @@ function saveStyle(){
   const id = sdraft.id, style = toPayload(draftStyle(sdraft));
   return run(async()=>{ await api("noel_style_save", {p_member:id === home.me.id ? null : id, p_style:style}); HIST.u = []; HIST.r = []; location.hash = "liste/" + id; }, "Style enregistré ✓");
 }
-// Un nouveau sticker se pose au milieu de la partie de la liste qu'on voit (entre la barre du haut et le tiroir), sans dépasser la limite de 600 px
+// Un nouveau sticker se pose au milieu de la partie de la liste qu'on voit (entre la barre du haut et le tiroir), dans la liste
 function spotForNew(n){
   const c = app.querySelector("[data-canvas]"), bar = app.querySelector(".edbar"), sh = app.querySelector("[data-sheet]");
   const x = 30 + (n * 23) % 40;
   if(!c) return {x, y:18 + (n * 31) % 40};
   const r = c.getBoundingClientRect(), top = Math.max(r.top, bar ? bar.getBoundingClientRect().bottom : 0), bottom = Math.min(r.bottom, sh ? sh.getBoundingClientRect().top : innerHeight);
-  const mid = bottom > top ? (top + bottom) / 2 : r.top + 60, unit = Math.min(6, r.height / 100) || 6;
-  return {x, y:Math.round(clampN((mid - r.top) / unit + (n % 3 - 1) * 4, 2, 98, 50))};
+  const mid = bottom > top ? (top + bottom) / 2 : r.top + 60;
+  return {x, y:Math.round(clampN((mid - r.top) / 6 + (n % 3 - 1) * 4, 2, yMax(r) - 2, 50))};
 }
-// Après un ajout : montrer le sticker choisi s'il est hors de vue (par exemple posé à la limite des 600 px)
+// y le plus bas possible : le bas de la liste (même règle que .sp), sans dépasser la borne de la base
+const yMax = r => Math.max(4, Math.min(STK_YMAX, Math.floor((r.height - 16) / 6)));
+// Après un ajout : montrer le sticker choisi s'il est hors de vue
 function showSel(){
   const el = app.querySelector(".sp.sel"); if(!el) return;
   const r = el.getBoundingClientRect(), sh = app.querySelector("[data-sheet]"), lim = sh ? sh.getBoundingClientRect().top : innerHeight;
@@ -188,7 +190,7 @@ let drag = null, dragScroll = 0;
 function dragTo(cx, cy){
   const r = drag.box.getBoundingClientRect(), x = sdraft.s[sdraft.sel];
   if(!x || !r.width || !r.height) return;
-  x.x = Math.round(clampN((cx - r.left) / r.width * 100, 0, 100, 50)); x.y = Math.round(clampN((cy - r.top) / Math.min(6, r.height / 100), 0, 100, 50)); drag.moved = true;   // y : même règle que .sp
+  x.x = Math.round(clampN((cx - r.left) / r.width * 100, 0, 100, 50)); x.y = Math.round(clampN((cy - r.top) / 6, 0, yMax(r), 50)); drag.moved = true;   // y : même règle que .sp
   drag.el.style.setProperty("--x", x.x); drag.el.style.setProperty("--y", x.y);
 }
 function autoScroll(){
