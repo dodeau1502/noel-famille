@@ -171,10 +171,9 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Essai rapide hors serveur : PGlite (`@electric-sql/pglite` + `pgcrypto`) sur la structure de la production (`pg_dump --schema-only --no-owner`, rôles
   `anon`, `authenticated`, `service_role`, `noel_owner`, `backup_reader` créés d'abord, puis `set search_path = public, extensions`). `comptes.sql`,
   `enfants.sql` et `vues.sql` ont besoin des données d'une vraie copie : ils échouent sur une base vide.
-- Migrations PAS encore appliquées (2 décembre) : `2026-12-10-noel-menage` (supprime 30 fonctions de l'ancienne version, aucune table),
-  `2026-12-11-noel-annee`, `2026-12-12-noel-offre` (4 colonnes sur `noel_shares`), `2026-12-13-noel-anniversaire` (colonnes facultatives) et `2026-12-14-noel-multi`
-  (colonne `multi`, table `noel_multi_claims`, `noel_gift_save` recréée) :
-  aucune donnée modifiée ; la page en dépend, à appliquer dans l'ordre AVANT de la mettre en ligne. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
+- Toutes les migrations sont appliquées en production (jusqu'à `2026-12-14-noel-multi`, le 2 décembre, page `ae7a222`). Après une migration :
+  `notify pgrst, 'reload schema'`. Essais sur une copie : `comptes.sql` bute sur les données réelles ; `enfants.sql` et `vues.sql` laissent des
+  comptes d'essai (pas de `rollback`), passer `prenom.sql` avant eux. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
   `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est en retard de plusieurs migrations (prénom, nouveautés,
   profil, enfants, style, galaxie…).
 
