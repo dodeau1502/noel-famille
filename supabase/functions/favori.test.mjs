@@ -1,10 +1,8 @@
-// Le « favori magique » (site/favori.txt) est une copie exacte du lecteur de page de l'extension (extension/extract.js).
-// Après une modification de l'un, recopier : cp extension/extract.js site/favori.txt
+// Le « favori magique » (site/favori.txt) : lecteur de page exécuté sur le site du magasin.
+// Il venait de l'extension (archivée dans archive/extension/) ; site/favori.txt est désormais la seule source.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const root = new URL("../../", import.meta.url);
-const a = readFileSync(new URL("extension/extract.js", root), "utf8"), b = readFileSync(new URL("site/favori.txt", root), "utf8");
-assert.equal(b, a, "site/favori.txt diffère de extension/extract.js");
+const a = readFileSync(new URL("../../site/favori.txt", import.meta.url), "utf8");
 // Le favori retire les lignes de commentaire et rejoint le reste : aucun commentaire « // » en fin de ligne de code ne doit exister
 for (const [i, l] of a.split("\n").entries()) {
   const t = l.trim();
