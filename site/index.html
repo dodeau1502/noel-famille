@@ -896,7 +896,9 @@ function homeView(){
   // Une seule grille : les listes que je gère, puis chaque personne une seule fois, même si elle est dans plusieurs groupes
   const seen = new Set(kids.map(m => m.id)), shown = hgroup ? groups.filter(g => String(g.id ?? g.name) === hgroup) : groups;
   const others = shown.flatMap(g => g.members).filter(m => !seen.has(m.id) && seen.add(m.id));
-  const tiles = [...(hgroup ? kids.filter(k => shown.some(g => g.members.some(m => m.id === k.id))) : kids).map(m => personBtn(m, true)), ...others.map(m => personBtn(m))];
+  // Ceux qui n'ont encore aucune idée passent en dernier (tri stable : listes gérées d'abord, puis l'ordre des groupes)
+  const all = [...(hgroup ? kids.filter(k => shown.some(g => g.members.some(m => m.id === k.id))) : kids).map(m => [m, true]), ...others.map(m => [m, false])];
+  const tiles = [...all.filter(([m]) => m.count), ...all.filter(([m]) => !m.count)].map(([m, kid]) => personBtn(m, kid));
   const filters = groups.length > 1 ? `<div class="filters" role="group" aria-label="Afficher">${[["", "Tout le monde"], ...groups.map(g => [String(g.id ?? g.name), g.name])].map(([k, label]) =>
     `<button type="button" data-hg="${esc(k)}" aria-pressed="${hgroup === k}">${esc(label)}</button>`).join("")}</div>` : "";
   return `<div class="hello"><div><h1>Bonjour ${esc(me.name)}</h1>${days() ? `<span class="days">${days()}</span>` : ""}</div>${SCENE}</div>

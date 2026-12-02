@@ -158,7 +158,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (`data-font`) gardent la main sur titre, noms de cadeaux et prix.
 - Accueil : bonjour + compte à rebours + petite scène (`SCENE`, saison seulement), filtre par groupe si plus d'un (`hgroup`, `localStorage` `hg` ; pastilles
   qui passent à la ligne, choix en cours plein avec ✓),
-  UNE grille en 2 colonnes sans doublon (listes gérées d'abord, « Tu gères sa liste »), une seule indication par tuile (nouveautés, sinon
+  UNE grille en 2 colonnes sans doublon (listes gérées d'abord, « Tu gères sa liste » ; personnes sans aucune idée en dernier), une seule indication par tuile (nouveautés, sinon
   anniversaire dans les 30 jours, sinon nombre d'idées), « ✓ N » si j'offre déjà quelque chose. REFUSÉ : accueil type tableau de bord.
 - Carte de cadeau : photo à gauche (92 px), tout le haut ouvre le produit (pas de fiche : refusé), « Je l'offre » + « Participer » côte à côte ;
   pris par un autre → bloc « Déjà pris · N » en bas, lignes compactes (`miniHtml`) ; après « Je l'offre », message avec « Annuler » (`toast(text, undo)`).
