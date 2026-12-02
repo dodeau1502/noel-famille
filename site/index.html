@@ -152,6 +152,10 @@
   .hold span{position:relative; pointer-events:none}
   .shares{background:var(--soft); border-radius:12px; padding:10px 14px}
   .shares ul{margin:4px 0 0; padding-left:18px}
+  .shares small{color:var(--muted)}
+  label.paid{flex-direction:row; align-items:center; gap:10px; font-weight:400; color:var(--muted)}
+  label.paid input{width:7.5em; min-height:44px; padding:6px 10px}
+  .buy{display:flex; flex-direction:column; gap:4px}
   .photo{align-self:center; max-width:100%; max-height:180px; border-radius:12px; background:#fff}
   details > summary{cursor:pointer; min-height:44px; display:flex; align-items:center; font-weight:600}
   details[open] > summary{margin-bottom:8px}
@@ -321,9 +325,27 @@
   .ruban.q0{--pc:#e0454f} .ruban.q1{--pc:#f2c765} .ruban.q2{--pc:#3b8fe0} .ruban.q3{--pc:#2f9e6a}
   /* Stickers : y (0 à 100) vaut 6 px par point depuis le haut de la liste (600 px au plus), et pas un % de sa hauteur :
      ils restent à la même place sur une longue liste. Une liste plus courte que 600 px les resserre (min). */
-  .pal.edit{min-height:600px}
+  /* Liste avec stickers (et éditeur) : la même mise en page sur téléphone et sur ordinateur (une colonne de 420 px au plus, cartes compactes),
+     sinon un sticker posé à côté d'un cadeau tomberait ailleurs sur un autre écran. Les boutons d'action ont tous la même hauteur
+     (« Modifier » sur sa liste, « Je l'offre » + « Participer » chez les autres) pour que les cartes ne glissent pas d'une vue à l'autre. */
+  .pal.fixe{width:100%; max-width:420px; align-self:center}
+  @media (min-width:760px){ main:has(.pal.fixe){max-width:420px} }
+  .pal.fixe .gifts{grid-template-columns:1fr}
+  .pal.fixe[data-grid="grille"] .gifts{grid-template-columns:1fr 1fr}
+  .pal.fixe:not([data-grid]) .gift:not(.big) .top{display:flex; align-items:flex-start; gap:12px; padding:12px}
+  .pal.fixe:not([data-grid]) .gift:not(.big) .top > .img{width:112px; height:112px; aspect-ratio:auto; flex:none; border-radius:14px}
+  .pal.fixe:not([data-grid]) .gift:not(.big) .top > .img img{padding:4px}
+  .pal.fixe:not([data-grid]) .gift:not(.big) .top > .txt{padding:0; min-width:0; flex:1}
+  .pal.fixe .gift .acts{padding:0 12px 12px; min-height:124px}
+  .pal.fixe[data-grid="grille"] .gift .acts{padding:0 10px 10px; min-height:106px}
+  .pal.fixe .gift .chips li{font-size:.88rem; padding:2px 8px}
+  /* Éditeur : on décore la vraie liste. Seuls les stickers réagissent au doigt ; le reste ne s'ouvre pas. */
+  .pal.edit{position:relative; isolation:isolate; overflow:clip}
+  .pal.edit > :not(.sp){pointer-events:none}
   .pal.edit .sp{pointer-events:auto; touch-action:none; cursor:grab}
   .pal.edit .sp.sel{outline:2px dashed var(--main); outline-offset:3px; z-index:3}
+  .stklim{position:absolute; left:0; right:0; top:600px; margin:0; border-top:2px dashed color-mix(in srgb,var(--main) 60%,transparent); text-align:center; z-index:1}
+  .stklim span{display:inline-block; transform:translateY(-55%); background:var(--surface); color:var(--muted); font-size:.8rem; font-weight:600; padding:2px 10px; border-radius:99px}
   @media (prefers-reduced-motion:no-preference){
     .pal.anim:not(.edit) .sp{animation:sway 3.4s ease-in-out infinite alternate; animation-delay:calc(var(--i,0) * -.6s)}
     @keyframes sway{from{transform:translate(-50%,-50%) rotate(calc(var(--r) * 1deg - 5deg)) scaleX(var(--fl,1))} to{transform:translate(-50%,-50%) rotate(calc(var(--r) * 1deg + 5deg)) scaleX(var(--fl,1))}}
@@ -397,6 +419,23 @@
   .themes .btn{min-width:0}
   .themes .thm{justify-content:flex-start; text-align:left; gap:6px}
   .themes .thm[aria-pressed="true"]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--main); font-weight:800}
+  /* Éditeur de style : barre du haut (retour, annuler, enregistrer) et tiroir du bas (onglets, réglages, outils du sticker choisi) */
+  .edbar{position:sticky; top:0; z-index:6; display:flex; align-items:center; gap:6px; margin:0 -16px; padding:8px 16px; background:var(--bg); border-bottom:1px solid var(--line)}
+  .edbar .grow{flex:1}
+  .edbar .btn{width:auto; min-height:46px; padding:8px 16px}
+  .edbar .ico{min-width:46px; padding:8px; font-size:1.2rem}
+  main:has(.edsheet){padding-bottom:110px}
+  main:has(.edpanel){padding-bottom:calc(min(46vh,440px) + 110px)}
+  .edsheet{position:fixed; left:0; right:0; bottom:0; z-index:7; max-width:640px; margin:0 auto; background:var(--surface); border:1px solid var(--line); border-bottom:0; border-radius:22px 22px 0 0; box-shadow:0 -6px 24px #0003; padding-bottom:env(safe-area-inset-bottom,0px)}
+  .edpanel{max-height:min(46vh,440px); overflow:auto; overscroll-behavior:contain; padding:14px 16px 6px; display:flex; flex-direction:column; gap:12px}
+  .edpanel > h2{font-size:1.2rem}
+  .edpanel > h2::before{content:none}
+  .edtabs{display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:6px 6px 8px; border-top:1px solid var(--line)}
+  .edtabs button{min-height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:none; border:0; border-radius:14px; color:var(--muted); font:700 .74rem/1.1 var(--f-body); cursor:pointer}
+  .edtabs button b{font-size:1.35rem; line-height:1}
+  .edtabs button[aria-expanded="true"]{background:var(--soft); color:var(--main)}
+  .edtools{padding:12px 16px 8px; display:flex; flex-direction:column; gap:10px}
+  .edtools .tools .btn{min-height:48px}
   /* Cadre de la photo de profil, et emoji comme avatar */
   .fr{position:absolute; pointer-events:none; font-style:normal; line-height:1}
   .fr-bonnet{top:-24%; left:6%; width:76%; height:52%; transform:rotate(-14deg); background:#d33a46; clip-path:polygon(0 100%,18% 28%,70% 0,100% 100%)}
@@ -565,7 +604,7 @@ function loadFont(k){
 function palOpen(st, extra = "", extraCls = ""){
   if(st.p) loadFont(st.p);
   if(Array.isArray(st.s) && st.s.some(x => x && x.k === "p")) loadFont("manuscrite");
-  const cls = [isStyled(st) ? "styled" : "", st.sd ? "behind" : "", st.an ? "anim" : "", extraCls].filter(Boolean).join(" ");
+  const cls = [isStyled(st) ? "styled" : "", st.s && st.s.length && !/\bfixe\b/.test(extraCls) ? "fixe" : "", st.sd ? "behind" : "", st.an ? "anim" : "", extraCls].filter(Boolean).join(" ");
   const at = [st.c && !st.k ? `data-pal="${st.c}"` : "", st.f ? `data-fond="${st.f}"` : "", st.p ? `data-font="${st.p}"` : "", st.fm ? `data-card="${st.fm}"` : "",
     st.ds ? `data-grid="${st.ds}"` : "", st.sp ? `data-sep="${st.sp}"` : "", st.d ? "data-grad" : "", NIGHT(st.f) ? "data-night" : ""].filter(Boolean);
   const v = [];
@@ -609,7 +648,7 @@ function toast(text){
 const amountOf = v => { const raw = String(v).replace(/[€\s]/g, "").replace(",", "."); return raw === "" ? null : Number(raw); };
 const total = shares => shares.reduce((n, x) => n + Number(x.amount), 0);
 const sharesHtml = (shares, price) => `<div class="shares"><b>${eur(total(shares))} réunis${price != null ? " sur environ " + eur(price) : ""}</b>
-  <ul>${shares.map(x => `<li>${x.mine ? "Toi" : esc(x.name)} : ${eur(x.amount)}</li>`).join("")}</ul></div>`;
+  <ul>${shares.map(x => `<li>${x.mine ? "Toi" : esc(x.name)} : ${eur(x.amount)}${x.buyer ? ` <small>· ${x.bought ? "a acheté" : "achète"}</small>` : x.settled ? ` <small>· ✓ réglé</small>` : ""}</li>`).join("")}</ul></div>`;
 const shareForm = (id, current) => `<form class="card" data-form="share" data-id="${id}">
   <label>Combien veux-tu mettre ? (€)<input type="text" name="amount" inputmode="decimal" maxlength="9" required value="${current != null ? esc(String(current).replace(".", ",")) : ""}"></label>
   <div class="row"><button class="btn">Valider</button><button type="button" class="btn ghost" data-confirm="">Annuler</button></div></form>`;
@@ -699,13 +738,26 @@ function homeView(){
 /* ---------- Ce que j'offre ---------- */
 function offerView(){
   const all = home.offering, live = all.filter(o => !o.removed);
-  const mine = o => o.amount != null ? Number(o.amount) : o.price != null ? Number(o.price) : null;
+  // Ma part : ma participation, sinon le prix que j'ai payé, sinon le prix indicatif de la liste
+  const mine = o => o.amount != null ? Number(o.amount) : o.paid != null ? Number(o.paid) : o.price != null ? Number(o.price) : null;
   const sum = live.reduce((n, o) => n + (mine(o) || 0), 0), unknown = live.filter(o => mine(o) == null).length;
-  const solo = live.filter(o => o.amount == null), bought = solo.filter(o => o.bought).length;
+  // À acheter par moi : ce que j'offre seul, et les cadeaux à plusieurs dont je m'occupe de l'achat
+  const toBuy = o => o.amount == null || o.buyer;
+  const solo = live.filter(toBuy), bought = solo.filter(o => o.bought).length;
+  const paidBox = o => `<label class="paid">Prix payé <input type="text" inputmode="decimal" maxlength="9" placeholder="facultatif" data-paid="${o.id}" value="${o.paid != null ? esc(priceText(o.paid)) : ""}"> €</label>`;
+  const boughtBox = o => `<label class="check"><input type="checkbox" data-bought="${o.id}"${o.bought ? " checked" : ""}> C'est acheté</label>`;
+  // À plusieurs : un seul acheteur ; les autres notent s'ils lui ont remboursé leur part
+  const together = o => {
+    const b = o.shares.find(x => x.buyer);
+    if(o.buyer) return `<div class="buy"><p><b>Tu t'occupes de l'achat.</b></p>${boughtBox(o)}${paidBox(o)}<button type="button" class="link" data-buyer="${o.id}" data-on="0">Je ne m'en occupe plus</button></div>`;
+    if(!b) return `<button type="button" class="btn ghost small" data-buyer="${o.id}" data-on="1">Je m'occupe de l'acheter</button>`;
+    return `<div class="buy"><p>${b.bought ? `✓ Acheté par <b>${esc(b.name)}</b>${b.paid != null ? ` (${eur(b.paid)})` : ""}` : `<b>${esc(b.name)}</b> s'occupe de l'achat`}</p>
+      <label class="check"><input type="checkbox" data-settled="${o.id}"${o.settled ? " checked" : ""}> Ma part est réglée</label></div>`;
+  };
   const card = o => `<div class="offer${o.bought ? " done" : ""}">
       <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.price != null ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
       ${o.removed ? `<p class="err">Ce cadeau a été retiré de la liste de ${esc(o.ownerName)}.</p>` : o.changed ? `<p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>` : ""}
-      ${o.amount != null ? sharesHtml(o.shares, o.price) : `<label class="check"><input type="checkbox" data-bought="${o.id}"${o.bought ? " checked" : ""}> C'est acheté</label>`}
+      ${o.amount != null ? sharesHtml(o.shares, o.price) + (o.removed ? "" : together(o)) : boughtBox(o) + paidBox(o)}
       <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
     </div>`;
   // Un volet fermé par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
@@ -713,7 +765,7 @@ function offerView(){
   const person = key => {
     const gifts = all.filter(o => (o.ownerId ?? o.ownerName) === key), on = gifts.filter(o => !o.removed), name = gifts[0].ownerName;
     const money = on.reduce((n, o) => n + (mine(o) || 0), 0), noPrice = on.filter(o => mine(o) == null).length;
-    const alone = on.filter(o => o.amount == null), done = alone.filter(o => o.bought).length;
+    const alone = on.filter(toBuy), done = alone.filter(o => o.bought).length;
     const alert = gifts.some(o => o.removed || o.changed), k = "o" + key;
     const bits = [on.length > 1 ? on.length + " cadeaux" : on.length + " cadeau", money ? "environ " + eur(money) : "",
       noPrice ? noPrice + " sans prix" : "", alone.length ? (done === alone.length ? "✓ tout acheté" : `${done} sur ${alone.length} acheté${done > 1 ? "s" : ""}`) : ""].filter(Boolean);
@@ -728,7 +780,7 @@ function offerView(){
   return `<h1>Ce que j'offre</h1>
   ${errHtml()}
   ${live.length ? `<section class="card sum"><p><b>${eur(sum)}</b></p><p>${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}${solo.length ? ` · ${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}` : ""}</p>
-    <p class="muted">Total à peu près, d'après les prix des listes et tes participations.${unknown ? ` Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.` : ""}</p></section>` : ""}
+    <p class="muted">Total à peu près : les prix que tu as payés, sinon ceux des listes, et tes participations.${unknown ? ` Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.` : ""}</p></section>` : ""}
   ${all.length ? people.map(person).join("")
     : `<section class="card"><p>Rien pour l'instant. Ouvre la liste de quelqu'un et touche « Je l'offre ».</p><button type="button" class="btn" data-go="">Voir les listes</button></section>`}
   ${reminder}`;
@@ -761,7 +813,7 @@ function profileView(){
 /* ---------- Barre du bas ---------- */
 function tabsHtml(){
   const r = route(), me = home.me, own = "liste/" + me.id;
-  if(r.startsWith("ajouter") || r.startsWith("modifier/")) return "";   // pendant une saisie : pas de sortie par mégarde
+  if(r.startsWith("ajouter") || r.startsWith("modifier/") || r.startsWith("style")) return "";   // pendant une saisie : pas de sortie par mégarde
   // Sans liste à soi, « Sa liste » et « Ajouter » mènent à la première liste gérée
   const noList = me.hasList === false, kid = managed()[0];
   const mineTo = noList ? kid && "liste/" + kid.id : own;
@@ -818,9 +870,11 @@ function gateView(st, id, name){
   return `${backBtn("", "Les listes")}${palOpen(st, "", "styled")}<h1>${st.ti ? esc(st.ti) : "La liste de " + esc(name)}</h1>
     <button type="button" class="paquet" data-open="${id}"><b aria-hidden="true">🎀</b><span>Touche pour ouvrir</span></button></div>`;
 }
-// over : style en cours d'essai (aperçu réel de l'éditeur) ; sans lui, le style enregistré
-function listView(over){
-  const mine = list.mine, name = list.member.name, manage = !!list.manage, id = list.member.id;
+// over : style en cours d'essai (éditeur) ; sans lui, le style enregistré. sel (éditeur seulement) : numéro du sticker choisi, -1 pour aucun.
+// Dans le cadre décoré (.pal), rien qui dépende de qui regarde (boutons du propriétaire, erreurs) : les stickers y sont posés en pixels
+// depuis le haut, ils doivent tomber au même endroit pour tout le monde.
+function listView(over, sel){
+  const mine = list.mine, name = list.member.name, manage = !!list.manage, id = list.member.id, edit = over && sel !== undefined;
   // Liste d'un autre : les cadeaux pris vont tout en bas, sans tri par « Très envie » (qui ne compte que pour ceux encore libres).
   // Jamais sur sa propre liste : l'ordre y trahirait la surprise.
   const gifts = mine ? list.gifts : [...list.gifts].sort((a, b) => !!a.taken - !!b.taken || (a.taken ? 0 : !!b.top - !!a.top));
@@ -838,20 +892,22 @@ function listView(over){
   const copy = !over && !mine && home.me.hasList !== false && (st.c || st.k || st.f || st.s.length || st.p || st.fm || st.ds) ? `<button type="button" class="btn ghost" data-copy="${id}">🎨 Prendre le même style pour ma liste</button>` : "";
   return `${mine || over ? "" : backBtn("", "Les listes")}
   ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
-  ${palOpen(st)}
+  ${mine && !over ? `<button type="button" class="btn" data-go="ajouter">+ Ajouter un cadeau</button>` : ""}
+  ${canStyle ? `<button type="button" class="btn ghost" data-go="style${mine ? "" : "/" + id}">🎨 Personnaliser ${mine ? "ma liste" : "cette liste"}</button>` : ""}
+  ${manage && !over ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
+  ${!mine && !over && (home.me.admin || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
+  ${over ? "" : errHtml()}
+  ${palOpen(st, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? "edit fixe" : "")}
   ${coverHtml(st)}
   <div class="head">${avatar(id, name)}<div><h1>${title}</h1>${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}</span>` : ""}</div></div>
   ${decorHtml(st)}
   ${voeuxHtml(st)}
-  ${mine ? `<button type="button" class="btn" data-go="ajouter">+ Ajouter un cadeau</button><p class="muted">Tu ne vois pas qui a pris quoi : c'est la surprise. Après Noël, ce qu'on t'a offert passe dans « Déjà reçus », et ta liste reste ouverte toute l'année.</p>` : ""}
-  ${canStyle ? `<button type="button" class="btn ghost" data-go="style${mine ? "" : "/" + id}">🎨 Personnaliser ${mine ? "ma liste" : "cette liste"}</button>` : ""}
-  ${manage ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
-  ${!mine && !over && (home.me.admin || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
-  ${errHtml()}
   ${list.gifts.length ? body : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
   ${signatureHtml(st)}
-  ${stickersHtml(st)}
+  ${stickersHtml(st, edit ? sel : -2)}
+  ${edit ? `<p class="stklim" aria-hidden="true"><span>Les stickers s'arrêtent ici</span></p>` : ""}
   </div>
+  ${mine && !over ? `<p class="muted">Tu ne vois pas qui a pris quoi : c'est la surprise. Après Noël, ce qu'on t'a offert passe dans « Déjà reçus », et ta liste reste ouverte toute l'année.</p>` : ""}
   ${copy}
   ${trash.length && !over ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>Corbeille (${trash.length})</summary>
     <p class="muted">Les cadeaux retirés sont gardés ici.</p>
@@ -1809,6 +1865,10 @@ app.addEventListener("click", async e=>{
   if("mrestore" in d) return run(()=>api("noel_admin_member_restore", {p_member:+d.mrestore}));
   if("take" in d) return run(()=>api("noel_take", {p_gift:+d.take}), "C'est noté : il est dans « J'offre » ✓");
   if("release" in d) return run(()=>api("noel_release", {p_gift:+d.release}), "C'est annulé");
+  if("buyer" in d) return run(async()=>{
+    try{ await api("noel_buyer", {p_gift:+d.buyer, p_on:d.on === "1"}); }
+    catch(e){ if(e.code === "taken") e.message = "Quelqu'un d'autre vient de dire qu'il s'en occupe."; throw e; }
+  }, d.on === "1" ? "C'est noté : tu t'occupes de l'achat" : "C'est noté");
   if("delyes" in d) return run(async()=>{ const back = listBack(); await api("noel_gift_delete", {p_id:+d.delyes}); draft = null; location.hash = back; }, "Retiré (gardé dans la corbeille)");
   if("share" in d){
     const text = inviteText(memberOf(+d.share));
@@ -1878,6 +1938,12 @@ app.addEventListener("change", e=>{
     return;
   }
   if(i.dataset.bought) return run(()=>api("noel_bought", {p_gift:+i.dataset.bought, p_bought:i.checked}));
+  if(i.dataset.settled) return run(()=>api("noel_settled", {p_gift:+i.dataset.settled, p_on:i.checked}));
+  if(i.dataset.paid){
+    const paid = amountOf(i.value);
+    if(paid !== null && !(paid > 0 && paid < 100000)){ error = "Écris le prix payé en chiffres, par exemple 25."; render(); return; }
+    return run(()=>api("noel_paid", {p_gift:+i.dataset.paid, p_paid:paid}), paid === null ? "Prix payé effacé" : "Prix payé noté ✓");
+  }
   if(i.dataset.adm) return adminChange(i);
 });
 // Photo disparue du site du magasin : on la retire de l'écran (photo de profil : on revient à l'initiale)

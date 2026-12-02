@@ -51,6 +51,10 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
   bandeau « C'est toi qui l'offres » ; pris par un autre : grisé.
 - « J'offre » (`#offre`) : un volet par personne (nombre, montant, achetés), alerte si un cadeau a changé (`changed_at`) ou a été retiré. En bas,
   « Rien encore pris pour : » (personnes de mes groupes et listes gérées avec au moins une idée et `offered` à 0, d'après `noel_home`).
+- Prix payé (migration `2026-12-12-noel-offre`) : champ facultatif par cadeau dans `#offre` (`noel_paid` ; `noel_claims.paid`, ou `noel_shares.paid` de
+  l'acheteur). Les totaux le préfèrent au prix indicatif. Participation à plusieurs : un seul acheteur (`noel_buyer`, index unique partiel
+  `noel_shares_one_buyer`), qui coche « C'est acheté » (`noel_bought`) ; les autres cochent « Ma part est réglée » (`noel_settled`). Tout cela n'est
+  renvoyé que par `noel_home.offering` (offrant et participants), jamais au propriétaire ni dans `noel_list`. Essai : `supabase/tests/offre.sql`.
 - Nouvelles idées (`noel_list_seen`, `noel_news`) : « ● 2 nouvelles idées » sur l'accueil, « ● Nouveau » sur la liste. Seuls les ajouts comptent ;
   jamais sur sa propre liste ; liste jamais ouverte : rien.
 - Précisions par cadeau seulement : taille, couleur, autre info. REFUSÉS par Dorian : profil « tailles et goûts », idée cachée.
@@ -143,8 +147,8 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Essai rapide hors serveur : PGlite (`@electric-sql/pglite` + `pgcrypto`) sur la structure de la production (`pg_dump --schema-only --no-owner`, rôles
   `anon`, `authenticated`, `service_role`, `noel_owner`, `backup_reader` créés d'abord, puis `set search_path = public, extensions`). `comptes.sql`,
   `enfants.sql` et `vues.sql` ont besoin des données d'une vraie copie : ils échouent sur une base vide.
-- Migrations PAS encore appliquées (2 décembre) : `2026-12-10-noel-menage` (supprime 30 fonctions de l'ancienne version, aucune table) et
-  `2026-12-11-noel-annee`. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
+- Migrations PAS encore appliquées (2 décembre) : `2026-12-10-noel-menage` (supprime 30 fonctions de l'ancienne version, aucune table),
+  `2026-12-11-noel-annee` et `2026-12-12-noel-offre` (4 colonnes sur `noel_shares`, aucune donnée modifiée ; la page en dépend). Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
   `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est en retard de plusieurs migrations (prénom, nouveautés,
   profil, enfants, style, galaxie…).
 
