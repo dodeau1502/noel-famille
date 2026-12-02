@@ -32,6 +32,21 @@ vue publique, prix vérifiés, comparateurs, radar, balayage) sont HISTORIQUES :
   Réglage de lecture : « Masquer les styles des autres listes » (profil, `localStorage` `plain`). Essais : `supabase/tests/style.sql` (PASSÉ sur PostgreSQL via PGlite avec des tables minimales ; pas encore sur une copie de
   la vraie base) et page essayée à 390 px, clair et sombre, avec réponses simulées. NON essayé : vrai téléphone (glisser au doigt, envoi de photos), vraie base. Mise en ligne : migration AVANT la page.
   Poids (2 décembre) : les polices décoratives (Caveat, Playfair, Fredoka) ne se chargent que si une liste vue ou l'éditeur s'en sert (`loadFont`) ; la porte « paquet » et les confettis reviennent au bout de 24 h par appareil (`localStorage` `o_<clé>`) ; « Décor du cadeau » est un volet fermé ; l'étiquette d'un cadeau règle son contraste (`--hci`). Page : ~157 Ko, ~49 Ko compressée. PAS fait : éditeur dans un fichier chargé à la demande, hauteur des stickers ancrée en pixels (ils dérivent un peu sur une très longue liste).
+- Thème galaxie (2 décembre, demande de Dorian : « un thème Star Wars ») : thèmes prêts à l'emploi « Galaxie lointaine » (bleu) et « Côté obscur » (rouge),
+  création ORIGINALE, inspirée sans rien copier (ni nom, ni logo, ni image, ni police de la saga). Nouvelles valeurs : fond `espace` (nuit étoilée toujours sombre,
+  même en thème clair : couleurs du thème sombre dans la zone décorée), police `galactique` (Orbitron, chargée à la demande), séparateur `sabre` (lame lumineuse
+  de la couleur de la liste), ouverture `hyperespace` (traînées d'étoiles, `warp()`, coupée si « réduire les animations »), pack de stickers « Espace » (12 emojis).
+  Migration `2026-12-09-noel-galaxie` (redéfinit `noel_style_clean` et `noel_gift_deco`, listes allongées seulement ; `style-parity.test.mjs` compare désormais la page
+  à CETTE migration), PAS encore appliquée. Essais : PGlite avec tables minimales (passé), `supabase/tests/galaxie.sql` (copie jetable) ; page à 390 px, clair et sombre,
+  réponses simulées. Mise en ligne : migration AVANT la page (sinon « invalid » à l'enregistrement d'un style galaxie). Vraies images de la saga : refusées (droits d'auteur) ;
+  chacun peut mettre SA photo en couverture ou en sticker.
+- Thèmes populaires (2 décembre, demande de Dorian : films, séries, jeux connus ; même migration `2026-12-09-noel-galaxie`, régénérée depuis la page, PAS appliquée) :
+  « École de sorciers », « Super-héros », « Reine des neiges », « Années 80 », « Pirates », « Dinosaures », « Monde en cubes », « Arcade », « Sous l'océan »,
+  « Far West », « Manga », « Contes de fées » (20 thèmes en tout). Toujours des créations originales (aucun nom, logo, image ni police d'une œuvre).
+  Nouvelles valeurs : fonds `magie`, `bd`, `pixel`, `ocean`, `neon` (sombre comme `espace` : attribut `data-night`, `NIGHT()`), polices `magique` (Cinzel Decorative),
+  `bd` (Bangers), `pixel` (Press Start 2P), `western` (Rye), séparateurs `eclair`, `vagues`, `pixels`, packs Magie, Héros, Aventure, Océan, Jeux vidéo, Années 80, Manga.
+  Éditeur : le thème en cours est coché (✓, `themeOn` : mêmes couleur, fond, police, cartes, disposition, séparateur ; les stickers ne comptent pas ; une couleur libre
+  décoche). Deux thèmes ne doivent jamais avoir la même apparence (sinon deux cases cochées). Le titre de l'aperçu (`.ptitle`) prend maintenant la police choisie.
 - Plusieurs groupes (gérés par l'administrateur seul) : on voit les listes des personnes qui partagent un groupe. Chacun une seule liste, la sienne.
 - Comptes SANS liste et listes visibles (28 novembre, migration `2026-12-03-noel-vues`, en production) : `noel_members.has_list` (faux = la personne
   offre seulement : invisible des autres, liste refusée sauf à l'administrateur ; identifiant + code comme tout le monde) et `sees_all` (faux = ne voit,
