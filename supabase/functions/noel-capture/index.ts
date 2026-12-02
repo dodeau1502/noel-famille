@@ -4,7 +4,7 @@
 // Variables : GEMINI_API_KEY (secret, posé par Dorian dans Coolify ; sans elle la fonction répond « off »), GEMINI_MODEL,
 // GEMINI_FALLBACK_MODEL (secours, gemini-3.5-flash-lite par défaut),
 // CAPTURE_DAY_MAX (plafond quotidien pour tout le site, 300 par défaut).
-import { assertPublic, readMerchant } from "../noel-preview/net.ts";
+import { assertPublic, readMerchant } from "../shared/net.ts";
 import { API, extractRequest, hostOf, parseExtract, pickLink, searchRequest, searchSources } from "./gemini.js";
 
 const json = (o: unknown, status = 200) =>

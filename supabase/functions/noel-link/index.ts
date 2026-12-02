@@ -1,7 +1,7 @@
 // Lit la page d'un lien collé par un membre connecté, pour préremplir son cadeau (nom, photo, prix, magasin).
 // Une seule page lue, aucune recherche de prix. SerpAPI (images seulement) quand aucune photo n'a été trouvée, si SERPAPI_KEY est posée.
 // Protection contre les adresses internes : net.ts.
-import { assertPublic, readMerchant } from "../noel-preview/net.ts";
+import { assertPublic, readMerchant } from "../shared/net.ts";
 import { nameFromUrl } from "./guess.js";
 import { allowed as aiAllowed, gemini } from "../noel-capture/index.ts";
 import { lookupRequest, parseLookup } from "../noel-capture/gemini.js";

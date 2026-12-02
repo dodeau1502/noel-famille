@@ -1,7 +1,7 @@
 // Page lue par NOTRE serveur → fiche cadeau complète par Gemini (aucune recherche, aucune lecture par Google).
 // Partie pure, testée par page.test.mjs. Gemini ne reçoit que le contenu de la page ; une photo est choisie par son numéro
 // (aucune adresse inventée) et un prix n'est gardé que s'il est écrit dans ce contenu.
-import { decode, metaTags } from "../noel-preview/parse.js";
+import { decode, metaTags } from "../shared/parse.js";
 import { httpsUrl, textOf } from "../noel-capture/gemini.js";
 
 const attr = (tag, name) => decode((tag.match(new RegExp("\\s" + name + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", "i")) || []).slice(1).find(Boolean) || "");

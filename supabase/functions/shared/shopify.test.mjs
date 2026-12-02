@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { productRef, catalogRequest, infoFromCatalog } from "./shopify.js";
-import { applyPage } from "./verify.js";
 
 // Formes de liens
 assert.deepEqual(productRef("https://www.mello-matelas.fr/products/surmatelas-duo?variant=231"), { origin: "https://www.mello-matelas.fr", handle: "surmatelas-duo", variant: "231" });
@@ -20,20 +19,13 @@ const rpc = (variants, min, max, handle = "drap") => ({ result: { structuredCont
 ] } } });
 const ref = productRef("https://x.fr/products/drap");
 
-// Plusieurs prix : le prix connu est confirmé s'il est l'un d'eux, sinon rien n'est affirmé
+// Plusieurs prix : le plus bas
 const multi = infoFromCatalog(rpc([V(1, 4000), V(2, 5500)], 4000, 5500), ref);
 assert.equal(multi.price, 40);
-assert.equal(applyPage({ price: 55 }, multi, "Drap de bain").verified, true);
-assert.equal(applyPage({ price: 55 }, multi, "Drap de bain").price, 55);
-assert.equal(applyPage({ price: 50 }, multi, "Drap de bain").verified, false);
 
 // Variante désignée par le lien : son prix, son stock
 const one = infoFromCatalog(rpc([V(231, 25990, false)], 18990, 33990), { ...ref, variant: "231" });
 assert.deepEqual([one.price, one.stock, one.prices], [259.9, "out", 1]);
-// Remise affichée par le site mais absente du catalogue : le prix remisé n'est pas écrasé
-const promo = applyPage({ price: 207.92 }, one, "Drap de bain");
-assert.deepEqual([promo.price, promo.verified], [207.92, false]);
-assert.equal(applyPage({ price: 300 }, one, "Drap de bain").price, 259.9);   // une baisse du catalogue reste prise
 
 // Absent, autre devise, réponse illisible : rien
 assert.equal(infoFromCatalog(rpc([V(1, 4000)], 4000, 4000, "pas-le-bon"), ref), null);

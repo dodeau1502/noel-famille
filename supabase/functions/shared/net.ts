@@ -1,4 +1,4 @@
-// Lecture des pages des marchands (sans crédit SerpAPI). Partagé par noel-preview et noel-refresh.
+// Lecture des pages des magasins, protégée contre les adresses internes (SSRF). Utilisée par noel-link et noel-capture.
 import { extract, isPrivateIp, badHostname } from "./parse.js";
 import { productRef, catalogRequest, infoFromCatalog } from "./shopify.js";
 

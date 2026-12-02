@@ -3,7 +3,7 @@
 // Interne (127.0.0.1:INTERNAL_PORT, 8001, non publié) : relais complet /rest/v1/* utilisé par les fonctions (SUPABASE_URL).
 import { handler as link } from "../supabase/functions/noel-link/index.ts";
 import { handler as capture } from "../supabase/functions/noel-capture/index.ts";
-// Recherche, relecture et radar des prix : retirés le 29 novembre. Leur code reste dans supabase/functions/ et server/jobs.ts.
+// Recherche, relecture et radar des prix : retirés le 29 novembre, code supprimé le 2 décembre (historique git).
 
 const PORT = Number(Deno.env.get("PORT") ?? 8000);
 const INTERNAL_PORT = Number(Deno.env.get("INTERNAL_PORT") ?? 8001);
