@@ -238,6 +238,9 @@
   .sum b{font:400 2rem/1.1 var(--f-display)}
   .offer.done .line{opacity:.6}
   .late{color:var(--gold); font-weight:600}
+  .waslist{margin:4px 0 0; padding:8px 10px 8px 26px; border-radius:10px; background:color-mix(in srgb, var(--err) 8%, transparent); font-size:.95em; line-height:1.4; overflow-wrap:anywhere}
+  .waslist li+li{margin-top:3px}
+  .waslist i{opacity:.7}
   small.late{display:block}
   .gone{color:var(--muted); font-weight:600} small.gone{display:block}
   /* Sur téléphone : photo à gauche, pour voir plusieurs cadeaux d'un coup */
@@ -1423,6 +1426,8 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"modifie", e:"🔍", t:"Ce qui a changé dans un cadeau que j'offre (avant → maintenant)"},
+  {k:"plusieurs-fois", e:"🔁", t:"« Peut être offert plusieurs fois » (textes plus clairs)"},
   {k:"plein-ecran", e:"🖼️", t:"Le décor d'une liste remplit tout l'écran"},
   {k:"accroches", e:"📌", t:"Stickers accrochés au titre et aux cadeaux (dans « Décorer »)"},
   {k:"createur", e:"✨", t:"L'aura du créateur (sanctuaire de Dorian)"},
@@ -1454,11 +1459,11 @@ let betaOn = store.get("beta") === "1", featsOn = jsonSet("feats");
 const AS_MODES = {simple:["👓", "Mode simple", "comme Mamie ou Papi"], famille:["👪", "La famille", "sans les nouveautés en test"], beta:["🧪", "Un bêta-testeur", "avec tout ce qui est en test"], plain:["🎨", "Sans les décorations", "les listes des autres sans leur style"]};
 let asMode = (() => { try{ const v = sessionStorage.getItem("as") || ""; return AS_MODES[v] ? v : ""; }catch(e){ return ""; } })();
 const feat = k => (asMode === "famille" ? false : asMode === "beta" ? true : betaOn) || featsOn.has(k);
-// Réponse de noel_faces : à la première connexion sur l'appareil (store « vuf » = « * »), les nouveautés déjà validées sont « vues »
+// Réponse de noel_faces : à la première connexion sur l'appareil (store « vuf » = « * »), les nouveautés déjà dans « Quoi de neuf ? » sont « vues »
 function setFeats(beta, keys){
   betaOn = !!beta; store.set("beta", betaOn ? "1" : "");
   featsOn = new Set(Array.isArray(keys) ? keys : []); store.set("feats", JSON.stringify([...featsOn]));
-  if(store.get("vuf") === "*") store.set("vuf", JSON.stringify([...featsOn]));
+  if(store.get("vuf") === "*") store.set("vuf", JSON.stringify([...featsOn].filter(k => featsOn.has("n-" + k))));
 }
 /* Mode simple (migration 2026-12-24-noel-simple) : réglé sur le COMPTE (noel_simple_save, ou l'administrateur dans #famille), rendu par
    noel_faces ; gardé aussi sur l'appareil (store « simple ») pour s'appliquer dès l'ouverture. Sans décor ni stickers (pas même les siens),
@@ -1644,6 +1649,10 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:10, date:"Décembre 2026", items:[
+    {f:"modifie", e:"🔍", t:"Ce qui a changé", d:"Quand un cadeau que tu offres a été modifié, « J'offre » montre ce qui a changé : avant, et maintenant.", go:"offre", o:["✏️", "👀", "✅"]},
+    {f:"plusieurs-fois", e:"🔁", t:"Offrir plusieurs fois", d:"Une idée « Peut être offert plusieurs fois » : chacun en offre un. Pour se cotiser sur un cadeau, c'est « Participer ».", o:["📚", "🧦", "🎁"]},
+  ]},
   {n:9, date:"Décembre 2026", items:[
     {e:"✨", t:"Un site plus léger", d:"L'accueil tient sur un écran, et « Déjà pris » se replie en bas des listes.", big:1, o:["🏠", "📋", "👌"]},
     {e:"📝", t:"Ajouter, en plus simple", d:"Tout tient sur un écran, et « Enregistrer » reste toujours en bas.", go:"ajouter", who:"list", big:1, o:["📷", "💶", "✅"]},
@@ -1709,16 +1718,20 @@ const NEWS = [
   ]}
 ];
 const NEWS_TOP = NEWS[0].n;
-// Nouveauté en bêta (f) : jamais montrée avant d'être validée, même aux bêta-testeurs ; vue = sa clé dans store « vuf »
-const wnFor = it => (!it.f || featsOn.has(it.f)) && !(simpleMode && it.deco) && (!it.who || (it.who === "admin" ? home.me.admin : home.me.hasList !== false));
+/* Nouveauté en bêta (f) : dans « Quoi de neuf ? » seulement quand l'administrateur l'y a mise (#beta, « 📣 Mettre dans Quoi de neuf ? »),
+   pas à sa validation (choix de Dorian, 3 décembre 2026 : il choisit quand publier). Mise = clé « n-<clé> » validée dans noel_features
+   (même noel_feature_release, sans migration), et la nouveauté elle-même validée. Même règle pour les bêta-testeurs. Vue = clé dans store « vuf ». */
+const told = f => featsOn.has(f) && featsOn.has("n-" + f);
+const NEWS_KEYS = () => new Set(NEWS.flatMap(u => u.items.map(it => it.f)).filter(Boolean));
+const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.who || (it.who === "admin" ? home.me.admin : home.me.hasList !== false));
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 9;
+const NEWS_QUIET = 10;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
-  const v = jsonSet("vuf"); NEWS.forEach(u => u.items.forEach(it => { if(it.f && featsOn.has(it.f)) v.add(it.f); }));
+  const v = jsonSet("vuf"); NEWS.forEach(u => u.items.forEach(it => { if(it.f && told(it.f)) v.add(it.f); }));
   store.set("vu", String(NEWS_TOP)); store.set("vuf", JSON.stringify([...v]));
 }
 const WN_TINTS = ["#e0a82e", "#2f9e6a", "#d6404f", "#3b8fe0", "#8a5bd6", "#e0559a"];
@@ -2174,6 +2187,17 @@ function homeView(){
 }
 
 /* ---------- Ce que j'offre ---------- */
+// Ce qui a changé depuis ma prise (noel_home.offering.was) : [avant, maintenant] par champ ; "" ou 0 = il n'y avait rien
+function wasHtml(o){
+  const w = o.was;
+  if(!w || typeof w !== "object") return "";
+  const none = `<i>rien</i>`, txt = v => v ? `« ${esc(v)} »` : none, money = v => Number(v) > 0 ? eur(v) : none;
+  const link = (v, label) => webUrl(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${label}</a>` : none;
+  const rows = [["title", "Nom", txt], ["price", "Prix", money], ["size", "Taille", txt], ["color", "Couleur", txt], ["note", "Précisions", txt]]
+    .filter(([k]) => Array.isArray(w[k])).map(([k, label, f]) => `<li><b>${label}</b> : ${f(w[k][0])} → ${f(w[k][1])}</li>`);
+  if(Array.isArray(w.url)) rows.push(`<li><b>Lien</b> : ${link(w.url[0], "l'ancien")} → ${link(w.url[1], "le nouveau")}</li>`);
+  return rows.length ? `<ul class="waslist">${rows.join("")}</ul>` : "";
+}
 function offerView(){
   const all = home.offering, gone = o => o.removed || o.received, live = all.filter(o => !gone(o));
   // Ma part : ma participation, sinon le prix que j'ai payé, sinon le prix indicatif de la liste
@@ -2193,8 +2217,8 @@ function offerView(){
       <label class="check"><input type="checkbox" data-settled="${o.id}"${o.settled ? " checked" : ""}> Ma part est réglée</label></div>`;
   };
   const card = o => `<div class="offer${o.bought ? " done" : ""}">
-      <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.multi ? `<p class="muted">👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi</p>` : ""}${o.price > 0 ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
-      ${o.removed ? `<p class="gone">Ce cadeau a été retiré de la liste de ${vb(o.ownerName)}.</p>` : o.received ? `<p class="gone">🎁 ${vb(o.ownerName)} a indiqué l'avoir déjà reçu.</p>` : o.changed ? `<p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>` : ""}
+      <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.multi ? `<p class="muted">${feat("plusieurs-fois") ? "🔁 Peut être offert plusieurs fois : d'autres en offrent peut-être un aussi" : "👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi"}</p>` : ""}${o.price > 0 ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
+      ${o.removed ? `<p class="gone">Ce cadeau a été retiré de la liste de ${vb(o.ownerName)}.</p>` : o.received ? `<p class="gone">🎁 ${vb(o.ownerName)} a indiqué l'avoir déjà reçu.</p>` : o.changed ? `<div class="was"><p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>${feat("modifie") ? wasHtml(o) : ""}</div>` : ""}
       ${lateOf(o) ? `<p class="late">⏰ Attention : le site annonce ${shipText(o.ship)} de livraison${lateOf(o)[0] != null ? ` (${esc(lateOf(o)[1])} ${lateOf(o)[0] === 0 ? "aujourd'hui" : lateOf(o)[0] === 1 ? "demain" : "dans " + lateOf(o)[0] + " jours"})` : ""}. Pense à le commander.</p>` : ""}
       ${gone(o) ? "" : o.amount != null ? sharesHtml(o.shares, o.price) + together(o) : boughtBox(o) + paidBox(o)}
       <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${gone(o) ? "Retirer de ma liste" : o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
@@ -2439,9 +2463,11 @@ function giftHtml(g, mine, st, sel = -2){
   if(mine) acts = `<button type="button" class="btn ghost small" data-go="modifier/${g.id}">✏️ Modifier</button>`;
   else if(g.multi){
     const others = (g.givers || []).filter(x => !x.mine).map(x => x.name);
-    acts = `<p class="muted">${others.length ? "Offert par " + others.map(vb).join(", ") + (g.mine ? " et toi" : "") : "👥 Plusieurs personnes peuvent l'offrir"}</p>`
+    const pf = feat("plusieurs-fois"), by = others.map(vb).join(", ") + (g.mine ? " et toi" : "");
+    acts = `<p class="muted">${pf ? (others.length ? "🔁 Peut être offert plusieurs fois : déjà offert par " + by : "🔁 Peut être offert plusieurs fois : chacun offre le sien")
+        : others.length ? "Offert par " + by : "👥 Plusieurs personnes peuvent l'offrir"}</p>`
       + (g.mine ? `<button type="button" class="btn ghost" data-release="${g.id}">Je ne l'offre plus</button>`
-        : `<button type="button" class="btn" data-take="${g.id}">${others.length ? "Je l'offre aussi" : "Je l'offre"}</button>`);
+        : `<button type="button" class="btn" data-take="${g.id}">${others.length ? (pf ? "J'en offre un aussi" : "Je l'offre aussi") : "Je l'offre"}</button>`);
   }
   else if(g.mine) acts = `<button type="button" class="btn ghost" data-go="offre">Voir dans J'offre</button><button type="button" class="btn ghost" data-release="${g.id}">Je ne l'offre plus</button>`;
   else if(g.taken) acts = `<p class="state">${g.by ? "Pris par " + vb(g.by) : "Déjà pris"}</p>`;
@@ -2926,8 +2952,8 @@ function editView(){
       ${field("color", "Couleur", 80, "Ex. : vert foncé")}
       <label>Autre info utile<textarea class="field" name="note" rows="3" maxlength="500" placeholder="Modèle, marque, version, où le trouver…">${esc(d.note)}</textarea></label></details>
       <label class="check"><input type="checkbox" name="top"${d.top ? " checked" : ""}> ★ ${other() ? "Très envie" : "J'en ai très envie"}</label>
-      ${simpleMode && !d.multi ? "" : `<label class="check"><input type="checkbox" name="multi"${d.multi ? " checked" : ""}> 👥 Plusieurs personnes peuvent offrir cette idée</label>
-      <p class="muted">Pour un livre, des chaussettes, une carte-cadeau… : chacun peut l'offrir, l'idée reste sur la liste.</p>`}
+      ${simpleMode && !d.multi ? "" : `<label class="check"><input type="checkbox" name="multi"${d.multi ? " checked" : ""}> ${feat("plusieurs-fois") ? "🔁 Peut être offert plusieurs fois" : "👥 Plusieurs personnes peuvent offrir cette idée"}</label>
+      <p class="muted">${feat("plusieurs-fois") ? "Pour des livres, des chaussettes, des cartes-cadeaux… : chacun peut en offrir un, et l'idée reste sur la liste. Ce n'est pas pour se cotiser." : "Pour un livre, des chaussettes, une carte-cadeau… : chacun peut l'offrir, l'idée reste sur la liste."}</p>`}
       ${(simpleMode || !feat("seconde-main")) && !d.used ? "" : `<label class="check"><input type="checkbox" name="used"${d.used ? " checked" : ""}> ♻️ Seconde main bienvenue</label>`}
       ${d.id ? "" : `<p class="dup" data-dup role="status"${dupText(d.title, d.url) ? "" : " hidden"}>${esc(dupText(d.title, d.url))}</p>`}
       ${simpleMode ? "" : decoCard()}
@@ -3286,22 +3312,28 @@ const pinInput = (name, label) => `<label>${label}<input class="pin" type="passw
 // Suggestions pour le site : tout le monde écrit ; l'administrateur les lit en dessous (noel_suggestions) et les marque lues
 let ideeTxt = "";   // gardé si l'envoi échoue (l'écran est redessiné)
 /* ---------- Nouveautés en test (#beta, administrateur seul ; migration 2026-12-27-noel-beta) ----------
-   Une ligne par clé de FEATURES : « Valider pour tout le monde » (noel_feature_release), ou « Remettre en test » pour une déjà validée. */
+   Une ligne par clé de FEATURES : « Valider pour tout le monde » (noel_feature_release), ou « Remettre en test » pour une déjà validée.
+   Valider ne publie rien dans « Quoi de neuf ? » : « 📣 Mettre dans Quoi de neuf ? » (clé « n-<clé> ») le fait, quand l'administrateur le choisit. */
 let betaAdm = null;   // réponse de noel_features : released {clé: date}, testers [prénoms]
 function betaView(){
   const rel = (betaAdm && betaAdm.released) || {}, testers = (betaAdm && betaAdm.testers) || [];
   const wait = FEATURES.filter(x => !rel[x.k]), done = FEATURES.filter(x => rel[x.k]);
-  const row = (x, btn) => `<div class="prow"><span class="grow"><b>${esc(x.e)} ${esc(x.t)}</b>${rel[x.k] ? `<small>Pour tout le monde depuis le ${esc(new Date(rel[x.k]).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}))}</small>` : ""}</span>${btn}</div>`;
+  const nk = NEWS_KEYS(), unsaid = done.filter(x => nk.has(x.k) && !rel["n-" + x.k]);
+  const said = x => !nk.has(x.k) ? "" : rel["n-" + x.k] ? `<small>📣 Dans « Quoi de neuf ? » · <button type="button" class="link" data-fnews="${esc(x.k)}" data-v="0">Retirer</button></small>`
+    : `<button type="button" class="btn small ghost" data-fnews="${esc(x.k)}" data-v="1">📣 Mettre dans « Quoi de neuf ? »</button>`;
+  const row = (x, btn) => `<div class="prow"><span class="grow"><b>${esc(x.e)} ${esc(x.t)}</b>${rel[x.k] ? `<small>Pour tout le monde depuis le ${esc(new Date(rel[x.k]).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}))}</small>${said(x)}` : ""}</span>${btn}</div>`;
   return `${backBtn("profil", "Profil")}<h1>🧪 Nouveautés en test</h1>
   ${errHtml()}
-  <p class="muted">Les bêta-testeurs voient tout ce qui est en test. Quand tu valides une nouveauté, toute la famille l'a, et elle apparaît dans « Quoi de neuf ? ».</p>
+  <p class="muted">Les bêta-testeurs voient tout ce qui est en test. Quand tu valides une nouveauté, toute la famille l'a, sans rien annoncer. Tu choisis ensuite quand la mettre dans « Quoi de neuf ? » (📣) : elle s'affiche à la prochaine ouverture du site.</p>
   <p>${testers.length ? `Bêta-testeurs : <b>${esc(andList(testers))}</b>` : "Personne n'est bêta-testeur pour l'instant (interrupteur « 🧪 Bêta-testeur » du profil)."}</p>
   <h2>En test · ${wait.length}</h2>
   ${wait.length ? `<section class="card group">${wait.map(x => row(x, `<button type="button" class="btn small" data-frelease="${esc(x.k)}" data-v="1">Valider</button>`)).join("")}</section>
     ${wait.length > 1 ? (confirming === "allbeta" ? `<p>Valider les ${wait.length} nouveautés pour toute la famille&nbsp;?</p><div class="row"><button type="button" class="btn" data-releaseall>Oui, tout valider</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
       : `<button type="button" class="btn ghost" data-confirm="allbeta">Tout valider</button>`) : ""}`
     : `<p class="muted">Rien en test : tout le monde a tout.</p>`}
-  ${done.length ? `<h2>Pour tout le monde · ${done.length}</h2><section class="card group">${done.map(x => row(x, `<button type="button" class="link" data-frelease="${esc(x.k)}" data-v="0">Remettre en test</button>`)).join("")}</section>` : ""}`;
+  ${done.length ? `<h2>Pour tout le monde · ${done.length}</h2><section class="card group">${done.map(x => row(x, `<button type="button" class="link" data-frelease="${esc(x.k)}" data-v="0">Remettre en test</button>`)).join("")}</section>
+    ${unsaid.length > 1 ? (confirming === "allnews" ? `<p>Mettre les ${unsaid.length} nouveautés dans « Quoi de neuf ? »&nbsp;?</p><div class="row"><button type="button" class="btn" data-newsall>Oui, tout annoncer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
+      : `<button type="button" class="btn ghost" data-confirm="allnews">📣 Tout mettre dans « Quoi de neuf ? » (${unsaid.length})</button>`) : ""}` : ""}`;
 }
 const ideeView = () => `${backBtn("profil", "Profil")}<h1>Une suggestion pour le site</h1>
   ${errHtml()}
@@ -4182,6 +4214,9 @@ app.addEventListener("click", async e=>{
   if("wish" in d) return run(async()=>{ await api("noel_birthday_wish", {p_member:list.member.id}); burst(true); }, "C'est envoyé 🎉");
   if("like" in d) return run(()=>api("noel_style_like", {p_member:list.member.id, p_on:d.like === "1"}), d.like === "1" ? "Bravo envoyé 💚" : "");
   if("frelease" in d) return run(()=>api("noel_feature_release", {p_key:d.frelease, p_on:d.v === "1"}), d.v === "1" ? "Validée pour tout le monde ✓" : "Remise en test");
+  if("fnews" in d) return run(()=>api("noel_feature_release", {p_key:"n-" + d.fnews, p_on:d.v === "1"}), d.v === "1" ? "Dans « Quoi de neuf ? » 📣" : "Retiré de « Quoi de neuf ? »");
+  if("newsall" in d){ const rel = (betaAdm && betaAdm.released) || {}, nk = NEWS_KEYS();
+    return run(async()=>{ for(const x of FEATURES) if(rel[x.k] && nk.has(x.k) && !rel["n-" + x.k]) await api("noel_feature_release", {p_key:"n-" + x.k, p_on:true}); }, "Tout est dans « Quoi de neuf ? » 📣"); }
   if("releaseall" in d){ const rel = (betaAdm && betaAdm.released) || {};
     return run(async()=>{ for(const x of FEATURES) if(!rel[x.k]) await api("noel_feature_release", {p_key:x.k, p_on:true}); }, "Tout est validé pour tout le monde ✓"); }
   if("beta" in d){ const on = !betaOn; return run(()=>api("noel_beta_save", {p_on:on}), on ? "Tu es bêta-testeur 🧪 Merci !" : "Mode bêta-testeur désactivé"); }

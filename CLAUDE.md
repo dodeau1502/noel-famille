@@ -51,14 +51,20 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
 - Sur la liste d'un autre : « Je l'offre » (`noel_take`) ou « Participer à plusieurs » avec un montant (`noel_shares`, exclusif avec la prise seule),
   « Pris par X ». Les cadeaux pris passent en bas de chaque section (tri dans `listView`, jamais sur sa propre liste). Pris par moi : cadre vert et
   bandeau « C'est toi qui l'offres » ; pris par un autre : grisé.
-- Idée « à plusieurs » (migration `2026-12-14-noel-multi`) : case « 👥 Plusieurs personnes peuvent offrir cette idée » (`noel_gifts.multi`,
+- Idée « à offrir plusieurs fois » (migration `2026-12-14-noel-multi` ; textes refaits le 3 décembre : « à plusieurs » se lisait « se cotiser »,
+  qui est « Participer » ; nouveaux textes derrière la clé bêta `plusieurs-fois`, anciens sinon) : case « 🔁 Peut être offert plusieurs fois » (`noel_gifts.multi`,
   `noel_gift_save` paramètre `p_multi`, qui renvoie aussi `id`). Chacun l'offre de son côté (`noel_multi_claims`, une ligne par offrant, journalisée) :
-  jamais grisée, « Offert par Léa, Hugo », « Je l'offre aussi » ; pas de participation (`noel_share` refuse). Le propriétaire ne voit que la case.
+  jamais grisée, « 🔁 Peut être offert plusieurs fois : déjà offert par Léa, Hugo », « J'en offre un aussi » ; pas de participation (`noel_share` refuse). Le propriétaire ne voit que la case.
   Après le 26 décembre les offres d'avant ne comptent plus et l'idée reste sur la liste (`noel_multi_open`) ; elle n'en sort que par « Je l'ai déjà reçu ».
   Passer une idée prise en « plusieurs » convertit la prise ; revenir en ordinaire donne « Pris par B, C ». « Le remettre sur la liste » ne garde pas la
   case. Supprimer / restaurer un compte retire / remet ses offres multi. Essai : `supabase/tests/multi.sql`.
 - « J'offre » (`#offre`) : un volet par personne (nombre, montant, achetés), alerte si un cadeau a changé (`changed_at`) ou a été retiré. En bas,
   « Rien encore pris pour : » (personnes de mes groupes et listes gérées avec au moins une idée libre et `offered` à 0, d'après `noel_home`).
+  Cadeau modifié après ma prise (migration `2026-12-30-noel-modifie`, demande de Dorian) : sous « Ce cadeau a été modifié », ce qui a changé,
+  avant → maintenant (nom, prix, taille, couleur, précisions, lien ; `wasHtml`). `noel_home.offering.was` = `noel_gift_was(gift, date de ma prise)` :
+  la ligne du journal AVANT la première modification qui suit ma prise, comparée à l'état actuel ; chaque champ changé en [avant, maintenant].
+  Seul usage du journal hors restauration : celui qui offre seulement, jamais le propriétaire (règle 1). Derrière la clé bêta `modifie` (`wasHtml` seulement ; la base renvoie `was` à tous).
+  Essai : `supabase/tests/modifie.sql` (passé sur PGlite).
   « Je ne l'offre plus » / « Retirer ma participation » / « Annuler » : toast « Annuler » 8 s qui remet tout (`releaseUndo` : prise ou part,
   acheteur, « C'est acheté », prix payé, part réglée). Le rafraîchissement (`tick`) ne redessine jamais pendant une saisie (`typing()`).
 - Prix payé (migration `2026-12-12-noel-offre`) : champ facultatif par cadeau dans `#offre` (`noel_paid` ; `noel_claims.paid`, ou `noel_shares.paid` de
@@ -311,10 +317,12 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (store `beta`, `feats`). Seule la PAGE montre ou cache : la base répond pareil à tous. Ce qu'un bêta-testeur a déjà créé (sticker dessiné,
   ouverture, case « seconde main ») reste affiché comme avant pour les stickers et ouvertures ; seul le fait de le créer est caché
   (la puce « Seconde main », la section « occasion », le délai de livraison suivent `feat` de qui regarde).
-- « Quoi de neuf ? » (choix de Dorian) : une nouveauté en bêta n'a AUCUNE diapo tant qu'elle n'est pas validée, même pour les bêta-testeurs ;
-  validée, sa diapo apparaît à tous. Mise en ligne du 3 décembre sans diaporama (choix de Dorian) : `NEWS_QUIET` = 7, les entrées sans `f`
+- « Quoi de neuf ? » (choix de Dorian, revu le 3 décembre) : VALIDER ne publie rien. Une nouveauté en bêta n'a de diapo (pour tous, bêta-testeurs
+  compris) que quand Dorian l'a mise dans « Quoi de neuf ? » depuis `#beta` (« 📣 Mettre dans « Quoi de neuf ? » », « Tout mettre… », « Retirer »),
+  et qu'elle est validée. Stocké sans migration : clé `n-<clé>` validée dans `noel_features` (même `noel_feature_release`, administrateur seul ;
+  `told(f)` dans la page). L'historique du profil suit la même règle. Mise en ligne du 3 décembre sans diaporama (choix de Dorian) : `NEWS_QUIET` = 7, les entrées sans `f`
   jusqu'à ce numéro comptent comme vues (toujours dans l'historique du profil). Entrée de `NEWS` avec `f:"clé"` ; vue = clé dans store `vuf` (pas `vu`). Nouvelle connexion : `vuf` = `*`,
-  remplacé par les clés déjà validées à la réponse de `noel_faces` (rien d'ancien).
+  remplacé par les clés déjà publiées (`n-…`) à la réponse de `noel_faces` (rien d'ancien).
 - Premier lot (19 clés) : tout ce qui est arrivé après la page `f5ae3aa` (production du 2 décembre), migrations 18 à 26 : `livraison`, `occasions`,
   `seconde-main`, `tri`, `anniv-proches`, `fetes-parents`, `liens-pieges`, `decore-moi`, `simple` (aussi les cases de l'administrateur, et
   `noel_faces.simple` n'est appliqué que si `feat("simple")`), `aide`, `bienvenue`, `livre`, `anniv` (vœux, confettis, « Joyeux anniversaire »),
@@ -469,7 +477,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `editeur.js`), entrée de `NEWS` avec `f:"clé"`. Dorian la valide ensuite lui-même dans `#beta`. Les corrections et améliorations de l'existant
   (mise en page, textes, accessibilité) passent pour tous, sans clé.
 - **Aucun « Quoi de neuf ? » à la mise en ligne** : `NEWS_QUIET` = le `n` de l'entrée du haut de `NEWS` (les entrées sans `f` comptent comme vues ;
-  celles avec `f` n'apparaissent qu'à la validation de leur clé).
+  celles avec `f` n'apparaissent que quand Dorian les met dans « Quoi de neuf ? » depuis `#beta`, pas à leur validation).
 - Ordre : dev d'abord (migrations puis page, branche `dev`), puis production : `vps_overview`, sauvegarde `pg_dump -Fc` + `--column-inserts`
   relue, répétition des migrations et des essais sur une copie jetable `noel_essai`, migrations en `noel_owner` (une transaction), page, `/healthz`,
   entrée du `JOURNAL.md`.
