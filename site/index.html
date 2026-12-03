@@ -1262,6 +1262,8 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"plein-ecran", e:"🖼️", t:"Le décor d'une liste remplit tout l'écran"},
+  {k:"accroches", e:"📌", t:"Stickers accrochés au titre et aux cadeaux (dans « Décorer »)"},
   {k:"createur", e:"✨", t:"L'aura du créateur (sanctuaire de Dorian)"},
   {k:"livraison", e:"⏰", t:"Commander à temps (délai de livraison dans « J'offre »)"},
   {k:"occasions", e:"🏡", t:"Les grandes occasions (naissance, mariage…)"},
@@ -1484,8 +1486,8 @@ const NEWS = [
   {n:9, date:"Décembre 2026", items:[
     {e:"✨", t:"Un site plus léger", d:"L'accueil tient sur un écran, et « Déjà pris » se replie en bas des listes.", big:1, o:["🏠", "📋", "👌"]},
     {e:"📝", t:"Ajouter, en plus simple", d:"Tout tient sur un écran, et « Enregistrer » reste toujours en bas.", go:"ajouter", who:"list", big:1, o:["📷", "💶", "✅"]},
-    {deco:1, e:"🎨", t:"Tes stickers ne bougent plus", d:"Ils sont accrochés au titre ou à un cadeau : ils restent à leur place chez tout le monde, et ne cachent plus jamais les boutons.", go:"style", who:"list", big:1, o:["⭐", "🎀", "📌"]},
-    {deco:1, e:"🖼️", t:"Le décor remplit l'écran", d:"Le thème d'une liste décorée couvre maintenant tout le fond de la page, plus seulement un cadre au milieu."},
+    {f:"accroches", deco:1, e:"🎨", t:"Tes stickers ne bougent plus", d:"Ils sont accrochés au titre ou à un cadeau : ils restent à leur place chez tout le monde, et ne cachent plus jamais les boutons.", go:"style", who:"list", big:1, o:["⭐", "🎀", "📌"]},
+    {f:"plein-ecran", deco:1, e:"🖼️", t:"Le décor remplit l'écran", d:"Le thème d'une liste décorée couvre maintenant tout le fond de la page, plus seulement un cadre au milieu."},
     {e:"🎁", t:"J'offre, plus clair", d:"Un cadeau déjà reçu ou retiré est bien indiqué, et une barre montre ce qui reste à acheter.", go:"offre"}
   ]},
   {n:8, date:"Décembre 2026", items:[
@@ -1548,9 +1550,10 @@ const NEWS = [
 const NEWS_TOP = NEWS[0].n;
 // Nouveauté en bêta (f) : jamais montrée avant d'être validée, même aux bêta-testeurs ; vue = sa clé dans store « vuf »
 const wnFor = it => (!it.f || featsOn.has(it.f)) && !(simpleMode && it.deco) && (!it.who || (it.who === "admin" ? home.me.admin : home.me.hasList !== false));
-// Mise en ligne sans diaporama (choix de Dorian, 3 décembre 2026) : les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
+// Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
+// les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 7;
+const NEWS_QUIET = 9;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -2433,7 +2436,7 @@ function listView(over, sel){
   ${over ? "" : triBar()}
   ${!mine && !over && (admOn() || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${over ? "" : errHtml()}
-  ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? "edit" : "")}
+  ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? (feat("accroches") ? "edit" : "edit fixe") : "")}
   <div class="cvz" data-anc="cv">${coverHtml(st)}
   <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${title}</h1>${auraTitle(au)}${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}${!mine && !over && !prev ? ` · <b class="free">${freeText(list.gifts.filter(g => g.multi || !g.taken).length)}</b>` : ""}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}
@@ -3386,7 +3389,7 @@ function paint(html){
 }
 // Fond de page = thème de la liste décorée affichée (première .pal.styled de l'écran, hors fond du créateur) ; rien sinon
 function syncBg(){
-  const pal = app.querySelector(".pal.styled:not([data-dvfond])"), root = document.documentElement;
+  const pal = feat("plein-ecran") ? app.querySelector(".pal.styled:not([data-dvfond])") : null, root = document.documentElement;
   let bg = document.getElementById("pagebg");
   if(!pal){ if(bg) bg.remove(); delete root.dataset.palbg; delete root.dataset.palnight; return; }
   if(!bg){ bg = document.createElement("div"); bg.id = "pagebg"; bg.setAttribute("aria-hidden", "true"); document.body.append(bg); }

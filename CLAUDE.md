@@ -317,6 +317,9 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `deco-fetes` (dans `editeur.js` : `NEW_F`, `NEW_OU`, `NEW_TH`, dessins), `depuis`, `notifs`, `ecran`, `reponses`, `bravo`. Pas derrière le
   mode bêta (corrections ou améliorations) : sans réseau, « Annuler » complet, « déjà reçu » dans « J'offre », photos gardées, aimant et textes
   plus longs des stickers, « Joyeux Noël » / « Bonne année ».
+- Deuxième lot (3 décembre, page `fcad9b6`) : `plein-ecran` (fond de page = thème de la liste, `syncBg`), `accroches` (l'éditeur accroche
+  les stickers et en pose de nouveaux accrochés ; sans la clé, éditeur figé `edit fixe` comme avant ; les stickers déjà accrochés s'affichent pour tous).
+  Pour tous : revue UI v2 (corrections et écrans), « Mode gestion ». `createur` était déjà une clé.
 - **Toute nouveauté visible par la famille : une clé EN HAUT de `FEATURES`, `feat("clé")` sur CHACUN de ses points d'entrée, et son entrée
   de `NEWS` avec `f:"clé"`.** Une nouveauté qui change la base (migration) est en production pour tous côté serveur : elle ne doit rien
   changer pour ceux qui ne la voient pas. Essai : `supabase/tests/beta.sql`.
@@ -444,6 +447,16 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `noel-dev-app` suit la branche `dev` (avance rapide depuis `main`, puis `vps_deploy_redeploy noel-dev-app`). Toute nouvelle migration : dev d'abord.
 
 ## Publier
+**Procédé normal de mise en production (choix de Dorian, 3 décembre 2026, « comme d'hab ») :**
+- Toute nouveauté visible part en **mode bêta-testeur** : clé EN HAUT de `FEATURES`, `feat("clé")` sur chacun de ses points d'entrée (page ET
+  `editeur.js`), entrée de `NEWS` avec `f:"clé"`. Dorian la valide ensuite lui-même dans `#beta`. Les corrections et améliorations de l'existant
+  (mise en page, textes, accessibilité) passent pour tous, sans clé.
+- **Aucun « Quoi de neuf ? » à la mise en ligne** : `NEWS_QUIET` = le `n` de l'entrée du haut de `NEWS` (les entrées sans `f` comptent comme vues ;
+  celles avec `f` n'apparaissent qu'à la validation de leur clé).
+- Ordre : dev d'abord (migrations puis page, branche `dev`), puis production : `vps_overview`, sauvegarde `pg_dump -Fc` + `--column-inserts`
+  relue, répétition des migrations et des essais sur une copie jetable `noel_essai`, migrations en `noel_owner` (une transaction), page, `/healthz`,
+  entrée du `JOURNAL.md`.
+
 Coolify (projet `noel`, ressource `noel-app`) suit la branche `vps-migration`, PAS `main`. Après un commit sur `main` :
 `git push origin main:vps-migration` (avance rapide), puis redéployer (`vps_deploy_redeploy`, avec l'accord de Dorian), contrôler que le commit
 affiché est le bon, puis `https://noel.dorianlab.fr/healthz`. Après chaque changement sur le serveur : entrée en haut de `~/Developer/vps-infra/JOURNAL.md`.

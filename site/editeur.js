@@ -199,7 +199,7 @@ function spotForNew(n, k){
   const r = c.getBoundingClientRect(), top = Math.max(r.top, bar ? bar.getBoundingClientRect().bottom : 0), bottom = Math.min(r.bottom, sh ? sh.getBoundingClientRect().top : innerHeight);
   const mid = bottom > top ? (top + bottom) / 2 : r.top + 60;
   // Accroché à l'élément le plus proche du milieu de ce qu'on voit (qui a encore de la place) ; sinon, comme avant, sur toute la liste
-  const cx = r.left + r.width * x / 100, an = ancAt(cx, mid, -1);
+  const cx = r.left + r.width * x / 100, an = feat("accroches") ? ancAt(cx, mid, -1) : null;
   if(an) return relTo(an, cx, Math.min(an.r.bottom - 20, Math.max(an.r.top + 20, mid)), k);
   return {x, y:Math.round(clampN((mid - r.top) / 6 + (n % 3 - 1) * 4, 2, yMax(r) - 2, 50))};
 }
@@ -220,7 +220,7 @@ const relTo = (c, cx, cy, k) => ({a:c.a, x:Math.round(clampN((cx - c.r.left) / c
 // à l'élément sur lequel ils tombent dans la mise en page de la liste (ordre du propriétaire : rien sur les réservations, règle 1) ;
 // on compte aussi ceux dont l'élément n'existe plus (cadeau retiré ou reçu).
 function edAfterPaint(){
-  if(!sdraft || famView || drag) return;
+  if(!sdraft || famView || drag || !feat("accroches")) return;   // accroches : nouveauté en test (mode bêta)
   const pal = app.querySelector("[data-canvas]"); if(!pal || !pal.querySelector("[data-anc]")) return;
   const R = pal.getBoundingClientRect(); if(!R.width) return;
   let moved = 0, left = 0;
