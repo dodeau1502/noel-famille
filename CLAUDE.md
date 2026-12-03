@@ -224,8 +224,12 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   au plus (`big` d'abord), le reste sur une diapo « Et aussi… ». Jamais pendant une saisie ni dans l'éditeur. Nouvelle connexion : rien d'ancien (`signedIn` pose `vu`).
   Profil → « ✨ Quoi de neuf ? » : tout l'historique par date. **À chaque mise en ligne visible par la famille : ajouter une entrée EN HAUT de `NEWS`**
   (`n` + 1, mots simples, une phrase par point, `go` vers l'écran à essayer, `who` `list`/`admin` si besoin ; rien sur les réservations de sa liste).
-- Ordinateur (≥ 900 px) : la barre du bas devient une barre en haut (nom du site, Listes, Ma liste, J'offre, bouton Ajouter, avatar) ; listes en 3 colonnes
-  à partir de 1180 px.
+- Ordinateur (≥ 900 px ; refait le 3 décembre, « la meilleure version PC », champ libre de Dorian) : barre du haut (nom du site, Listes, Ma liste,
+  J'offre, bouton Ajouter, avatar), présente aussi sur « Ajouter » / « Modifier » (classe `pc`, cachée sur téléphone). Une largeur de page `--pcw`
+  (1160 px) ; mise en page par écran d'après `main[data-r]` (posé par `render`) : accueil large (tuiles de 176 px), listes en grille (cartes de
+  320 px ; en-tête de « Ma liste » sur une ligne), « J'offre » en deux colonnes (total collé à gauche), profil en deux colonnes, éditeur avec le
+  tiroir en panneau à droite (Thèmes ouvert par défaut, `edWide`), anciennes listes figées `.pal.fixe` agrandies par `zoom` (pas dans l'éditeur).
+  Survol des tuiles, cartes et boutons ; sapins des côtés seulement à partir de 1640 px. Le téléphone ne change pas.
 
 ## « Depuis ta dernière visite » (2 décembre 2026, choix de Dorian : fenêtre à l'arrivée, PAS une page ; migration `2026-12-22-noel-depuis`)
 - Fenêtre (style de « Quoi de neuf ? », `sinceOpen`) montrée à l'arrivée seulement s'il s'est passé quelque chose ; après « Quoi de neuf ? »

@@ -161,10 +161,13 @@ function panelHtml(d, person, mine){
     <button type="button" class="link" data-sreset>Tout effacer et revenir au style d'origine</button>`;
 }
 const ED_TABS = [["th", "🎨", "Thèmes"], ["st", "⭐", "Stickers"], ["co", "🖌️", "Couleurs"], ["tx", "✏️", "Textes"], ["plus", "⋯", "Plus"]];
+const edWide = () => matchMedia("(min-width:900px)").matches;
 function sheetHtml(d, person, mine){
   if(d.s[d.sel]) return `<div class="edsheet" data-sheet>${toolsHtml(d)}</div>`;
-  return `<div class="edsheet" data-sheet>${d.tab ? `<div class="edpanel" role="region" aria-label="Réglages">${panelHtml(d, person, mine)}</div>` : ""}
-    <nav class="edtabs" aria-label="Personnaliser">${ED_TABS.map(([k, e, l]) => `<button type="button" data-tab="${k}" aria-expanded="${d.tab === k}"><b aria-hidden="true">${e}</b>${l}</button>`).join("")}</nav></div>`;
+  // Ordinateur : le tiroir est un panneau à droite, jamais vide (Thèmes par défaut)
+  const tab = d.tab || (edWide() ? "th" : "");
+  return `<div class="edsheet" data-sheet>${tab ? `<div class="edpanel" role="region" aria-label="Réglages">${panelHtml(Object.assign({}, d, {tab}), person, mine)}</div>` : ""}
+    <nav class="edtabs" aria-label="Personnaliser">${ED_TABS.map(([k, e, l]) => `<button type="button" data-tab="${k}" aria-expanded="${tab === k}"><b aria-hidden="true">${e}</b>${l}</button>`).join("")}</nav></div>`;
 }
 function styleView(){
   Object.keys(FONT_Q).forEach(loadFont);
@@ -179,7 +182,7 @@ function styleView(){
     <button type="button" class="btn" data-savestyle>Enregistrer</button></div>
   ${errHtml()}${d.note ? `<p class="muted">${esc(d.note)}</p>` : ""}
   ${d.lost ? `<p class="muted">${d.lost > 1 ? d.lost + " stickers sont cachés" : "1 sticker est caché"} : ${d.lost > 1 ? "leur" : "son"} cadeau n'est plus sur la liste. <button type="button" class="link" data-unhide>Les remettre en haut</button></p>` : ""}
-  <p class="muted">${mine ? "Voici ta liste comme la famille la verra." : "Voici la liste de " + esc(person.name) + " comme la famille la verra."} Choisis en bas. Touche un sticker pour le bouger.</p>
+  <p class="muted">${mine ? "Voici ta liste comme la famille la verra." : "Voici la liste de " + esc(person.name) + " comme la famille la verra."} ${edWide() ? "Choisis à droite." : "Choisis en bas."} Touche un sticker pour le bouger.</p>
   ${feat("decore-moi") ? `<div class="row"><button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button>${lastLook >= 0 ? `<span class="muted">Encore une fois pour une autre idée.</span>` : ""}</div>` : ""}
   <div data-preview>${canvasHtml(d)}</div>
   ${sheetHtml(d, person, mine)}`;

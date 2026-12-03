@@ -215,7 +215,8 @@
   .offer{display:flex; flex-direction:column; gap:6px; border-top:1px solid var(--line); padding-top:10px}
   .offer:first-of-type{border-top:0; padding-top:0}
   /* Barre du bas : toujours les mêmes places */
-  main:has(.tabs){padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  main:has(.tabs:not(.pc)){padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  @media (max-width:899px){ .tabs.pc{display:none} }
   .tabs{position:fixed; left:0; right:0; bottom:0; z-index:5; display:flex; justify-content:center; background:var(--surface); padding:9px 4px max(6px,env(safe-area-inset-bottom,0px))}
   /* Liseré sucre d'orge */
   :root:not([data-season="noel"]) .tabs{border-top:1px solid var(--line)}
@@ -1084,6 +1085,96 @@
   :root[data-simple] .tabs button{font-size:.84rem}
   input[type=text],input[type=password],input[type=url],input[type=number],textarea.field{border-color:color-mix(in srgb,var(--line) 55%,var(--muted))}
   @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important} }
+
+  /* ===== Ordinateur v2 (3 décembre 2026, « la meilleure version PC », champ libre de Dorian) =====
+     Une seule largeur de page (1160 px) pour la barre du haut et le contenu ; chaque écran a sa mise en page (main[data-r], posé par render) :
+     accueil large, listes en grille, « J'offre » en deux colonnes (total collé à gauche), profil en deux colonnes, « Ajouter » avec la barre
+     du haut, éditeur avec le tiroir en panneau à droite. Les anciennes listes à stickers figées (.pal.fixe) sont agrandies (zoom : les stickers
+     gardent exactement leur place). Le téléphone ne change pas. */
+  @media (min-width:900px){
+    :root{--pcw:1160px}
+    body{padding-left:28px; padding-right:28px}
+    .tabs{padding-left:max(28px,calc((100vw - var(--pcw))/2)); padding-right:max(28px,calc((100vw - var(--pcw))/2)); box-shadow:0 1px 0 var(--line),0 6px 18px #0000000d}
+    .tabs button:not(.add):hover{background:color-mix(in srgb,var(--main) 8%,transparent)}
+    .tabs .add:hover{filter:brightness(1.08)}
+    body:has(.tabs){padding-top:96px}
+    main{max-width:760px; gap:18px; padding-bottom:56px}
+    /* Les sapins des côtés seulement s'il y a la place à côté de la page */
+    [data-season="noel"] body::before,[data-season="noel"] body::after{content:none}
+    @media (min-width:1640px){ [data-season="noel"] body:not(:has(main[data-r="style"]))::before,[data-season="noel"] body:not(:has(main[data-r="style"]))::after{content:""} }
+    /* Survol : ce qui se touche se voit à la souris */
+    @media (hover:hover){
+      .btn:not(:disabled):hover{filter:brightness(1.06)}
+      .btn.ghost:not(:disabled):hover,.btn.g:not(:disabled):hover{background:color-mix(in srgb,var(--main) 7%,var(--surface)); filter:none}
+      .person{transition:transform .15s ease, box-shadow .15s ease}
+      .person:hover{transform:translateY(-3px); box-shadow:0 10px 24px #00000014}
+      .gift{transition:box-shadow .15s ease}
+      .gift:hover{box-shadow:0 8px 22px #00000012}
+      .card.fold > summary:hover,.prow:hover{background:color-mix(in srgb,var(--main) 5%,transparent)}
+    }
+    :focus-visible{outline:3px solid color-mix(in srgb,var(--main) 70%,transparent); outline-offset:2px}
+
+    /* Accueil : page large, tuiles plus nombreuses par ligne */
+    main[data-r="accueil"]{max-width:1100px}
+    main[data-r="accueil"] .hello h1{font-size:2.5rem}
+    main[data-r="accueil"] .scene{width:128px; height:108px}
+    main[data-r="accueil"] .people{grid-template-columns:repeat(auto-fill,minmax(176px,1fr)); gap:14px}
+    main[data-r="accueil"] > .card,main[data-r="accueil"] > .occline{max-width:720px}
+    main[data-r="accueil"] .helplink{text-align:left}
+
+    /* Une liste : grille de cartes sur toute la largeur ; en-tête de « Ma liste » sur une ligne */
+    main[data-r="liste"]{max-width:var(--pcw); flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:12px}
+    main[data-r="liste"] > *{flex:1 1 100%; min-width:0}
+    main[data-r="liste"]::before,main[data-r="liste"]::after{flex:1 1 100%}
+    main[data-r="liste"] > .back{flex:0 0 auto}
+    main[data-r="liste"] > .who{flex:0 1 380px}
+    main[data-r="liste"] > .listbar{flex:0 0 auto}
+    main[data-r="liste"] > .listbar .btn:first-child{flex:none; padding:0 22px}
+    main[data-r="liste"] > .minibar{flex:0 1 auto; margin-left:auto; flex-wrap:nowrap}
+    main[data-r="liste"] > .minibar .btn{flex:none; min-height:44px}
+    main[data-r="liste"] > .bravo,main[data-r="liste"] > .gestlink,main[data-r="liste"] > .btn.ghost{flex:0 1 auto; align-self:center; margin:0 auto}
+    main[data-r="liste"] > details.card,main[data-r="liste"] > .hint{max-width:760px; margin-left:auto; margin-right:auto}
+    main[data-r="liste"] > .tribar{max-width:760px}
+    .gifts{grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px}
+    .pal.styled:not(.fixe){padding:22px}
+    .pal:not(.fixe) .gift .top > .img{width:108px; height:108px}
+    /* Anciennes listes à stickers (mise en page figée de 420 px) : même dessin, un peu plus grand, au centre */
+    main[data-r="liste"] .pal.fixe:not(.edit){zoom:1.22}
+
+    /* J'offre : le total reste à gauche, les personnes à droite */
+    main[data-r="offre"]{max-width:1040px; display:grid; grid-template-columns:minmax(280px,340px) 1fr; column-gap:28px; row-gap:0; align-items:start}
+    main[data-r="offre"] > *{grid-column:2; margin-bottom:16px}
+    main[data-r="offre"]::before{grid-column:1 / -1; grid-row:1; margin-bottom:12px}
+    main[data-r="offre"]::after{content:none}
+    main[data-r="offre"] > h1{grid-column:1 / -1; grid-row:2}
+    main[data-r="offre"] > .sum{grid-column:1; grid-row:3 / span 60; position:sticky; top:110px}
+    main[data-r="offre"] > .tabs{margin:0}
+
+    /* Profil : deux colonnes de rubriques */
+    main[data-r="profil"]{max-width:1040px; display:block; columns:2; column-gap:28px}
+    main[data-r="profil"] > *{break-inside:avoid; margin-bottom:18px}
+    main[data-r="profil"] > h1,main[data-r="profil"] > .me-head{column-span:all}
+    main[data-r="profil"] > h2{break-after:avoid; margin-bottom:8px}
+    main[data-r="profil"] > .btn{width:100%}
+
+    /* Ajouter / modifier : la barre du haut reste, formulaire posé au centre */
+    main[data-r="ajouter"],main[data-r="modifier"]{max-width:720px}
+    .savebtn{position:static}
+
+    /* Éditeur de décor : la liste à gauche, le tiroir devient un panneau à droite (onglets en haut) */
+    main[data-r="style"],main[data-r="style"]:has(.edpanel){max-width:none; margin:0 410px 0 0; padding-bottom:40px}
+    main[data-r="style"] .edbar{margin:0 0 0 -28px; padding-left:28px}
+    main[data-r="style"] .pal.edit:not(.fixe) .gifts{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+    .edsheet{left:auto; right:24px; top:24px; bottom:24px; width:370px; max-width:none; margin:0; border:1px solid var(--line); border-radius:22px; display:flex; flex-direction:column; box-shadow:0 12px 40px #0002}
+    .edsheet .edtabs{order:-1; border-top:0; border-bottom:1px solid var(--line)}
+    .edsheet .edpanel{flex:1; max-height:none}
+    .edsheet .edtools{flex:1; overflow:auto}
+  }
+  @media (min-width:900px) and (max-width:1099px){
+    main[data-r="style"],main[data-r="style"]:has(.edpanel){margin-right:370px}
+    .edsheet{width:340px; right:16px}
+    main[data-r="liste"] .pal.fixe:not(.edit){zoom:1.1}
+  }
 </style>
 </head>
 <body>
@@ -2234,16 +2325,18 @@ function pushRow(){
 /* ---------- Barre du bas ---------- */
 function tabsHtml(){
   const r = route(), me = home.me, own = "liste/" + me.id;
-  if(r.startsWith("ajouter") || r.startsWith("modifier/") || r.startsWith("style")) return "";   // pendant une saisie : pas de sortie par mégarde
+  if(r.startsWith("style")) return "";
+  // Pendant une saisie : pas de barre sur téléphone (pas de sortie par mégarde) ; sur ordinateur, la barre du haut reste (classe pc)
+  const pc = r.startsWith("ajouter") || r.startsWith("modifier/");
   // Sans liste à soi, « Sa liste » et « Ajouter » mènent à la première liste gérée
   const noList = me.hasList === false, kid = managed()[0];
   const mineTo = noList ? kid && "liste/" + kid.id : own;
   const isMine = r === own || managed().some(m => r === "liste/" + m.id);
-  const here = r === "offre" ? "offre" : isMine ? mineTo : ["profil","code","famille","idee","ecran","aide","beta","createur"].includes(r.split("/")[0]) ? "profil" : "";
+  const here = pc ? (r.startsWith("ajouter") ? r : "·") : r === "offre" ? "offre" : isMine ? mineTo : ["profil","code","famille","idee","ecran","aide","beta","createur"].includes(r.split("/")[0]) ? "profil" : "";
   const tab = (to, label, pic, extra = "", cls = "") => `<button type="button"${cls ? ` class="${cls}"` : ""} data-go="${to}"${here === to ? ' aria-current="page"' : ""}${cls === "me" ? ` aria-label="${label}"` : ""}>${pic}<span>${label}</span>${extra}</button>`;
   // Pastille de « J'offre » : ce qu'il me reste à acheter (ce que j'offre seul, ou dont je m'occupe de l'achat, pas encore coché « acheté »)
   const n = home.offering.filter(o => !o.removed && !o.received && (o.amount == null || o.buyer) && !o.bought).length;
-  return `<nav class="tabs" aria-label="Menu">
+  return `<nav class="tabs${pc ? " pc" : ""}" aria-label="Menu">
     <span class="brand">${ICONS.gift}${NOEL ? "Listes de Noël" : "Listes de la famille"}</span>
     ${tab("", "Listes", ICONS.home)}
     ${!mineTo ? "" : tab(mineTo, managed().length ? "Mes listes" : "Ma liste", ICONS.list) + tab(noList ? "ajouter/" + kid.id : "ajouter", "Ajouter", `<span class="plus">${ICONS.plus}</span>`, "", "add")}
@@ -3406,12 +3499,14 @@ function fail(e){
 }
 let pre = null;   // écran avant connexion : {kind:"activate"|"setup", …}
 function render(){
+  app.dataset.r = "entree";
   if(pre) return paint(pre.kind === "setup" ? setupView() : pre.kind === "pin" ? pinView(pre) : activateView(pre));
   if(!token) return paint(loginView());
   const r = route();
   if(!home) return paint(error ? errHtml() + `<button type="button" class="btn" data-retry>Réessayer</button>` : `<p class="muted">Chargement…</p>`);
   trailOn = false;                          // listView le remet sur la liste du créateur
   if(asMode && !home.me.admin) setAs("");
+  app.dataset.r = r.split("/")[0] || "accueil";   // mise en page de l'écran sur ordinateur (CSS main[data-r])
   paint((offline ? OFFLINE : "") + asBar() + screen(r) + tabsHtml());
   if(burstPending){ const k = burstPending; burstPending = false; playEffect(k); }
   scratchInit(app, openGate);
