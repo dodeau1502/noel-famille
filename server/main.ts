@@ -5,6 +5,7 @@ import { handler as link } from "../supabase/functions/noel-link/index.ts";
 import { handler as capture } from "../supabase/functions/noel-capture/index.ts";
 import { handler as image } from "../supabase/functions/noel-link/image.ts";
 import { startPush, VAPID_PUBLIC } from "./push.ts";
+import zlib, { brotliCompressSync, gzipSync } from "node:zlib";
 // Recherche, relecture et radar des prix : retirés le 29 novembre, code supprimé le 2 décembre (historique git).
 
 const PORT = Number(Deno.env.get("PORT") ?? 8000);
@@ -87,7 +88,50 @@ const text = (s: string, status: number) =>
   new Response(s, { status, headers: { "Content-Type": "text/plain; charset=utf-8", ...SEC } });
 
 // --- Fichiers statiques -------------------------------------------------
-async function serveStatic(pathname: string): Promise<Response> {
+// Les fichiers de site/ ne changent pas tant que le serveur tourne (une mise en ligne = un nouveau conteneur) : chacun est lu, préparé
+// (clés injectées dans la page) et compressé UNE fois (Brotli et gzip), puis servi depuis la mémoire. ETag : un appareil qui a déjà la
+// bonne version reçoit « 304 » (quelques octets) au lieu de la page entière à chaque ouverture (la page et les scripts sont en no-cache).
+type Bytes = Uint8Array<ArrayBuffer>;
+type Entry = { raw: Bytes; br?: Bytes; gz?: Bytes; etag: string; type: string; cache: string; html: boolean };
+const files = new Map<string, Promise<Entry | null>>();
+const COMPRESS = new Set(["html", "js", "json", "webmanifest", "txt", "svg"]);
+async function prepare(rel: string, ext: string): Promise<Entry | null> {
+  const file = new URL(rel, SITE);
+  if (!file.pathname.startsWith(SITE.pathname)) return null;
+  let raw: Bytes;
+  try {
+    if (ext === "html") {
+      // La clé « anon » est publique par conception : elle est injectée à la volée, jamais écrite dans le dépôt.
+      // Clé publique des notifications (VAPID) : publique elle aussi ; vide = notifications non proposées.
+      let html = (await Deno.readTextFile(file)).replaceAll("__SUPABASE_ANON_KEY__", ANON_KEY).replaceAll("__VAPID_PUBLIC_KEY__", VAPID_PUBLIC);
+      // Script synchrone en tête de page : il installe ses journaux (erreurs, requêtes en échec) avant le code de la page.
+      if (DEV_TAG) html = html.replace("<head>", "<head>" + DEV_TAG);
+      raw = new TextEncoder().encode(html);
+    } else raw = await Deno.readFile(file);
+  } catch (_) {
+    return null;
+  }
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", raw));
+  const etag = 'W/"' + Array.from(hash.slice(0, 12), (x) => x.toString(16).padStart(2, "0")).join("") + '"';
+  // Scripts (editeur.js, sw.js) et page : toujours revalidés (304 si rien n'a changé), sinon un appareil garderait un éditeur plus vieux que la page.
+  // Polices (site/fonts) : ne changent jamais de contenu sous le même nom, gardées 30 jours.
+  const cache = ext === "html" || ext === "js" ? "no-cache" : ext === "woff2" ? "public, max-age=2592000" : "public, max-age=3600";
+  const e: Entry = { raw, etag, type: MIME[ext], cache, html: ext === "html" };
+  if (COMPRESS.has(ext) && raw.byteLength > 1024) {
+    const Z = zlib.constants;
+    e.br = new Uint8Array(brotliCompressSync(raw, { params: { [Z.BROTLI_PARAM_QUALITY]: 11, [Z.BROTLI_PARAM_SIZE_HINT]: raw.byteLength } }));
+    e.gz = new Uint8Array(gzipSync(raw, { level: 9 }));
+  }
+  return e;
+}
+// Encodage préféré par le navigateur (br, sinon gzip), sans tenir compte des poids « q » sauf q=0
+function accepts(req: Request, enc: string): boolean {
+  return (req.headers.get("accept-encoding") ?? "").split(",").some((x) => {
+    const [name, ...ps] = x.trim().split(";");
+    return name.trim().toLowerCase() === enc && !ps.some((q) => /^\s*q=0(\.0*)?\s*$/.test(q));
+  });
+}
+async function serveStatic(req: Request, pathname: string): Promise<Response> {
   let p: string;
   try { p = decodeURIComponent(pathname); } catch (_) { return text("Requête invalide", 400); }
   if (p.includes("\0") || p.split("/").some((s) => s === "..")) return text("Introuvable", 404);
@@ -96,31 +140,41 @@ async function serveStatic(pathname: string): Promise<Response> {
   const rel = p.replace(/^\/+/, "");
   const ext = rel.split(".").pop()?.toLowerCase() ?? "";
   if (!MIME[ext]) return text("Introuvable", 404);
-  try {
-    const file = new URL(rel, SITE);
-    if (!file.pathname.startsWith(SITE.pathname)) return text("Introuvable", 404);
-    if (ext === "html") {
-      // La clé « anon » est publique par conception : elle est injectée à la volée, jamais écrite dans le dépôt.
-      // Clé publique des notifications (VAPID) : publique elle aussi ; vide = notifications non proposées.
-      let html = (await Deno.readTextFile(file)).replaceAll("__SUPABASE_ANON_KEY__", ANON_KEY).replaceAll("__VAPID_PUBLIC_KEY__", VAPID_PUBLIC);
-      // Script synchrone en tête de page : il installe ses journaux (erreurs, requêtes en échec) avant le code de la page.
-      if (DEV_TAG) html = html.replace("<head>", "<head>" + DEV_TAG);
-      return new Response(html, {
-        headers: { "Content-Type": MIME.html, "Cache-Control": "no-cache", ...(APP_ENV === "dev" ? { "X-Robots-Tag": "noindex, nofollow" } : {}), ...SEC, "Content-Security-Policy": CSP },
-      });
-    }
-    const data = await Deno.readFile(file);
-    // Scripts (editeur.js) : toujours revalidés, sinon un appareil garderait une heure un éditeur plus vieux que la page.
-    // Polices (site/fonts) : ne changent jamais de contenu sous le même nom, gardées 30 jours.
-    const cache = ext === "js" ? "no-cache" : ext === "woff2" ? "public, max-age=2592000" : "public, max-age=3600";
-    return new Response(data, { headers: { "Content-Type": MIME[ext], "Cache-Control": cache, ...SEC } });
-  } catch (_) {
-    return text("Introuvable", 404);
+  let job = files.get(rel);
+  if (!job) {
+    job = prepare(rel, ext);
+    files.set(rel, job);
+    // Fichier absent : on ne le garde pas en mémoire (une adresse inventée ne doit pas remplir la table)
+    job.then((e) => { if (!e) files.delete(rel); });
   }
+  const e = await job;
+  if (!e) return text("Introuvable", 404);
+  const h: Record<string, string> = { "Content-Type": e.type, "Cache-Control": e.cache, ETag: e.etag, ...SEC };
+  if (e.br) h["Vary"] = "Accept-Encoding";
+  if (e.html) {
+    if (APP_ENV === "dev") h["X-Robots-Tag"] = "noindex, nofollow";
+    h["Content-Security-Policy"] = CSP;
+  }
+  const inm = req.headers.get("if-none-match");
+  if (inm && inm.split(",").some((x) => x.trim().replace(/^W\//, "") === e.etag.slice(2))) return new Response(null, { status: 304, headers: h });
+  let body = e.raw;
+  if (e.br && accepts(req, "br")) { body = e.br; h["Content-Encoding"] = "br"; }
+  else if (e.gz && accepts(req, "gzip")) { body = e.gz; h["Content-Encoding"] = "gzip"; }
+  h["Content-Length"] = String(body.byteLength);
+  return new Response(req.method === "HEAD" ? null : body, { headers: h });
 }
 
 // --- Photos envoyées depuis le téléphone (table noel_photos, jamais modifiées : mises en cache un an) -----
+// Les plus demandées restent en mémoire (24 Mo au plus, les plus anciennes sortent d'abord) : une liste ouverte par toute la famille
+// ne relit pas chaque photo dans la base.
+const photos = new Map<string, Uint8Array<ArrayBuffer>>();
+let photoBytes = 0;
+const PHOTO_MEM = 24_000_000;
+const photoRes = (bytes: Uint8Array<ArrayBuffer>) =>
+  new Response(bytes, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable", "Content-Length": String(bytes.byteLength), ...SEC } });
 async function servePhoto(id: string): Promise<Response> {
+  const hit = photos.get(id);
+  if (hit) { photos.delete(id); photos.set(id, hit); return photoRes(hit); }   // remise en fin de file : récemment servie
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   try {
     const r = await fetch(POSTGREST + "/rpc/noel_photo_get", {
@@ -130,7 +184,11 @@ async function servePhoto(id: string): Promise<Response> {
     const b64 = r.ok ? await r.json() : null;
     if (typeof b64 !== "string" || !b64) return text("Introuvable", 404);
     const bytes = Uint8Array.from(atob(b64.replace(/\s/g, "")), (c) => c.charCodeAt(0));
-    return new Response(bytes, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=31536000, immutable", ...SEC } });
+    if (bytes.byteLength < 1_000_000 && !photos.has(id)) {
+      photos.set(id, bytes); photoBytes += bytes.byteLength;
+      for (const [k, v] of photos) { if (photoBytes <= PHOTO_MEM) break; photos.delete(k); photoBytes -= v.byteLength; }
+    }
+    return photoRes(bytes);
   } catch (_) {
     return text("Indisponible", 503);
   }
@@ -208,7 +266,7 @@ Deno.serve({ port: PORT }, async (req, info) => {
   if (photo) return servePhoto(photo[1]);
   const denied = await devAccessDenied(req);
   if (denied) return denied;
-  return serveStatic(p);
+  return serveStatic(req, p);
 });
 
 // --- Serveur interne (loopback seulement) ----------------------------------

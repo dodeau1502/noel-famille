@@ -1,5 +1,5 @@
 // Service worker de la liste de Noël (enregistré par la page, portée « / »).
-// 1. Sans réseau : la page, ses polices et ses icônes restent disponibles. Page et scripts : réseau d'abord (une mise en ligne se voit
+// 1. Sans réseau ou pendant une maintenance du serveur : la page, ses polices et ses icônes restent disponibles. Page et scripts : réseau d'abord (une mise en ligne se voit
 //    tout de suite), copie seulement si le réseau ne répond pas. Polices et photos envoyées (/photo/…, jamais modifiées) : copie d'abord.
 //    Les données (listes) ne passent PAS par ici : la page garde ses dernières réponses elle-même (voir « Sans réseau » dans index.html).
 // 2. Notifications : affiche ce que le serveur envoie (titre, texte, écran à ouvrir), ouvre le site au toucher.
@@ -19,16 +19,36 @@ self.addEventListener("activate", (e) => {
 
 const keep = (r) => r && r.ok && r.status === 200 && r.type === "basic" && !r.redirected;
 
-async function networkFirst(req, key) {
+// Pause du serveur (page d'attente de maintenance en 503, Traefik en 502/504 pendant un redémarrage, ou son « 404 page not found »
+// en texte quand aucune route ne répond) : on rend la dernière copie de la page, qui s'affiche avec ses données gardées et un bandeau
+// « petite pause » (index.html). Sans copie (toute première visite), la page d'attente reste visible.
+const pause = (req, r) => r.status === 502 || r.status === 503 || r.status === 504 ||
+  (req.mode === "navigate" && r.status === 404 && !(r.headers.get("content-type") || "").includes("html"));
+
+// Réseau très lent (une barre, train) : après WAIT ms, la copie gardée s'affiche ; la réponse du réseau, quand elle arrive, remplace
+// la copie pour la prochaine ouverture. La copie n'est réécrite que si la version a changé (ETag du serveur).
+const WAIT = 5000;
+async function networkFirst(req, key, e) {
   const c = await caches.open(CACHE);
-  try {
-    const r = await fetch(req);
-    if (keep(r)) c.put(key, r.clone());
+  const net = fetch(req).then(async (r) => {
+    if (keep(r)) {
+      const old = await c.match(key);
+      const tag = r.headers.get("etag");
+      if (!old || !tag || old.headers.get("etag") !== tag) await c.put(key, r.clone());
+    } else if (pause(req, r)) return (await c.match(key)) || r;
     return r;
+  });
+  if (e) e.waitUntil(net.catch(() => {}));
+  let timer;
+  const slow = new Promise((ok) => { timer = setTimeout(ok, WAIT); }).then(() => c.match(key)).then((old) => old || net);
+  try {
+    return await Promise.race([net, slow]);
   } catch (err) {
     const old = await c.match(key);
     if (old) return old;
     throw err;
+  } finally {
+    clearTimeout(timer);
   }
 }
 async function cacheFirst(req, name, max) {
@@ -47,10 +67,10 @@ self.addEventListener("fetch", (e) => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== "GET" || u.origin !== location.origin) return;
   if (u.pathname.startsWith("/rest/") || u.pathname.startsWith("/functions/") || u.pathname === "/healthz") return;
-  if (req.mode === "navigate" || u.pathname === "/" || u.pathname === "/index.html") return e.respondWith(networkFirst(req, "/"));
+  if (req.mode === "navigate" || u.pathname === "/" || u.pathname === "/index.html") return e.respondWith(networkFirst(req, "/", e));
   if (u.pathname.startsWith("/fonts/")) return e.respondWith(cacheFirst(req, CACHE));
   if (u.pathname.startsWith("/photo/")) return e.respondWith(cacheFirst(req, PHOTOS, PHOTOS_MAX));
-  if (/\.(js|png|webmanifest|txt)$/.test(u.pathname)) return e.respondWith(networkFirst(req, u.pathname));
+  if (/\.(js|png|webmanifest|txt)$/.test(u.pathname)) return e.respondWith(networkFirst(req, u.pathname, e));
 });
 
 // --- Notifications ---------------------------------------------------------

@@ -57,7 +57,11 @@ const R = {
   _as: a => { AS = a.id; return {ok:true}; },
   _admin: a => { me.admin = !!a.on; return {ok:true}; },
 };
+// Maintenance simulée (comme maintenance/nginx.conf : tout en 503 avec la page d'attente) : GET /_maint?on=1, puis /_maint?on=0
+let MAINT = false; const WAIT = path.resolve(HERE, "../../maintenance/index.html");
 http.createServer((req, res) => {
+  if(req.url.startsWith("/_maint")){ MAINT = req.url.includes("on=1"); return res.end("maint " + MAINT); }
+  if(MAINT){ res.statusCode = 503; res.setHeader("content-type", "text/html; charset=utf-8"); res.setHeader("retry-after", "30"); return res.end(fs.readFileSync(WAIT)); }
   if(req.method === "POST" && req.url.startsWith("/rest/v1/rpc/")){
     let b = ""; req.on("data", c => b += c); req.on("end", () => {
       const fn = req.url.split("/").pop(), f = R[fn], a = b ? JSON.parse(b) : {};

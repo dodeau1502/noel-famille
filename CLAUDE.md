@@ -217,7 +217,9 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   pris par un autre → bloc « Déjà pris · N » en bas, lignes compactes (`miniHtml`) ; après « Je l'offre », message avec « Annuler » (`toast(text, undo)`).
   Liste décorée avec stickers (`.pal.fixe`) : ancienne géométrie gardée (photo 112 px, boutons empilés, zone de 124 px) pour ne pas déplacer les stickers.
 - Ma liste : « Ajouter une idée » + « 🎨 Décorer » sur une ligne ; « Décorer » n'est PLUS dans le profil (choix de Dorian).
-- Profil en lignes groupées (Moi, Affichage avec fond Auto / Clair / Sombre `themeMode`, Le site, Administration).
+- Profil en lignes groupées (Moi, Affichage avec fond Auto / Clair / Sombre `themeMode`, Le site, Administration). « Moi » (3 décembre, demande de Dorian) :
+  prénom et anniversaires (le mien, puis ceux des listes gérées) se LISENT d'abord (`vrow` : libellé, valeur, « ✏️ Modifier ») ; le toucher ouvre la modification
+  sur place (`pedit` = `name` ou `bd:<id>`, `peditSet`), « Enregistrer » / « Annuler » / Échap ; refermée après l'enregistrement et à chaque changement d'écran.
 - « 💡 Une suggestion pour le site » (`#idee`, migration `2026-12-16-noel-suggestions`) : chacun écrit (`noel_suggest`, 1 000 caractères,
   10 par heure, table `noel_suggestions` fermée, jamais effacée) ; l'administrateur les lit sous le formulaire (`noel_suggestions`) et coche « ✓ Lu »
   (`noel_suggestion_done`). Réponses (migration `2026-12-20-noel-reponses`) : l'administrateur répond sous chaque suggestion
@@ -431,6 +433,17 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Sans réseau : `site/sw.js` (service worker) garde la page, les polices, les icônes (réseau d'abord) et les photos `/photo/` (copie d'abord).
   La page garde les dernières réponses de `noel_home`, `noel_faces`, `noel_list` (`localStorage` `off:…`, effacées à la connexion et à la
   déconnexion) et les rend si le réseau ou le serveur manque (`e.net`), avec le bandeau « 📴 Pas de réseau » ; rien ne peut être changé.
+- Maintenance (page d'attente en 503) ou redémarrage (502, 504, « 404 » en texte de Traefik) : `sw.js` (`pause`) rend la dernière copie de la
+  page au lieu de la page d'attente, et `post` marque l'erreur `pause` : bandeau « 🛠️ Petite mise à jour du site » (`offline = "pause"`,
+  `offlineHtml`), actions refusées avec « Le site se met à jour. Réessaie dans une minute. » ; `tick` (20 s) fait revenir le site tout seul.
+  Sans copie sur l'appareil (toute première visite), la page d'attente reste visible. Essai : `design/essai/serve.mjs`, `GET /_maint?on=1` / `on=0`.
+- Rapidité (3 décembre, demande de Dorian) : `load()` lance ses lectures EN MÊME TEMPS (`Promise.all` : accueil, visages, liste ouverte et
+  nouveautés, puis ce qui dépend de la liste), jamais à la suite. `noel_faces` n'est relu qu'au plus une fois par minute (`facesAt`), et
+  après toute fonction hors de `READS` (lectures et actions sur les cadeaux) ; nouvelle fonction qui change photos, prénoms, styles ou réglages
+  du compte : ne PAS l'ajouter à `READS`. `tick` saute un tour si un chargement est en cours (`loading`). `checkCapture` part avec `load()`,
+  réponse gardée 10 min. Serveur : fichiers de `site/` lus, préparés et compressés une fois (Brotli 11 et gzip, `prepare`), servis de la
+  mémoire avec un ETag (304 au rechargement) ; photos `/photo/` gardées en mémoire (24 Mo). `sw.js` : la copie de la page s'affiche si le réseau
+  met plus de 5 s (`WAIT`), et n'est réécrite que si l'ETag change.
 - Délai : 20 s pour la base, 90 s pour la lecture d'un lien (`post(path, body, ms)`) et d'une capture.
 - Sécurité du serveur : la page est servie avec une `Content-Security-Policy` (`CSP` de `server/main.ts` : scripts et styles en ligne, polices
   Google, images https, requêtes vers notre serveur seulement ; pas sur `sw.js`) ; `noel-link` et `noel-capture` reçoivent les en-têtes `SEC`

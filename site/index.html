@@ -760,6 +760,13 @@
   .seg button[aria-pressed="true"]{background:var(--main); color:var(--main-ink); box-shadow:0 1px 3px #0003}
   .seg button[aria-pressed="true"]::before,.seg label:has(input:checked)::before{content:"✓"; margin-right:5px; font-weight:800}
   .group .birth{display:flex; flex-direction:row; flex-wrap:wrap}
+  .vrow .grow small{order:-1; color:var(--muted); font-size:.85rem}
+  .vrow .grow b{font-size:1.1rem}
+  .vrow .grow b.muted{font-weight:500; color:var(--muted)}
+  .vedit{flex:none; color:var(--main); font-weight:700; font-size:.92rem; white-space:nowrap}
+  .vform{background:var(--soft)}
+  .vform .birth .field{flex:1 1 7em; width:auto}
+  .vact{gap:8px; align-items:center}
 
   /* Gérer la famille */
   .navrow{min-height:68px}
@@ -1278,6 +1285,13 @@ let faces = {}, myLogin = "";                       // photos de profil visibles
 let auras = {}, creators = {};                        // apparence du créateur (administrateur), noel_faces.auras ; prénoms des créateurs (badge ✦), noel_faces.creators
 let styles = {}, sdraft = null, ddraft = null, copyFrom = 0;   // styles des listes visibles ; réglage en cours (écran « Personnaliser ») ; décor du cadeau en cours ; liste dont je copie l'apparence
 let pname = null;                                  // prénom en cours de saisie sur le profil
+let pedit = "";                                    // réglage du profil ouvert en modification : "name", "bd:<id>" ou rien
+function peditSet(k){
+  const was = pedit; pedit = k; pname = null; error = ""; render();
+  const f = app.querySelector("[data-pfocus]");
+  if(f){ f.focus(); if(f.select) f.select(); } else if(was) app.querySelector(`[data-pedit="${CSS.escape(was)}"]`)?.focus();
+}
+document.addEventListener("keydown", e => { if(e.key === "Escape" && pedit && e.target.closest && e.target.closest(".vform")) peditSet(""); });
 let draft = null;                                  // cadeau en cours d'ajout ou de modification
 let news = {};                                     // idées ajoutées depuis ma dernière ouverture, par personne
 let fresh = {owner:0, ids:new Set()};              // celles de la liste ouverte, marquées « Nouveau » jusqu'au retour à l'accueil
@@ -1307,7 +1321,9 @@ async function post(path, body, ms = 20000){
     throw Object.assign(new Error(e && e.name === "TimeoutError" ? "Le site ne répond pas. Vérifie ta connexion, puis réessaie." : "Pas de connexion internet. Réessaie."), {net:true});
   }
   const d = await r.json().catch(()=>null);
-  if(!r.ok || !d) throw Object.assign(new Error("Une erreur est survenue. Réessaie dans un instant."), {net:r.status >= 500});
+  // 502, 503, 504 : le serveur fait une pause (maintenance, mise en ligne) ; la page continue avec sa copie (« Sans réseau »)
+  const pause = r.status === 502 || r.status === 503 || r.status === 504;
+  if(!r.ok || !d) throw Object.assign(new Error(pause ? "Le site se met à jour. Réessaie dans une minute." : "Une erreur est survenue. Réessaie dans un instant."), {net:r.status >= 500, pause});
   return d;
 }
 /* ---------- Sans réseau ----------
@@ -1319,14 +1335,23 @@ const OFF_READ = new Set(["noel_home", "noel_faces", "noel_list"]);
 let offline = false;
 const offKey = (fn, args) => "off:" + fn + ":" + (args.p_member || "");
 function offClear(){ try{ Object.keys(localStorage).filter(k => k.startsWith("off:")).forEach(k => localStorage.removeItem(k)); }catch(e){} }
+// Lectures, et actions qui ne touchent qu'aux cadeaux ou aux messages : noel_faces (photos, prénoms, styles des listes, bêta, mode simple)
+// n'en dépend pas. Toute autre fonction peut le changer : il sera relu au prochain chargement.
+const READS = new Set([...OFF_READ, "noel_news", "noel_seen", "noel_trash", "noel_style_likes", "noel_birthday_wishes", "noel_souvenirs",
+  "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
+  "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
+  "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
+  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add"]);
+let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
+  if(!READS.has(fn)) facesAt = 0;
   const cached = OFF_READ.has(fn) && args && args.p_token;
   let d;
   try{ d = await post("/rest/v1/rpc/" + fn, args); }
   catch(e){
     const copy = e.net && cached ? store.get(offKey(fn, args)) : "";
     if(!copy) throw e;
-    offline = true;
+    offline = e.pause ? "pause" : true;
     return JSON.parse(copy);
   }
   offline = false;
@@ -1334,7 +1359,9 @@ async function rpc(fn, args){
   if(cached) store.set(offKey(fn, args), JSON.stringify(d));
   return d;
 }
-const OFFLINE = `<p class="offline" role="status">📴 <span><b>Pas de réseau.</b> Tu vois la dernière version gardée sur ce téléphone. Pour offrir ou modifier, attends le retour du réseau.</span></p>`;
+const OFFLINE_NET = `<p class="offline" role="status">📴 <span><b>Pas de réseau.</b> Tu vois la dernière version gardée sur ce téléphone. Pour offrir ou modifier, attends le retour du réseau.</span></p>`;
+const OFFLINE_PAUSE = `<p class="offline" role="status">🛠️ <span><b>Petite mise à jour du site.</b> Tu vois la dernière version gardée sur cet appareil. Pour offrir ou modifier, attends quelques minutes : tout revient tout seul.</span></p>`;
+const offlineHtml = () => offline === "pause" ? OFFLINE_PAUSE : offline ? OFFLINE_NET : "";
 window.addEventListener("online", () => { if(offline && token && !pre) show(); });
 const api = (fn, args = {}) => rpc(fn, {p_token:token, ...args});
 
@@ -1347,13 +1374,13 @@ const plural = n => n === 0 ? "liste vide" : n + (n > 1 ? " cadeaux" : " cadeau"
 const freeText = n => n === 0 ? "tout est pris" : n > 1 ? n + " encore libres" : "1 encore libre";
 const errHtml = () => error ? `<p class="err" role="alert">${esc(error)}</p>` : "";
 const GIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>';
-const picture = (u, cls = "", emoji = "") => `<div class="img ${cls}${!imgUrl(u) && emoji ? " emo" : ""}">${imgUrl(u) ? `<img src="${esc(u)}" alt="" loading="lazy">` : emoji ? `<span aria-hidden="true">${emoji}</span>` : GIFT}</div>`;
+const picture = (u, cls = "", emoji = "") => `<div class="img ${cls}${!imgUrl(u) && emoji ? " emo" : ""}">${imgUrl(u) ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : emoji ? `<span aria-hidden="true">${emoji}</span>` : GIFT}</div>`;
 const COLORS = ["#f2a9a9","#9fdcb4","#f6d58a","#a9d3f0","#e9bcd9","#cbe092","#f6c1a0","#a8dfe0"];
 // Photo de profil, sinon l'initiale sur une pastille de couleur
 function avatar(id, name, cls = ""){
   const st = styleOf(id), photo = /^[a-f0-9]{24}$/.test(faces[id] || "") ? faces[id] : "", letter = esc([...String(name || "?")][0].toUpperCase());
   const au = auraOf(id), dv = au && (au.a || au.h) ? ` divin" data-aura="${au.a || "or"}` : "";
-  return `<i class="ava ${cls}${dv}" aria-hidden="true" style="--c:${COLORS[id % COLORS.length]}" data-letter="${letter}">${dv && au.a ? `<b class="orb"></b>` : ""}${dv && au.h ? `<b class="halo"></b>` : ""}${photo ? `<img src="/photo/${photo}.jpg" alt="">` : st.av || letter}${st.fr ? `<b class="fr fr-${st.fr}">${st.fr === "couronne" ? "👑" : ""}</b>` : ""}</i>`;
+  return `<i class="ava ${cls}${dv}" aria-hidden="true" style="--c:${COLORS[id % COLORS.length]}" data-letter="${letter}">${dv && au.a ? `<b class="orb"></b>` : ""}${dv && au.h ? `<b class="halo"></b>` : ""}${photo ? `<img src="/photo/${photo}.jpg" alt="" decoding="async">` : st.av || letter}${st.fr ? `<b class="fr fr-${st.fr}">${st.fr === "couronne" ? "👑" : ""}</b>` : ""}</i>`;
 }
 /* Personnalisation d'une liste : les listes fermées sont les mêmes que dans la migration 2026-12-08-noel-style
    (supabase/functions/style-parity.test.mjs les compare : tout ce qui est entre ce commentaire et FIN-TABLES-STYLE doit rester autonome) */
@@ -2334,11 +2361,17 @@ function ficheFlush(){
 }
 function profileView(){
   const me = home.me, has = !!faces[me.id], mode = themeMode();
-  const birth = p => `<form class="birth" data-form="birth" data-id="${p.id}">
-      ${managed().length ? `<b style="flex:1 1 100%">${esc(p.name)}</b>` : ""}
-      <select class="field" name="day" aria-label="Jour"><option value="">Jour</option>${Array.from({length:31}, (_, i) => `<option${p.birth && p.birth[1] === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
-      <select class="field" name="month" aria-label="Mois"><option value="">Mois</option>${MOIS.map((x, i) => `<option value="${i + 1}"${p.birth && p.birth[0] === i + 1 ? " selected" : ""}>${x}</option>`).join("")}</select>
-      <button class="btn small">Enregistrer</button>${p.birth ? `<button type="button" class="link" data-nobirth="${p.id}">Effacer</button>` : ""}</form>`;
+  // Chaque réglage se lit d'abord (ligne avec sa valeur) ; le toucher ouvre sa modification sur place (pedit), « Annuler » ou Échap referme
+  const vrow = (k, label, value, empty) => `<button type="button" class="prow vrow" data-pedit="${k}"><span class="grow"><small>${label}</small><b${empty ? ' class="muted"' : ""}>${value}</b></span><span class="vedit">✏️ Modifier</span></button>`;
+  const actions = (save, extra = "") => `<div class="row vact"><button class="btn small">${save}</button><button type="button" class="btn small ghost" data-pedit="">Annuler</button>${extra}</div>`;
+  const bdLabel = p => p.id === me.id ? "Mon anniversaire" : "Anniversaire de " + esc(p.name);
+  const birth = p => pedit !== "bd:" + p.id
+    ? vrow("bd:" + p.id, bdLabel(p), p.birth ? (p.birth[1] === 1 ? "1er" : p.birth[1]) + " " + MOIS[p.birth[0] - 1] : "Pas encore indiqué", !p.birth)
+    : `<form class="vform" data-form="birth" data-id="${p.id}"><b>${bdLabel(p)}</b>
+      <div class="birth"><select class="field" name="day" aria-label="Jour" data-pfocus><option value="">Jour</option>${Array.from({length:31}, (_, i) => `<option${p.birth && p.birth[1] === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
+      <select class="field" name="month" aria-label="Mois"><option value="">Mois</option>${MOIS.map((x, i) => `<option value="${i + 1}"${p.birth && p.birth[0] === i + 1 ? " selected" : ""}>${x}</option>`).join("")}</select></div>
+      <p class="muted">Facultatif : la famille sera prévenue un mois avant.</p>
+      ${actions("Enregistrer", p.birth ? `<button type="button" class="link" data-nobirth="${p.id}">Effacer</button>` : "")}</form>`;
   return `<h1>Mon profil</h1>
   ${errHtml()}
   <section class="me-head">${avatar(me.id, me.name, "xl")}
@@ -2346,13 +2379,12 @@ function profileView(){
     ${has ? `<button type="button" class="link" data-noface>Retirer</button>` : ""}</div></section>
   <h2>Moi</h2>
   <section class="card group">
-    <form data-form="profile">
-      <label>Mon prénom (vu par la famille)<input type="text" name="name" required maxlength="40" autocomplete="given-name" value="${esc(pname ?? me.name)}"></label>
-      <button class="btn small" style="align-self:flex-start">Enregistrer le prénom</button>
+    ${pedit !== "name" ? vrow("name", "Mon prénom, vu par la famille", esc(me.name))
+      : `<form class="vform" data-form="profile">
+      <label>Mon prénom, vu par la famille<input type="text" name="name" required maxlength="40" autocomplete="given-name" value="${esc(pname ?? me.name)}" data-pfocus></label>
       ${myLogin ? `<p class="muted">Pour te connecter, ton identifiant reste <b>${esc(myLogin)}</b>.</p>` : ""}
-    </form>
-    <div class="stack" style="display:flex; flex-direction:column; gap:10px"><b>Anniversaire</b><p class="muted">Facultatif. La famille sera prévenue un mois avant.</p>
-      ${[{id:me.id, name:"Moi", birth:me.birth}, ...managed()].map(birth).join("")}</div>
+      ${actions("Enregistrer")}</form>`}
+    ${[{id:me.id, name:me.name, birth:me.birth}, ...managed()].map(birth).join("")}
     <button type="button" class="prow" data-go="code"><span class="grow"><b>Changer mon code</b><small>Ton code secret à 4 chiffres</small></span>${CHEV}</button>
   </section>
   ${simpleMode ? "" : ficheHtml()}
@@ -3234,8 +3266,13 @@ function fromPage(p){
 /* ---------- Photos et captures d'écran envoyées depuis l'appareil ---------- */
 let reading = false;   // capture en cours de lecture
 let captureOn = false; // lecture des captures activée sur le serveur (clé Gemini posée)
-async function checkCapture(){
-  try{ const r = await fetch(location.origin + "/functions/v1/noel-capture", {cache:"no-store"}); captureOn = !!(r.ok && (await r.json()).on); }catch(e){ captureOn = false; }
+// Réponse gardée 10 minutes (elle ne change qu'avec la configuration du serveur) ; une seule demande à la fois
+let captureAt = 0, captureP = null;
+function checkCapture(){
+  if(Date.now() - captureAt < 600000) return Promise.resolve();
+  return captureP || (captureP = fetch(location.origin + "/functions/v1/noel-capture", {cache:"no-store", signal:AbortSignal.timeout(10000)})
+    .then(async r => { captureOn = !!(r.ok && (await r.json()).on); captureAt = Date.now(); })
+    .catch(() => { captureOn = false; }).finally(() => { captureP = null; }));
 }
 // Image de l'appareil → JPEG réduit (côté le plus long ≤ max), recadré si box ([ymin, xmin, ymax, xmax] de 0 à 1000). Renvoie le base64.
 async function shrink(file, max, quality, box){
@@ -3713,7 +3750,7 @@ function syncBg(){
   if(bg.innerHTML !== html) bg.innerHTML = html;
   bg.style.background = getComputedStyle(bg.firstChild).getPropertyValue("--bg") || "";
 }
-function toLogin(note){ token = ""; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; paint(loginView(note)); }
+function toLogin(note){ token = ""; facesAt = 0; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -3728,7 +3765,7 @@ function render(){
   trailOn = false;                          // listView le remet sur la liste du créateur
   if(asMode && !home.me.admin) setAs("");
   app.dataset.r = r.split("/")[0] || "accueil";   // mise en page de l'écran sur ordinateur (CSS main[data-r])
-  paint((offline ? OFFLINE : "") + asBar() + screen(r) + tabsHtml());
+  paint(offlineHtml() + asBar() + screen(r) + tabsHtml());
   if(burstPending){ const k = burstPending; burstPending = false; playEffect(k); }
   scratchInit(app, openGate);
   if(sdraft && typeof edAfterPaint === "function") edAfterPaint();   // éditeur : accrocher les stickers qui ne le sont pas encore
@@ -3880,7 +3917,7 @@ function screen(r){
   if(r.startsWith("liste/") && list) return tri && tri.id === list.member.id ? triView() : listView();
   if(r.split("/")[0] === "livre" && list && feat("livre")) return bookView();
   if((r.startsWith("ajouter") || r.startsWith("modifier/")) && draft) return editView();
-  if(r.split("/")[0] === "famille" && admin) return adminView();
+  if(r.split("/")[0] === "famille" && admin && admin.members) return adminView();
   if(r === "offre") return offerView();
   if(r.split("/")[0] === "style" && sdraft) return styleView();
   if(r === "profil") return profileView();
@@ -3902,42 +3939,58 @@ const needEditor = () => editorP || (editorP = new Promise((ok, ko) => {
   s.onerror = () => { editorP = null; s.remove(); ko(new Error("Je n'arrive pas à ouvrir l'éditeur. Vérifie ta connexion, puis réessaie.")); };
   document.head.appendChild(s);
 }));
-// Données de l'écran courant
+// Données de l'écran courant. Toutes les lectures indépendantes partent EN MÊME TEMPS (un aller-retour au lieu de 3 à 8 à la suite) :
+// d'abord l'accueil, les visages et la liste ouverte, puis tout ce qui dépend de la liste. noel_faces (photos, styles, réglages du compte)
+// n'est relu qu'au plus une fois par minute pendant la navigation et le rafraîchissement, et toujours après une action (facesAt remis à 0 par rpc).
 async function load(){
   const r = route();
-  const h = await api("noel_home");
-  // Les photos de profil ne doivent jamais empêcher d'afficher les listes
-  const f = await api("noel_faces").catch(()=>null);
-  let l = null, a = null;
+  const [page, a1, a2] = r.split("/"), asked = +(page === "modifier" ? a2 : a1);
   // liste/3 · ajouter/3 · modifier/12/3 : le dernier nombre est la personne ; sans lui, c'est moi
-  const [page, a1, a2] = r.split("/"), who = +(page === "modifier" ? a2 : a1) || h.me.id;
-  if(page === "liste" || page === "livre" || page === "modifier" || (page === "ajouter" && a1)) l = await api("noel_list", {p_member:who});
-  if(page === "style") l = await api("noel_list", {p_member:who}).catch(()=>null);    // pour l'aperçu sur la vraie liste
-  if(page === "style") await needEditor();
-  const sg = page === "idee" && h.me.admin ? (await api("noel_suggestions")).suggestions : null;
-  // Mes suggestions et les réponses de Dorian (#idee) ; dans le profil, seulement pour signaler une réponse pas encore lue
-  // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
-  const lk = page === "liste" && l && feat("bravo") ? await api("noel_style_likes", {p_member:who}).catch(()=>null) : null;
-  // Vœux d'anniversaire : seulement le jour même (la base revérifie) ; un échec n'empêche jamais d'afficher la liste
-  const bw = page === "liste" && l && feat("anniv") && birthIn(l.member && l.member.birth) === 0 ? await api("noel_birthday_wishes", {p_member:who}).catch(()=>null) : null;
-  // Livre des cadeaux : souvenirs des cadeaux reçus (la personne et qui gère sa liste)
-  const sv = (page === "livre" || page === "liste") && l && feat("livre") && (l.mine || l.manage) && (l.received || []).length ? await api("noel_souvenirs", {p_member:who}).then(x => x.souvenirs).catch(()=>null) : null;
-  const ms = (page === "idee" || page === "profil") && !h.me.admin && feat("reponses") ? await api("noel_my_suggestions").then(x => x.suggestions).catch(()=>null) : null;
+  const wantList = page === "liste" || page === "livre" || page === "modifier" || (page === "ajouter" && a1) || page === "style";
+  const getList = w => page === "style" ? api("noel_list", {p_member:w}).catch(()=>null) : api("noel_list", {p_member:w});   // style : pour l'aperçu sur la vraie liste
+  const guess = asked || (home && home.me.id) || 0;
+  const wantFaces = !facesAt || Date.now() - facesAt > 60000;
+  loading++;
+  try{
+  // Les photos de profil ne doivent jamais empêcher d'afficher les listes
+  const [h, f, l0, n] = await Promise.all([
+    api("noel_home"),
+    wantFaces ? api("noel_faces").catch(()=>null) : null,
+    wantList && guess ? getList(guess) : null,
+    // Nouveautés (accueil) : un échec ne doit pas empêcher d'afficher les listes
+    r ? null : api("noel_news").catch(()=>null),
+    page === "style" ? needEditor() : null,
+  ]);
+  const who = asked || h.me.id;
+  const l = !wantList ? null : guess === who ? l0 : await getList(who);
+  const isList = page === "liste" && l;
   const stats = page === "createur" && a1 === "stats" && h.me.admin;
-  const bf = (page === "beta" || stats) && h.me.admin ? await api("noel_features").catch(()=>null) : null;
-  // Salle des machines : un échec n'empêche pas d'afficher le reste (base pas encore à jour, serveur lent)
-  let mc = null;
-  if(stats){
-    const t0 = performance.now();
-    const hz = await fetch("/healthz", {cache:"no-store"}).then(x => ({ok:x.ok, ms:Math.round(performance.now() - t0), started:x.headers.get("X-Started") || ""})).catch(() => ({ok:false}));
-    mc = {hz, bf, st:await api("noel_admin_stats").catch(e => ({error:e.code || "net"}))};
-  }
-  if(page === "famille" && h.me.admin){ a = await api("noel_admin"); a.views = (await api("noel_admin_views")).members; }
-  let t = [];
-  if(page === "liste" && l && (l.mine || l.manage || h.me.admin)) t = (await api("noel_trash", {p_member:who}).catch(e => { if(offline) return {gifts:[]}; throw e; })).gifts;
-  // Nouveautés : un échec ne doit pas empêcher d'afficher les listes
-  const seen = page === "liste" && l && !l.mine ? await api("noel_seen", {p_member:who}).catch(()=>null) : null;
-  const n = r ? null : await api("noel_news").catch(()=>null);
+  const bfP = (page === "beta" || stats) && h.me.admin ? api("noel_features").catch(()=>null) : null;
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen] = await Promise.all([
+    page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
+    // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
+    isList && feat("bravo") ? api("noel_style_likes", {p_member:who}).catch(()=>null) : null,
+    // Vœux d'anniversaire : seulement le jour même (la base revérifie) ; un échec n'empêche jamais d'afficher la liste
+    isList && feat("anniv") && birthIn(l.member && l.member.birth) === 0 ? api("noel_birthday_wishes", {p_member:who}).catch(()=>null) : null,
+    // Livre des cadeaux : souvenirs des cadeaux reçus (la personne et qui gère sa liste)
+    (page === "livre" || page === "liste") && l && feat("livre") && (l.mine || l.manage) && (l.received || []).length ? api("noel_souvenirs", {p_member:who}).then(x => x.souvenirs).catch(()=>null) : null,
+    // Mes suggestions et les réponses de Dorian (#idee) ; dans le profil, seulement pour signaler une réponse pas encore lue
+    (page === "idee" || page === "profil") && !h.me.admin && feat("reponses") ? api("noel_my_suggestions").then(x => x.suggestions).catch(()=>null) : null,
+    bfP,
+    // Salle des machines : un échec n'empêche pas d'afficher le reste (base pas encore à jour, serveur lent)
+    stats ? (async () => {
+      const t0 = performance.now();
+      const [hz, st] = await Promise.all([
+        fetch("/healthz", {cache:"no-store"}).then(x => ({ok:x.ok, ms:Math.round(performance.now() - t0), started:x.headers.get("X-Started") || ""})).catch(() => ({ok:false})),
+        api("noel_admin_stats").catch(e => ({error:e.code || "net"})),
+      ]);
+      return {hz, bf:await bfP, st};
+    })() : null,
+    page === "famille" && h.me.admin ? Promise.all([api("noel_admin"), api("noel_admin_views")]).then(([x, v]) => { x.views = v.members; return x; }) : null,
+    isList && (l.mine || l.manage || h.me.admin) ? api("noel_trash", {p_member:who}).catch(e => { if(offline) return {gifts:[]}; throw e; }).then(x => x.gifts) : [],
+    // Liste ouverte : ce qui est nouveau pour moi
+    isList && !l.mine ? api("noel_seen", {p_member:who}).catch(()=>null) : null,
+  ]);
   if(!r) fresh = {owner:0, ids:new Set()};
   if(seen){
     if(fresh.owner !== who) fresh = {owner:who, ids:new Set()};
@@ -3948,7 +4001,7 @@ async function load(){
   if(n) news = n.news;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
-  if(f){ faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); }
+  if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); }
   if(page === "style"){
     const sid = +a1 || h.me.id, ok = sid === h.me.id ? h.me.hasList !== false : (h.managed || []).some(x => x.id === sid);
     if(!ok) return go("profil");
@@ -3963,10 +4016,11 @@ async function load(){
     const g = l && l.gifts.find(x => x.id === +a1);
     if(g && (!ddraft || ddraft.id !== g.id)) ddraft = {id:g.id, ...cleanDeco(g.deco)};
   }
+  }finally{ loading--; }
 }
 async function show(){
   const r = route();
-  error = ""; confirming = ""; pname = null; opened.clear(); danger = {key:"", step:0}; famView = false; tri = null;
+  error = ""; confirming = ""; pname = null; pedit = ""; opened.clear(); danger = {key:"", step:0}; famView = false; tri = null;
   if(!r.startsWith("style")) sdraft = null;
   if(!r.startsWith("modifier/")) ddraft = null;
   const inv = r.match(/^inv=([a-f0-9]{32})$/);
@@ -3986,13 +4040,13 @@ async function show(){
   // Connexion faite après un envoi du favori : on reprend l'ajout
   if(r === "" && session.get()){ history.replaceState(null, "", location.pathname + "#ajouter"); return show(); }
   if(r !== "famille/ajouter") person = newPerson();
-  if(r.startsWith("ajouter") || r.startsWith("modifier/")) await checkCapture();
+  const cap = r.startsWith("ajouter") || r.startsWith("modifier/") ? checkCapture() : null;   // en même temps que load()
   pool = null;
   if(r === "ajouter"){ const p = session.get(); session.del(); draft = p ? fromPage(p) : {step:1}; }
   else if(r.startsWith("ajouter")) draft = {step:1};
   else if(!r.startsWith("modifier/")) draft = null;
   try{
-    await load();
+    await Promise.all([load(), cap]);
     if(r.startsWith("ajouter/")) Object.assign(draft, {owner:list.member.id, ownerName:list.member.name});
     // Sans liste à soi (favori, adresse « #ajouter ») : la première liste gérée
     if(r === "ajouter" && home.me.hasList === false && managed()[0]) Object.assign(draft, {owner:managed()[0].id, ownerName:managed()[0].name});
@@ -4147,12 +4201,13 @@ app.addEventListener("submit", async e=>{
     const day = +f.elements.day.value || null, month = +f.elements.month.value || null, id = +f.dataset.id;
     if(!day !== !month){ error = "Choisis le jour et le mois."; render(); return; }
     if(day && new Date(2024, month - 1, day).getMonth() !== month - 1){ error = "Cette date n'existe pas."; render(); return; }
-    return run(()=>api("noel_birthday", {p_member:id, p_month:month, p_day:day}), day ? "Anniversaire enregistré ✓" : "Anniversaire effacé");
+    return run(async()=>{ await api("noel_birthday", {p_member:id, p_month:month, p_day:day}); pedit = ""; }, day ? "Anniversaire enregistré ✓" : "Anniversaire effacé");
   }
   if(kind === "profile"){
     const name = v("name"); if(!name) return;
     pname = name;
-    return run(async()=>{ await api("noel_profile_save", {p_name:name}); pname = null; }, "Prénom enregistré ✓");
+    if(name === home.me.name){ pedit = ""; pname = null; render(); return; }
+    return run(async()=>{ await api("noel_profile_save", {p_name:name}); pname = null; pedit = ""; }, "Prénom enregistré ✓");
   }
   if(kind === "person"){
     readPerson(f);
@@ -4218,7 +4273,8 @@ app.addEventListener("click", async e=>{
   if("next" in d){ danger.step++; return render(); }
   if("hold" in d) return;                       // seul l'appui long agit
   if("grestore" in d) return run(()=>api("noel_admin_group_restore", {p_entry:+d.grestore}));
-  if("nobirth" in d) return run(()=>api("noel_birthday", {p_member:+d.nobirth, p_month:null, p_day:null}), "Anniversaire effacé");
+  if("nobirth" in d) return run(async()=>{ await api("noel_birthday", {p_member:+d.nobirth, p_month:null, p_day:null}); pedit = ""; }, "Anniversaire effacé");
+  if("pedit" in d) return peditSet(d.pedit);
   if("recu" in d) return run(async()=>{ await api("noel_gift_received", {p_id:+d.recu}); const back = listBack(); draft = null; location.hash = back; }, "C'est noté : il est dans « Déjà reçus »");
   if("confirm" in d){ readForm(); confirming = d.confirm; error = ""; return render(); }
   if("tip" in d){ store.set(d.tip, "1"); return render(); }
@@ -4376,7 +4432,7 @@ app.addEventListener("error", e=>{ const p = e.target.tagName === "IMG" && e.tar
 const typing = () => { const a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox"; };
 function tick(){
   const r = route();
-  if(!token || pre || busy || confirming || document.hidden || typing() || !(r === "" || r === "offre" || r.startsWith("liste/"))) return;
+  if(!token || pre || busy || loading || confirming || document.hidden || typing() || !(r === "" || r === "offre" || r.startsWith("liste/"))) return;
   load().then(()=>{ if(confirming || r !== route() || typing()) return; error = ""; render(); }).catch(e=>{ if(e.code === "session") fail(e); });
 }
 setInterval(tick, 20000);
