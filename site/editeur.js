@@ -85,7 +85,7 @@ const restore = str => { Object.assign(sdraft, JSON.parse(str)); sdraft.sel = -1
 const VISUAL = ["c", "k", "d", "f", "p", "fm", "ds", "sp", "sd", "an"];
 function copyVisual(fromId){
   const o = cleanStyle(styles[fromId]), r = {};
-  VISUAL.forEach(k => r[k] = o[k]); r.s = o.s.filter(x => x.k !== "i");
+  VISUAL.forEach(k => r[k] = o[k]); r.s = o.s.filter(x => x.k !== "i").map(x => x.a && x.a !== "cv" ? (({a, ...y}) => ({...y, y:8}))(x) : x);
   return r;
 }
 const optBtn = (f, v, label, cur) => `<button type="button" class="btn small" data-opt="${f}:${v}" aria-pressed="${String(cur) === String(v)}">${label}</button>`;
@@ -98,8 +98,8 @@ function canvasHtml(d){
   if(list && list.member && list.member.id === d.id) return listView(st, d.sel);
   const person = edPerson(d), mine = d.id === home.me.id;
   const demoGift = (t, p) => `<li class="gift"><div class="top">${picture("")}<div class="txt"><h3>${t}</h3><p class="price">${p}</p></div></div><div class="acts"></div></li>`;
-  return `${palOpen(st, 'data-canvas aria-label="Aperçu de la liste"', "edit fixe")}${coverHtml(st)}
-    <div class="head">${avatar(person.id, person.name)}<div><h1>${st.ti ? esc(st.ti) : mine ? "Ma liste" : "La liste de " + esc(person.name)}</h1></div></div>${decorHtml(st)}${voeuxHtml(st)}
+  return `${palOpen(st, 'data-canvas aria-label="Aperçu de la liste"', "edit")}<div class="cvz" data-anc="cv">${coverHtml(st)}
+    <div class="head">${avatar(person.id, person.name)}<div><h1>${st.ti ? esc(st.ti) : mine ? "Ma liste" : "La liste de " + esc(person.name)}</h1></div></div>${decorHtml(st)}${voeuxHtml(st)}${stkAt(st, "cv", d.sel)}</div>${postits(st, "cv", d.sel)}
     <ul class="gifts">${demoGift("Un cadeau", "25 €")}${demoGift("Un autre", "40 €")}</ul>${signatureHtml(st)}${stickersHtml(st, d.sel)}</div>`;
 }
 // Outils du sticker choisi (à la place des onglets)
@@ -132,7 +132,7 @@ function panelHtml(d, person, mine){
       <button type="button" class="btn small ghost" data-addk="r"${full ? " disabled" : ""}>🎀 Ruban</button>
       <button type="button" class="btn small ghost" data-addk="w"${full ? " disabled" : ""}>📎 Scotch</button>
       <label class="btn small ghost">🖼️ Ma photo<input type="file" accept="image/*" data-stkphoto hidden${full || nS("i") >= STK_PHOTO ? " disabled" : ""}></label></div>
-    <p class="muted">Bulle : 24 caractères. Post-it : 40, trois au plus. Photo : trois au plus.</p>
+    <p class="muted">Bulle : ${STK_TXT_B} caractères. Post-it : ${STK_TXT_P}, trois au plus. Photo : trois au plus.</p>
     <p class="muted">Les stickers</p><div class="row">${optBtn("sd", 0, "Devant", d.sd)}${optBtn("sd", 1, "Derrière", d.sd)}${optBtn("an", 0, "Immobiles", d.an)}${optBtn("an", 1, "Animés", d.an)}</div>`;
   if(d.tab === "co") return `<h2>Couleur et fond</h2><div class="swatches" role="group" aria-label="Couleur">${Object.entries(PAL).map(([k, [label, hex]]) =>
       `<button type="button" class="sw" style="--sw:${hex}" data-sc="${k}" aria-label="${label}" aria-pressed="${!d.k && (d.c || "sapin") === k}"></button>`).join("")}</div>
@@ -172,14 +172,15 @@ function styleView(){
   if(famView) return `<div class="edbar"><b class="grow">👀 Ce que verra ta famille</b><button type="button" class="btn" data-famview>Continuer</button></div>
   <p class="muted famnote">Pas encore enregistré.${d.ou ? ` <button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}</p>
   <div inert>${canvasHtml(Object.assign({}, d, {sel:undefined}))}</div>`;
-  return `<div class="edbar"><button type="button" class="link" data-sexit>← ${mine ? "Ma liste" : "Sa liste"}</button><span class="grow"></span>
+  return `<div class="edbar"><button type="button" class="link" data-sexit style="white-space:nowrap">← Retour</button><span class="grow"></span>
     <button type="button" class="btn ghost ico" data-famview aria-label="Ce que verra ta famille" title="Ce que verra ta famille">👀</button>
     <button type="button" class="btn ghost ico" data-undo aria-label="Annuler"${HIST.u.length ? "" : " disabled"}>↶</button>
     <button type="button" class="btn ghost ico" data-redo aria-label="Rétablir"${HIST.r.length ? "" : " disabled"}>↷</button>
     <button type="button" class="btn" data-savestyle>Enregistrer</button></div>
   ${errHtml()}${d.note ? `<p class="muted">${esc(d.note)}</p>` : ""}
+  ${d.lost ? `<p class="muted">${d.lost > 1 ? d.lost + " stickers sont cachés" : "1 sticker est caché"} : ${d.lost > 1 ? "leur" : "son"} cadeau n'est plus sur la liste. <button type="button" class="link" data-unhide>Les remettre en haut</button></p>` : ""}
   <p class="muted">${mine ? "Voici ta liste comme la famille la verra." : "Voici la liste de " + esc(person.name) + " comme la famille la verra."} Choisis en bas. Touche un sticker pour le bouger.</p>
-  ${feat("decore-moi") ? `<div class="row"><button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button><span class="muted">Encore une fois pour une autre idée.</span></div>` : ""}
+  ${feat("decore-moi") ? `<div class="row"><button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button>${lastLook >= 0 ? `<span class="muted">Encore une fois pour une autre idée.</span>` : ""}</div>` : ""}
   <div data-preview>${canvasHtml(d)}</div>
   ${sheetHtml(d, person, mine)}`;
 }
@@ -191,13 +192,49 @@ function saveStyle(){
   return run(async()=>{ await api("noel_style_save", {p_member:id === home.me.id ? null : id, p_style:style}); HIST.u = []; HIST.r = []; location.hash = "liste/" + id; }, "Style enregistré ✓");
 }
 // Un nouveau sticker se pose au milieu de la partie de la liste qu'on voit (entre la barre du haut et le tiroir), dans la liste
-function spotForNew(n){
+function spotForNew(n, k){
   const c = app.querySelector("[data-canvas]"), bar = app.querySelector(".edbar"), sh = app.querySelector("[data-sheet]");
   const x = 30 + (n * 23) % 40;
   if(!c) return {x, y:18 + (n * 31) % 40};
   const r = c.getBoundingClientRect(), top = Math.max(r.top, bar ? bar.getBoundingClientRect().bottom : 0), bottom = Math.min(r.bottom, sh ? sh.getBoundingClientRect().top : innerHeight);
   const mid = bottom > top ? (top + bottom) / 2 : r.top + 60;
+  // Accroché à l'élément le plus proche du milieu de ce qu'on voit (qui a encore de la place) ; sinon, comme avant, sur toute la liste
+  const cx = r.left + r.width * x / 100, an = ancAt(cx, mid, -1);
+  if(an) return relTo(an, cx, Math.min(an.r.bottom - 20, Math.max(an.r.top + 20, mid)), k);
   return {x, y:Math.round(clampN((mid - r.top) / 6 + (n % 3 - 1) * 4, 2, yMax(r) - 2, 50))};
+}
+// Accroches de la liste dans l'éditeur (attribut data-anc de la page) : couverture, titres de section, haut de chaque carte
+const ancEls = () => [...app.querySelectorAll("[data-canvas] [data-anc]")].filter(el => el.dataset.anc);
+// L'accroche sous un point (sinon la plus proche, surtout en hauteur) qui a encore de la place ; skip = le sticker qu'on déplace
+function ancAt(cx, cy, skip){
+  const used = a => sdraft.s.filter((x, i) => i !== skip && x.a === a).length;
+  return ancEls().map(el => { const r = el.getBoundingClientRect();
+      const dy = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0, dx = cx < r.left ? r.left - cx : cx > r.right ? cx - r.right : 0;
+      return {el, r, a:el.dataset.anc, d:dy * 3 + dx}; })
+    .filter(c => c.r.height > 0 && c.r.width > 0 && used(c.a) < ancMax(c.a)).sort((p, q) => p.d - q.d)[0] || null;
+}
+// Position dans l'accroche : x en % de sa largeur, y en points de 6 px depuis son haut (post-it : bloc dans le fil, seul x compte)
+const relTo = (c, cx, cy, k) => ({a:c.a, x:Math.round(clampN((cx - c.r.left) / c.r.width * 100, 3, 97, 50)),
+  y:k === "p" ? 0 : Math.round(clampN((cy - c.r.top) / 6, 0, Math.min(STK_YMAX, Math.max(0, Math.floor((c.r.height - 8) / 6))), 0))});
+// Après chaque dessin de l'éditeur (render de la page) : les stickers sans accroche (anciens, thème, « Décore pour moi », copie) sont accrochés
+// à l'élément sur lequel ils tombent dans la mise en page de la liste (ordre du propriétaire : rien sur les réservations, règle 1) ;
+// on compte aussi ceux dont l'élément n'existe plus (cadeau retiré ou reçu).
+function edAfterPaint(){
+  if(!sdraft || famView || drag) return;
+  const pal = app.querySelector("[data-canvas]"); if(!pal || !pal.querySelector("[data-anc]")) return;
+  const R = pal.getBoundingClientRect(); if(!R.width) return;
+  let moved = 0, left = 0;
+  if(!sdraft.conv && sdraft.s.some(x => !x.a)){
+    sdraft.conv = true;
+    const old = sdraft.s.map((x, i) => [x, i]).filter(([x]) => !x.a).sort((p, q) => p[0].y - q[0].y);
+    const pts = old.map(([x]) => [R.left + x.x / 100 * R.width, R.top + Math.min(x.y * 6, R.height - 16)]);
+    old.forEach(([x, i], j) => { const c = ancAt(pts[j][0], pts[j][1], i); if(c){ Object.assign(x, relTo(c, pts[j][0], pts[j][1], x.k)); moved++; } else left++; });
+    if(moved && !sdraft.quiet) sdraft.note = "Tes stickers sont maintenant accrochés au titre et aux cadeaux : ils restent à leur place chez tout le monde. Vérifie, puis touche « Enregistrer »."
+      + (left ? ` ${left > 1 ? left + " stickers n'ont" : "1 sticker n'a"} pas trouvé de place : enlève-en un peu.` : "");
+    sdraft.quiet = false;
+  }
+  const have = new Set(ancEls().map(el => el.dataset.anc)), lost = sdraft.s.filter(x => x.a && !have.has(x.a)).length;
+  if(moved || lost !== (sdraft.lost || 0)){ sdraft.lost = lost; render(); }
 }
 // y le plus bas possible : le bas de la liste (même règle que .sp), sans dépasser la borne de la base
 const yMax = r => Math.max(4, Math.min(STK_YMAX, Math.floor((r.height - 16) / 6)));
@@ -205,7 +242,7 @@ const yMax = r => Math.max(4, Math.min(STK_YMAX, Math.floor((r.height - 16) / 6)
 function showSel(){
   const el = app.querySelector(".sp.sel"); if(!el) return;
   const r = el.getBoundingClientRect(), sh = app.querySelector("[data-sheet]"), lim = sh ? sh.getBoundingClientRect().top : innerHeight;
-  if(r.top < 70 || r.bottom > lim) el.scrollIntoView({block:"center", behavior:"smooth"});
+  if(r.top < 70 || r.bottom > lim) el.scrollIntoView({block:"center", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
 }
 
 // Glisser un sticker sur la liste : x en % de la largeur, y en points de 6 px depuis le haut (même règle que .sp) ; l'écran est redessiné au lâcher.
@@ -214,6 +251,7 @@ let drag = null, dragScroll = 0;
 function dragTo(cx, cy){
   const r = drag.box.getBoundingClientRect(), x = sdraft.s[sdraft.sel];
   if(!x || !r.width || !r.height) return;
+  if(x.a) return dragAnc(x, cx, cy);
   x.x = Math.round(clampN((cx - r.left) / r.width * 100, 0, 100, 50)); x.y = Math.round(clampN((cy - r.top) / 6, 0, yMax(r), 50)); drag.moved = true;   // y : même règle que .sp
   // Aimant d'alignement : près du milieu de la liste, ou de la colonne / de la ligne d'un autre sticker, il s'y colle et une fine ligne guide apparaît
   const others = sdraft.s.filter((_, i) => i !== sdraft.sel), near = (vals, v) => vals.reduce((b, w) => Math.abs(w - v) < Math.abs(b - v) ? w : b, Infinity);
@@ -225,6 +263,22 @@ function dragTo(cx, cy){
   drag.sx = sx; drag.sy = sy;
   guide(drag.box, "v", sx); guide(drag.box, "h", sy);
   drag.el.style.setProperty("--x", x.x); drag.el.style.setProperty("--y", x.y);
+}
+// Sticker accroché : il suit le doigt (décalage visuel), l'accroche visée est entourée ; il s'y pose au lâcher (dragEnd).
+// Jamais sur les boutons : les accroches d'une carte ne couvrent que sa partie haute.
+function dragAnc(x, cx, cy){
+  const px = drag.c0[0] + cx - drag.sx, py = drag.c0[1] + cy - drag.sy, c = ancAt(px, py, sdraft.sel);
+  drag.moved = true;
+  drag.el.style.translate = `${cx - drag.sx}px ${cy - drag.sy + scrollY - drag.scroll0}px`;
+  if(drag.t && drag.t.c.el !== (c && c.el)){ drag.t.c.el.classList.remove("edanc"); guide(drag.t.c.el, "v", null); }
+  if(!c){ drag.t = null; return; }
+  const p = relTo(c, px, py, x.k);
+  // Aimant : le milieu de l'élément, ou la colonne d'un autre sticker de la même accroche
+  const others = sdraft.s.filter((o, i) => i !== sdraft.sel && o.a === c.a).map(o => o.x);
+  const nx = [50, ...others].reduce((b, w) => Math.abs(w - p.x) < Math.abs(b - p.x) ? w : b, Infinity), sx = Math.abs(nx - p.x) <= SNAP_X ? nx : null;
+  if(sx != null){ p.x = sx; if(!drag.t || drag.t.sx == null) try{ navigator.vibrate && navigator.vibrate(6); }catch(e){} }
+  c.el.classList.add("edanc"); guide(c.el, "v", sx);
+  drag.t = {c, p, sx};
 }
 // Aimant : 2,5 % de la largeur (une dizaine de pixels sur téléphone), 2 points de 6 px en hauteur
 const SNAP_X = 2.5, SNAP_Y = 2;
@@ -244,7 +298,8 @@ function autoScroll(){
 app.addEventListener("pointerdown", e=>{
   const el = e.target.closest("[data-sp]"); if(!el || !sdraft || e.button > 0) return;
   e.preventDefault();
-  sdraft.sel = +el.dataset.sp; drag = {el, box:el.closest(".pal"), before:snap(), moved:false, cx:e.clientX, cy:e.clientY};
+  const r0 = el.getBoundingClientRect();
+  sdraft.sel = +el.dataset.sp; drag = {el, box:el.closest(".pal"), before:snap(), moved:false, cx:e.clientX, cy:e.clientY, sx:e.clientX, sy:e.clientY, scroll0:scrollY, c0:[r0.left + r0.width / 2, r0.top + r0.height / 2]};
   app.querySelectorAll(".sp.sel").forEach(x => x.classList.remove("sel")); el.classList.add("sel");
   try{ el.setPointerCapture(e.pointerId); }catch(err){}
 });
@@ -253,11 +308,16 @@ app.addEventListener("pointermove", e=>{
   drag.cx = e.clientX; drag.cy = e.clientY; dragTo(e.clientX, e.clientY);
   if(!dragScroll) autoScroll();
 });
-const dragEnd = () => { if(drag){ drag.box.querySelectorAll(":scope > .edguide").forEach(g => g.remove()); if(drag.moved){ HIST.u.push(drag.before); HIST.r = []; } drag = null; cancelAnimationFrame(dragScroll); dragScroll = 0; render(); } };
+const dragEnd = () => { if(drag){ drag.box.querySelectorAll(".edguide").forEach(g => g.remove()); drag.box.querySelectorAll(".edanc").forEach(g => g.classList.remove("edanc"));
+    const x = sdraft && sdraft.s[sdraft.sel]; if(x && x.a && drag.t) Object.assign(x, drag.t.p);
+    if(drag.moved){ HIST.u.push(drag.before); HIST.r = []; } drag = null; cancelAnimationFrame(dragScroll); dragScroll = 0; render(); } };
 app.addEventListener("pointerup", dragEnd); app.addEventListener("pointercancel", dragEnd);
 
 // Boutons de l'éditeur, dont « copier l'apparence d'une autre liste » pendant l'édition
 app.addEventListener("click", e=>{
+  if(sdraft && e.target.closest && e.target.closest("[data-canvas] [data-sp]")) e.preventDefault();   // un sticker accroché dans la carte : ne pas ouvrir le magasin
+  if(sdraft && "unhide" in (e.target.closest("button") || {dataset:{}}).dataset){ commit(); const have = new Set(ancEls().map(el => el.dataset.anc));
+    sdraft.s.forEach(x => { if(x.a && !have.has(x.a) && sdraft.s.filter(o => o.a === "cv").length < ancMax("cv")) Object.assign(x, {a:"cv", x:20 + Math.round(Math.random() * 60), y:4}); }); return render(); }
   // Toucher la liste ailleurs que sur un sticker : on lâche le sticker choisi
   if(sdraft && sdraft.sel >= 0 && e.target.closest && e.target.closest("[data-canvas]") && !e.target.closest("[data-sp]")){ sdraft.sel = -1; return render(); }
   const t = e.target.closest("button"); if(!t || t.disabled || !sdraft) return;
@@ -271,7 +331,7 @@ app.addEventListener("click", e=>{
   }
   if("copy" in d){
     if(sdraft){ const base = cleanStyle(Object.fromEntries(STYLE_KEYS.map(k => [k, sdraft[k]]).concat([["cd", draftRaw(sdraft).cd]])));
-      commit(); Object.assign(sdraft, {...base, ...copyVisual(+d.copy)}, {sel:-1, note:"Style copié : touche « Enregistrer » pour le garder."}); return render(); }
+      commit(); Object.assign(sdraft, {...base, ...copyVisual(+d.copy)}, {sel:-1, conv:false, quiet:true, note:"Style copié : touche « Enregistrer » pour le garder."}); return render(); }
   }
   if(sdraft && ("sc" in d || "sf" in d || "ss" in d || "sv" in d || "sa" in d || "sreset" in d || "opt" in d || "pickf" in d || "theme" in d || "dice" in d || "pack" in d || "addk" in d
       || "clr" in d || "undo" in d || "redo" in d || "savestyle" in d)){
@@ -286,21 +346,21 @@ app.addEventListener("click", e=>{
     if("opt" in d){ const i = d.opt.indexOf(":"), f = d.opt.slice(0, i), v = d.opt.slice(i + 1); if(["f", "p", "fm", "ds", "sp", "ou", "fr", "sd", "an"].includes(f)) sdraft[f] = f === "sd" || f === "an" ? +v : v; }
     if("pickf" in d){ const i = d.pickf.indexOf(":"), f = d.pickf.slice(0, i), v = d.pickf.slice(i + 1); if(f === "sg" || f === "av") sdraft[f] = sdraft[f] === v ? "" : v; }
     if("clr" in d && ["k", "d", "cv"].includes(d.clr)) sdraft[d.clr] = "";
-    if("theme" in d && THEMES[d.theme]){ const t = JSON.parse(JSON.stringify(THEMES[d.theme])); Object.assign(sdraft, {c:"", k:"", d:"", sd:0, an:0}, t, {sel:-1}); }
-    if("dice" in d) Object.assign(sdraft, {k:"", d:""}, randomLook(), {sel:-1});
+    if("theme" in d && THEMES[d.theme]){ const t = JSON.parse(JSON.stringify(THEMES[d.theme])); Object.assign(sdraft, {c:"", k:"", d:"", sd:0, an:0}, t, {sel:-1, conv:false, quiet:true}); }
+    if("dice" in d) Object.assign(sdraft, {k:"", d:""}, randomLook(), {sel:-1, conv:false, quiet:true});
     if("ss" in d && sdraft.s.length < STK_MAX){   // posé sur la partie visible de la liste ; on le glisse ensuite
-      const n = sdraft.s.length; sdraft.s.push({k:"e", e:d.ss, ...spotForNew(n), z:2, r:0, fl:0}); sdraft.sel = n;
+      const n = sdraft.s.length; sdraft.s.push({k:"e", e:d.ss, ...spotForNew(n, "e"), z:2, r:0, fl:0}); sdraft.sel = n;
       render(); return showSel();
     }
     if("sv" in d && SVGS[d.sv] && sdraft.s.length < STK_MAX){
-      const n = sdraft.s.length; sdraft.s.push({k:"v", v:d.sv, ...spotForNew(n), z:2, r:0, fl:0}); sdraft.sel = n;
+      const n = sdraft.s.length; sdraft.s.push({k:"v", v:d.sv, ...spotForNew(n, "v"), z:2, r:0, fl:0}); sdraft.sel = n;
       render(); return showSel();
     }
     if("addk" in d && sdraft.s.length < STK_MAX){
       const n = sdraft.s.length, k = d.addk, t = txt(newt && newt.value, k === "b" ? STK_TXT_B : STK_TXT_P);
       if((k === "b" || k === "p") && !t){ error = "Écris d'abord le texte, en dessous des emojis."; return render(); }
       if((k === "b" && sdraft.s.filter(x => x.k === "b").length >= STK_BULLE) || (k === "p" && sdraft.s.filter(x => x.k === "p").length >= STK_POSTIT)){ error = k === "b" ? "4 bulles au plus." : "3 post-it au plus."; return render(); }
-      const o = {k, ...spotForNew(n), z:2, r:k === "r" || k === "w" ? -20 : 0, fl:0}; if(k === "b" || k === "p") o.t = t; if(k !== "b") o.q = 0;
+      const o = {k, ...spotForNew(n, k), z:2, r:k === "r" || k === "w" ? -20 : 0, fl:0}; if(k === "b" || k === "p") o.t = t; if(k !== "b") o.q = 0;
       sdraft.s.push(o); sdraft.sel = n; error = "";
       render(); return showSel();
     }
@@ -325,7 +385,7 @@ app.addEventListener("click", e=>{
 app.addEventListener("focusin", e=>{ if(sdraft && ("sk" in e.target.dataset || "stxt" in e.target.dataset)) commit(); });
 function refreshPreview(){
   const el = app.querySelector("[data-preview]"); if(!el || !sdraft) return;
-  el.innerHTML = canvasHtml(sdraft); lastHtml = "";
+  el.innerHTML = canvasHtml(sdraft); lastHtml = ""; syncBg();
 }
 app.addEventListener("input", e=>{
   const t = e.target;
@@ -333,7 +393,7 @@ app.addEventListener("input", e=>{
     sdraft[t.name] = t.name === "k" || t.name === "d" ? t.value.toLowerCase() : t.value;
     return refreshPreview();
   }
-  if(sdraft && "stxt" in t.dataset && sdraft.s[sdraft.sel]){ sdraft.s[sdraft.sel].t = txt(t.value, sdraft.s[sdraft.sel].k === "b" ? STK_TXT_B : STK_TXT_P) || sdraft.s[sdraft.sel].t; return refreshPreview(); }
+  if(sdraft && "stxt" in t.dataset && sdraft.s[sdraft.sel]){ sdraft.s[sdraft.sel].t = txt(t.value, sdraft.s[sdraft.sel].k === "b" ? STK_TXT_B : STK_TXT_P); return refreshPreview(); }   // vide permis pendant la saisie ; une bulle vide n'est pas enregistrée (toPayload)
 });
 
 app.addEventListener("change", e=>{
@@ -347,7 +407,7 @@ app.addEventListener("change", e=>{
       const ph = await api("noel_photo_add", {p_data:b});
       commit();
       if(cover) sdraft.cv = ph.id;
-      else if(sdraft.s.length < STK_MAX){ sdraft.s.push({k:"i", i:ph.id, ...spotForNew(sdraft.s.length), z:2, r:0, fl:0}); sdraft.sel = sdraft.s.length - 1; }
+      else if(sdraft.s.length < STK_MAX){ sdraft.s.push({k:"i", i:ph.id, ...spotForNew(sdraft.s.length, "i"), z:2, r:0, fl:0}); sdraft.sel = sdraft.s.length - 1; }
     }, cover ? "Photo de couverture ajoutée ✓" : "Photo ajoutée ✓").then(() => showSel());
   }
 });

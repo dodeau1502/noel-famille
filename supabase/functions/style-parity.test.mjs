@@ -63,4 +63,13 @@ for (const n of ["colors", "fonds", "polices", "formes", "dispos", "seps", "ouvs
 assert(sqlLiv.includes("jsonb_array_length(v) > " + T.STK_MAX) && sqlLiv.includes("n_p > " + T.STK_POSTIT) && sqlLiv.includes("(el->>'y')::numeric between 0 and " + T.STK_YMAX), "bornes des stickers (livraison)");
 assert(sqlLiv.includes(`case kind when 'b' then ${T.STK_TXT_B} else ${T.STK_TXT_P} end`), "textes des bulles et post-it");
 assert(schema.includes(sqlLiv.trim()) && schema.indexOf(sqlLiv.trim()) > schema.indexOf(sql.trim()), "schema.sql : la migration livraison doit venir après celle des fêtes");
+// Stickers accrochés (2026-12-29-noel-accroches) : copie de la livraison plus la clé « a » ; mêmes listes, mêmes bornes, accroches de la page
+const sqlAcc = fs.readFileSync(new URL("../migrations/2026-12-29-noel-accroches.sql", import.meta.url), "utf8");
+for (const n of ["colors", "fonds", "polices", "formes", "dispos", "seps", "ouvs", "cadres", "emojis", "svgs"])
+  assert.deepStrictEqual(arrays(n, sqlAcc)[0], arrays(n)[0], "liste " + n + " différente dans 2026-12-29-noel-accroches");
+assert(sqlAcc.includes(`case kind when 'b' then ${T.STK_TXT_B} else ${T.STK_TXT_P} end`) && sqlAcc.includes("(el->>'y')::numeric between 0 and " + T.STK_YMAX), "bornes (accroches)");
+const A = new Function(html.slice(html.indexOf("const ANC_RE = "), html.indexOf("/*FIN-ACCROCHES*/")) + "; return {ANC_RE, ANC_MAX};")();
+assert(sqlAcc.includes("'" + A.ANC_RE.source + "'"), "même motif d'accroche dans la page et la base");
+assert(sqlAcc.includes(`(case when anc = 'cv' then ${A.ANC_MAX.cv} else ${A.ANC_MAX.other} end)`), "mêmes limites par accroche");
+assert(schema.includes(sqlAcc.trim()) && schema.indexOf(sqlAcc.trim()) > schema.indexOf(sqlLiv.trim()), "schema.sql : la migration des accroches doit venir après celle de la livraison");
 console.log("style : listes fermées identiques (page et migration), schema.sql à jour");

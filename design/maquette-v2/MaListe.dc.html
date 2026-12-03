@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ma liste</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+.t{--bg:#f8f4ec;--surface:#fff;--ink:#15231b;--muted:#56645b;--line:#e7ddcb;--main:#1d6b45;--main-ink:#fff;--soft:#e6f0e7;--gold:#7a5200;--goldbg:#fbf1d9;--red:#b4232f;--redbg:#fbe9e9;--t1:#f4e3d3;--t2:#e3ecf6;--t3:#efe6f6;--t4:#e4f1e6}
+.t.dark{--bg:#0b1612;--surface:#13241d;--ink:#f6f3ea;--muted:#a4b6ab;--line:#2a4537;--main:#74d6a0;--main-ink:#06210f;--soft:#1a372a;--gold:#f2c765;--goldbg:#2b2716;--red:#ff8c9b;--redbg:#3a1d22;--t1:#3a2c22;--t2:#1f2c3a;--t3:#2d2238;--t4:#1f3326}
+.t{width:390px;height:844px;box-sizing:border-box;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif;font-size:16px;position:relative;overflow:hidden}
+.disp{font-family:Fraunces,Georgia,serif;font-weight:700;letter-spacing:-.01em}
+.lbl{font-size:12.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border-radius:14px;font:700 16px Figtree,sans-serif;border:0;background:var(--main);color:var(--main-ink);text-decoration:none;cursor:pointer}
+.btn.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;font:700 15px Figtree,sans-serif;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--main);border-color:var(--main);color:var(--main-ink)}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px 12px;text-decoration:none;color:var(--ink);text-align:center;position:relative;min-height:132px;box-sizing:border-box}
+.av{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 24px Fraunces,Georgia,serif;color:#15231b}
+.nm{font-weight:800;font-size:16px;line-height:1.15}
+.inf{font-size:13px;font-weight:700;line-height:1.25}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav{position:absolute;left:0;right:0;bottom:0;height:78px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px 14px;box-sizing:border-box}
+.nv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--muted);font-size:13px;font-weight:700;border-radius:14px}
+.nv svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nv.on{color:var(--main);background:var(--soft)}
+.pl{display:flex;width:46px;height:32px;border-radius:12px;background:var(--main);color:var(--main-ink);align-items:center;justify-content:center}
+</style>
+</helmet>
+<div class="t {{mode}}">
+  <svg aria-hidden="true" width="390" height="30" viewBox="0 0 390 30" style="display: block"><path d="M0 6 Q24 18 48 6 T96 6 T144 6 T192 6 T240 6 T288 6 T336 6 T390 6" fill="none" stroke="#3f7a52" stroke-width="1.5"/><g><ellipse cx="24" cy="17" rx="3.5" ry="5.5" fill="#c93443"/><ellipse cx="72" cy="17" rx="3.5" ry="5.5" fill="#e0a92e"/><ellipse cx="120" cy="17" rx="3.5" ry="5.5" fill="#3f9a5e"/><ellipse cx="168" cy="17" rx="3.5" ry="5.5" fill="#3f78c9"/><ellipse cx="216" cy="17" rx="3.5" ry="5.5" fill="#c93443"/><ellipse cx="264" cy="17" rx="3.5" ry="5.5" fill="#e0a92e"/><ellipse cx="312" cy="17" rx="3.5" ry="5.5" fill="#3f9a5e"/><ellipse cx="360" cy="17" rx="3.5" ry="5.5" fill="#3f78c9"/></g></svg>
+  <div style="padding: 6px 16px 0; display: flex; flex-direction: column; gap: 12px">
+    <div role="group" aria-label="Quelle liste ?" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; border-radius: 16px; background: var(--soft)">
+      <button type="button" style="min-height: 44px; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); font: 800 15px Figtree, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.12); cursor: pointer"><span class="av" style="width: 26px; height: 26px; font-size: 13px; background: #f6d98e">D</span>Ma liste</button>
+      <button type="button" style="min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font: 700 15px Figtree, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer"><span class="av" style="width: 26px; height: 26px; font-size: 13px; background: #b9e3e6">J</span>Jules</button>
+    </div>
+
+    <div style="display: flex; align-items: baseline; justify-content: space-between">
+      <h1 class="disp" style="margin: 0; font-size: 30px">Ma liste</h1>
+      <span style="color: var(--muted); font-weight: 700; font-size: 15px">6 idées</span>
+    </div>
+
+    <a href="Ajouter.dc.html" class="btn" style="min-height: 54px; font-size: 17px"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter une idée</a>
+    <div style="display: flex; gap: 8px; margin-top: -4px">
+      <a href="#" class="btn g" style="flex: 1; min-height: 44px; font-size: 15px"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 004-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8" r="1"/></svg>Décorer</a>
+      <a href="Liste.dc.html" class="btn g" style="flex: 1.4; min-height: 44px; font-size: 15px"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Comme ma famille</a>
+    </div>
+
+    <a href="#" style="display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border-radius: 14px; background: var(--goldbg); color: var(--gold); text-decoration: none; font-size: 15px; font-weight: 700">
+      <svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span style="flex: 1">2 idées ont plus d'un an</span>
+      <span style="display: inline-flex; align-items: center">Faire le tri<svg class="i" viewBox="0 0 24 24" style="width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <h2 class="lbl" style="margin: 4px 0 -4px">Pour ta crémaillère · 20 déc.</h2>
+
+    <article class="card" style="display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 10px">
+      <span style="flex: none; width: 64px; height: 64px; border-radius: 12px; background: var(--t1); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" style="width: 26px; height: 26px; opacity: .55"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9"/></svg></span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 16px">Service à raclette</span><b class="disp" style="font-size: 17px">60 €</b></span>
+      <button type="button" aria-label="Modifier Service à raclette" style="width: 48px; height: 48px; border-radius: 14px; border: 0; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button>
+    </article>
+    <article class="card" style="display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 10px; margin-top: -4px">
+      <span style="flex: none; width: 64px; height: 64px; border-radius: 12px; background: var(--t4); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" style="width: 26px; height: 26px; opacity: .55"><path d="M12 21v-8M12 13c-4 0-6-3-6-7 4 0 6 3 6 7zM12 13c4 0 6-3 6-7-4 0-6 3-6 7z"/><path d="M8 21h8"/></svg></span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 16px">Plante verte</span><b class="disp" style="font-size: 17px">25 €</b></span>
+      <button type="button" aria-label="Modifier Plante verte" style="width: 48px; height: 48px; border-radius: 14px; border: 0; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button>
+    </article>
+
+    <h2 class="lbl" style="margin: 4px 0 -4px">Les autres idées</h2>
+
+    <article class="card" style="display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 10px">
+      <span style="flex: none; width: 64px; height: 64px; border-radius: 12px; background: var(--t2); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" style="width: 26px; height: 26px; opacity: .55"><path d="M4 14v-2a8 8 0 0116 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 16px; line-height: 1.2">Casque audio sans fil</span><span style="display: flex; align-items: center; gap: 8px"><b class="disp" style="font-size: 17px">89 €</b><span style="color: var(--gold); font-size: 13px; font-weight: 800">★ Très envie</span></span></span>
+      <button type="button" aria-label="Modifier Casque audio" style="width: 48px; height: 48px; border-radius: 14px; border: 0; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button>
+    </article>
+    <article class="card" style="display: flex; align-items: center; gap: 12px; padding: 10px 6px 10px 10px; margin-top: -4px">
+      <span style="flex: none; width: 64px; height: 64px; border-radius: 12px; background: var(--t3); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" style="width: 26px; height: 26px; opacity: .55"><path d="M4 5h7a3 3 0 013 3v12a2 2 0 00-2-2H4zM20 5h-5"/><path d="M20 5v13h-6"/></svg></span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 800; font-size: 16px">Livre de recettes</span><b class="disp" style="font-size: 17px">25 €</b></span>
+      <button type="button" aria-label="Modifier Livre de recettes" style="width: 48px; height: 48px; border-radius: 14px; border: 0; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/><path d="M14 6l4 4"/></svg></button>
+    </article>
+  </div>
+  <nav class="nav" aria-label="Menu">
+    <a class="nv" href="Main.dc.html"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Listes</span></a>
+    <a class="nv on" href="MaListe.dc.html"><svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Ma liste</span></a>
+    <a class="nv" href="Ajouter.dc.html"><span class="pl"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span>Ajouter</span></a>
+    <a class="nv" href="Offre.dc.html"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9"/><path d="M12 8C10 4 6 4 6 6.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z"/></svg><span>J'offre</span></a>
+    <a class="nv" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Profil</span></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sombre":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { mode: this.props.sombre ? 'dark' : '' };
+  }
+}
+</script>
+</body>
+</html>

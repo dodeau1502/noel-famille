@@ -82,6 +82,7 @@ async function capped(req: Request, max: number): Promise<Request | null> {
   return new Request(req.url, { method: req.method, headers: req.headers, body: all });
 }
 
+const STARTED = new Date().toISOString();   // heure du démarrage : la dernière mise en ligne (/healthz, en-tête X-Started)
 const text = (s: string, status: number) =>
   new Response(s, { status, headers: { "Content-Type": "text/plain; charset=utf-8", ...SEC } });
 
@@ -171,7 +172,13 @@ async function relay(req: Request, info: Deno.ServeHandlerInfo, publicFacing: bo
 Deno.serve({ port: PORT }, async (req, info) => {
   const u = new URL(req.url);
   const p = u.pathname;
-  if (p === "/healthz") return text("ok", 200);
+  // Réponse inchangée (« ok ») ; l'en-tête X-Started (démarrage du serveur, donc la dernière mise en ligne) sert à la « Salle des machines »
+  if (p === "/healthz") {
+    const r = text("ok", 200);
+    r.headers.set("X-Started", STARTED);
+    r.headers.set("Cache-Control", "no-store");
+    return r;
+  }
 
   if (p.startsWith("/rest/v1/")) {
     // Seules les fonctions noel_* sont joignables de l'extérieur (les tables sont de toute façon fermées).

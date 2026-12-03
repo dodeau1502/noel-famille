@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ajouter une idée</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit}
+.t{--bg:#f8f4ec;--surface:#fff;--ink:#15231b;--muted:#56645b;--line:#e7ddcb;--main:#1d6b45;--main-ink:#fff;--soft:#e6f0e7;--gold:#7a5200;--goldbg:#fbf1d9;--red:#b4232f;--redbg:#fbe9e9;--t1:#f4e3d3;--t2:#e3ecf6;--t3:#efe6f6;--t4:#e4f1e6}
+.t.dark{--bg:#0b1612;--surface:#13241d;--ink:#f6f3ea;--muted:#a4b6ab;--line:#2a4537;--main:#74d6a0;--main-ink:#06210f;--soft:#1a372a;--gold:#f2c765;--goldbg:#2b2716;--red:#ff8c9b;--redbg:#3a1d22;--t1:#3a2c22;--t2:#1f2c3a;--t3:#2d2238;--t4:#1f3326}
+.t{width:390px;height:844px;box-sizing:border-box;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif;font-size:16px;position:relative;overflow:hidden}
+.disp{font-family:Fraunces,Georgia,serif;font-weight:700;letter-spacing:-.01em}
+.lbl{font-size:12.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;box-sizing:border-box;border-radius:14px;font:700 16px Figtree,sans-serif;border:0;background:var(--main);color:var(--main-ink);text-decoration:none;cursor:pointer}
+.btn.g{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.chip{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;font:700 15px Figtree,sans-serif;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);white-space:nowrap;cursor:pointer}
+.chip.on{background:var(--main);border-color:var(--main);color:var(--main-ink)}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px 12px;text-decoration:none;color:var(--ink);text-align:center;position:relative;min-height:132px;box-sizing:border-box}
+.av{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 24px Fraunces,Georgia,serif;color:#15231b}
+.nm{font-weight:800;font-size:16px;line-height:1.15}
+.inf{font-size:13px;font-weight:700;line-height:1.25}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav{position:absolute;left:0;right:0;bottom:0;height:78px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px 6px 14px;box-sizing:border-box}
+.nv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-decoration:none;color:var(--muted);font-size:13px;font-weight:700;border-radius:14px}
+.nv svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nv.on{color:var(--main);background:var(--soft)}
+.pl{display:flex;width:46px;height:32px;border-radius:12px;background:var(--main);color:var(--main-ink);align-items:center;justify-content:center}
+</style>
+</helmet>
+<div class="t {{mode}}">
+  <svg aria-hidden="true" width="390" height="30" viewBox="0 0 390 30" style="display: block"><path d="M0 6 Q24 18 48 6 T96 6 T144 6 T192 6 T240 6 T288 6 T336 6 T390 6" fill="none" stroke="#3f7a52" stroke-width="1.5"/><g><ellipse cx="24" cy="17" rx="3.5" ry="5.5" fill="#c93443"/><ellipse cx="72" cy="17" rx="3.5" ry="5.5" fill="#e0a92e"/><ellipse cx="120" cy="17" rx="3.5" ry="5.5" fill="#3f9a5e"/><ellipse cx="168" cy="17" rx="3.5" ry="5.5" fill="#3f78c9"/><ellipse cx="216" cy="17" rx="3.5" ry="5.5" fill="#c93443"/><ellipse cx="264" cy="17" rx="3.5" ry="5.5" fill="#e0a92e"/><ellipse cx="312" cy="17" rx="3.5" ry="5.5" fill="#3f9a5e"/><ellipse cx="360" cy="17" rx="3.5" ry="5.5" fill="#3f78c9"/></g></svg>
+  <div style="padding: 4px 16px 0; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <a href="MaListe.dc.html" style="display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-weight: 700; color: var(--main); text-decoration: none"><svg class="i" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Ma liste</a>
+      <span style="font-size: 14px; color: var(--muted); font-weight: 600">Pour : <b style="color: var(--ink)">moi</b> · <a href="#" style="color: var(--main); font-weight: 700">Jules</a></span>
+    </div>
+    <h1 class="disp" style="margin: -4px 0 0; font-size: 28px">Nouvelle idée</h1>
+
+    <div class="card" style="display: flex; align-items: center; gap: 14px; padding: 12px">
+      <span style="flex: none; width: 88px; height: 88px; border-radius: 14px; background: var(--t1); display: flex; align-items: center; justify-content: center"><svg class="i" viewBox="0 0 24 24" style="width: 34px; height: 34px; opacity: .5"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg></span>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 14px; color: var(--muted); font-weight: 600">Pas de photo trouvée</span>
+        <div style="display: flex; gap: 6px">
+          <button type="button" class="btn g" style="min-height: 40px; padding: 0 12px; font-size: 14px">Galerie</button>
+          <button type="button" class="btn g" style="min-height: 40px; padding: 0 12px; font-size: 14px">Coller</button>
+        </div>
+      </div>
+    </div>
+
+    <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 15px">Nom
+      <input type="text" value="Écharpe en cachemire" style="min-height: 50px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 500 17px Figtree, sans-serif; box-sizing: border-box">
+    </label>
+    <label style="display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 15px">Prix à peu près
+      <span style="position: relative; display: flex">
+        <input type="text" inputmode="decimal" placeholder="Ex. : 25" style="flex: 1; min-height: 50px; padding: 0 40px 0 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: 500 17px Figtree, sans-serif; box-sizing: border-box">
+        <span style="position: absolute; right: 14px; top: 14px; color: var(--muted); font-weight: 700">€</span>
+      </span>
+    </label>
+
+    <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px">
+      <legend style="font-weight: 800; font-size: 15px; padding: 0; margin-bottom: 6px">Pour quand ?</legend>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <label style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 2px solid var(--main); background: var(--soft); font-weight: 800; font-size: 15px; cursor: pointer"><input type="radio" name="quand" checked style="width: 20px; height: 20px; accent-color: var(--main); margin: 0">Noël</label>
+        <label style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 15px; cursor: pointer"><input type="radio" name="quand" style="width: 20px; height: 20px; accent-color: var(--main); margin: 0">Crémaillère</label>
+      </div>
+    </fieldset>
+
+    <div class="card" style="display: flex; flex-direction: column; padding: 0 14px">
+      <label style="display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); font-weight: 700; cursor: pointer"><input type="checkbox" style="width: 22px; height: 22px; accent-color: var(--main); margin: 0"><span style="flex: 1">J'en ai très envie</span><span style="color: var(--gold)">★</span></label>
+      <label style="display: flex; align-items: center; gap: 12px; min-height: 52px; border-bottom: 1px solid var(--line); font-weight: 700; cursor: pointer"><input type="checkbox" style="width: 22px; height: 22px; accent-color: var(--main); margin: 0"><span style="flex: 1">Plusieurs peuvent l'offrir<br><span style="font-weight: 500; font-size: 13px; color: var(--muted)">Livre, chaussettes, carte-cadeau…</span></span></label>
+      <label style="display: flex; align-items: center; gap: 12px; min-height: 52px; font-weight: 700; cursor: pointer"><input type="checkbox" style="width: 22px; height: 22px; accent-color: var(--main); margin: 0"><span style="flex: 1">Seconde main bienvenue</span></label>
+    </div>
+
+    <button type="button" style="display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px; border: 0; background: transparent; color: var(--main); font: 800 15px Figtree, sans-serif; cursor: pointer"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ajouter une précision (taille, couleur, lien…)</button>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 22px; background: var(--surface); border-top: 1px solid var(--line)">
+    <a href="MaListe.dc.html" class="btn" style="width: 100%; min-height: 56px; font-size: 18px">Enregistrer</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sombre":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { mode: this.props.sombre ? 'dark' : '' };
+  }
+}
+</script>
+</body>
+</html>

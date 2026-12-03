@@ -1,0 +1,78 @@
+// Serveur d'essai : sert site/ et simule les réponses noel_* (aucune base réelle). Lancer : node design/essai/serve.mjs (port 8801, ou PORT=…)
+// Connexion : la page demande un prénom ; pour entrer directement, dans la console : localStorage.setItem("session","essai"); location.reload()
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "../../site");
+const img = c => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><rect width='200' height='200' fill='${c}'/></svg>`);
+let style = {c:"rouge", f:"etoiles", s:[{e:"⭐", x:90, y:5, z:2, r:10}, {e:"🎅", x:10, y:40, z:3, r:-10}, {k:"b", t:"J'adore !", x:70, y:75, z:2, r:0}]};
+const gifts = [
+  {id:30, title:"Coffret de chocolats", price:20, url:"", image:"https://picsum.photos/seed/g1/300", shares:[], deco:{}, taken:true, by:"Dorian"},
+  {id:1, title:"Casque audio sans fil avec réduction de bruit", price:89, url:"https://example.com/a", image:"https://picsum.photos/seed/g2/300", size:"", color:"Noir", note:"", top:true, shares:[], deco:{}, used:true, added:"2025-03-02"},
+  {id:8, title:"Service à raclette", price:60, url:"", image:"", shares:[], deco:{}, occ:true, added:"2026-11-02"},
+  {id:9, title:"Plante verte", price:25, url:"", image:"https://picsum.photos/seed/g4/300", shares:[], deco:{}, occ:true, taken:true, by:"Léa", added:"2026-11-02"},
+  {id:2, title:"Livre de recettes", price:25, url:"", image:"https://picsum.photos/seed/g5/300", shares:[], deco:{}, added:"2025-01-10"},
+  {id:3, title:"Pull en laine", price:45, size:"M", color:"Vert", url:"", image:"", shares:[], deco:{}},
+  {id:4, title:"Jeu de société coopératif", price:35, url:"https://example.com/j", image:"https://picsum.photos/seed/g7/300", shares:[], deco:{}, taken:true, by:"Hugo"},
+  {id:5, title:"Plaid tout doux", price:30, url:"", image:"https://picsum.photos/seed/g8/300", shares:[], deco:{}, taken:true, mine:true},
+  {id:6, title:"Bougie parfumée", price:18, url:"", image:"https://picsum.photos/seed/g9/300", shares:[], deco:{}, multi:true, givers:[{name:"Léa"}]},
+  {id:7, title:"Montre connectée", price:120, url:"https://example.com/m", store:"Darty", image:"https://picsum.photos/seed/g10/300", shares:[{name:"Léa", amount:30}], deco:{}},
+];
+const me = {id:1, name:"Dorian", admin:true, hasList:true};
+const PNG = fs.readFileSync(path.join(HERE, "p.png"));
+const BETA = {on:true, rel:new Map()};
+let AURA = {a:"or", t:"createur", e:"rayons", h:1, x:1}; let AS = 1;
+const calls = []; let liked = false;
+const R = {
+  _calls: () => calls,
+  noel_gift_keep: a => (calls.push(["keep", a]), {ok:true}), noel_gift_delete: a => (calls.push(["del", a]), {ok:true}),
+  noel_admin_occasion: a => (calls.push(["occ", a]), {ok:true}), noel_admin_parent: a => (calls.push(["parent", a]), {ok:true}),
+  noel_home: () => AS === 3 ? ({me:{id:3, name:"Léa", admin:false, hasList:true, count:3}, groups:[{id:1, name:"Famille", members:[{id:1, name:"Dorian", count:6, offered:1, free:4}, {id:2, name:"Maman", count:7, offered:0, free:5}, {id:5, name:"Papi", count:5, offered:0, free:5}, {id:4, name:"Mamie", count:0, offered:0}]}], managed:[], offering:[]}) : ({me:{...me, count:6, birth:[12,2], occasion:{k:"cremaillere", d:"2026-12-20", t:null}}, groups:[{id:1, name:"Côté maman", members:[{id:2, name:"Maman", count:7, offered:1, birth:[3,2], fete:"mere", occasion:{k:"mariage", d:"2027-06-12", t:"Mariage de Maman et Jean"}}, {id:3, name:"Léa", count:3, offered:0, birth:[12,14]}, {id:4, name:"Mamie", count:0, offered:0, birth:[12,8]}]}, {id:2, name:"Côté papa", members:[{id:3, name:"Léa", count:3, offered:0, birth:[1,14]}, {id:5, name:"Papi", count:5, offered:0}, {id:6, name:"Tonton Marc", count:2, offered:0}]}], managed:[{id:7, name:"Jules", count:4}], offering:[{id:5, title:"Plaid tout doux", ownerId:2, ownerName:"Maman", price:30, shares:[], bought:true, paid:28}, {id:9, title:"Écharpe", ownerId:3, ownerName:"Léa", price:20, shares:[], bought:false, received:true}]}),
+  noel_faces: () => ({faces:{}, styles:{1:style, 2:{c:"rouge", f:"flocons", p:"manuscrite", fm:"etiquette", sp:"guirlande", ou:globalThis.OUV || "enveloppe", s:[{k:"v", v:"polenord", x:88, y:4, z:2, r:12}, {k:"v", v:"houx", x:10, y:4, z:2, r:-10}, {k:"v", v:"kraft", x:90, y:55, z:1, r:-8}, {k:"v", v:"etoile", x:10, y:80, z:1, r:0}]}, 3:{c:"orange", f:"automne", s:[{k:"v", v:"feuille", x:10, y:5, z:2, r:-20}]}}, login:"dorian", auras:AURA ? {1:AURA} : {}, creators:{1:"Dorian"}, beta:BETA.on, feats:[...BETA.rel.keys()]}),
+  _ouv: a => { globalThis.OUV = a.k; return {ok:true}; },
+  noel_birthday_wishes: a => a.p_member == 1 ? {today:true, count:2, names:["Léa", "Papi"]} : {today:true, count:1, mine:!!globalThis.WISHED},
+  noel_birthday_wish: a => (globalThis.WISHED = true, calls.push(["wish", a]), {ok:true}),
+  noel_souvenirs: () => ({souvenirs:{"21":{n:"Offert par Mamie, je l'adore !", i:"abcdefabcdefabcdefabcdef"}}}),
+  noel_souvenir_save: a => (calls.push(["souv", a]), {ok:true}),
+  noel_style_likes: a => a.p_member == 1 ? {count:2, names:["Léa", "Papi"]} : {count:1, mine:liked},
+  noel_style_like: a => (calls.push(["like", a]), liked = a.p_on, {ok:true}),
+  noel_take: a => (calls.push(["take",a]), {ok:true}), noel_release: a => (calls.push(["release",a]), {ok:true}), noel_bought: a => (calls.push(["bought",a]), {ok:true}), noel_paid: a => (calls.push(["paid",a]), {ok:true}), noel_gift_deco: a => (calls.push(["deco",a]), {ok:true}), noel_gift_save: a => (calls.push(["save",a]), {ok:true, id:a.p_id}),
+  noel_list: a => ({member:{id:a.p_member || 1, name:a.p_member == 2 ? "Maman" : "Dorian", birth:[12,2], occasion:{k:"cremaillere", d:"2026-12-20", t:null}}, mine:(a.p_member || 1) == AS, manage:false, gifts,
+    received:(a.p_member || 1) == 1 ? [{id:21, title:"Écharpe en laine rouge", image:"https://picsum.photos/seed/g11/300", year:2025}, {id:22, title:"Coffret de thés du monde", image:"", year:2025}, {id:23, title:"Vélo de ville", image:"", given:"2026-05"}] : []}),
+  noel_trash: () => ({gifts:[]}), noel_news: () => ({news:{5:2}}), noel_seen: () => ({ids:[]}),
+  noel_style_save: a => { calls.push(["style",a]); style = a.p_style; return {ok:true}; },
+  noel_photo_add: a => (calls.push(["photo", a.p_data.length]), {ok:true, id:"abcdefabcdefabcdefabcdef"}),
+  noel_suggestions: () => ({suggestions:[{id:1, name:"Léa", body:"Pouvoir trier par prix ?", at:"2026-12-01", done:false, reply:null}, {id:2, name:"Papi", body:"Le texte est trop petit", at:"2026-11-30", done:true, reply:"Profil → Texte agrandi !"}]}),
+  noel_my_suggestions: () => ({suggestions:[{id:3, body:"Une idée de moi", at:"2026-12-02", reply:"Merci, c'est noté !", replied:"2026-12-02T10:00:00"}, {id:4, body:"Autre idée", at:"2026-11-28", reply:null, replied:null}]}),
+  noel_suggestion_reply: a => (calls.push(["reply", a]), {ok:true}),
+  noel_since: () => ({now:new Date().toISOString(), since:new Date(Date.now() - 2*864e5).toISOString(),
+    people:[{id:7, name:"Jules", kid:true, ideas:0, taken:1, by:["Mamie"]}, {id:3, name:"Léa", kid:false, ideas:3, taken:0, by:[]}, {id:5, name:"Papi", kid:false, ideas:1, taken:2, by:["Léa", "Tonton Marc"]}],
+    offers:[{id:5, title:"Plaid tout doux", ownerId:2, ownerName:"Maman", kind:"changed"}],
+    likes:[{id:1, name:"Dorian", mine:true, names:["Léa", "Papi"]}], replies:1}),
+  noel_since_done: a => (calls.push(["since_done", a]), {ok:true}),
+  noel_beta_save: a => (BETA.on = !!a.p_on, {ok:true}),
+  noel_feature_release: a => (a.p_on ? BETA.rel.set(a.p_key, new Date().toISOString()) : BETA.rel.delete(a.p_key), {ok:true}),
+  noel_features: () => ({released:Object.fromEntries(BETA.rel), testers:BETA.on ? ["Dorian"] : []}),
+  noel_aura_save: a => { calls.push(["aura", a]); AURA = a.p_aura && Object.keys(a.p_aura).length ? a.p_aura : null; return {ok:true}; },
+  noel_admin_stats: () => ({people:[{id:2,name:"Maman",active:true,at:new Date().toISOString()},{id:3,name:"Léa",active:true,at:new Date(Date.now()-2*864e5).toISOString()},{id:4,name:"Mamie",active:true,at:new Date(Date.now()-45*864e5).toISOString()},{id:5,name:"Papi",active:false,at:null},{id:7,name:"Jules",child:true,at:null}], ideas:42, ideas_week:6, lists:5, taken_week:3, suggestions_open:2, suggestions_week:1, photos:57, photos_mb:4.2, db_mb:18.6}),
+  _as: a => { AS = a.id; return {ok:true}; },
+  _admin: a => { me.admin = !!a.on; return {ok:true}; },
+};
+http.createServer((req, res) => {
+  if(req.method === "POST" && req.url.startsWith("/rest/v1/rpc/")){
+    let b = ""; req.on("data", c => b += c); req.on("end", () => {
+      const fn = req.url.split("/").pop(), f = R[fn], a = b ? JSON.parse(b) : {};
+      res.setHeader("content-type", "application/json"); res.end(JSON.stringify(f ? f(a) : {ok:true}));
+    }); return;
+  }
+  if(req.url.startsWith("/functions/v1/noel-image")){ let b = ""; req.on("data", c => b += c); req.on("end", () => { calls.push(["image", JSON.parse(b).url]); res.setHeader("content-type", "image/png"); res.end(PNG); }); return; }
+  if(req.url === "/healthz"){ res.setHeader("X-Started", new Date(Date.now()-3*3600e3).toISOString()); return res.end("ok"); }
+  if(req.url.startsWith("/functions/")){ res.setHeader("content-type", "application/json"); return res.end('{"on":false}'); }
+  let p = decodeURIComponent(req.url.split("?")[0]); if(p === "/") p = "/index.html";
+  const f = path.join(ROOT, p);
+  if(!f.startsWith(ROOT) || !fs.existsSync(f)){ res.statusCode = 404; return res.end(); }
+  res.setHeader("content-type", f.endsWith(".html") ? "text/html; charset=utf-8" : f.endsWith(".js") ? "text/javascript" : "text/plain");
+  res.setHeader("cache-control", "no-store"); if(f.endsWith(".html")) res.setHeader("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
+  "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+  res.end(f.endsWith('.html') ? fs.readFileSync(f, 'utf8').replaceAll('__VAPID_PUBLIC_KEY__', '') : fs.readFileSync(f));
+}).listen(+process.env.PORT || 8801);

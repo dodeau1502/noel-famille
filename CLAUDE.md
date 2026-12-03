@@ -24,7 +24,8 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
 5. **Texte et liens.** Échapper tout texte venant de la base (`esc()`) ; liens `http(s)` seulement, images `https` seulement.
 6. **Pas de contournement.** Un site qui bloque (mur anti-robots, 403, 429) n'est jamais contourné : ni faux navigateur, ni navigateur sans tête,
    ni service tiers. En-tête honnête `NoelFamille/1.0`. Fnac refuse : on n'insiste pas. Outil « URL context » de Gemini : REFUSÉ par Dorian.
-7. **Créations originales.** Les thèmes « inspirés » (galaxie, sorciers, super-héros…) n'utilisent aucun nom, logo, image ni police d'une œuvre.
+7. **Noms d'œuvres et de marques permis** (3 décembre 2026, choix de Dorian : usage 100 % privé, famille seulement). Les thèmes peuvent citer
+   marques, films, personnages (« Reine des neiges », « Côté obscur »…).
 
 ## Comptes et accès
 - Compte = identifiant créé par l'administrateur (Dorian) + code à 4 chiffres. Session par jeton (`localStorage` `session`). Blocage après
@@ -148,11 +149,11 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
 - Stickers : `x` en % de la largeur ; `y` (0 à 1000, `STK_YMAX`, migration `2026-12-15-noel-stickers`) en points de 6 px depuis le haut de la liste,
   pas en % de sa hauteur, pour qu'ils ne glissent pas sur une longue liste ; posables sur TOUTE la liste (CSS `.sp` : `min(y × 6 px, 100 % − 16 px)` ;
   le glisser et `spotForNew` s'arrêtent au bas de la liste, `yMax`).
-- Pour que les stickers tombent au même endroit pour tous (refait le 2 décembre, Dorian voyait un décalage après « Enregistrer ») :
+- (Anciens stickers sans accroche seulement, voir « Revue UI v2 ») Pour que les stickers tombent au même endroit pour tous (refait le 2 décembre, Dorian voyait un décalage après « Enregistrer ») :
   dans le cadre décoré (`.pal`), rien qui dépende de qui regarde (boutons « Ajouter » / « Personnaliser », texte d'aide et erreurs sont AU-DESSUS ou
   en dessous) ; une liste avec stickers (`.pal.fixe`, posé par `palOpen`) a la même mise en page sur téléphone et ordinateur (une colonne de 420 px
   au plus, cartes compactes) ; la zone des boutons d'une carte a une hauteur fixe (« Modifier » chez soi = « Je l'offre » + « Participer » chez les autres).
-  « Modifier ce cadeau » de l'administrateur ou du gestionnaire sur la liste d'un autre : crayon ✏️ posé sur le coin de la photo (`admEdit`), hors du flux.
+  « Modifier ce cadeau » de l'administrateur (en « Mode gestion ») ou du gestionnaire sur la liste d'un autre : crayon ✏️ posé sur le coin de la photo (`admEdit`), hors du flux.
   Avec des stickers, le titre est « La liste de X » pour tous, propriétaire compris (pas « Ma liste »). Écart restant, voulu (règle 1) : l'ordre des
   cadeaux diffère chez le propriétaire (ni « Déjà pris » en bas, ni tri « Très envie »).
 - 20 thèmes prêts à l'emploi ; deux thèmes ne doivent jamais avoir la même apparence (`themeOn` coche le thème en cours). Fonds sombres `espace`,
@@ -203,7 +204,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Titres en Fraunces (`--f-display` par défaut), texte en Figtree ; intertitres `h2` en petites capitales. Les polices des listes décorées
   (`data-font`) gardent la main sur titre, noms de cadeaux et prix.
 - Accueil : bonjour + compte à rebours + petite scène (`SCENE`, saison seulement), filtre par groupe si plus d'un (`hgroup`, `localStorage` `hg` ; pastilles
-  qui passent à la ligne, choix en cours plein avec ✓),
+  sur une ligne qui défile depuis le 3 décembre, choix en cours plein avec ✓),
   UNE grille en 2 colonnes sans doublon (listes gérées d'abord, « Tu gères sa liste » ; personnes sans aucune idée en dernier), une seule indication par tuile (nouveautés, sinon
   anniversaire dans les 30 jours, sinon « N idées restantes » d'après `free` de `noel_home`, « Tout est déjà pris », « Pas encore d'idée »), « ✓ N » si j'offre déjà quelque chose. REFUSÉ : accueil type tableau de bord.
 - Carte de cadeau : photo à gauche (92 px), tout le haut ouvre le produit (pas de fiche : refusé), « Je l'offre » + « Participer » côte à côte ;
@@ -320,6 +321,60 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   de `NEWS` avec `f:"clé"`.** Une nouveauté qui change la base (migration) est en production pour tous côté serveur : elle ne doit rien
   changer pour ceux qui ne la voient pas. Essai : `supabase/tests/beta.sql`.
 
+## Profil du créateur (3 décembre 2026, demande de Dorian ; migration `2026-12-28-noel-createur`)
+- L'administrateur seul a un « Sanctuaire du créateur » (`#createur`, `createurView`, Profil → Administration) : aura animée autour de sa photo
+  (`a` : or, aurore, cosmos, braise, givre, prisme, eclipse), titre sous son prénom (`t` : createur, gardien, maitre, architecte, lutin, oracle),
+  entrée sur sa liste chez les autres une fois par 24 h et par appareil (`e` : rayons, portail, pluie ; `divine`, `opened_` `dv…`), auréole (`h`),
+  étincelles qui suivent le doigt sur sa liste (`x`, `trailOn`). Chaque choix est enregistré au toucher (`auraSet`, `noel_aura_save`).
+- `noel_members.aura` (jsonb, listes fermées dans `noel_aura_clean`, pas de texte libre) ; `noel_faces.auras` pour les administrateurs que je vois.
+  Page : `AURAS`, `TITRES`, `ENTREES`, `auraOf` (rien en mode simple, avec « Masquer les styles des autres », ni sans `feat("createur")`).
+  Tuile légendaire sur l'accueil (`.person.legend`), titre en dégradé (`h1.dname`, `.dtitle`). Décor seulement (règle 1).
+- Fond exclusif de sa liste (`f` : constellation, atelier, aube ; `FONDS_DV`, `dvPal`) : remplace le fond du style, garde le reste ; pas dans l'éditeur.
+- Badge ✦ à côté de son prénom (`vb(prénom)`, `noel_faces.creators` = {id: prénom} des administrateurs que je vois, même sans aura) : tuile,
+  « Pris par », « Offert par », participations, « J'offre », « Depuis ta dernière visite », bravos et vœux. Pas en mode simple.
+- Salle des machines (`#createur/stats`, `statsView`, `noel_admin_stats`) : actifs de la semaine, dernière activité de chacun (estimée :
+  « Depuis ta dernière visite », listes ouvertes, connexions, idées ajoutées ; jamais QUELLE liste), « pas venus depuis un mois », idées, cadeaux
+  pris de la semaine SANS ceux de sa propre liste (règle 1), suggestions, nouveautés en test, photos, taille de la base, état du serveur et dernière
+  mise en ligne (`/healthz` renvoie toujours « ok », plus l'en-tête `X-Started` = démarrage du serveur).
+- « Voir le site comme… » (sanctuaire, `AS_MODES`, `asMode`, `setAs`, `asBar`) : mode simple, la famille (sans les nouveautés en test),
+  bêta-testeur, sans les décorations. Page seulement, avec SES données (rien de plus sur sa liste), dans cet onglet (`sessionStorage` `as`) ;
+  `applySimple` ne touche pas au réglage du compte (`realSimple`). Barre « Revenir » en haut. Ce qu'il touche compte pour de vrai.
+  Listes en double : `node supabase/functions/aura-parity.test.mjs`. Essai : `supabase/tests/createur.sql` (passé sur PGlite). PAS encore appliquée.
+
+## Revue UI v2 (3 décembre 2026, revue critique validée par Dorian : « fais le tout » ; `design/proposition-ui-v2.md`)
+- Choix de Dorian : « 🧪 Bêta-testeur » reste ouvert à tous ; effets du créateur ADOUCIS mais gardés (animations plus lentes, moins de particules,
+  entrée à 70 % d'opacité, étincelles espacées) ; « Participer » garde son nom ; « + Ajouter un cadeau pour X » et les crayons ✏️ de l'administrateur
+  sur la liste d'un autre sont derrière « 🛠️ Mode gestion » (lien en bas de la liste, `gestion`, `sessionStorage`, `admOn()`). Qui gère la liste
+  (profil enfant) les voit toujours.
+- Corrections : « J'offre » (cadeau reçu ou retiré : ni « C'est acheté » ni « Prix payé », bouton « Retirer de ma liste », volet « 1 cadeau déjà reçu »
+  au lieu d'une alerte ; vrai changement = « ⚠ 1 cadeau modifié »), `[hidden]{display:none !important}`, « Annuler » → « Je ne l'offre plus »,
+  textes de l'éditeur (limites réelles, « Encore une fois » après le premier dé, « ← Retour »), bulle vidable (vide = pas enregistrée, `toPayload`),
+  zones à toucher ≥ 44 px, barre du bas 13 px (13,5 en mode simple), « ✓ N » toujours vert sapin, « Pas encore d'idée » d'abord sur la tuile,
+  `app.inert` derrière toute fenêtre (`.wn`, `.ouvprev`), `prefers-reduced-motion` global, pas de confettis en mode simple, œillet d'étiquette,
+  « Couleurs du site » (profil), phrase d'accueil sur « Ton prénom », « Je l'ai déjà reçu » en haut de `#modifier/<id>`, « Section » hors du repli.
+- Écrans : accueil compact (tuiles 112 px, avatar 50 px, filtres sur une ligne qui défile, occasion en une ligne `.occline`, tuile sans idée en
+  pointillés) ; « Depuis ta dernière visite » en lignes (`.wn-row`) ; liste d'un autre : « N encore libres » (`freeText`, JAMAIS sur la sienne ni dans
+  l'aperçu famille), barre des participations (`.sbar`), « Déjà pris · N » replié (`.donefold`) ; Ma liste : interrupteur Moi / Jules (`.wseg`),
+  « Décorer » et « Comme ma famille » en petits boutons, grand tri en une ligne (`.tribar`), petit « ✏️ Modifier » ; Ajouter : photo en vignette
+  (`.phrow`), Nom, Prix, Lien, « Pour quand ? » (radio `when` ; Noël par défaut en saison, l'occasion hors saison si elle est dans 45 jours, `occSoon`),
+  précisions repliées (`.prec`), « Enregistrer » collé en bas (`.savebtn`) ; J'offre : barre des achats, « À commander bientôt » en premier.
+- Stickers accrochés (migration `2026-12-29-noel-accroches`, PAS encore appliquée ; essai `supabase/tests/accroches.sql` passé sur PGlite) :
+  clé `a` d'un sticker = `cv` (couverture `.cvz` : titre, petit mot, carte de vœux), `s:<nom de section>`, `so` (titre de l'occasion), `sa`
+  (« Les autres idées »), `g<id>` (partie HAUTE d'une carte, `.top` : jamais les boutons). x en % de l'élément, y en points de 6 px depuis son haut ;
+  calque `.stz` posé sur l'élément (`stkAt`) ; post-its accrochés = blocs dans le fil (`postits`, `.pblock`). Au plus 4 sur la couverture, 2 par
+  section ou carte (`ANC_MAX`, en double avec `noel_style_clean` : `style-parity.test.mjs`). Élément absent (cadeau retiré, reçu, occasion fermée) :
+  sticker caché ; l'éditeur le signale (« Les remettre en haut »). Les stickers suivent les cartes : l'ordre différent chez le propriétaire ne gêne plus.
+  Sans `a` (anciens) : ancienne mise en page figée `.pal.fixe` (`legacy(st)`). L'éditeur accroche tout seul les stickers sans `a` à la première
+  peinture (`edAfterPaint`, appelé par `render`), d'après la mise en page dans l'ordre du propriétaire (mode édition : ni « Déjà pris » ni tri,
+  rien sur les réservations), y compris ceux d'un thème, du dé ou d'une copie ; enregistrer les garde. Aucune migration de données : une liste
+  reste figée tant que son propriétaire n'a pas rouvert l'éditeur et enregistré. Glisser (`dragAnc`) : le sticker suit le doigt, l'accroche visée
+  est entourée (`.edanc`), il s'y pose au lâcher ; aimant au milieu et aux stickers de la même accroche.
+  Mise en ligne : migration AVANT la page (sinon « invalid » à l'enregistrement d'un style).
+- Fond plein écran (choix de Dorian, 3 décembre) : le thème de la liste décorée affichée couvre toute la page (calque fixe `#pagebg`, rempli par
+  `syncBg()` après chaque `paint` et `refreshPreview` d'après la première `.pal.styled` de l'écran ; `data-palbg`, `data-palnight` sur `<html>`).
+  Le cadre `.pal` garde son retrait et sa bordure (transparente) : même géométrie, les anciens stickers ne bougent pas. Pas pour le fond exclusif
+  du créateur (`data-dvfond`), qui garde son cadre. Fond sombre (`espace`, `neon`) : toute la page passe en couleurs de nuit.
+
 ## Notifications et sans réseau (2 décembre 2026, choix de Dorian ; migration `2026-12-18-noel-notifications`)
 - Notifications (Web Push, une par appareil) : « 🎁 Léa a ajouté 2 idées » (listes des AUTRES qui partagent un groupe avec moi, pas celles que je
   gère ; 15 min après l'ajout, 6 h au plus entre deux par liste ; plusieurs listes = un message) et « 🎂 Anniversaire de X dans 7 jours » (une fois
@@ -398,7 +453,7 @@ sur les routeurs de `noel-app`, ni de domaine sur la page d'attente.
 ## Vérifier avant de pousser
 - `node supabase/functions/favori.test.mjs`, `node supabase/functions/style-parity.test.mjs`, `node supabase/functions/shared/parse.test.mjs`,
   `node supabase/functions/shared/shopify.test.mjs`, `node supabase/functions/noel-link/guess.test.mjs` (et `page.test.mjs`, `photos.test.mjs`),
-  `node supabase/functions/noel-capture/gemini.test.mjs`
+  `node supabase/functions/noel-capture/gemini.test.mjs`, `node supabase/functions/aura-parity.test.mjs`
 - `deno test --allow-env --allow-read supabase/functions/noel-link/index.test.ts supabase/functions/noel-link/image.test.ts supabase/functions/noel-capture/index.test.ts server/push.test.ts`, `deno check server/main.ts`
 - Page : servir `site/` avec des réponses `noel_*` simulées (aucune base réelle), contrôler à 390 px en clair et en sombre, sans défilement horizontal
   ni erreur de console ; pour l'éditeur, ouvrir `#style` (il doit charger `editeur.js`) et glisser un sticker.

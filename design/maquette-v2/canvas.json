@@ -1,0 +1,374 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T14:00:00Z"
+ },
+ "title": "Listes de Noël : proposition UI/UX v2",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "v2",
+   "name": "Écrans v2"
+  },
+  {
+   "id": "deco",
+   "name": "Listes décorées"
+  },
+  {
+   "id": "reel",
+   "name": "Le vrai site (essai)"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 · Accueil",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Depuis.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "2 · Depuis ta dernière visite",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Liste.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 1400,
+   "title": "3 · La liste de Maman (page entière)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "MaListe.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 · Ma liste",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Ajouter.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 · Ajouter une idée",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "Offre.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6 · Ce que j'offre",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "AvantPolenord.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 1688,
+   "title": "Pôle Nord · aujourd'hui",
+   "page": "deco",
+   "radius": 36
+  },
+  "ApresPolenord.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 1688,
+   "title": "Pôle Nord · proposition",
+   "page": "deco",
+   "radius": 36,
+   "is_interactive": true
+  },
+  "AvantGalaxie.dc.html": {
+   "x": 1100,
+   "y": 0,
+   "w": 390,
+   "h": 1688,
+   "title": "Galaxie lointaine · aujourd'hui",
+   "page": "deco",
+   "radius": 36
+  },
+  "ApresGalaxie.dc.html": {
+   "x": 1570,
+   "y": 0,
+   "w": 390,
+   "h": 1688,
+   "title": "Galaxie lointaine · proposition",
+   "page": "deco",
+   "radius": 36,
+   "is_interactive": true
+  },
+  "AvantBonbon.dc.html": {
+   "x": 2200,
+   "y": 0,
+   "w": 390,
+   "h": 1688,
+   "title": "Bonbon très chargée · aujourd'hui",
+   "page": "deco",
+   "radius": 36
+  },
+  "ApresBonbon.dc.html": {
+   "x": 2670,
+   "y": 0,
+   "w": 390,
+   "h": 1688,
+   "title": "Bonbon très chargée · proposition",
+   "page": "deco",
+   "radius": 36,
+   "is_interactive": true
+  },
+  "ReelAccueil.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "1 · Accueil (vrai site)",
+   "page": "reel",
+   "radius": 36
+  },
+  "ReelListe.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 1700,
+   "title": "2 · Liste de Maman, décorée (vrai site)",
+   "page": "reel",
+   "radius": 36
+  },
+  "ReelMaListe.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 1700,
+   "title": "3 · Ma liste (vrai site)",
+   "page": "reel",
+   "radius": 36
+  },
+  "ReelAjouter.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "4 · Ajouter (vrai site)",
+   "page": "reel",
+   "radius": 36
+  },
+  "ReelOffre.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "5 · Ce que j'offre (vrai site)",
+   "page": "reel",
+   "radius": 36
+  },
+  "ReelAccueilSombre.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "6 · Accueil en sombre",
+   "page": "reel",
+   "radius": 36
+  },
+  "ReelListeSombre.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "7 · Liste en sombre",
+   "page": "reel",
+   "radius": 36
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Depuis.dc.html",
+  "Liste.dc.html",
+  "MaListe.dc.html",
+  "Ajouter.dc.html",
+  "Offre.dc.html",
+  "AvantPolenord.dc.html",
+  "ApresPolenord.dc.html",
+  "AvantGalaxie.dc.html",
+  "ApresGalaxie.dc.html",
+  "AvantBonbon.dc.html",
+  "ApresBonbon.dc.html",
+  "ReelAccueil.dc.html",
+  "ReelListe.dc.html",
+  "ReelMaListe.dc.html",
+  "ReelAjouter.dc.html",
+  "ReelOffre.dc.html",
+  "ReelAccueilSombre.dc.html",
+  "ReelListeSombre.dc.html"
+ ],
+ "notes": {
+  "titre": {
+   "x": 0,
+   "y": -320,
+   "text": "Listes de Noël · proposition mobile v2",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "n1": {
+   "x": 0,
+   "y": 1420,
+   "w": 390,
+   "fill": "green",
+   "size": "m",
+   "text": "ACCUEIL\n• Tout tient sur un écran : bonjour et compte à rebours sur une ligne, occasion en une ligne fine.\n• Filtres de groupe sur UNE ligne.\n• Tuiles en 2 colonnes compactes, une seule info par tuile.\n• Mamie sans idée : « Pas encore d'idée » (tuile en pointillés), plus « Anniv. dans 5 j » qui faisait ouvrir une liste vide.\n• Barre du bas : libellés 13 px (11,8 aujourd'hui)."
+  },
+  "n2": {
+   "x": 470,
+   "y": 1420,
+   "w": 390,
+   "fill": "blue",
+   "size": "m",
+   "text": "DEPUIS TA DERNIÈRE VISITE\n• Volet qui monte du bas, l'accueil reste visible derrière.\n• Une ligne par élément (56 px) au lieu d'une grande carte : 5 éléments sans défiler.\n• Toute la ligne est touchable (›)."
+  },
+  "n3": {
+   "x": 940,
+   "y": 1420,
+   "w": 390,
+   "fill": "teal",
+   "size": "m",
+   "text": "LISTE D'UN AUTRE\n• Cartes compactes : vignette 76 px, « Je l'offre » + « Participer » côte à côte → ~2 fois plus de cadeaux par écran.\n• En-tête : « 6 encore libres » pour savoir d'un coup d'œil.\n• Pris par moi : bandeau vert + « Je ne l'offre plus » (fini le « Annuler » ambigu).\n• « Déjà pris » replié en bas.\n• Les stickers d'une liste décorée se posent dans les marges et l'en-tête, jamais sur les boutons."
+  },
+  "n4": {
+   "x": 1410,
+   "y": 1420,
+   "w": 390,
+   "fill": "purple",
+   "size": "m",
+   "text": "MA LISTE\n• Un seul gros bouton « Ajouter une idée », puis « Décorer » et « Voir comme ma famille » en deux petits boutons sur une ligne.\n• Grand tri : une ligne fine, plus un grand encadré.\n• Crayon à droite de chaque carte : plus de zone vide de 70 px sous « Modifier ».\n• « Déjà reçus » en une ligne en bas."
+  },
+  "n5": {
+   "x": 1880,
+   "y": 1420,
+   "w": 390,
+   "fill": "orange",
+   "size": "m",
+   "text": "AJOUTER\n• Un écran au lieu de deux et demi : photo en vignette, Nom, Prix, « Pour quand ? ».\n• « Pour quand ? » = choix visible (Noël / Crémaillère) au lieu d'une case cochée d'office.\n• Options en interrupteurs ; taille, couleur, lien… repliés dans « Ajouter une précision ».\n• « Enregistrer » toujours visible en bas.\n• Le champ « Adresse de l'image » disparaît (déjà dans « Lien »)."
+  },
+  "n6": {
+   "x": 2350,
+   "y": 1420,
+   "w": 390,
+   "fill": "red",
+   "size": "m",
+   "text": "J'OFFRE\n• Barre de progression des achats.\n• « À commander bientôt » remonte en haut.\n• Cadeau déjà reçu : « Léa l'a déjà reçu » en info (or, pas en rouge erreur), sans « C'est acheté » ni « Prix payé », bouton « Le retirer de ma liste ».\n• L'en-tête dit « déjà reçu », plus « un cadeau a changé »."
+  },
+  "astuce": {
+   "x": 2830,
+   "y": 0,
+   "w": 300,
+   "fill": "gray",
+   "size": "s",
+   "text": "Essayer :\n• bouton Play sur l'accueil : la barre du bas et les tuiles mènent aux autres écrans ;\n• Tweaks → « sombre » sur chaque écran pour voir le thème sombre."
+  },
+  "tPolenord": {
+   "x": 0,
+   "y": -300,
+   "text": "Pôle Nord",
+   "kind": "title1",
+   "maxW": 860,
+   "page": "deco"
+  },
+  "tGalaxie": {
+   "x": 1100,
+   "y": -300,
+   "text": "Galaxie lointaine",
+   "kind": "title1",
+   "maxW": 860,
+   "page": "deco"
+  },
+  "tBonbon": {
+   "x": 2200,
+   "y": -300,
+   "text": "Bonbon très chargée",
+   "kind": "title1",
+   "maxW": 860,
+   "page": "deco"
+  },
+  "dPolenord": {
+   "x": 470,
+   "y": 1780,
+   "w": 390,
+   "fill": "red",
+   "size": "m",
+   "page": "deco",
+   "text": "PÔLE NORD\n• Le décor couvre toute la page (flocons), plus une boîte dans la page.\n• Couverture : titre manuscrit, houx et tampon Pôle Nord posés dans la couverture.\n• Forme « étiquette » : coins coupés et œillet de ficelle, plus le rond qui ressemblait à une case à cocher.\n• L'étiquette « Pour toi » pend du coin de la carte, hors des boutons.\n• Noms et prix en manuscrit, boutons en police normale (lisibles)."
+  },
+  "dGalaxie": {
+   "x": 1570,
+   "y": 1780,
+   "w": 390,
+   "fill": "blue",
+   "size": "m",
+   "page": "deco",
+   "text": "GALAXIE (fond sombre)\n• Ciel étoilé sur toute la page, cartes vitrées bleu nuit.\n• Séparateur « sabre » lumineux sous chaque section.\n• Aujourd'hui le robot est posé SUR « Je l'offre » ; ici il est assis sur le séparateur.\n• L'étoile filante traverse l'espace ENTRE deux cartes."
+  },
+  "dBonbon": {
+   "x": 2670,
+   "y": 1780,
+   "w": 390,
+   "fill": "pink",
+   "size": "m",
+   "page": "deco",
+   "text": "BONBON TRÈS CHARGÉE (12 stickers, 2 post-its, 1 bulle)\n• Aujourd'hui : un post-it cache « Je l'offre » et le petit mot, l'autre cache le titre de l'occasion.\n• Ici : les post-its sont des blocs DANS la liste (scotchés, penchés), ils ne recouvrent plus rien.\n• La bulle « Surprise-moi ! » sort du coin haut d'une carte.\n• Polaroïd : la photo du cadeau a un cadre blanc penché.\n• Les 12 stickers sont tous là, dans la couverture, les intercalaires et les coins hauts des cartes."
+  },
+  "regles": {
+   "x": 3180,
+   "y": 0,
+   "w": 420,
+   "fill": "green",
+   "size": "m",
+   "page": "deco",
+   "text": "LA RÈGLE QUI CHANGE TOUT : des stickers ACCROCHÉS\nAujourd'hui un sticker a une position x / y sur la liste, d'où la mise en page figée (cartes géantes, vide sous « Modifier ») pour qu'il tombe au même endroit chez tous.\n\nProposition : chaque sticker est accroché à un élément :\n• la couverture (zone libre, hauteur fixe) ;\n• un intercalaire (titre de section) ;\n• le coin haut d'une carte (n° de carte) ;\n• l'espace entre deux cartes.\nIl tombe au même endroit chez tout le monde, sur téléphone comme sur ordinateur, sans figer la mise en page.\n\nInterdit : la zone des boutons. Les post-its deviennent des blocs dans la liste.\n\nPour les listes existantes, chaque sticker est rattaché à l'élément le plus proche (une migration de style, sans perte)."
+  },
+  "tReel": {
+   "x": 0,
+   "y": -320,
+   "text": "Le vrai site après la revue v2 (captures du site d'essai, données simulées, 3 décembre)",
+   "kind": "title1",
+   "maxW": 3200,
+   "page": "reel"
+  },
+  "nReel": {
+   "x": 0,
+   "y": 1780,
+   "w": 860,
+   "fill": "green",
+   "size": "m",
+   "page": "reel",
+   "text": "CE QUI EST INTÉGRÉ (pas encore en ligne)\n• Tes 4 choix : bêta-testeur ouvert à tous ; effets du créateur adoucis ; « Participer » garde son nom ; outils admin derrière « 🛠️ Mode gestion » en bas de la liste d'un autre.\n• Accueil compact, filtres sur une ligne, Mamie sans idée en pointillés.\n• Liste d'un autre : « 6 encore libres », « Je ne l'offre plus », « Déjà pris » replié.\n• Ma liste : grand « Ajouter », petits « Décorer » / « Comme ma famille », grand tri en une ligne.\n• Ajouter : photo en vignette, « Pour quand ? », Enregistrer collé en bas.\n• J'offre : barre des achats, « 1 cadeau déjà reçu » sans alerte."
+  },
+  "nReel2": {
+   "x": 940,
+   "y": 1780,
+   "w": 860,
+   "fill": "yellow",
+   "size": "m",
+   "page": "reel",
+   "text": "À SAVOIR\n• Les photos des cadeaux manquent : le site d'essai n'a pas de vraies images.\n• La liste de Maman a des stickers anciens : elle garde l'ancienne mise en page figée (boutons empilés) jusqu'à ce que Maman rouvre « Décorer » et enregistre ; ensuite les stickers s'accrochent aux cartes.\n• Mise en ligne : migrations 2026-12-28 et 2026-12-29 d'abord, puis la page."
+  }
+ },
+ "designSystems": []
+}
