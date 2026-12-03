@@ -6069,7 +6069,7 @@ end $$;
 
 notify pgrst, 'reload schema';
 
--- ===== Migration 2026-12-30-noel-modifie (PAS encore appliquée) =====
+-- ===== Migration 2026-12-30-noel-modifie (appliquée sur le dev et en production le 3 décembre 2026, page 8f47dfb) =====
 -- « Ce cadeau a été modifié » : montrer à celui qui l'offre CE QUI a changé (3 décembre 2026, demande de Dorian).
 -- À appliquer après 2026-12-29-noel-accroches (ou seule : elle ne dépend que de 2026-12-26-noel-livraison), en tant que noel_owner
 -- (psql --single-transaction), après un pg_dump -Fc. Dev d'abord. Mise en ligne : migration AVANT la page. Aucune migration de données.

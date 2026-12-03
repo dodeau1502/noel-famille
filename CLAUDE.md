@@ -64,7 +64,7 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
   avant → maintenant (nom, prix, taille, couleur, précisions, lien ; `wasHtml`). `noel_home.offering.was` = `noel_gift_was(gift, date de ma prise)` :
   la ligne du journal AVANT la première modification qui suit ma prise, comparée à l'état actuel ; chaque champ changé en [avant, maintenant].
   Seul usage du journal hors restauration : celui qui offre seulement, jamais le propriétaire (règle 1). Derrière la clé bêta `modifie` (`wasHtml` seulement ; la base renvoie `was` à tous).
-  Essai : `supabase/tests/modifie.sql` (passé sur PGlite).
+  Essai : `supabase/tests/modifie.sql` (passé sur PGlite et sur une copie de la production). Appliquée sur le dev et en production le 3 décembre (page `8f47dfb`).
   « Je ne l'offre plus » / « Retirer ma participation » / « Annuler » : toast « Annuler » 8 s qui remet tout (`releaseUndo` : prise ou part,
   acheteur, « C'est acheté », prix payé, part réglée). Le rafraîchissement (`tick`) ne redessine jamais pendant une saisie (`typing()`).
 - Prix payé (migration `2026-12-12-noel-offre`) : champ facultatif par cadeau dans `#offre` (`noel_paid` ; `noel_claims.paid`, ou `noel_shares.paid` de
