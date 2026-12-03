@@ -308,7 +308,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Textes : bulle 60 caractères, post-it 120 (`STK_TXT_B`, `STK_TXT_P` ; `noel_style_clean` redéfinie, vérifiée par `style-parity.test.mjs`).
   Post-it long : classe `long` (texte plus petit). Essai : `supabase/tests/livraison.sql`.
 
-## Stickers en plus et recherche (3 décembre 2026, demande de Dorian ; migration `2026-12-31-noel-stickers-plus`, PAS encore appliquée)
+## Stickers en plus et recherche (3 décembre 2026, demande de Dorian ; migration `2026-12-31-noel-stickers-plus`, appliquée sur le dev et en production le 3 décembre, page `d9ff555`)
 - 555 stickers emoji de plus (711 en tout), en 22 paquets (`PACKS_PLUS` dans le bloc des tables de la page : chaînes séparées par des espaces ;
   un paquet peut reprendre un emoji d'`EMOJIS`). `STK_EMOJIS` = `EMOJIS` + `PACKS_PLUS` : accepté SEULEMENT pour les stickers (`k:"e"`, `cleanStyle`) ;
   signature, emoji de la fiche, avatar et décor d'un cadeau gardent `EMOJIS`. Base : tableau `plus` de `noel_style_clean` (nouveaux seulement),

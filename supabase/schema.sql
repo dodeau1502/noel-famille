@@ -6180,7 +6180,7 @@ end $$;
 
 notify pgrst, 'reload schema';
 
--- ===== Migration 2026-12-31-noel-stickers-plus (PAS encore appliquée) =====
+-- ===== Migration 2026-12-31-noel-stickers-plus (appliquée sur le dev et en production le 3 décembre 2026, page d9ff555) =====
 -- Stickers en plus (3 décembre 2026, demande de Dorian : « rajoute ÉNORMÉMENT de stickers et une recherche »).
 -- À appliquer après 2026-12-30-noel-modifie (ne dépend que de 2026-12-29-noel-accroches), en tant que noel_owner
 -- (psql --single-transaction), après un pg_dump -Fc. Dev d'abord. Mise en ligne : migration AVANT la page.
