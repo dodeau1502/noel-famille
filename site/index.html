@@ -919,7 +919,7 @@
   }
   .person .dtitle{font-size:.56rem; padding:2px 7px; letter-spacing:.08em}
   .head .dtitle{margin:4px 0 2px}
-  h1.dname{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t1)); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:dvshine 12s linear infinite}
+  h1.dname{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t1)); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; text-shadow:none !important; animation:dvshine 12s linear infinite}
   @keyframes dvshine{to{background-position:-200% 0}}
   /* Sanctuaire (#createur) */
   .dvhero{position:relative; overflow:hidden; isolation:isolate; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; padding:34px 18px 22px; border-radius:24px;
@@ -1184,8 +1184,9 @@
   /* Le texte passe toujours devant les stickers accrochés : titre, petit mot, carte de vœux, nom et prix des cadeaux, boutons */
   .pal .cvz > .head,.pal .cvz > .mood,.pal .cvz > .devise,.pal .cvz > .count,.pal .cvz > .voeux,.pal .gift .top > .txt,.pal .gift .acts{position:relative; z-index:3}
   .pal .gift .admedit{z-index:4}
-  .pal .gift:has(.stz) .top > .txt :is(h3,.price,.meta small,.chips li,.star){text-shadow:0 0 3px var(--surface),0 0 6px var(--surface),0 0 10px var(--surface)}
-  .pal .cvz:has(.stz) > .head h1:not(.dname){text-shadow:0 0 4px var(--bg),0 0 10px var(--bg)}
+  /* Pas de halo (text-shadow) autour du texte : sur iPhone, il rendait flous les noms et les prix des cartes sombres (retour de Dorian, 3 décembre) */
+  /* Titre en dégradé du créateur : pas de plan à part autour (sur iPhone, background-clip:text ne peignait plus que le rectangle du dégradé) */
+  .pal .cvz > .head:has(h1.dname){position:static; z-index:auto}
   /* Stickers derrière : les bulles restent devant (sinon illisibles sous les photos) */
   .pal.behind .stz.front{z-index:2}
   .pal.behind > .sp.bulle,.pal.behind > .sp.postit{z-index:2}
