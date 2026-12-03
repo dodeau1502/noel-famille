@@ -165,7 +165,7 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   Ajouter une valeur = migration AVANT la page (sinon « invalid »).
 - Écran `#style` (`#style/<id>` pour un enfant) : son code est dans `site/editeur.js`, chargé à la demande (`needEditor()` dans `load()`). Script
   classique qui partage les variables globales de la page (`sdraft`, `home`, `render`…) et pose ses propres écouteurs sur `app` ; il ne doit rien
-  exécuter au chargement. Servi en `no-cache` (le serveur revalide les `.js`). Décor d'un cadeau : sous le formulaire de `#modifier/<id>` (dans la page).
+  exécuter au chargement. Servi en `no-cache` (le serveur revalide les `.js`). Décor d'un cadeau : DANS le formulaire de `#modifier/<id>`, avant l'unique « Enregistrer » (`decoCard`, bloc `.decobox`).
   L'éditeur affiche la VRAIE liste en entier (`listView(style, sel)` : classes `edit fixe`, seuls les stickers réagissent ; `canvasHtml`, deux cadeaux
   d'exemple si la liste n'a pas pu être lue), barre du haut (retour avec « Quitter sans enregistrer ? » si le style diffère, annuler, rétablir,
   Enregistrer) et tiroir du bas (`sheetHtml`, onglets Thèmes, Stickers, Couleurs, Textes, Plus ; `sdraft.tab`). Sticker choisi : ses outils
@@ -178,7 +178,7 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   d'un coup ») cachent la liste jusqu'au geste (`GATES`, `gateHtml`) ; `confettis`, `hyperespace`, `rideaux`, `neige` se jouent par-dessus (`playEffect`).
 - Effet d'ouverture : le toucher dans l'éditeur (Plus → « À l'ouverture de la liste ») le joue aussitôt (`playOpening` ; paquet = fenêtre d'aperçu
   avec la porte, puis confettis). Ne touche pas au « une fois par 24 h » (`o_…`).
-- « 👀 Voir ce que voit ma famille » (lien discret sous « Ajouter une idée » sur sa liste ; bouton 👀 dans la barre de l'éditeur, sur le style non
+- « 👀 Voir ce que voit ma famille » (lien discret en bas de sa liste, sous « Tu ne vois pas ce qui est pris » ; bouton 👀 dans la barre de l'éditeur, sur le style non
   enregistré) : `famView`, remis à faux à chaque changement d'écran. La liste est rendue comme chez les autres (titre « La liste de X », tri « Très envie »,
   boutons « Je l'offre » visibles mais `inert`), TOUS les cadeaux montrés libres : l'aperçu ne doit jamais rien dire des réservations (règle 1).
 - Fiche de l'accueil (migration `2026-12-17-noel-fiche`, choix de Dorian : réglée dans le PROFIL, plus dans « Décorer ») : `ficheHtml`, section
@@ -362,7 +362,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Écrans : accueil compact (tuiles 112 px, avatar 50 px, filtres sur une ligne qui défile, occasion en une ligne `.occline`, tuile sans idée en
   pointillés) ; « Depuis ta dernière visite » en lignes (`.wn-row`) ; liste d'un autre : « N encore libres » (`freeText`, JAMAIS sur la sienne ni dans
   l'aperçu famille), barre des participations (`.sbar`), « Déjà pris · N » replié (`.donefold`) ; Ma liste : interrupteur Moi / Jules (`.wseg`),
-  « Décorer » et « Comme ma famille » en petits boutons, grand tri en une ligne (`.tribar`), petit « ✏️ Modifier » ; Ajouter : photo en vignette
+  « Décorer » à côté de « Ajouter une idée », « Comme ma famille » en bas de la liste, grand tri en une ligne (`.tribar`), petit « ✏️ Modifier » ; Ajouter : photo en vignette
   (`.phrow`), Nom, Prix, Lien, « Pour quand ? » (radio `when` ; Noël par défaut en saison, l'occasion hors saison si elle est dans 45 jours, `occSoon`),
   précisions repliées (`.prec`), « Enregistrer » collé en bas (`.savebtn`) ; J'offre : barre des achats, « À commander bientôt » en premier.
 - Stickers accrochés (migration `2026-12-29-noel-accroches`, appliquée sur le dev et en production le 3 décembre (page `bbd6688`) ; essai `supabase/tests/accroches.sql` passé sur PGlite) :
@@ -382,6 +382,18 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `syncBg()` après chaque `paint` et `refreshPreview` d'après la première `.pal.styled` de l'écran ; `data-palbg`, `data-palnight` sur `<html>`).
   Le cadre `.pal` garde son retrait et sa bordure (transparente) : même géométrie, les anciens stickers ne bougent pas. Le fond exclusif du créateur
   (`data-dvfond`) aussi (`aube`, clair : `data-pallight`). Fond sombre (`espace`, `neon`) : toute la page passe en couleurs de nuit.
+
+## Audit téléphone du 3 décembre (`design/audit-mobile-2026-12-03.md`, « corrige tout ça »)
+- Le texte passe devant les stickers accrochés (titre, petit mot, carte de vœux, nom et prix d'une carte, boutons : `z-index:3`, halo `text-shadow`
+  sur une carte ou une couverture avec stickers). Stickers derrière (`sd`) : les bulles restent devant (`stkAt`, calque `.stz.front`).
+- Nouveau sticker de l'éditeur (`spotForNew`) : posé dans l'accroche à un endroit sans texte ni autre sticker (bords d'abord, coins de la photo sur une carte).
+- `syncBg` pose `data-palnight` AVANT de lire `--bg` (le fond sombre d'une liste restait sur la suivante). Effets d'ouverture retirés au
+  changement d'écran ; rideaux, neige, hyperespace jamais en mode simple. Qui gère la liste n'a jamais la porte d'ouverture (`!manage`).
+- Cartes : nom sur 3 lignes, précisions sur 2 (`-webkit-line-clamp`) ; « Grandes photos » en 16/10 sur téléphone ; prix 0 jamais affiché.
+- « Quitter sans enregistrer ? » de l'éditeur : question dans la barre (`exitAsk`), plus de `confirm()`. Barre : 👀 Aperçu, ↶ Annuler, ↷ Rétablir
+  avec leur nom ; thèmes avec un aperçu (couleur, fond de nuit, 3 stickers). Bienvenue : « Passer » (et Échap) mène au choix ; se ferme si l'écran change.
+- Corbeille de la liste d'un autre : seulement pour qui gère, ou l'administrateur en « Mode gestion ». « Pour quand ? » : l'occasion par défaut si elle
+  est dans 45 jours et avant Noël (`occSoon`). Tuile : l'occasion seulement dans les 45 jours, en court (`occIn`).
 
 ## Notifications et sans réseau (2 décembre 2026, choix de Dorian ; migration `2026-12-18-noel-notifications`)
 - Notifications (Web Push, une par appareil) : « 🎁 Léa a ajouté 2 idées » (listes des AUTRES qui partagent un groupe avec moi, pas celles que je

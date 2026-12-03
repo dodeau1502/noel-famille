@@ -139,7 +139,9 @@
   label.choice input{width:22px; height:22px; accent-color:var(--main); flex:none}
   label.choice span{display:flex; flex-direction:column}
   label.choice small{color:var(--muted); font-weight:400}
-  .who{display:flex; flex-direction:column; gap:6px}
+  .who{display:flex; flex-direction:row; align-items:center; gap:10px}
+  .who > .muted{flex:none; font-size:.9rem}
+  .who > .seg{flex:1; min-width:0}
   .who .btn{min-width:0; overflow-wrap:anywhere}
   .ava.xl{width:128px; height:128px; font-size:4rem; align-self:center}
   .head{display:flex; align-items:center; gap:14px}
@@ -351,7 +353,7 @@
   .cover{height:150px; border-radius:16px; background:var(--soft) center/cover no-repeat; flex:none}
   .devise{font-style:italic; color:var(--muted); overflow-wrap:anywhere}
   .mood{align-self:flex-start; background:var(--soft); border-radius:999px; padding:5px 14px; font-weight:600; font-size:.95rem; overflow-wrap:anywhere}
-  .mood::before{content:"💬 "}
+  .mood::before{content:"Humeur : "; font-weight:500; color:var(--muted)}
   .count{align-self:flex-start; color:var(--main); font-weight:700; font-size:.95rem}
   .count::before{content:"⏳ "}
   .voeux{background:linear-gradient(135deg,var(--soft),var(--surface)); border:1.5px solid var(--main); border-radius:6px 18px 6px 18px; padding:16px 18px; font:italic 1.1rem/1.5 var(--f-body); overflow-wrap:anywhere; position:relative}
@@ -751,7 +753,8 @@
   [aria-pressed="true"] > .switch::after{transform:translateX(20px)}
   .seg{display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; border-radius:14px; background:var(--bg); border:1px solid var(--line)}
   .seg button{min-height:44px; border:0; border-radius:10px; background:none; color:var(--muted); font-weight:700; cursor:pointer}
-  .seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 3px #0003}
+  .seg button[aria-pressed="true"]{background:var(--main); color:var(--main-ink); box-shadow:0 1px 3px #0003}
+  .seg button[aria-pressed="true"]::before,.seg label:has(input:checked)::before{content:"✓"; margin-right:5px; font-weight:800}
   .group .birth{display:flex; flex-direction:row; flex-wrap:wrap}
 
   /* Gérer la famille */
@@ -1077,7 +1080,7 @@
   .seg.two{grid-template-columns:1fr 1fr}
   .seg label{display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 8px; border-radius:10px; color:var(--muted); font-weight:700; text-align:center; cursor:pointer; flex-direction:row}
   .seg label input{position:absolute; opacity:0; pointer-events:none}
-  .seg label:has(input:checked){background:var(--surface); color:var(--ink); box-shadow:0 1px 3px #0003}
+  .seg label:has(input:checked){background:var(--main); color:var(--main-ink); box-shadow:0 1px 3px #0003}
   .seg label:has(input:focus-visible){outline:3px solid var(--main)}
   .prec > summary{min-height:44px; display:flex; align-items:center; gap:6px; font-weight:700; cursor:pointer}
   .prec[open]{display:flex; flex-direction:column; gap:12px}
@@ -1176,6 +1179,68 @@
     .edsheet{width:340px; right:16px}
     main[data-r="liste"] .pal.fixe:not(.edit){zoom:1.1}
   }
+
+  /* ===== Audit téléphone du 3 décembre (design/audit-mobile-2026-12-03.md) ===== */
+  /* Le texte passe toujours devant les stickers accrochés : titre, petit mot, carte de vœux, nom et prix des cadeaux, boutons */
+  .pal .cvz > .head,.pal .cvz > .mood,.pal .cvz > .devise,.pal .cvz > .count,.pal .cvz > .voeux,.pal .gift .top > .txt,.pal .gift .acts{position:relative; z-index:3}
+  .pal .gift .admedit{z-index:4}
+  .pal .gift:has(.stz) .top > .txt :is(h3,.price,.meta small,.chips li,.star){text-shadow:0 0 3px var(--surface),0 0 6px var(--surface),0 0 10px var(--surface)}
+  .pal .cvz:has(.stz) > .head h1:not(.dname){text-shadow:0 0 4px var(--bg),0 0 10px var(--bg)}
+  /* Stickers derrière : les bulles restent devant (sinon illisibles sous les photos) */
+  .pal.behind .stz.front{z-index:2}
+  .pal.behind > .sp.bulle,.pal.behind > .sp.postit{z-index:2}
+  /* Cartes : nom sur 3 lignes au plus, précisions sur 2 (le reste est sur la page du produit) */
+  .gift h3{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; overflow-wrap:anywhere}
+  .gift .chips li{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+  @media (max-width:759px){ [data-grid="grande"] .gift .top > .img,.gift.big .top > .img{aspect-ratio:16/10; max-height:210px} }
+  /* Polaroïd : prix lisible sur la carte crème, photo en attente grisée (pas un grand carré blanc) */
+  [data-card="polaroid"] .gift{--gold:#8a5d00}
+  [data-card="polaroid"] .gift .img{background:#efe9da}
+  [data-font="pixel"] h3{font-size:.9rem; line-height:1.55}
+  /* Séparateur avec emoji + titre d'occasion qui a déjà le sien : un seul emoji */
+  .pal .sec.occhead::before{content:none}
+  .pal[data-sep="sabre"] .sec.occhead::before{content:""}
+  /* Fond plein écran d'une liste décorée : pas de guirlande ni de sapins de Noël par-dessus */
+  [data-palbg] main::before,[data-palbg] main::after,[data-palbg] body::before,[data-palbg] body::after{content:none !important}
+  /* Petits textes trop petits */
+  .vbadge{font-size:.8em}
+  .dtitle{font-size:.72rem}
+  .person .dtitle{font-size:.64rem; white-space:normal; text-overflow:clip}
+  .tabs .badge{font-size:.8rem}
+  .nw{white-space:nowrap}
+  /* Mode simple : intertitres lisibles, pas de confettis derrière le texte d'une tuile */
+  :root[data-simple] h2,:root[data-simple] .sec{font-size:1.05rem; letter-spacing:.03em}
+  :root[data-simple] .person.bdtoday::before{content:none}
+  /* Ce qui se déplie : un chevron, pour qu'on voie que ça s'ouvre */
+  .prec > summary::after,details.fold > summary::after{content:"▾"; margin-left:auto; color:var(--muted); transition:transform .15s}
+  .prec[open] > summary::after,details.fold[open] > summary::after{transform:rotate(180deg)}
+  /* Champ date natif : suit le thème */
+  input[type=date]{color-scheme:inherit; min-height:52px; padding:10px 14px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); font:inherit}
+  /* Bas de la liste d'un autre : liens discrets regroupés */
+  .listfoot{display:flex; flex-wrap:wrap; justify-content:center; gap:4px 16px; margin-top:6px}
+  .listfoot .link{min-height:44px; color:var(--muted)}
+  .danger-link{color:var(--err) !important}
+  details > summary{gap:6px}
+  .prec[open] > label{margin-top:2px}
+  .wn-head{position:relative}
+  :root:not([data-theme="light"]) .person .stk{filter:drop-shadow(0 0 1.5px #fffa) drop-shadow(0 0 4px #fff4)}
+  /* Fonds sur toute la page : motif plus discret derrière les boutons ; Été en sombre : mer et soleil, pas olive */
+  #pagebg > .pal.styled::before{opacity:.1}
+  #pagebg > .pal.styled[data-fond="pixel"]::before,#pagebg > .pal.styled[data-fond="ocean"]::before{opacity:.06}
+  :root:not([data-theme="light"]) .pal.styled[data-fond="ete"]:not([data-night]){background:radial-gradient(circle at 92% 4%,#ffb02e2e,transparent 40%),linear-gradient(transparent 55%,#2aa6c82e),var(--bg)}
+  /* Éditeur : boutons de la barre avec leur nom, thèmes avec un petit aperçu, tiroir moins haut sur téléphone */
+  .edbar .ico{display:flex; flex-direction:column; align-items:center; gap:1px; min-width:48px; padding:3px 4px; font-size:1.2rem}
+  @media (max-width:420px){ .edbar{gap:4px} .edbar .btn:not(.ico){padding:8px 12px} .edbar .link{font-size:.95rem} }
+  .edbar .ico small{font:600 .72rem/1 var(--f-body)}
+  .edask{flex-wrap:wrap}
+  .edask b{flex:1 1 100%; font-size:1rem}
+  .themes .thm{flex-direction:column; align-items:flex-start; gap:2px; border-left:6px solid var(--thc,var(--main))}
+  .themes .thm .thm-e{font-size:1.05rem; letter-spacing:.1em}
+  .themes .thm.thn{background:#0d1130; color:#eef1ff; border-color:#2a3160; border-left-color:var(--thc)}
+  @media (max-width:899px){ .edpanel{max-height:min(34vh,340px)} }
+  .wn-skip{position:absolute; top:-6px; right:0; min-height:44px; padding:0 4px; color:var(--muted); font-weight:600}
+  .decobox{display:flex; flex-direction:column; gap:12px; border-top:1px solid var(--line); padding-top:12px}
+  .decobox > details[open]{display:flex; flex-direction:column; gap:12px}
 </style>
 </head>
 <body>
@@ -1331,8 +1396,10 @@ const ancOk = a => typeof a === "string" && ANC_RE.test(a) && (!a.startsWith("s:
 const legacy = st => !!(st.s && st.s.some(x => !x.a));
 // Stickers d'une accroche : ceux qui flottent (dans un calque posé sur l'élément) et les post-its (blocs dans le fil)
 function stkAt(st, a, sel = -2){
-  const h = (st.s || []).map((x, i) => x.a === a && x.k !== "p" ? stickerHtml(x, i, sel) : "").join("");
-  return h ? `<span class="stz">${h}</span>` : "";
+  // Stickers derrière (sd) : les bulles (du texte) restent devant, dans un second calque
+  const lay = f => (st.s || []).map((x, i) => x.a === a && x.k !== "p" && f(x) ? stickerHtml(x, i, sel) : "").join("");
+  const back = lay(x => !st.sd || x.k !== "b"), front = st.sd ? lay(x => x.k === "b") : "";
+  return (back ? `<span class="stz">${back}</span>` : "") + (front ? `<span class="stz front">${front}</span>` : "");
 }
 function postits(st, a, sel = -2, tag = "div"){
   const h = (st.s || []).map((x, i) => x.a === a && x.k === "p" ? stickerHtml(x, i, sel).replace('class="sp postit', `class="sp postit al-${x.x < 34 ? "l" : x.x > 66 ? "r" : "c"}`) : "").join("");
@@ -1738,7 +1805,7 @@ function sinceItems(d){
     if(p.ideas) parts.push(p.ideas > 1 ? `${p.ideas} nouvelles idées` : "1 nouvelle idée");
     if(p.taken) parts.push((p.taken > 1 ? `${p.taken} cadeaux pris` : "1 cadeau pris") + (p.by && p.by.length ? " par " + andNames(p.by) : ""));
     const s = parts.join(", ");
-    it.push({e:p.ideas ? "🎁" : "✅", t:p.kid ? `La liste de ${vb(p.name)}` : vb(p.name), d:s.charAt(0).toUpperCase() + s.slice(1) + ".", go:"liste/" + p.id, b:"Voir la liste →"});
+    it.push({e:p.ideas ? "🎁" : "✅", t:p.kid ? `${vb(p.name)} <small class="muted">(tu gères sa liste)</small>` : vb(p.name), d:s.charAt(0).toUpperCase() + s.slice(1) + ".", go:"liste/" + p.id, b:"Voir la liste →"});
   }
   // Anniversaires : le jour « J − 7 » est passé depuis la dernière visite
   const seen = new Set(), today = new Date(); today.setHours(0, 0, 0, 0);
@@ -1809,23 +1876,27 @@ function welcomeOpen(){
   const w = document.createElement("div");
   w.className = "wn";
   w.innerHTML = `<div class="wn-box show" role="dialog" aria-modal="true" aria-labelledby="wn-t">
-    <header class="wn-head"><h2 id="wn-t"><span aria-hidden="true">👋</span> Bienvenue ${esc(home.me.name)} !</h2><p>Trois choses à savoir</p></header>
+    <header class="wn-head"><button type="button" class="link wn-skip" data-wn-skip>Passer</button><h2 id="wn-t"><span aria-hidden="true">👋</span> Bienvenue ${esc(home.me.name)}\u00a0!</h2><p>Trois choses à savoir</p></header>
     <div class="wn-track" tabindex="0">${sl.join("")}</div>
     <div class="wn-foot"><div class="wn-dots">${sl.map((_, k) => `<button type="button" data-wn-dot="${k}" aria-label="Écran ${k + 1}"${k ? "" : ' aria-current="true"'}></button>`).join("")}</div>
       <button type="button" class="btn" data-wn-next>Suivant →</button></div></div>`;
   const track = w.querySelector(".wn-track"), oldOverflow = document.body.style.overflow, last = sl.length - 1;
   const at = () => Math.round(track.scrollLeft / track.clientWidth);
   const goSlide = k => track.scrollTo({left:k * track.clientWidth, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
-  const close = () => { w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); };
-  const key = e => { if(e.key === "ArrowRight") goSlide(Math.min(last, at() + 1)); if(e.key === "ArrowLeft") goSlide(Math.max(0, at() - 1)); };
+  // « Passer » (et Échap) mène au dernier écran : le choix simple / décorations ; un changement d'écran derrière ferme la fenêtre
+  const close = () => { w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); window.removeEventListener("hashchange", close); };
+  const key = e => { if(e.key === "ArrowRight") goSlide(Math.min(last, at() + 1)); if(e.key === "ArrowLeft") goSlide(Math.max(0, at() - 1)); if(e.key === "Escape") goSlide(last); };
+  window.addEventListener("hashchange", close);
   track.addEventListener("scroll", () => {
     const k = at();
     w.querySelectorAll("[data-wn-dot]").forEach((d, j) => d.toggleAttribute("aria-current", j === k));
     w.querySelector("[data-wn-next]").hidden = k >= last;   // le dernier écran se termine par le choix
+    w.querySelector("[data-wn-skip]").hidden = k >= last;
   }, {passive:true});
   w.addEventListener("click", e => {
     const dt = e.target.closest("[data-wn-dot]"); if(dt) return goSlide(+dt.dataset.wnDot);
     if(e.target.closest("[data-wn-next]")) return goSlide(Math.min(last, at() + 1));
+    if(e.target.closest("[data-wn-skip]")) return goSlide(last);
     const c = e.target.closest("[data-welc]"); if(!c) return;
     const on = c.dataset.welc === "1";
     close(); burst(true);
@@ -1858,7 +1929,7 @@ const sinceLast = () => { try{ return JSON.parse(store.get("off:depuis") || "nul
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && sinceAt && Date.now() - sinceAt > 36e5){ sinceAsked = false; sinceMaybe(); } });
 const amountOf = v => { const raw = String(v).replace(/[€\s]/g, "").replace(",", "."); return raw === "" ? null : Number(raw); };
 const total = shares => shares.reduce((n, x) => n + Number(x.amount), 0);
-const sharesHtml = (shares, price) => `<div class="shares"><b>${eur(total(shares))} réunis${price != null ? " sur environ " + eur(price) : ""}</b>${price > 0 ? `<span class="sbar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(total(shares) / price * 100))}%"></i></span>` : ""}
+const sharesHtml = (shares, price) => `<div class="shares"><b>${eur(total(shares))} réunis${price > 0 ? " sur environ " + eur(price) : ""}</b>${price > 0 ? `<span class="sbar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(total(shares) / price * 100))}%"></i></span>` : ""}
   <ul>${shares.map(x => `<li>${x.mine ? "Toi" : vb(x.name)} : ${eur(x.amount)}${x.buyer ? ` <small>· ${x.bought ? "a acheté" : "achète"}</small>` : x.settled ? ` <small>· ✓ réglé</small>` : ""}</li>`).join("")}</ul></div>`;
 const shareForm = (id, current) => `<form class="card" data-form="share" data-id="${id}">
   <label>Combien veux-tu mettre ? (€)<input type="text" name="amount" inputmode="decimal" maxlength="9" required value="${current != null ? esc(String(current).replace(".", ",")) : ""}"></label>
@@ -1933,6 +2004,7 @@ const birthWhen = b => { const n = birthIn(b); return n === 0 ? "aujourd'hui" : 
 const OCC = {naissance:["🍼", "Naissance"], cremaillere:["🏡", "Crémaillère"], mariage:["💍", "Mariage"], diplome:["🎓", "Diplôme"], fete:["🎉", "Fête"]};
 const occOk = o => !!(o && feat("occasions") && OCC[o.k] && /^\d{4}-\d{2}-\d{2}$/.test(o.d || ""));
 const occName = o => o.t || OCC[o.k][1];
+const occIn = o => { const t = new Date(); return Math.round((isoDay(o.d) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
 const occLabel = o => `${OCC[o.k][0]} ${occName(o)} ${dayText(o.d)}`;
 const isoDay = iso => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
 const dayText = iso => { const d = isoDay(iso), now = new Date(), n = Math.round((d - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5);
@@ -1961,14 +2033,15 @@ function feteHtml(people){
       <div class="row">${who.map(m => `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}La liste de ${esc(m.name)}</button>`).join("")}</div></section>`;
   }).join("");
 }
-const birthText = b => { const n = birthIn(b); return n == null || n > 30 ? "" : n === 0 ? "🎂 C'est son anniversaire aujourd'hui !" : n === 1 ? "🎂 Anniversaire demain" : `🎂 Anniversaire dans ${n} jours`; };
+const birthText = b => { const n = birthIn(b); return n == null || n > 30 ? "" : n === 0 ? "🎂 C'est son anniversaire aujourd'hui\u00a0!" : n === 1 ? "🎂 Anniversaire demain" : `🎂 Anniversaire dans ${n} jours`; };
 // Tuile d'une personne : photo, prénom, et UNE seule indication (nouveautés, sinon anniversaire proche, sinon nombre d'idées)
 const personBtn = (m, kid, demo) => { const st = styleOf(m.id), n = birthIn(m.birth), au = auraOf(m.id);
   // Fiche réglée dans le profil ; sans réglage, comme avant : la couleur et le premier emoji de la liste
   const badge = st.te ? {e:st.te} : st.s.find(x => x.k === "e"), col = st.tc ? ` data-pal="${st.tc}"` : st.k ? ` style="border-color:${readableMain(st.k)}"` : st.c ? ` data-pal="${st.c}"` : "";
   const cap = news[m.id] ? `<span class="cap new">${simpleMode ? "" : "● "}${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</span>`
     : !m.count && !kid ? `<span class="cap none">Pas encore d'idée</span>`
-    : occOk(m.occasion) ? `<span class="cap occ">${esc(occLabel(m.occasion))}</span>`
+    // Occasion : sur la tuile seulement dans les 45 jours, en court (« 🏡 Crémaillère dans 17 j ») ; plus loin, elle est sur la liste
+    : occOk(m.occasion) && occIn(m.occasion) <= 45 ? `<span class="cap occ">${OCC[m.occasion.k][0]} ${esc(OCC[m.occasion.k][1])} ${(k => k <= 0 ? "aujourd'hui" : k === 1 ? "demain" : `dans ${k} j`)(occIn(m.occasion))}</span>`
     : n != null && n <= 30 ? `<span class="cap bd">🎂 ${simpleMode ? (n === 0 ? "Anniversaire aujourd'hui" : n === 1 ? "Anniversaire demain" : `Anniversaire dans ${n} jours`) : n === 0 ? "Anniv. aujourd'hui" : n === 1 ? "Anniv. demain" : `Anniv. dans ${n} j`}</span>`
     : kid ? `<span class="cap">Tu gères sa liste</span>`
     : !m.count ? `<span class="cap none">Pas encore d'idée</span>`
@@ -2118,7 +2191,7 @@ function offerView(){
       <label class="check"><input type="checkbox" data-settled="${o.id}"${o.settled ? " checked" : ""}> Ma part est réglée</label></div>`;
   };
   const card = o => `<div class="offer${o.bought ? " done" : ""}">
-      <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.multi ? `<p class="muted">👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi</p>` : ""}${o.price != null ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
+      <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.multi ? `<p class="muted">👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi</p>` : ""}${o.price > 0 ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
       ${o.removed ? `<p class="gone">Ce cadeau a été retiré de la liste de ${vb(o.ownerName)}.</p>` : o.received ? `<p class="gone">🎁 ${vb(o.ownerName)} a indiqué l'avoir déjà reçu.</p>` : o.changed ? `<p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>` : ""}
       ${lateOf(o) ? `<p class="late">⏰ Attention : le site annonce ${shipText(o.ship)} de livraison${lateOf(o)[0] != null ? ` (${esc(lateOf(o)[1])} ${lateOf(o)[0] === 0 ? "aujourd'hui" : lateOf(o)[0] === 1 ? "demain" : "dans " + lateOf(o)[0] + " jours"})` : ""}. Pense à le commander.</p>` : ""}
       ${gone(o) ? "" : o.amount != null ? sharesHtml(o.shares, o.price) + together(o) : boughtBox(o) + paidBox(o)}
@@ -2145,7 +2218,7 @@ function offerView(){
     `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}${esc(m.name)}</button>`).join("")}</div></section>` : "";
   return `<h1>Ce que j'offre</h1>
   ${errHtml()}
-  ${live.length ? `<section class="card sum"><p><b>${eur(sum)}</b></p><p>${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}${solo.length ? ` · ${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}` : ""}</p>
+  ${live.length ? `<section class="card sum"><p><b>${eur(sum)}</b></p><p>${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}${solo.length ? ` · <span class="nw">${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}</span>` : ""}</p>
     ${solo.length ? `<span class="sbar" role="img" aria-label="${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}"><i style="width:${Math.round(bought / solo.length * 100)}%"></i></span>` : ""}
     <p class="muted">Total à peu près : les prix que tu as payés, sinon ceux des listes, et tes participations.${unknown ? ` Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.` : ""}</p></section>` : ""}
   ${all.length ? [...people.filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o))), ...people.filter(k => !all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o)))].map(person).join("")
@@ -2176,8 +2249,8 @@ function ficheHtml(){
   return `<h2>Ma fiche sur l'accueil</h2>
   <section class="card group fiche">
     ${who.length > 1 ? `<div class="seg" role="group" aria-label="Quelle fiche ?">${who.map(x => `<button type="button" data-fichefor="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me.id ? "Moi" : esc(x.name)}</button>`).join("")}</div>` : ""}
-    <div class="fprev"><ul class="people">${personBtn({...p, offered:0, free:null}, false, true)}</ul><p class="muted">C'est ${p.id === me.id ? "ta fiche" : "sa fiche"} sur l'accueil de la famille. Touche pour changer.</p></div>
-    <div><b>Couleur</b><div class="fdots" role="group" aria-label="Couleur">${dot("", "Comme la liste")}${Object.entries(PAL).map(([k, [l, c]]) => dot(k, l, c)).join("")}</div></div>
+    <div class="fprev"><ul class="people">${personBtn({...p, offered:0, free:null}, false, true)}</ul><p class="muted">C'est ${p.id === me.id ? "ta fiche" : "sa fiche"} sur l'accueil de la famille. Chaque choix s'enregistre tout de suite.</p></div>
+    <div><b>Couleur</b><div class="fdots" role="group" aria-label="Couleur">${dot("", "Comme la liste")}${Object.entries(PAL).map(([k, [l, c]]) => dot(k, l, c)).join("")}</div><small class="muted">🎨 : la couleur de ta liste</small></div>
     ${fold("f-te", "Emoji dans le coin", st.te || "Comme la liste", `<button type="button" class="btn small ghost" data-fiche="te:">Comme la liste</button>${emo("te", st.te)}`)}
     ${fold("f-fr", "Cadre de la photo", st.fr ? CADRES[st.fr] : "Aucun", `<div class="row"><button type="button" class="btn small" data-fiche="fr:" aria-pressed="${!st.fr}">Aucun</button>${Object.entries(CADRES).map(([k, l]) => `<button type="button" class="btn small" data-fiche="fr:${k}" aria-pressed="${st.fr === k}">${l}</button>`).join("")}</div>`)}
     ${photo ? "" : fold("f-av", "Emoji à la place de la photo", st.av || "L'initiale", `<button type="button" class="btn small ghost" data-fiche="av:">L'initiale</button>${emo("av", st.av)}`)}
@@ -2333,7 +2406,8 @@ function tabsHtml(){
   const noList = me.hasList === false, kid = managed()[0];
   const mineTo = noList ? kid && "liste/" + kid.id : own;
   const isMine = r === own || managed().some(m => r === "liste/" + m.id);
-  const here = pc ? (r.startsWith("ajouter") ? r : "·") : r === "offre" ? "offre" : isMine ? mineTo : ["profil","code","famille","idee","ecran","aide","beta","createur"].includes(r.split("/")[0]) ? "profil" : "";
+  const isBook = r.split("/")[0] === "livre";   // le livre des cadeaux : celui de ma liste (ou d'une liste gérée)
+  const here = pc ? (r.startsWith("ajouter") ? r : "·") : r === "offre" ? "offre" : isMine || isBook ? mineTo : ["profil","code","famille","idee","ecran","aide","beta","createur"].includes(r.split("/")[0]) ? "profil" : r === "" || r.startsWith("liste/") ? "" : "·";
   const tab = (to, label, pic, extra = "", cls = "") => `<button type="button"${cls ? ` class="${cls}"` : ""} data-go="${to}"${here === to ? ' aria-current="page"' : ""}${cls === "me" ? ` aria-label="${label}"` : ""}>${pic}<span>${label}</span>${extra}</button>`;
   // Pastille de « J'offre » : ce qu'il me reste à acheter (ce que j'offre seul, ou dont je m'occupe de l'achat, pas encore coché « acheté »)
   const n = home.offering.filter(o => !o.removed && !o.received && (o.amount == null || o.buyer) && !o.bought).length;
@@ -2386,7 +2460,7 @@ function giftHtml(g, mine, st, sel = -2){
       <div class="txt">${dc.tg ? `<span class="tagchip">${esc(dc.tg)}</span>` : ""}${!mine && fresh.ids.has(g.id) ? `<span class="star new">${simpleMode ? "Nouvelle idée" : "● Nouveau"}</span>` : ""}${g.top && !g.taken ? `<span class="star">♥ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
       ${dc.w ? `<span class="hearts" role="img" aria-label="Envie : ${dc.w} sur 3">${"♥".repeat(dc.w)}<i>${"♥".repeat(3 - dc.w)}</i></span>` : ""}
       ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
-      ${g.price != null || url ? `<p class="meta">${g.price != null ? `<span class="price">${eur(g.price)}</span>` : ""}${url ? `<small>${g.store ? esc(g.store) : "Voir le produit"} ↗</small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div>${st ? stkAt(st, "g" + g.id, sel) : ""}</${tag}>
+      ${g.price > 0 || (url && !simpleMode) || g.store ? `<p class="meta">${g.price > 0 ? `<span class="price">${eur(g.price)}</span>` : ""}${url && !simpleMode ? `<small>${g.store ? esc(g.store) : "Voir le produit"} ↗</small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div>${st ? stkAt(st, "g" + g.id, sel) : ""}</${tag}>
     <div class="acts">${acts}</div>${editBtn}</li>`;
 }
 // « Modifier ce cadeau » de l'administrateur ou du gestionnaire sur la liste d'un autre : un crayon posé sur le coin de la photo, hors du flux,
@@ -2494,7 +2568,7 @@ function listView(over, sel){
   const gifts = own ? all : all.filter(g => !gone(g)).sort((a, b) => !!b.top - !!a.top), done = own ? [] : all.filter(gone);
   const st = over ? over : legView(id, styleOf(id)), canStyle = !over && (mine || manage) && !simpleMode, au = over ? null : auraOf(id);
   trailOn = !!(au && au.x);
-  if(!over && !mine && !prev && st.ou && !opened_.get("ouv" + id)){
+  if(!over && !mine && !manage && !prev && st.ou && !opened_.get("ouv" + id)){
     if(GATES.includes(st.ou)) return gateView(st, id, name);
     opened_.set("ouv" + id); burstPending = st.ou;
   }
@@ -2515,7 +2589,7 @@ function listView(over, sel){
   const body = secs.filter(x => x.items.length).map(x => `${head(x.k)}<ul class="gifts">${x.items.map(g => postits(st, "g" + g.id, ssel, "li") + giftHtml(g, mine, st, ssel)).join("")}</ul>`).join("");
   // Avec des stickers (ou dans l'éditeur), le titre est le même pour tous (« La liste de Joh », pas « Ma liste ») : sinon un sticker posé à côté tombe dessus chez les autres
   const title = st.ti ? esc(st.ti) : mine && !over && !(st.s && st.s.length) ? "Ma liste" : "La liste de " + esc(name);
-  const copy = !over && !mine && home.me.hasList !== false && (st.c || st.k || st.f || st.s.length || st.p || st.fm || st.ds) ? `<button type="button" class="btn ghost" data-copy="${id}">🎨 Prendre le même style pour ma liste</button>` : "";
+  const copy = !over && !mine && home.me.hasList !== false && (st.c || st.k || st.f || st.s.length || st.p || st.fm || st.ds) ? `<button type="button" class="link" data-copy="${id}">🎨 Prendre ce style pour ma liste</button>` : "";
   if(prev && !over) return `<div class="fambar"><span>👀 <b>Ce que voit ta famille</b></span>${st.ou ? `<button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}<button type="button" class="btn small" data-famview>Revenir</button></div>
   <p class="muted famnote">Toi, tu ne vois pas ce qui est pris : surprise !</p>
   <div inert>${dvPal(st, au)}<div class="cvz" data-anc="cv">${coverHtml(st)}
@@ -2525,7 +2599,7 @@ function listView(over, sel){
   ${signatureHtml(st)}${stickersHtml(st)}</div></div>`;
   return `${mine || over ? "" : backBtn("", "Les listes")}
   ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
-  ${mine && !over ? `<div class="listbar"><button type="button" class="btn" data-go="ajouter">${ICONS.plus}Ajouter une idée</button></div>${simpleMode ? "" : `<div class="minibar">${canStyle ? `<button type="button" class="btn ghost small" data-go="style">🎨 Décorer</button>` : ""}<button type="button" class="btn ghost small" data-famview>👀 Comme ma famille</button></div>`}` : canStyle ? `<button type="button" class="btn ghost" data-go="style/${id}">🎨 Décorer cette liste</button>` : ""}
+  ${mine && !over ? `<div class="listbar"><button type="button" class="btn" data-go="ajouter">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost small" data-go="style">🎨 Décorer</button>` : ""}</div>` : canStyle ? `<button type="button" class="btn ghost" data-go="style/${id}">🎨 Décorer cette liste</button>` : ""}
   ${manage && !over ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
   ${over ? "" : triBar()}
   ${!mine && !over && (admOn() || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
@@ -2541,10 +2615,10 @@ function listView(over, sel){
   </div>
   ${over ? "" : wishHtml(mine, manage)}
   ${over ? "" : likeHtml(st, mine || manage)}
-  ${!mine && !over && !manage && home.me.admin && !simpleMode ? `<p class="gestlink"><button type="button" class="link" data-gestion aria-pressed="${gestion}">🛠️ ${gestion ? "Quitter le mode gestion" : "Mode gestion"}</button></p>` : ""}
-  ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas ce qui est pris : c'est la surprise !</span></p>` : ""}
-  ${copy}
-  ${trash.length && !over ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>Corbeille (${trash.length})</summary>
+  ${(() => { const g = !mine && !over && !manage && home.me.admin && !simpleMode ? `<button type="button" class="link" data-gestion aria-pressed="${gestion}">🛠️ ${gestion ? "Quitter le mode gestion" : "Mode gestion"}</button>` : "";
+    return g || copy ? `<p class="listfoot">${copy}${g}</p>` : ""; })()}
+  ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas ce qui est pris : c'est la surprise\u00a0!</span></p>${simpleMode ? "" : `<p class="listfoot"><button type="button" class="link" data-famview>👀 Voir ma liste comme ma famille</button></p>`}` : ""}
+  ${trash.length && !over && (mine || manage || admOn()) ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>🗑️ Corbeille (${trash.length})</summary>
     <p class="muted">Les cadeaux retirés sont gardés ici.</p>
     ${trash.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><button type="button" class="btn ghost small" data-restore="${g.id}">Remettre dans la liste</button></div></div>`).join("")}</details>` : ""}
   ${receivedHtml(over)}`;
@@ -2622,7 +2696,7 @@ function triBar(){
   if(!feat("tri") || !(list.mine || list.manage) || famView || now.getMonth() < 9 || (now.getMonth() === 11 && now.getDate() > 24) || store.get("tri" + list.member.id) === String(now.getFullYear())) return "";
   const n = triOld().length; if(!n) return "";
   // Une ligne : toucher ouvre le tri ; « ✕ » le remet à l'an prochain
-  return `<div class="tribar"><button type="button" class="occline" data-tri="go"><span class="grow"><b>🧹 Le grand tri</b><small>${n > 1 ? n + " idées ont" : "1 idée a"} plus d'un an : ${list.mine ? "tu les veux toujours ?" : "toujours d'actualité ?"}</small></span><span aria-hidden="true">›</span></button>
+  return `<div class="tribar"><button type="button" class="occline" data-tri="go"><span class="grow"><b>🧹 Le grand tri</b><small>${n > 1 ? n + " idées ont" : "1 idée a"} plus d'un an : ${list.mine ? (n > 1 ? "tu les veux toujours ?" : "tu la veux toujours ?") : "toujours d'actualité ?"}</small></span><span aria-hidden="true">›</span></button>
     <button type="button" class="tri-x" data-tri="later" aria-label="Pas cette année" title="Pas cette année">✕</button></div>`;
 }
 function triView(){
@@ -2647,7 +2721,7 @@ const andList = a => a.length > 1 ? a.slice(0, -1).join(", ") + " et " + a[a.len
 function likeHtml(st, own){
   if(!likes || likes.error) return "";
   if(own) return likes.count ? `<p class="bravo">💚 <b>${andList((likes.names || []).map(vb))}</b> ${likes.count > 1 ? "aiment" : "aime"} ${list.mine ? "ta" : "sa"} déco</p>` : "";
-  if(!isStyled(st)) return "";
+  if(!isStyled(st) || !list.gifts.length) return "";
   return `<button type="button" class="btn ghost bravo" data-like="${likes.mine ? 0 : 1}" aria-pressed="${!!likes.mine}">${likes.mine ? "💚 Tu as dit bravo pour la déco" : "🤍 Bravo pour la déco !"}</button>`;
 }
 // « Souhaiter bon anniversaire » : le jour même seulement (heure de Paris, vérifié par la base), sans texte, comme « Bravo pour la déco ».
@@ -2757,9 +2831,10 @@ function decoCard(){
   if(!draft || !draft.id || !ddraft || ddraft.id !== draft.id || !list) return "";
   const x = ddraft, secs = [...new Set(list.gifts.map(g => cleanDeco(g.deco).sc).filter(Boolean))];
   // Section (ranger ses idées) : visible sans ouvrir le décor
-  return `<form class="card" data-form="deco"><label>Section <span class="muted">(pour ranger tes idées, facultatif)</span><input type="text" data-dk name="sc" maxlength="30" list="decosecs" placeholder="Ex. : Pour la maison" value="${esc(x.sc)}"></label>
+  // Dans le formulaire du cadeau, avant « Enregistrer » : un seul bouton garde tout (audit du 3 décembre)
+  return `<div class="decobox"><label>Section <span class="muted">(pour ranger tes idées, facultatif)</span><input type="text" data-dk name="sc" maxlength="30" list="decosecs" placeholder="Ex. : Pour la maison" value="${esc(x.sc)}"></label>
     <datalist id="decosecs">${secs.map(n => `<option value="${esc(n)}">`).join("")}</datalist>
-    <details data-k="e-deco"${opened.has("e-deco") ? " open" : ""}>
+    <details class="fold" data-k="e-deco"${opened.has("e-deco") ? " open" : ""}>
     <summary><b>Décor du cadeau</b> <span class="muted">(facultatif)</span></summary>
     <label>Étiquette<input type="text" data-dk name="tg" maxlength="20" placeholder="Ex. : Coup de cœur" value="${esc(x.tg)}"></label>
     ${x.w ? `<p class="muted">Cœurs (l'envie se règle maintenant avec « ★ J'en ai très envie » plus haut)</p><div class="row">${[0, 1, 2, 3].map(n => `<button type="button" class="btn small" data-dw="${n}" aria-pressed="${x.w === n}">${n ? "♥".repeat(n) : "Aucun"}</button>`).join("")}</div>` : ""}
@@ -2770,9 +2845,7 @@ function decoCard(){
       <div class="row"><button type="button" class="btn small ghost" data-de="">Aucun</button></div>
       <div class="stkgrid" role="group">${EMOJIS.map(e => `<button type="button" data-de="${e}" aria-pressed="${x.em === e}" aria-label="${e}">${e}</button>`).join("")}</div></details>
     <label class="check"><input type="checkbox" data-dk name="bg"${x.bg ? " checked" : ""}> Grande carte</label>
-    ${errHtml()}
-    <button class="btn">Enregistrer le décor</button>
-  </details></form>`;
+  </details></div>`;
 }
 
 /* ---------- Écran d'attente par étapes ---------- */
@@ -2807,7 +2880,7 @@ const other = () => draft.owner && draft.owner !== home.me.id ? draft.ownerName 
 const listBack = () => "liste/" + (draft.owner || home.me.id);
 function editView(){
   const who = draft.id ? "" : whoSwitch(draft.owner || home.me.id, id => `data-who="${id}"`, "Sur quelle liste ?");
-  if(draft.step === 1) return `${other() ? backBtn(listBack(), "Sa liste") : backBtn("", "Accueil")}<h1>Nouveau cadeau${other() ? " pour " + esc(other()) : ""}</h1>
+  if(draft.step === 1) return `${backBtn(listBack(), other() ? "Sa liste" : "Ma liste")}<h1>Nouveau cadeau${other() ? " pour " + esc(other()) : ""}</h1>
     ${who}
     <form class="card" data-form="start">
       <label>${other() ? "Quelle est l'idée ?" : "Qu'est-ce qui te ferait plaisir ?"}<input type="text" name="q" required maxlength="2000" placeholder="Colle un lien, ou écris le nom" autocomplete="off" autofocus></label>
@@ -2855,12 +2928,12 @@ function editView(){
       <p class="muted">Pour un livre, des chaussettes, une carte-cadeau… : chacun peut l'offrir, l'idée reste sur la liste.</p>`}
       ${(simpleMode || !feat("seconde-main")) && !d.used ? "" : `<label class="check"><input type="checkbox" name="used"${d.used ? " checked" : ""}> ♻️ Seconde main bienvenue</label>`}
       ${d.id ? "" : `<p class="dup" data-dup role="status"${dupText(d.title, d.url) ? "" : " hidden"}>${esc(dupText(d.title, d.url))}</p>`}
+      ${simpleMode ? "" : decoCard()}
       ${errHtml()}
       <button class="btn savebtn">Enregistrer</button>
       ${d.id ? (confirming === "gift" ? `<p>Retirer ce cadeau de ${other() ? "la liste de " + esc(other()) : "ta liste"} ? Il restera dans la corbeille.</p><div class="row"><button type="button" class="btn danger" data-delyes="${d.id}">Oui, retirer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
         : `<button type="button" class="btn danger" data-confirm="gift">Retirer de ${other() ? "sa" : "ma"} liste</button>`) : ""}
-    </form>
-    ${simpleMode ? "" : decoCard()}`;
+    </form>`;
 }
 /* ---------- Idée proche déjà sur la liste : prévient, ne bloque jamais ---------- */
 // Cadeaux de la liste concernée (et « Déjà reçus » pour la sienne ou celle qu'on gère), chargés à l'ouverture de l'ajout
@@ -2947,7 +3020,10 @@ function trapText(u){
   return "";
 }
 let trapSeen = "";
-const occSoon = id => { const o = occOf(id); if(!occOk(o) || NOEL) return false; const t = new Date(); return (isoDay(o.d) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5 <= 45; };
+// L'occasion est choisie par défaut si elle arrive dans 45 jours ET avant Noël (une crémaillère le 20 décembre passe avant Noël)
+const occSoon = id => { const o = occOf(id); if(!occOk(o)) return false; const t = new Date(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate()), at = isoDay(o.d);
+  let xmas = new Date(t.getFullYear(), 11, 25); if(xmas < today) xmas = new Date(t.getFullYear() + 1, 11, 25);
+  return (at - today) / 864e5 <= 45 && (!NOEL || at < xmas); };
 async function startGift(q){
   const m = urlIn(q);
   // Une occasion ouverte sur la liste (crémaillère…) : « Pour quand ? » propose Noël en saison ; hors saison, l'occasion si elle est dans 45 jours au plus
@@ -3319,6 +3395,8 @@ app.addEventListener("contextmenu", e=>{ if(e.target.closest("[data-hold]")) e.p
 window.addEventListener("blur", holdStop);
 document.addEventListener("visibilitychange", holdStop);
 window.addEventListener("hashchange", holdStop);
+// Les effets d'ouverture (neige, rideaux, confettis…) restent sur la liste : on les retire en changeant d'écran
+window.addEventListener("hashchange", () => document.querySelectorAll(".neige,.rideaux,.warp,.conf,.dvfx").forEach(e => e.remove()));
 
 /* ---------- Gérer la famille (administrateur) : #famille, #famille/ajouter, #famille/groupes, #famille/<id> ---------- */
 // Chaque réglage s'enregistre dès qu'on le touche : pas de bouton « Enregistrer » à chercher.
@@ -3357,8 +3435,8 @@ function adminView(){
 }
 function familyView(){
   const rows = admin.members.map(m => {
-    const st = statusOf(m), hidden = (viewOf(m.id).hiddenFrom || []).filter(nameOf).length;
-    const extra = (viewOf(m.id).hasList ? "" : " · sans liste") + (hidden ? ` · cachée à ${hidden}` : "");
+    const hid = (viewOf(m.id).hiddenFrom || []).filter(nameOf), hidden = hid.length;
+    const st = statusOf(m), extra = (viewOf(m.id).hasList ? "" : " · sans liste") + (hidden ? ` · cachée à ${hidden > 2 ? hidden + " personnes" : hid.map(i => esc(nameOf(i))).join(" et ")}` : "");
     return navRow("famille/" + m.id, avatar(m.id, m.name, "s"), esc(m.name), st.text + extra, st.todo);
   }).join("");
   return `${backBtn("profil", "Profil")}<h1>La famille</h1>
@@ -3416,7 +3494,7 @@ function personView(m){
   <section class="card"><h2>Groupes</h2>
     <div class="pills">${admin.groups.map(g => pill(esc(g.name), `data-adm="group" data-id="${m.id}" value="${g.id}"`, m.groups.includes(g.id))).join("")}</div>
     ${m.groups.length ? "" : `<p class="err">Sans groupe : ne voit personne, et personne ne voit sa liste.</p>`}</section>
-  <section class="card"><h2>Liste de Noël</h2>
+  <section class="card"><h2>Sa liste</h2>
     <label class="check"><input type="checkbox" data-adm="hasList" data-id="${m.id}"${vw.hasList ? " checked" : ""}> A sa propre liste</label>
     ${vw.hasList ? "" : `<p class="muted">Sans liste : peut seulement offrir.</p>`}</section>
   ${child ? "" : `<section class="card"><h2>Affichage</h2>
@@ -3427,7 +3505,7 @@ function personView(m){
   ${whatSees}
   ${childBox}
   <section class="card"><h2>Connexion</h2>${access}</section>
-  ${m.admin ? "" : dangerBox("mdel:" + m.id, {label:"Supprimer ce compte", question:`Supprimer le compte de ${n} ?`,
+  ${m.admin ? "" : dangerBox("mdel:" + m.id, {cls:"link danger-link", label:"Supprimer ce compte", question:`Supprimer le compte de ${n} ?`,
       effect:`${n} ne pourra plus se connecter. Sa liste est gardée et le compte pourra être restauré. Ce que ${n} offrait redevient libre.`, hold:"Maintenir pour supprimer"})}`;
 }
 
@@ -3465,7 +3543,7 @@ function addPersonView(){
     ${admin.groups.length ? `<p><b>Groupes</b></p><div class="pills">${admin.groups.map(g => pill(esc(g.name), `name="g" value="${g.id}"`, groups.includes(g.id))).join("")}</div>` : ""}
     ${p.child ? "" : `<label class="check"><input type="checkbox" name="list"${p.list ? " checked" : ""}> A sa propre liste de Noël</label>
       ${feat("simple") ? `<label class="check"><input type="checkbox" name="simple"${p.simple ? " checked" : ""}> 👓 Mode simple (gros boutons, sans décorations)</label>` : ""}
-      <details data-k="login"${opened.has("login") || p.login ? " open" : ""}><summary>Choisir son identifiant</summary>
+      <details class="fold" data-k="login"${opened.has("login") || p.login ? " open" : ""}><summary>Choisir son identifiant <span class="muted">(facultatif)</span></summary>
         <label>Identifiant (vide = le prénom)<input type="text" name="login" maxlength="30" autocapitalize="none" autocomplete="off" value="${esc(p.login)}"></label></details>`}
     ${errHtml()}
     <button class="btn">${p.child ? "Créer le profil" : "Créer le compte"}</button>
@@ -3501,7 +3579,7 @@ function groupsView(){
   ${admin.groups.map(g => { const inside = admin.members.filter(m => m.groups.includes(g.id));
     return fold("g" + g.id, esc(g.name), inside.length ? inside.map(m => esc(m.name)).join(", ") : "Personne",
       `<div class="pills">${admin.members.map(m => pill(esc(m.name), `data-adm="member" data-id="${m.id}" value="${g.id}"`, m.groups.includes(g.id))).join("")}</div>
-       ${dangerBox("gdel:" + g.id, {label:"Supprimer ce groupe", question:`Supprimer le groupe « ${esc(g.name)} » ?`,
+       ${dangerBox("gdel:" + g.id, {cls:"link danger-link", label:"Supprimer ce groupe", question:`Supprimer le groupe « ${esc(g.name)} » ?`,
           effect:"Les personnes de ce groupe ne verront plus les listes les unes des autres. Les comptes et les listes sont gardés, et le groupe pourra être restauré.", hold:"Maintenir pour supprimer"})}`); }).join("")}
   <form class="card" data-form="group"><label>Nouveau groupe<input type="text" name="name" required maxlength="40" autocomplete="off"></label>
     <button class="btn ghost">Créer le groupe</button></form>
@@ -3548,10 +3626,12 @@ function syncBg(){
   if(!bg){ bg = document.createElement("div"); bg.id = "pagebg"; bg.setAttribute("aria-hidden", "true"); document.body.append(bg); }
   const at = ["data-pal", "data-fond", "data-night", "data-grad", "data-dvfond"].map(a => pal.hasAttribute(a) ? ` ${a}="${esc(pal.getAttribute(a))}"` : "").join("");
   const st = pal.getAttribute("style"), html = `<div class="pal styled"${at}${st ? ` style="${esc(st)}"` : ""}></div>`;
-  if(bg.innerHTML !== html){ bg.innerHTML = html; bg.style.background = getComputedStyle(bg.firstChild).getPropertyValue("--bg") || ""; }
   root.dataset.palbg = "1";
+  // d'abord le réglage nuit / clair de CETTE liste : --bg en dépend (sinon le fond sombre de la liste d'avant reste)
   if(pal.hasAttribute("data-night")) root.dataset.palnight = "1"; else delete root.dataset.palnight;
   if(pal.getAttribute("data-dvfond") === "aube") root.dataset.pallight = "1"; else delete root.dataset.pallight;   // fond clair du créateur
+  if(bg.innerHTML !== html) bg.innerHTML = html;
+  bg.style.background = getComputedStyle(bg.firstChild).getPropertyValue("--bg") || "";
 }
 function toLogin(note){ token = ""; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; paint(loginView(note)); }
 function fail(e){
@@ -3584,21 +3664,21 @@ function burst(soft){
 }
 // Rideaux de théâtre : deux pans de velours s'écartent sur la liste, une seule fois
 function curtains(){
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(simpleMode || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const w = document.createElement("div"); w.className = "rideaux"; w.setAttribute("aria-hidden", "true");
   w.innerHTML = `<i class="rl"></i><i class="rr"></i><b></b>`;
   document.body.append(w); setTimeout(() => w.remove(), 2600);
 }
 // Neige qui tombe lentement, quelques secondes, sans gêner les doigts
 function snow(){
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(simpleMode || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const w = document.createElement("div"); w.className = "neige"; w.setAttribute("aria-hidden", "true");
   w.innerHTML = Array.from({length:46}, () => `<i style="left:${(Math.random() * 100).toFixed(1)}vw; --s:${(4 + Math.random() * 8).toFixed(1)}px; --t:${(4.5 + Math.random() * 3).toFixed(2)}s; --dl:${(Math.random() * 2.5).toFixed(2)}s; --dx:${Math.round(Math.random() * 60 - 30)}px"></i>`).join("");
   document.body.append(w); setTimeout(() => w.remove(), 10500);
 }
 // Saut dans l'hyperespace : des traînées d'étoiles partent du centre, une seule fois (rien si « réduire les animations »)
 function warp(){
-  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(simpleMode || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const w = document.createElement("div"); w.className = "warp"; w.setAttribute("aria-hidden", "true");
   w.innerHTML = Array.from({length:90}, () => `<i style="--a:${Math.round(Math.random() * 360)}deg; --d0:${Math.round(4 + Math.random() * 30)}vmin; --l:${Math.round(10 + Math.random() * 30)}vmax; --dl:${(Math.random() * .35).toFixed(2)}s"></i>`).join("");
   document.body.append(w); setTimeout(() => w.remove(), 1900);
@@ -3709,7 +3789,7 @@ function statsView(){
     ${tile("🗄️", "taille de la base", `${String(st.db_mb).replace(".", ",")}<small> Mo</small>`)}
     ${tile("🚀", "dernière mise en ligne", started ? esc(agoFr(started)) : "?", started ? esc(started.toLocaleString("fr-FR", {day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"})) : `version n° ${NEWS_TOP}`)}
   </div>
-  ${quiet.length ? `<h2>Pas venus depuis un mois</h2><section class="card"><p>${quiet.map(p => vb(p.name)).join(", ")}</p><p class="muted">Un petit message pour les relancer ?</p></section>` : ""}
+  ${quiet.length ? `<h2>Pas venus depuis un mois</h2><section class="card"><p>${quiet.map(p => vb(p.name)).join(", ")}</p><p class="muted">Un petit message pour les relancer ? Le lien du site et leur prénom suffisent.</p><button type="button" class="btn ghost small" data-relance>📋 Copier un message de relance</button></section>` : ""}
   <h2>Dernière activité</h2>
   <section class="card group">${people.slice().sort((a, b) => (b.at ? +new Date(b.at) : 0) - (a.at ? +new Date(a.at) : 0)).map(p =>
     `<div class="prow mrow">${avatar(p.id, p.name, "xs")}<span class="grow"><b>${vb(p.name)}</b>${p.active ? "" : `<small>Compte pas encore activé</small>`}</span><small class="ago${p.at && +new Date(p.at) >= wk ? " on" : ""}">${esc(agoFr(p.at))}</small></div>`).join("")}</section>
@@ -4114,6 +4194,12 @@ app.addEventListener("click", async e=>{
     catch(e){ if(e.code === "taken") e.message = "Quelqu'un d'autre vient de dire qu'il s'en occupe."; throw e; }
   }, d.on === "1" ? "C'est noté : tu t'occupes de l'achat" : "C'est noté");
   if("delyes" in d) return run(async()=>{ const back = listBack(); await api("noel_gift_delete", {p_id:+d.delyes}); draft = null; location.hash = back; }, "Retiré (gardé dans la corbeille)");
+  if("relance" in d){
+    const text = `Coucou ! Les listes ${NOEL ? "de Noël" : "de la famille"} t'attendent ici : ${location.origin}\nIl suffit d'écrire ton prénom et ton code.`;
+    if(navigator.share){ try{ await navigator.share({text}); }catch(err){} return; }
+    try{ await navigator.clipboard.writeText(text); t.textContent = "Copié ✓"; }catch(err){ prompt("Copie ce message :", text); }
+    return;
+  }
   if("sharegen" in d){
     const text = `Les listes ${NOEL ? "de Noël" : "de la famille"} sont ici : ${location.origin}\nÉcris ton prénom, puis choisis ton code à 4 chiffres.`;
     if(navigator.share){ try{ await navigator.share({text}); }catch(err){} return; }

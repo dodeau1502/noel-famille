@@ -118,7 +118,10 @@ function toolsHtml(d){
 // Contenu de chaque onglet du tiroir
 function panelHtml(d, person, mine){
   const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX, pack = Object.keys(PACKS)[d.pack] || Object.keys(PACKS)[0];
-  if(d.tab === "th") return `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).filter(([n]) => decoNew() || !NEW_TH.includes(n)).map(([n, t]) => { const on = themeOn(d, t), e = (t.s.find(x => x.k === "e") || {}).e || "🎨"; return `<button type="button" class="btn small thm" data-theme="${esc(n)}" aria-pressed="${on}"><span aria-hidden="true">${on ? "✓" : e}</span> ${esc(n)}</button>`; }).join("")}${feat("decore-moi") ? `<button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button>` : ""}</div>
+  if(d.tab === "th") return `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).filter(([n]) => decoNew() || !NEW_TH.includes(n)).map(([n, t]) => { const on = themeOn(d, t), es = t.s.filter(x => x.k === "e").slice(0, 3).map(x => x.e).join("") || "🎨";
+      // Petit aperçu : la couleur du thème en bord, fond sombre pour les thèmes de nuit, ses premiers stickers
+      const hex = t.k && /^#[0-9a-f]{6}$/.test(t.k) ? t.k : (PAL[t.c] || PAL.sapin)[1];
+      return `<button type="button" class="btn small thm${NIGHT(t.f) ? " thn" : ""}" style="--thc:${hex}" data-theme="${esc(n)}" aria-pressed="${on}"><span class="thm-n">${on ? "✓ " : ""}${esc(n)}</span><span class="thm-e" aria-hidden="true">${es}</span></button>`; }).join("")}${feat("decore-moi") ? `<button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button>` : ""}</div>
     <p class="muted">Un thème change l'apparence ; tes textes et tes photos restent.</p>`;
   if(d.tab === "st") return `<h2>Stickers <span class="muted">${d.s.length} sur ${STK_MAX}</span></h2>
     <p class="muted">Touche-en un : il se pose sur la partie de la liste que tu vois. Tu le glisses ensuite où tu veux.</p>
@@ -175,10 +178,13 @@ function styleView(){
   if(famView) return `<div class="edbar"><b class="grow">👀 Ce que verra ta famille</b><button type="button" class="btn" data-famview>Continuer</button></div>
   <p class="muted famnote">Pas encore enregistré.${d.ou ? ` <button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}</p>
   <div inert>${canvasHtml(Object.assign({}, d, {sel:undefined}))}</div>`;
+  if(d.exitAsk) return `<div class="edbar edask" role="alertdialog" aria-label="Quitter sans enregistrer ?"><b class="grow">Quitter sans enregistrer tes changements ?</b>
+    <button type="button" class="btn ghost" data-sstay>Rester</button><button type="button" class="btn danger" data-sexit="force">Quitter</button></div>
+  <div inert>${canvasHtml(Object.assign({}, d, {sel:undefined}))}</div>`;
   return `<div class="edbar"><button type="button" class="link" data-sexit style="white-space:nowrap">← Retour</button><span class="grow"></span>
-    <button type="button" class="btn ghost ico" data-famview aria-label="Ce que verra ta famille" title="Ce que verra ta famille">👀</button>
-    <button type="button" class="btn ghost ico" data-undo aria-label="Annuler"${HIST.u.length ? "" : " disabled"}>↶</button>
-    <button type="button" class="btn ghost ico" data-redo aria-label="Rétablir"${HIST.r.length ? "" : " disabled"}>↷</button>
+    <button type="button" class="btn ghost ico" data-famview title="Ce que verra ta famille"><span aria-hidden="true">👀</span><small>Aperçu</small></button>
+    <button type="button" class="btn ghost ico" data-undo${HIST.u.length ? "" : " disabled"}><span aria-hidden="true">↶</span><small>Annuler</small></button>
+    <button type="button" class="btn ghost ico" data-redo${HIST.r.length ? "" : " disabled"}><span aria-hidden="true">↷</span><small>Rétablir</small></button>
     <button type="button" class="btn" data-savestyle>Enregistrer</button></div>
   ${errHtml()}${d.note ? `<p class="muted">${esc(d.note)}</p>` : ""}
   ${d.lost ? `<p class="muted">${d.lost > 1 ? d.lost + " stickers sont cachés" : "1 sticker est caché"} : ${d.lost > 1 ? "leur" : "son"} cadeau n'est plus sur la liste. <button type="button" class="link" data-unhide>Les remettre en haut</button></p>` : ""}
@@ -203,7 +209,20 @@ function spotForNew(n, k){
   const mid = bottom > top ? (top + bottom) / 2 : r.top + 60;
   // Accroché à l'élément le plus proche du milieu de ce qu'on voit (qui a encore de la place) ; sinon, comme avant, sur toute la liste
   const cx = r.left + r.width * x / 100, an = feat("accroches") ? ancAt(cx, mid, -1) : null;
-  if(an) return relTo(an, cx, Math.min(an.r.bottom - 20, Math.max(an.r.top + 20, mid)), k);
+  // Un endroit libre de l'accroche, jamais sur du texte (titre, petit mot, nom du cadeau, prix) ni sur un autre sticker :
+  // on essaie les bords d'abord (coins de la photo sur une carte), puis le reste ; à défaut, un coin
+  if(an){
+    const R = an.r, half = k === "b" ? 60 : k === "r" || k === "w" ? 34 : 24, card = an.a[0] === "g";
+    const words = [...an.el.querySelectorAll("h1,h2,h3,p,small,.price,.mood,.devise,.voeux,.chips li,.btn,.tagchip,.star,.dtitle,.ava")].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+    const others = [...an.el.querySelectorAll(".sp")].map(e => e.getBoundingClientRect());
+    const hit = (px, py) => [...words, ...others].some(r => px + half > r.left && px - half < r.right && py + half * .8 > r.top && py - half * .8 < r.bottom);
+    const xs = (card ? [7, 93, 30, 70] : [93, 7, 75, 25]).map(v => R.left + R.width * v / 100), ys = [];
+    for(let y = R.top + 14; y < R.bottom - 10; y += 20) ys.push(y);
+    let at = null;
+    for(const py of ys){ for(const px of xs) if(!hit(px, py)){ at = [px, py]; break; } if(at) break; }
+    at = at || [R.left + R.width * (card ? 7 : 93) / 100, R.top + 14];
+    return relTo(an, at[0], at[1], k);
+  }
   return {x, y:Math.round(clampN((mid - r.top) / 6 + (n % 3 - 1) * 4, 2, yMax(r) - 2, 50))};
 }
 // Accroches de la liste dans l'éditeur (attribut data-anc de la page) : couverture, titres de section, haut de chaque carte
@@ -329,8 +348,10 @@ app.addEventListener("click", e=>{
   if("sdone" in d){ sdraft.sel = -1; return render(); }
   if("sexit" in d){
     const changed = JSON.stringify(toPayload(draftStyle(sdraft))) !== JSON.stringify(toPayload(cleanStyle(styles[sdraft.id])));
-    if(changed && !confirm("Quitter sans enregistrer tes changements ?")) return;
+    if(changed && d.sexit !== "force"){ sdraft.exitAsk = true; return render(); }
     HIST.u = []; HIST.r = []; location.hash = "liste/" + sdraft.id; return;
+  }
+  if("sstay" in d){ sdraft.exitAsk = false; return render();
   }
   if("copy" in d){
     if(sdraft){ const base = cleanStyle(Object.fromEntries(STYLE_KEYS.map(k => [k, sdraft[k]]).concat([["cd", draftRaw(sdraft).cd]])));
