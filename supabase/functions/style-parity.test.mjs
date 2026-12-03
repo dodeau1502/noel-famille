@@ -17,7 +17,7 @@ const sqlLiv = fs.readFileSync(new URL("../migrations/2026-12-26-noel-livraison.
 
 const a = html.indexOf("const PAL = "), b = html.indexOf("/*FIN-TABLES-STYLE*/");
 assert(a > 0 && b > a, "bloc de tables introuvable");
-const T = new Function(html.slice(a, b) + "; return {PAL, FONDS, POLICES, FORMES, DISPOS, SEPS, OUVS, SVGS, CADRES, EMOJIS, PACKS_PLUS, STK_EMOJIS, STK_MAX, STK_POSTIT, STK_BULLE, STK_PHOTO, STK_YMAX, STK_TXT_B, STK_TXT_P};")();
+const T = new Function(html.slice(a, b) + "; return {PAL, FONDS, POLICES, FORMES, DISPOS, SEPS, OUVS, SVGS, CADRES, EMOJIS, PACKS_PLUS, STK_EMOJIS, STK_MAX, STK_POSTIT, STK_BULLE, STK_PHOTO, STK_YMAX, STK_TXT_B, STK_TXT_P, STK_RMAX};")();
 
 // Premier tableau « nom text[] := array[...]; » de la migration, dans l'ordre d'apparition
 const arrays = (name, t = sql) => [...t.matchAll(new RegExp(name + "\\s+text\\[\\]\\s*:=\\s*array\\[([^\\]]*)\\]", "g"))].map(m => [...m[1].matchAll(/'([^']*)'/g)].map(x => x[1]));
@@ -84,6 +84,11 @@ assert(sqlPlus.includes("not ((el->>'e') = any(emojis) or (el->>'e') = any(plus)
 assert(!sqlPlus.includes("function public.noel_gift_deco"), "le décor d'un cadeau garde la liste emojis");
 assert(sqlPlus.includes(`(case when anc = 'cv' then ${A.ANC_MAX.cv} else ${A.ANC_MAX.other} end)`) && sqlPlus.includes(`case kind when 'b' then ${T.STK_TXT_B} else ${T.STK_TXT_P} end`), "bornes (stickers en plus)");
 assert(schema.includes(sqlPlus.trim()) && schema.indexOf(sqlPlus.trim()) > schema.indexOf(sqlAcc.trim()), "schema.sql : la migration des stickers en plus doit venir après celle des accroches");
+// Angle libre (2027-01-01-noel-angle) : copie des stickers en plus, seule la borne de r change
+const sqlAngle = fs.readFileSync(new URL("../migrations/2027-01-01-noel-angle.sql", import.meta.url), "utf8");
+const body = t => t.slice(t.indexOf("create or replace function public.noel_style_clean"));
+assert.strictEqual(body(sqlAngle), body(sqlPlus).replace("between -45 and 45", `between -${T.STK_RMAX} and ${T.STK_RMAX}`), "angle : copie exacte des stickers en plus, borne de r = STK_RMAX");
+assert(schema.includes(sqlAngle.trim()) && schema.indexOf(sqlAngle.trim()) > schema.indexOf(sqlPlus.trim()), "schema.sql : la migration de l'angle doit venir après celle des stickers en plus");
 // L'éditeur donne des mots-clés à chaque sticker (recherche)
 const ed = fs.readFileSync(new URL("../../site/editeur.js", import.meta.url), "utf8");
 const mots = new Set(ed.match(/const STK_MOTS = `([^`]*)`/)[1].split("\n").map(l => l.split(" ")[0]));

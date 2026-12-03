@@ -855,6 +855,17 @@ function canvasHtml(d){
 function toolsHtml(d){
   const cur = d.s[d.sel], kind = cur.k, label = kind === "b" ? "la bulle" : kind === "p" ? "le post-it" : kind === "r" ? "le ruban" : kind === "w" ? "le scotch" : kind === "i" ? "la photo" : kind === "v" ? "le dessin" : "le sticker";
   const btn = (a, text, on = true) => `<button type="button" class="btn small ghost" data-sa="${a}"${on ? "" : " disabled"}>${text}</button>`;
+  // Avec la molette (clé bêta « molette ») : outils compacts sur deux lignes, pour laisser voir la liste et le sticker qu'on place
+  if(feat("molette")){
+    const ico = (a, icon, name, on = true, cls = "") => `<button type="button" class="btn small ghost ico${cls}" data-sa="${a}" aria-label="${name}" title="${name}"${on ? "" : " disabled"}>${icon}</button>`;
+    return `<div class="edtools mini" role="group" aria-label="Le sticker choisi">
+    ${kind === "b" || kind === "p" ? `<textarea class="field" data-stxt rows="1" aria-label="Texte" placeholder="Texte" maxlength="${kind === "b" ? STK_TXT_B : STK_TXT_P}">${esc(cur.t)}</textarea>` : ""}
+    <div class="minirow">${rotHtml(cur.r)}
+      <div class="icons">${ico("small", "−", "Plus petit", cur.z > 1)}${ico("big", "+", "Plus grand", cur.z < 3)}${ico("r0", "⬆", "Tout droit", !!cur.r)}
+        ${kind !== "b" && kind !== "p" ? ico("flip", "⇋", "Miroir") : ""}${kind === "p" || kind === "r" || kind === "w" ? ico("col", "🎨", "Couleur") : ""}${ico("del", "🗑", "Enlever", true, " danger")}</div>
+      <button type="button" class="btn" data-sdone>✓ OK</button></div>
+  </div>`;
+  }
   return `<div class="edtools" role="group" aria-label="Le sticker choisi">
     <p><b>Glisse ${label}</b> avec le doigt (ou la souris) pour le placer.</p>
     ${kind === "b" || kind === "p" ? `<label>Texte<textarea class="field" data-stxt rows="2" maxlength="${kind === "b" ? STK_TXT_B : STK_TXT_P}">${esc(cur.t)}</textarea></label>` : ""}
@@ -864,6 +875,47 @@ function toolsHtml(d){
     <button type="button" class="btn" data-sdone>✓ C'est bon</button>
   </div>`;
 }
+// Molette d'angle (clé bêta « molette », migration 2027-01-01-noel-angle) : glisser la poignée autour du cadran tourne le sticker en direct,
+// à l'angle exact (-180 à 180°) ; aimant à 0, ±45, ±90 et 180°. Clavier : flèches (1°), Maj + flèches (15°).
+const rotHtml = r => `<div class="rotdial" data-rot role="slider" tabindex="0" aria-label="Angle du sticker" title="Fais tourner le rond vert pour pencher le sticker" aria-valuemin="${-STK_RMAX}" aria-valuemax="${STK_RMAX}" aria-valuenow="${r}" aria-valuetext="${r} degrés" style="--r:${r}"><span class="arm"><i class="knob"></i></span><b>${r}°</b></div>`;
+let rot = null;
+function rotShow(r){
+  const el = app.querySelector("[data-rot]"), sp = app.querySelector(`[data-canvas] [data-sp="${sdraft.sel}"]`);
+  if(el){ el.style.setProperty("--r", r); el.setAttribute("aria-valuenow", r); el.setAttribute("aria-valuetext", r + " degrés"); el.querySelector("b").textContent = r + "°"; }
+  if(sp) sp.style.setProperty("--r", r);
+  const z = app.querySelector('[data-sa="r0"]'); if(z) z.disabled = !r;
+}
+function rotTo(cx, cy){
+  const x = sdraft && sdraft.s[sdraft.sel]; if(!x || !rot) return;
+  let r = Math.round(Math.atan2(cx - rot.c[0], rot.c[1] - cy) * 180 / Math.PI);   // 0 = en haut, sens des aiguilles d'une montre
+  if(r <= -STK_RMAX) r = STK_RMAX;
+  const near = [-180, -135, -90, -45, 0, 45, 90, 135, 180].find(v => Math.abs(v - r) <= 4), snapped = near !== undefined;
+  if(snapped) r = near === -180 ? 180 : near;
+  if(snapped && !rot.snap) try{ navigator.vibrate && navigator.vibrate(6); }catch(e){}
+  rot.snap = snapped;
+  if(r !== x.r){ x.r = r; rot.moved = true; rotShow(r); }
+}
+app.addEventListener("pointerdown", e=>{
+  const el = e.target.closest && e.target.closest("[data-rot]"); if(!el || !sdraft || e.button > 0) return;
+  e.preventDefault(); el.focus();
+  const b = el.getBoundingClientRect();
+  rot = {el, c:[b.left + b.width / 2, b.top + b.height / 2], before:snap(), moved:false, snap:false};
+  el.classList.add("on");
+  try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  rotTo(e.clientX, e.clientY);
+});
+app.addEventListener("pointermove", e=>{ if(rot) rotTo(e.clientX, e.clientY); });
+const rotEnd = () => { if(!rot) return; rot.el.classList.remove("on"); if(rot.moved){ HIST.u.push(rot.before); HIST.r = []; } rot = null; render(); };
+app.addEventListener("pointerup", rotEnd); app.addEventListener("pointercancel", rotEnd);
+app.addEventListener("keydown", e=>{
+  const el = e.target.closest && e.target.closest("[data-rot]"), x = sdraft && sdraft.s[sdraft.sel]; if(!el || !x) return;
+  const step = e.shiftKey ? 15 : 1, d = {ArrowRight:step, ArrowUp:step, ArrowLeft:-step, ArrowDown:-step}[e.key];
+  if(d == null && e.key !== "Home") return;
+  e.preventDefault(); commit();
+  x.r = e.key === "Home" ? 0 : Math.max(-STK_RMAX, Math.min(STK_RMAX, x.r + d));
+  rotShow(x.r);
+});
+
 // Contenu de chaque onglet du tiroir
 function panelHtml(d, person, mine){
   const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX;
@@ -974,17 +1026,14 @@ function spotForNew(n, k){
 }
 // Accroches de la liste dans l'éditeur (attribut data-anc de la page) : couverture, titres de section, haut de chaque carte
 const ancEls = () => [...app.querySelectorAll("[data-canvas] [data-anc]")].filter(el => el.dataset.anc);
-// L'accroche sous un point (sinon la plus proche, surtout en hauteur) qui a encore de la place ; skip = le sticker qu'on déplace
+// L'accroche d'un point (l'élément le plus bas au-dessus de lui dans sa colonne, ancPick) qui a encore de la place ; skip = le sticker qu'on déplace
 function ancAt(cx, cy, skip){
   const used = a => sdraft.s.filter((x, i) => i !== skip && x.a === a).length;
-  return ancEls().map(el => { const r = el.getBoundingClientRect();
-      const dy = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0, dx = cx < r.left ? r.left - cx : cx > r.right ? cx - r.right : 0;
-      return {el, r, a:el.dataset.anc, d:dy * 3 + dx}; })
-    .filter(c => c.r.height > 0 && c.r.width > 0 && used(c.a) < ancMax(c.a)).sort((p, q) => p.d - q.d)[0] || null;
+  return ancPick(ancEls().map(el => ({el, r:el.getBoundingClientRect(), a:el.dataset.anc})), cx, cy, a => used(a) < ancMax(a));
 }
-// Position dans l'accroche : x en % de sa largeur, y en points de 6 px depuis son haut (post-it : bloc dans le fil, seul x compte)
-const relTo = (c, cx, cy, k) => ({a:c.a, x:Math.round(clampN((cx - c.r.left) / c.r.width * 100, 3, 97, 50)),
-  y:k === "p" ? 0 : Math.round(clampN((cy - c.r.top) / 6, 0, Math.min(STK_YMAX, Math.max(0, Math.floor((c.r.height - 8) / 6))), 0))});
+// Position dans l'accroche : x en % de sa largeur, y en points de 6 px depuis son haut, jusqu'au bas de la liste (ancPos de la page ;
+// post-it : bloc dans le fil, seul x compte)
+const relTo = (c, cx, cy, k) => { const pal = app.querySelector("[data-canvas]"); return ancPos(c, cx, cy, k, pal ? pal.getBoundingClientRect().bottom : c.r.bottom); };
 // Après chaque dessin de l'éditeur (render de la page) : les stickers sans accroche (anciens, thème, « Décore pour moi », copie) sont accrochés
 // à l'élément sur lequel ils tombent dans la mise en page de la liste (ordre du propriétaire : rien sur les réservations, règle 1) ;
 // on compte aussi ceux dont l'élément n'existe plus (cadeau retiré ou reçu).
@@ -1034,7 +1083,7 @@ function dragTo(cx, cy){
   drag.el.style.setProperty("--x", x.x); drag.el.style.setProperty("--y", x.y);
 }
 // Sticker accroché : il suit le doigt (décalage visuel), l'accroche visée est entourée ; il s'y pose au lâcher (dragEnd).
-// Jamais sur les boutons : les accroches d'une carte ne couvrent que sa partie haute.
+// Partout sur la liste : sous une carte, il reste accroché à elle et déborde (les boutons restent devant).
 function dragAnc(x, cx, cy){
   const px = drag.c0[0] + cx - drag.sx, py = drag.c0[1] + cy - drag.sy, c = ancAt(px, py, sdraft.sel);
   drag.moved = true;
@@ -1141,6 +1190,7 @@ app.addEventListener("click", e=>{
       else if(d.sa === "small") x.z = Math.max(1, x.z - 1);
       else if(d.sa === "big") x.z = Math.min(3, x.z + 1);
       else if(d.sa === "turn") x.r = x.r >= 30 ? -30 : x.r + 15;
+      else if(d.sa === "r0") x.r = 0;
       else if(d.sa === "flip") x.fl = x.fl ? 0 : 1;
       else if(d.sa === "col") x.q = ((x.q || 0) + 1) % 4;
     }

@@ -420,6 +420,12 @@
   .cvz{position:relative; isolation:isolate; display:flex; flex-direction:column; gap:16px}
   .pal [data-anc]{position:relative; isolation:isolate}
   .stz{position:absolute; inset:0; z-index:2; pointer-events:none}
+  /* Placement libre : un sticker accroché peut descendre sous son élément (entre les cartes, jusqu'en bas de la liste, ancPos) ;
+     l'élément qui le porte passe au-dessus des suivants pour qu'il reste visible. Les boutons (.acts, z-index 3) restent devant. */
+  .stz .sp{top:calc(var(--y) * 6px)}
+  .pal [data-anc]:has(> .stz){z-index:1}
+  /* Carte tournée (polaroïd) : elle forme son propre calque, c'est donc elle qui passe au-dessus */
+  [data-card="polaroid"] .gifts > .gift:has(.stz){z-index:1}
   .pal.behind .stz{z-index:-1}
   /* Carte avec un sticker accroché : il peut dépasser du bord ; les coins arrondis restent sur la photo et le bandeau */
   .pal .gift:has(.stz){overflow:visible}
@@ -609,6 +615,21 @@
   .edtabs button[aria-expanded="true"]{background:var(--soft); color:var(--main)}
   .edtools{padding:12px 16px 8px; display:flex; flex-direction:column; gap:10px}
   .edtools .tools .btn{min-height:48px}
+  /* Molette d'angle (clé bêta « molette ») : on tourne la poignée autour du cadran, l'angle exact s'affiche au milieu */
+  .edtools.mini{padding:10px 14px 8px; gap:8px}
+  .edtools.mini textarea{min-height:44px; resize:none}
+  .minirow{display:flex; align-items:center; gap:10px}
+  .minirow .icons{display:grid; grid-template-columns:repeat(3,44px); gap:6px}
+  .minirow .ico{width:44px; min-height:44px; padding:0; font-size:1.15rem; line-height:1}
+  .minirow [data-sdone]{flex:1; min-height:94px; padding:0 8px}
+  .rotdial{position:relative; flex:none; width:72px; height:72px; border-radius:50%; border:2px solid var(--line); background:radial-gradient(circle,var(--surface) 55%,var(--soft) 56%);
+    touch-action:none; cursor:grab; display:grid; place-items:center; user-select:none; -webkit-user-select:none}
+  .rotdial:focus-visible{outline:3px solid var(--main); outline-offset:3px}
+  .rotdial::before{content:""; position:absolute; left:50%; top:3px; width:2px; height:7px; margin-left:-1px; background:var(--muted); border-radius:2px}
+  .rotdial .arm{position:absolute; inset:0; transform:rotate(calc(var(--r) * 1deg)); pointer-events:none}
+  .rotdial .knob{position:absolute; left:50%; top:-5px; width:26px; height:26px; margin-left:-13px; border-radius:50%; background:var(--main); border:3px solid var(--surface); box-shadow:0 2px 6px #0005}
+  .rotdial b{font:700 .95rem/1 var(--f-body); pointer-events:none}
+  .rotdial.on{cursor:grabbing; border-color:var(--main)}
   /* Cadre de la photo de profil, et emoji comme avatar */
   .fr{position:absolute; pointer-events:none; font-style:normal; line-height:1}
   .fr-bonnet{top:-24%; left:6%; width:76%; height:52%; transform:rotate(-14deg); background:#d33a46; clip-path:polygon(0 100%,18% 28%,70% 0,100% 100%)}
@@ -1439,7 +1460,8 @@ const PACKS_PLUS = {
   "Symboles":"✅ ❌ ❓ ❗ ⭕ ➕ 🆗 🆒 🆕 🆓 🔝 🔆 🚫 ⛔ 🚩 🏴 🔅"
 };
 const STK_EMOJIS = [...new Set([...EMOJIS, ...Object.values(PACKS_PLUS).flatMap(s => s.split(" "))])];
-const STK_MAX = 12, STK_POSTIT = 3, STK_BULLE = 4, STK_PHOTO = 3, STK_YMAX = 1000, STK_TXT_B = 60, STK_TXT_P = 120;   // y : points de 6 px, 6 000 px au plus ; textes : bulle 60, post-it 120 caractères (noel_style_clean)
+const STK_MAX = 12, STK_POSTIT = 3, STK_BULLE = 4, STK_PHOTO = 3, STK_YMAX = 1000, STK_TXT_B = 60, STK_TXT_P = 120, STK_RMAX = 180;   // r : angle de -180 à 180 degrés (2027-01-01-noel-angle)
+   // y : points de 6 px, 6 000 px au plus ; textes : bulle 60, post-it 120 caractères (noel_style_clean)
 const POSTIT = ["Jaune","Rose","Bleu","Vert"], RUBAN = ["Rouge","Or","Bleu","Vert"];
 /*FIN-TABLES-STYLE*/
 /* Stickers accrochés (migration 2026-12-29-noel-accroches, revue du 3 décembre) : un sticker peut être accroché à un élément de la liste
@@ -1454,6 +1476,18 @@ const ANC_RE = /^(cv|so|sa|g[0-9]{1,12}|s:.{1,30})$/, ANC_MAX = {cv:4, other:2};
 const ancMax = a => a === "cv" ? ANC_MAX.cv : ANC_MAX.other;
 const ancOk = a => typeof a === "string" && ANC_RE.test(a) && (!a.startsWith("s:") || txt(a.slice(2), 30) === a.slice(2));
 const legacy = st => !!(st.s && st.s.some(x => !x.a));
+/* Placement libre (3 décembre, demande de Dorian : « on peut pas les mettre n'importe où ») : un point de la liste est accroché à l'élément
+   le plus bas qui commence AU-DESSUS de lui dans sa colonne ; le sticker peut déborder sous l'élément (entre deux cartes, sur les boutons,
+   en bas de la liste). y en points de 6 px depuis le haut de l'élément, jusqu'au bas de la liste. Élément plein (ANC_MAX) : celui d'au-dessus.
+   els : [{a, r}] (r = rectangle à l'écran) ; ok(a) : l'accroche a encore de la place ; bottom : bas de la liste à l'écran. */
+function ancPick(els, cx, cy, ok){
+  const c = els.filter(e => e.r.width > 0 && e.r.height > 0 && ok(e.a)), dx = e => cx < e.r.left ? e.r.left - cx : cx > e.r.right ? cx - e.r.right : 0;
+  const above = c.filter(e => e.r.top <= cy).sort((p, q) => dx(p) - dx(q) || q.r.top - p.r.top)[0];
+  if(above) return above;
+  return c.map(e => ({e, d:(e.r.top - cy) * 3 + dx(e)})).sort((p, q) => p.d - q.d).map(o => o.e)[0] || null;
+}
+const ancPos = (c, cx, cy, k, bottom) => ({a:c.a, x:Math.round(clampN((cx - c.r.left) / c.r.width * 100, 3, 97, 50)),
+  y:k === "p" ? 0 : Math.round(clampN((cy - c.r.top) / 6, 0, Math.min(STK_YMAX, Math.max(0, Math.floor((Math.max(bottom, c.r.bottom) - c.r.top - 16) / 6))), 0))});
 // Stickers d'une accroche : ceux qui flottent (dans un calque posé sur l'élément) et les post-its (blocs dans le fil)
 function stkAt(st, a, sel = -2){
   // Stickers derrière (sd) : les bulles (du texte) restent devant, dans un second calque
@@ -1481,6 +1515,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"molette", e:"🎡", t:"Molette pour tourner les stickers (dans « Décorer »)"},
   {k:"stickers-plus", e:"🔎", t:"Plus de 700 stickers, et une recherche (dans « Décorer »)"},
   {k:"modifie", e:"🔍", t:"Ce qui a changé dans un cadeau que j'offre (avant → maintenant)"},
   {k:"plusieurs-fois", e:"🔁", t:"« Peut être offert plusieurs fois » (textes plus clairs)"},
@@ -1550,7 +1585,7 @@ function cleanStyle(s){
   if(s.cd && typeof s.cd === "object" && txt(s.cd.l, 30) && /^\d{4}-\d{2}-\d{2}$/.test(s.cd.d || "")) o.cd = {l:txt(s.cd.l, 30), d:s.cd.d};
   if(Array.isArray(s.s)) o.s = s.s.slice(0, STK_MAX).map(x => {
     if(!x || typeof x !== "object") return null;
-    const k = ["b", "p", "r", "w", "i", "v"].includes(x.k) ? x.k : "e", b = {k, x:clampN(x.x, 0, 100, 50), y:clampN(x.y, 0, STK_YMAX, 50), z:clampN(x.z, 1, 3, 2), r:clampN(x.r, -45, 45, 0), fl:x.fl === 1 ? 1 : 0};
+    const k = ["b", "p", "r", "w", "i", "v"].includes(x.k) ? x.k : "e", b = {k, x:clampN(x.x, 0, 100, 50), y:clampN(x.y, 0, STK_YMAX, 50), z:clampN(x.z, 1, 3, 2), r:clampN(x.r, -STK_RMAX, STK_RMAX, 0), fl:x.fl === 1 ? 1 : 0};
     if(ancOk(x.a)) b.a = x.a;
     if(k === "e"){ if(!STK_EMOJIS.includes(x.e)) return null; b.e = x.e; }
     if(k === "b" || k === "p"){ b.t = txt(x.t, k === "b" ? STK_TXT_B : STK_TXT_P); if(!b.t) return null; }
@@ -1705,6 +1740,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:12, date:"Décembre 2026", items:[
+    {f:"molette", deco:1, e:"🎡", t:"Tourne tes stickers comme tu veux", d:"Dans « Décorer », touche un sticker : une molette permet de le tourner à l'angle exact que tu veux.", go:"style", who:"list", o:["⭐", "🎀", "🎄"]},
+  ]},
   {n:11, date:"Décembre 2026", items:[
     {f:"stickers-plus", deco:1, e:"🔎", t:"Plus de 700 stickers", d:"Dans « Décorer », des centaines de nouveaux stickers, et une recherche : écris « chat », « gâteau » ou « foot ».", go:"style", who:"list", big:1, o:["🐮", "🧁", "🚂"]},
   ]},
@@ -1786,7 +1824,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 11;
+const NEWS_QUIET = 12;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -2759,12 +2797,11 @@ async function legRun(){
       const R = pal.getBoundingClientRect(); if(!R.width) return;
       const els = [...pal.querySelectorAll("[data-anc]")].filter(el => el.dataset.anc).map(el => ({a:el.dataset.anc, r:el.getBoundingClientRect()})).filter(c => c.r.width > 0 && c.r.height > 0);
       s = w.st.s.map(x => ({...x}));
-      const near = (cx, cy, skip, full) => els.map(c => { const dy = cy < c.r.top ? c.r.top - cy : cy > c.r.bottom ? cy - c.r.bottom : 0, dx = cx < c.r.left ? c.r.left - cx : cx > c.r.right ? cx - c.r.right : 0; return {...c, d:dy * 3 + dx}; })
-        .filter(c => full || s.filter((x, i) => i !== skip && x.a === c.a).length < ancMax(c.a)).sort((p, q) => p.d - q.d)[0] || null;
+      // Même règle que l'éditeur (ancPick, ancPos) : le résultat ne change pas quand le propriétaire rouvre « Décorer »
       s.map((x, i) => [x, i]).filter(([x]) => !x.a).sort((p, q) => p[0].y - q[0].y).forEach(([x, i]) => {
-        const cx = R.left + x.x / 100 * R.width, cy = R.top + Math.min(x.y * 6, R.height - 16), c = near(cx, cy, i) || near(cx, cy, i, true);
-        if(c) Object.assign(x, {a:c.a, x:Math.round(clampN((cx - c.r.left) / c.r.width * 100, 3, 97, 50)),
-          y:x.k === "p" ? 0 : Math.round(clampN((cy - c.r.top) / 6, 0, Math.min(STK_YMAX, Math.max(0, Math.floor((c.r.height - 8) / 6))), 0))});
+        const cx = R.left + x.x / 100 * R.width, cy = R.top + Math.min(x.y * 6, R.height - 16);
+        const c = ancPick(els, cx, cy, a => s.filter((o, j) => j !== i && o.a === a).length < ancMax(a)) || ancPick(els, cx, cy, () => true);
+        if(c) Object.assign(x, ancPos(c, cx, cy, x.k, R.bottom));
       });
     }
     if(!s || s.some(x => !x.a)) return;

@@ -322,6 +322,14 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   Essai : `supabase/tests/stickers-plus.sql` (passé sur PGlite avec `accroches` et `fetes` ; échoue bien sans la migration).
   Nouveau sticker emoji : l'ajouter à `PACKS_PLUS`, au tableau `plus` d'une NOUVELLE migration, et à `STK_MOTS`.
 
+## Molette d'angle des stickers (3 décembre 2026, demande de Dorian ; migration `2027-01-01-noel-angle`, PAS encore appliquée)
+- Sticker choisi dans l'éditeur : une molette (`rotHtml`, `rotTo`, `[data-rot]` dans `editeur.js`) remplace « ↻ Pencher » ; on tourne la poignée,
+  le sticker suit en direct, angle exact de -180 à 180° (`STK_RMAX` de la page ; `noel_style_clean` : copie exacte de `2026-12-31-noel-stickers-plus`
+  avec la borne de `r` élargie, vérifiée par `style-parity.test.mjs`). Aimant à 0, ±45, ±90, ±135, 180° ; flèches du clavier (Maj : 15°) ;
+  « ⬆ Tout droit ». Avec la clé, les outils du sticker sont compacts (`.edtools.mini` : molette, petits boutons à icône avec leur nom en
+  `aria-label` / `title`, « ✓ OK » ; ~113 px de haut sur téléphone au lieu de ~340) pour laisser voir le placement.
+  Clé bêta `molette` (sans elle : l'ancien bouton et l'ancien volet) ; NEWS n° 12. Migration AVANT la page.
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans
@@ -389,7 +397,10 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   précisions repliées (`.prec`), « Enregistrer » collé en bas (`.savebtn`) ; J'offre : barre des achats, « À commander bientôt » en premier.
 - Stickers accrochés (migration `2026-12-29-noel-accroches`, appliquée sur le dev et en production le 3 décembre (page `bbd6688`) ; essai `supabase/tests/accroches.sql` passé sur PGlite) :
   clé `a` d'un sticker = `cv` (couverture `.cvz` : titre, petit mot, carte de vœux), `s:<nom de section>`, `so` (titre de l'occasion), `sa`
-  (« Les autres idées »), `g<id>` (partie HAUTE d'une carte, `.top` : jamais les boutons). x en % de l'élément, y en points de 6 px depuis son haut ;
+  (« Les autres idées »), `g<id>` (partie haute d'une carte, `.top`). x en % de l'élément, y en points de 6 px depuis son haut ;
+  placement libre (3 décembre, demande de Dorian) : un point est accroché à l'élément le plus bas qui commence au-dessus de lui dans sa colonne
+  (`ancPick`, `ancPos` de la page, partagés avec l'éditeur et `legRun`) ; le sticker déborde sous l'élément (entre les cartes, à côté des boutons,
+  jusqu'en bas de la liste ; `.stz .sp` sans plafond, l'élément porteur en `z-index:1`, les boutons restent devant). Élément plein : celui d'au-dessus. Sans migration ;
   calque `.stz` posé sur l'élément (`stkAt`) ; post-its accrochés = blocs dans le fil (`postits`, `.pblock`). Au plus 4 sur la couverture, 2 par
   section ou carte (`ANC_MAX`, en double avec `noel_style_clean` : `style-parity.test.mjs`). Élément absent (cadeau retiré, reçu, occasion fermée) :
   sticker caché ; l'éditeur le signale (« Les remettre en haut »). Les stickers suivent les cartes : l'ordre différent chez le propriétaire ne gêne plus.
