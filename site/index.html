@@ -921,6 +921,9 @@
   .head .dtitle{margin:4px 0 2px}
   h1.dname{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t1)); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; text-shadow:none !important; animation:dvshine 12s linear infinite}
   @keyframes dvshine{to{background-position:-200% 0}}
+  /* Safari : couleur pleine et légère lueur à la place du dégradé (retour de Dorian sur iPhone, 3 décembre : seul le rectangle du dégradé restait) */
+  :root[data-webkit] h1.dname{background:none; animation:none; color:var(--t1); -webkit-text-fill-color:currentColor; text-shadow:0 0 12px color-mix(in srgb,var(--t2) 50%,transparent) !important}
+  :root[data-webkit] .dvprow b{background:none; color:var(--gold); -webkit-text-fill-color:currentColor}
   /* Sanctuaire (#createur) */
   .dvhero{position:relative; overflow:hidden; isolation:isolate; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; padding:34px 18px 22px; border-radius:24px;
     background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--a2) 45%,#120d22) 0%,#0d0a1a 70%); color:#f4f0ff; border:1px solid color-mix(in srgb,var(--a2) 50%,transparent)}
@@ -4309,6 +4312,8 @@ function barColor(){ document.querySelector('meta[name="theme-color"]').content 
   if(token) pushCheck().then(() => { if(home) render(); });
   applyTheme();
   if(store.get("size") === "big") document.documentElement.dataset.size = "big";
+  // Safari (iPhone, Mac) : le texte en dégradé (background-clip:text) n'y est pas fiable dans un calque à part (fond ou stickers animés) : couleur pleine
+  if(/Apple/.test(navigator.vendor || "")) document.documentElement.dataset.webkit = "1";
   // Ancien lien famille (#c=…) ou ancienne page de gestion : ils ne donnent plus accès à rien
   if(/^(c=|gestion|quitter)/.test(route())){
     history.replaceState(null, "", location.pathname);
