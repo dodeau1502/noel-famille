@@ -88,6 +88,755 @@ function copyVisual(fromId){
   VISUAL.forEach(k => r[k] = o[k]); r.s = o.s.filter(x => x.k !== "i").map(x => x.a && x.a !== "cv" ? (({a, ...y}) => ({...y, y:8}))(x) : x);
   return r;
 }
+// Stickers en plus et recherche (clé bêta « stickers-plus ») : les paquets de PACKS_PLUS (dans la page) suivent ceux de PACKS ;
+// STK_MOTS donne des mots-clés français à chaque emoji (sans accents), le nom du paquet compte aussi. Rien n'est exécuté au chargement
+// (index construit au premier usage).
+const STK_MOTS = `🎄 sapin noel arbre
+🎁 cadeau paquet surprise
+⭐ etoile
+🌟 etoile brillante
+⛄ bonhomme de neige hiver
+🎅 pere noel
+🦌 renne cerf rudolph
+🔔 c l o h e   t cloche
+🧦 chaussette
+🍪 biscuit cookie gateau sable
+🍫 chocolat
+🍬 bonbon
+🎀 noeud ruban
+🎉 fete confettis cotillon
+🎊 confettis fete
+🥂 champagne trinquer verre sante
+✨ etincelles paillettes magie brillant
+🌈 arc-en-ciel
+🌸 fleur cerisier sakura printemps
+🌻 tournesol fleur ete
+🍀 trefle chance
+🌙 lune croissant nuit
+🌊 vague mer ocean
+🍁 feuille erable automne
+🌲 sapin foret arbre
+🌵 cactus desert
+🐻 ours nounours
+🐱 chat
+🐶 chien
+🦊 renard
+🦄 licorne
+🐼 panda
+🐨 koala
+🐰 lapin
+🦋 papillon
+🐢 tortue
+🐙 pieuvre poulpe
+🦉 hibou chouette
+🍕 pizza
+🍔 burger hamburger
+🍟 frites
+🍩 donut beignet
+🍰 gateau part
+🍓 fraise
+🍒 cerise
+🍉 pasteque
+🥐 croissant viennoiserie
+☕ cafe tasse
+🍷 vin verre
+🧋 bubble tea the
+⚽ foot football ballon
+🏀 basket ballon
+🎾 tennis balle
+🏐 volley ballon
+🏄 surf vague
+🚴 velo cyclisme
+🥊 boxe gant
+🎮 jeu video manette console
+🎲 de jeu societe
+🧩 puzzle
+📚 livres lecture
+🎨 peinture palette art dessin
+🎬 cinema film clap
+🎵 musique note
+🎸 guitare rock
+🎹 piano clavier
+📷 appareil photo
+🎧 casque musique ecouteurs
+🚀 fusee espace
+🌍 terre monde planete voyage
+🚗 voiture auto
+⛵ voilier bateau voile
+💖 coeur rose brillant amour
+💚 coeur vert
+💙 coeur bleu
+💜 coeur violet
+🧡 coeur orange
+💛 coeur jaune
+🔥 feu flamme
+💎 diamant bijou
+👑 couronne roi reine
+🧸 nounours ours peluche doudou
+🛸 soucoupe ovni
+🪐 planete saturne
+🌌 galaxie voie lactee
+👽 extraterrestre alien
+🤖 robot
+👾 monstre pixel jeu
+🌠 etoile filante voeu
+🔭 telescope
+🌑 nouvelle lune
+💫 etourdi etoile
+🌕 pleine lune
+🦾 bras robot
+🪄 baguette magique
+🧙 sorcier magicien
+📜 parchemin
+🏰 chateau
+🧚 fee
+👸 princesse
+🌹 rose fleur
+🔮 boule de cristal voyance
+🧪 potion fiole
+🐉 dragon
+⚡ eclair foudre
+🦢 cygne
+🧊 glacon glace
+💥 boum explosion
+🦸 super-heros heroine
+🦹 mechant
+🦇 chauve-souris
+💪 muscle biceps fort
+🥷 ninja
+🎯 cible flechettes
+🏆 coupe trophee champion
+🦜 perroquet
+⚓ ancre marin
+💰 sac d'argent tresor
+🧭 boussole
+🦑 calamar
+🤠 cowboy
+🐴 cheval
+🦖 dinosaure t-rex
+🦕 dinosaure diplodocus
+🌋 v o l c a n volcan
+🥚 oeuf
+🌴 palmier ile
+🐠 poisson
+🐬 dauphin
+🐳 baleine
+🧜 sirene
+🐚 coquillage
+🦀 crabe
+🐡 poisson-globe
+🦈 requin
+🍄 c h a m p i g n o champignon
+🪙 piece monnaie
+🟩 carre vert bloc
+🟫 carre marron bloc
+🧱 brique mur
+🐷 c o h n cochon
+🏁 drapeau damier arrivee course
+🚲 velo bicyclette
+📼 cassette video vhs
+🧇 gaufre
+🔦 lampe torche
+📻 radio
+📺 television tele
+🛹 skate planche
+💾 disquette
+🍜 ramen nouilles
+🍥 naruto
+🍙 onigiri riz
+🎏 carpe koinobori
+🏯 chateau japonais
+🐲 dragon tete
+😀 sourire content heureux
+😃 joie content
+😄 rire content
+😁 grand sourire dents
+😆 mort de rire
+😅 ouf sueur
+🤣 rire pleurer
+😂 larmes rire mdr
+🙂 sourire
+🙃 a l'envers
+😉 clin d'oeil
+😊 timide content
+😇 ange aureole sage
+🥰 amoureux coeurs
+😍 amour yeux coeur
+🤩 waouh etoiles
+😘 bisou
+😋 miam delicieux
+😜 farceur langue
+🤪 fou zinzin
+😝 langue grimace
+🤑 argent riche
+🤗 calin
+🤭 oups
+🤫 chut secret
+🤔 reflechir hmm
+😏 malin
+🙄 yeux au ciel
+😬 gene
+😌 soulage zen
+😴 dormir sommeil dodo
+🥳 fete anniversaire
+😎 cool lunettes soleil
+🤓 intello lunettes
+🧐 monocle
+😮 surpris
+😳 rougir gene
+🥺 supplier mignon
+😢 larme triste
+😭 pleurer
+😱 cri peur horreur
+😤 fache
+😡 colere
+😈 diable coquin
+💀 tete de mort squelette halloween
+💩 caca
+🤡 clown
+👻 fantome halloween
+🎃 citrouille halloween
+🥶 froid gele
+🥵 chaud canicule
+🤯 tete qui explose
+👶 bebe
+🧒 enfant
+👧 fille
+👦 garcon
+👩 femme
+👨 homme
+👵 mamie grand-mere
+👴 papi grand-pere
+🤶 mere noel
+👼 ange bebe
+🤴 prince
+👰 mariee mariage
+🤵 marie costume
+🤰 enceinte grossesse
+🧝 elfe lutin
+🧛 vampire
+🧞 genie lampe
+🧟 zombie
+👮 police
+👷 ouvrier chantier
+💂 garde
+💃 danseuse danse
+🕺 danseur danse disco
+🧘 yoga zen meditation
+🏃 courir course
+🚶 marcher promenade
+🧗 escalade grimpe
+🤸 gym roue
+🤹 jongler cirque
+🏊 natation nager piscine
+🚣 aviron barque
+🏇 course de chevaux jockey
+👍 pouce bravo top
+👎 pouce bas
+👌 ok parfait
+🤞 croiser les doigts chance
+🤟 je t'aime
+🤘 rock metal
+🤙 appelle-moi
+👋 coucou salut bonjour
+👏 applaudir bravo
+🙌 hourra youpi
+👐 mains ouvertes
+🤲 mains
+🙏 merci priere s'il te plait
+🤝 accord poignee de main
+✋ main stop
+🤚 main levee
+🖖 vulcain
+👆 doigt haut
+👇 doigt bas
+👈 doigt gauche
+👉 doigt droite
+💅 vernis ongles
+🤳 selfie
+👀 yeux regarder
+👂 oreille
+👃 nez
+👄 bouche
+👅 langue
+💋 bisou levres
+🧠 cerveau
+🦷 dent
+🦴 os
+🦵 jambe
+🦶 pied
+🖤 coeur noir
+🤍 coeur blanc
+🤎 coeur marron
+💔 coeur brise
+💕 deux coeurs amour
+💞 coeurs qui tournent
+💓 coeur qui bat
+💗 coeur qui grandit
+💘 coeur fleche cupidon
+💝 coeur ruban cadeau
+💟 coeur decoration
+💌 lettre d'amour
+💯 cent parfait
+💤 dodo sommeil
+💦 gouttes eau
+💨 vent vite
+💬 bulle dialogue
+💭 pensee bulle
+🔴 rond rouge
+🟠 rond orange
+🟡 rond jaune
+🟢 rond vert
+🔵 rond bleu
+🟣 rond violet
+🟤 rond marron
+⚫ rond noir
+⚪ rond blanc
+🟥 carre rouge
+🟧 carre orange
+🟨 carre jaune
+🟦 carre bleu
+🟪 carre violet
+⬛ carre noir
+⬜ carre blanc
+🔶 losange orange
+🔷 losange bleu
+🔺 triangle rouge
+💠 losange fleur
+🐮 vache
+🐄 vache
+🐖 cochon
+🐑 mouton
+🐐 chevre
+🐓 coq
+🐔 poule
+🐣 poussin oeuf
+🐤 poussin
+🐥 poussin
+🦆 canard
+🦃 dinde
+🐇 lapin
+🐭 souris
+🐁 souris
+🐹 hamster
+🐸 grenouille
+🐕 chien
+🐩 caniche chien
+🐈 chat
+🐎 cheval
+🐾 pattes empreintes
+🦮 chien guide
+🐵 singe
+🙈 singe ne rien voir
+🙉 singe ne rien entendre
+🙊 singe ne rien dire
+🐒 singe
+🦍 gorille
+🦧 orang-outan
+🐯 tigre
+🐅 tigre
+🦁 lion
+🐆 leopard guepard
+🦓 zebre
+🦒 girafe
+🐘 elephant
+🦏 rhinoceros
+🦛 hippopotame
+🐪 chameau dromadaire
+🐫 chameau
+🦙 lama
+🦘 kangourou
+🦥 paresseux
+🦦 loutre
+🦨 moufette
+🦡 blaireau
+🦔 herisson
+🐺 loup
+🐗 sanglier
+🐊 crocodile
+🐍 serpent
+🦎 lezard
+🐧 pingouin manchot
+🐦 oiseau
+🦅 aigle
+🦚 paon
+🦩 flamant rose
+🦤 dodo oiseau
+🐝 abeille miel
+🐛 chenille
+🐌 escargot
+🐞 coccinelle
+🐜 fourmi
+🦗 criquet grillon
+🦂 scorpion
+🦟 moustique
+🦐 crevette
+🦞 homard
+🦭 phoque
+🐋 baleine
+🐟 poisson
+🦪 huitre
+🌷 tulipe
+🥀 fleur fanee
+🌺 hibiscus fleur
+🌼 marguerite fleur
+💐 bouquet fleurs
+🌱 pousse graine jardin
+🪴 plante en pot
+🌳 arbre
+🌾 ble epi
+🌿 herbe feuilles
+🍃 feuilles vent
+🍂 feuilles mortes automne
+🌰 chataigne marron
+🎋 bambou
+🪵 buche bois
+🌞 soleil
+🌝 pleine lune visage
+🌛 croissant de lune
+🌚 lune noire
+🌓 premier quartier lune
+🌗 dernier quartier lune
+🌎 terre amerique
+🌏 terre asie
+🌐 globe
+⛅ nuage soleil
+☔ parapluie pluie
+🌂 parapluie
+🌀 tourbillon cyclone
+🌁 brouillard
+💧 goutte eau
+🌅 lever de soleil
+🌄 montagne soleil
+🌇 coucher de soleil ville
+🌆 ville soir
+🌃 nuit etoilee ville
+🌉 pont nuit
+🗻 mont fuji montagne
+⛺ tente camping
+🍎 pomme rouge
+🍏 pomme verte
+🍐 poire
+🍊 orange mandarine clementine
+🍋 citron
+🍌 banane
+🍍 ananas
+🥭 mangue
+🍇 raisin
+🍈 melon
+🍑 peche
+🥝 kiwi
+🍅 tomate
+🥥 noix de coco
+🥑 avocat
+🍆 aubergine
+🥔 pomme de terre patate
+🥕 carotte
+🌽 mais epi
+🥒 concombre cornichon
+🥬 salade chou
+🥦 brocoli
+🧄 ail
+🧅 oignon
+🥜 cacahuete
+🫐 myrtille
+🍞 pain
+🥖 baguette pain
+🥨 bretzel
+🥞 crepes pancakes
+🧀 fromage
+🍖 viande os
+🍗 poulet cuisse
+🥩 steak viande
+🥓 bacon lard
+🌭 hot dog
+🥪 sandwich
+🌮 tacos
+🌯 burrito
+🥙 kebab
+🍳 oeuf au plat poele
+🥘 paella plat
+🍲 soupe marmite
+🥣 bol cereales
+🥗 salade
+🍿 popcorn cinema
+🧈 beurre
+🧂 sel
+🍱 bento
+🍚 riz
+🍛 curry
+🍝 pates spaghetti
+🍣 sushi
+🍤 crevette tempura
+🥟 raviolis
+🫕 fondue savoyarde
+🍦 glace cornet
+🍧 granite
+🍨 glace coupe
+🎂 gateau d'anniversaire
+🧁 cupcake petit gateau
+🥧 tarte
+🍮 flan creme caramel
+🍭 sucette
+🍯 miel pot
+🍡 dango
+🍼 biberon bebe
+🥛 lait verre
+🍵 the tasse
+🫖 theiere
+🧃 jus brique
+🥤 soda gobelet
+🍺 biere
+🍻 biere sante
+🍸 cocktail
+🍹 cocktail tropical
+🍾 champagne bouteille
+🥃 whisky
+🍶 sake
+🎈 ballon de baudruche
+🪅 pinata
+🎆 feu d'artifice
+🎇 cierge magique
+🧨 petard
+🎐 carillon
+🏮 lanterne
+🎎 poupees japonaises
+🪆 poupee russe
+🎫 ticket billet
+🧧 enveloppe rouge
+🛷 luge traineau
+🎿 ski
+🏂 snowboard
+🥌 curling
+🧣 echarpe
+🧤 gants moufles
+🧥 manteau
+🥾 chaussure de rando
+👢 botte
+⛪ eglise
+🏈 football americain
+⚾ baseball
+🥎 softball
+🏉 rugby
+🎳 bowling quilles
+🏏 cricket
+🏑 hockey sur gazon
+🏒 hockey sur glace
+🏓 ping-pong tennis de table
+🏸 badminton
+🥅 but cage
+⛳ golf drapeau
+🎣 peche canne
+🤿 plongee masque
+🥋 judo karate
+🤺 escrime
+🚵 vtt velo
+🛶 canoe kayak
+🛼 roller patin
+🪁 cerf-volant
+🥇 medaille d'or premier
+🥈 medaille d'argent deuxieme
+🥉 medaille de bronze troisieme
+🏅 medaille
+🎤 micro chanter karaoke
+🎼 partition
+🎶 notes de musique
+🎷 saxophone
+🎺 trompette
+🎻 violon
+🥁 batterie tambour
+🪕 banjo
+🪗 accordeon
+🎭 theatre masques
+🩰 danse classique ballet chaussons
+🎪 cirque chapiteau
+🎠 manege chevaux de bois
+🎡 grande roue fete foraine
+🎢 montagnes russes
+🃏 joker cartes
+🎴 cartes
+🀄 mahjong
+🎱 billard
+🪀 yoyo
+🧶 tricot laine pelote
+🧵 couture fil
+🪡 aiguille couture
+🎰 machine a sous
+👓 lunettes
+🥽 masque de ski lunettes
+👔 cravate chemise
+👕 t-shirt
+👖 jean pantalon
+👗 robe
+👘 kimono
+👙 maillot de bain
+👚 blouse
+👛 porte-monnaie
+👜 sac a main
+🎒 sac a dos cartable ecole
+👟 basket chaussure
+👞 chaussure
+👠 talon chaussure
+👡 sandale
+🩴 tong
+🧢 casquette
+🎩 chapeau haut-de-forme
+👒 chapeau
+🎓 diplome remise
+💄 rouge a levres maquillage
+💍 bague mariage fiancailles
+💼 mallette travail
+🧳 valise voyage
+🏠 maison
+🏡 maison jardin
+🏢 immeuble bureau
+🏥 hopital
+🏫 ecole
+🗼 tour eiffel
+🗽 statue de la liberte new york
+🗿 statue moai
+⛲ fontaine
+🛁 baignoire bain
+🚿 douche
+🪑 chaise
+🚪 porte
+🪟 fenetre
+🧺 panier linge
+🧹 balai
+🧼 savon
+🧽 eponge
+🪥 brosse a dents
+🔑 cle
+🔒 cadenas
+📦 colis carton demenagement
+📮 boite aux lettres
+📫 boite aux lettres
+🛒 caddie courses
+💡 ampoule idee
+🔋 pile batterie
+📱 telephone portable smartphone
+💻 ordinateur portable
+⌚ montre
+⏰ reveil
+⌛ sablier
+📸 appareil photo flash
+📹 camera video
+🎥 camera cinema
+💿 cd disque
+📀 dvd
+📡 antenne satellite
+📞 telephone combine
+📣 megaphone
+📢 haut-parleur annonce
+🔊 son volume
+🔍 loupe
+🔨 marteau bricolage
+🪛 tournevis
+🔧 cle a molette
+🪚 scie
+🧰 boite a outils
+🧲 aimant
+🪜 echelle
+🔬 microscope science
+🧬 adn
+🧮 boulier
+🩺 stethoscope docteur medecin
+💉 seringue vaccin
+💊 medicament pilule
+🩹 pansement
+📖 livre ouvert
+📕 livre rouge
+📗 livre vert
+📘 livre bleu
+📙 livre orange
+📓 cahier
+📒 carnet
+📝 note memo
+📎 trombone
+📏 regle
+📐 equerre
+📌 punaise
+📍 epingle lieu
+🔖 marque-page
+🚂 train locomotive vapeur
+🚄 tgv train rapide
+🚆 train
+🚇 metro
+🚊 tramway
+🚌 bus autobus
+🚐 minibus camping-car
+🚑 ambulance
+🚒 camion de pompiers
+🚓 voiture de police
+🚕 taxi
+🚙 voiture 4x4
+🚚 camion livraison
+🚜 tracteur ferme
+🛵 scooter
+🛴 trottinette
+🚁 helicoptere
+🛫 avion decollage vacances
+🛬 avion atterrissage
+🪂 parachute
+🚢 bateau paquebot croisiere
+🚤 bateau hors-bord
+🚡 telepherique
+🚠 telecabine
+🚦 feu tricolore
+🚧 travaux
+⛽ essence pompe
+✅ coche vert valide
+❌ croix non
+❓ question point d'interrogation
+❗ point d'exclamation attention
+⭕ rond cercle
+➕ plus
+🆗 ok
+🆒 cool
+🆕 nouveau new
+🆓 gratuit free
+🔝 top
+🔆 soleil luminosite
+🚫 interdit
+⛔ sens interdit
+🚩 drapeau rouge
+🏴 drapeau noir pirate
+🔅 lumiere`;
+const stkPacks = () => feat("stickers-plus") ? {...PACKS, ...Object.fromEntries(Object.entries(PACKS_PLUS).map(([n, s]) => [n, s.split(" ")]))} : PACKS;
+const stkFold = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’'-]/g, " ");
+let STK_IDX = null;
+function stkIndex(){
+  if(STK_IDX) return STK_IDX;
+  const m = new Map();
+  for(const l of STK_MOTS.split("\n")){ const i = l.indexOf(" "); m.set(l.slice(0, i), " " + stkFold(l.slice(i + 1))); }
+  for(const [n, list] of Object.entries(stkPacks())) for(const e of list) m.set(e, (m.get(e) || "") + " " + stkFold(n));
+  return STK_IDX = m;
+}
+// Chaque mot cherché doit commencer un mot-clé (« chat » trouve « chaton », pas « achat ») ; pluriel simple retiré (« chats », « gateaux »)
+function stkFind(q){
+  const ws = stkFold(q).split(/\s+/).filter(Boolean).map(w => w.length > 3 && /[sx]$/.test(w) ? w.slice(0, -1) : w);
+  if(!ws.length) return null;
+  const ok = t => ws.every(w => t.includes(" " + w));
+  const exact = t => ws.filter(w => (t + " ").includes(" " + w + " ")).length;   // mot entier d'abord : 🐱 avant 🏰 pour « chat »
+  const allowed = new Set(Object.values(stkPacks()).flat());
+  return {e:[...stkIndex()].filter(([e, t]) => allowed.has(e) && ok(t)).map(([e, t]) => [e, exact(t)]).sort((a, b) => b[1] - a[1]).map(([e]) => e),
+    v:decoNew() ? Object.entries(SVGS).filter(([, l]) => ok(" " + stkFold(l))).map(([k]) => k) : []};
+}
+// Paquets ou résultats de recherche (le champ reste en dehors : il garde la main pendant la saisie)
+function stkResHtml(d){
+  const full = d.s.length >= STK_MAX, P = stkPacks(), names = Object.keys(P), pack = names[d.pack] || names[0];
+  const btnE = e => `<button type="button" data-ss="${e}"${full ? " disabled" : ""}>${e}</button>`;
+  const btnV = k => `<button type="button" data-sv="${k}" title="${esc(SVGS[k])}" aria-label="${esc(SVGS[k])}"${full ? " disabled" : ""}>${SVG_ART[k]}</button>`;
+  const r = feat("stickers-plus") ? stkFind(d.q) : null;
+  if(r) return !r.e.length && !r.v.length ? `<p class="muted">Aucun sticker pour « ${esc(d.q)} ». Essaie un autre mot : chat, gâteau, foot, cœur…</p>`
+    : `<p class="muted">${r.e.length + r.v.length} sticker${r.e.length + r.v.length > 1 ? "s" : ""} trouvé${r.e.length + r.v.length > 1 ? "s" : ""}</p>
+      <div class="stkgrid" role="group" aria-label="Stickers trouvés">${r.e.map(btnE).join("")}</div>
+      ${r.v.length ? `<div class="stkgrid svgs" role="group" aria-label="Dessins trouvés">${r.v.map(btnV).join("")}</div>` : ""}`;
+  return `<div class="row packs">${names.map((n, i) => `<button type="button" class="btn small" data-pack="${i}" aria-pressed="${n === pack}">${n}</button>`).join("")}</div>
+    <div class="stkgrid" role="group" aria-label="Ajouter un sticker">${P[pack].map(btnE).join("")}</div>
+    ${decoNew() ? `<p class="muted">Dessins faits maison</p>
+    <div class="stkgrid svgs" role="group" aria-label="Ajouter un dessin">${Object.keys(SVGS).map(btnV).join("")}</div>` : ""}`;
+}
 const optBtn = (f, v, label, cur) => `<button type="button" class="btn small" data-opt="${f}:${v}" aria-pressed="${String(cur) === String(v)}">${label}</button>`;
 const emojiPick = (f, cur) => `<div class="stkgrid" role="group">${EMOJIS.map(e => `<button type="button" data-pickf="${f}:${e}" aria-pressed="${cur === e}" aria-label="${e}">${e}</button>`).join("")}</div>`;
 const edFold = (k, title, inner, open = false) => `<details class="card edfold" data-k="${k}"${open || opened.has(k) ? " open" : ""}><summary>${title}</summary>${inner}</details>`;
@@ -117,7 +866,7 @@ function toolsHtml(d){
 }
 // Contenu de chaque onglet du tiroir
 function panelHtml(d, person, mine){
-  const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX, pack = Object.keys(PACKS)[d.pack] || Object.keys(PACKS)[0];
+  const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX;
   if(d.tab === "th") return `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).filter(([n]) => decoNew() || !NEW_TH.includes(n)).map(([n, t]) => { const on = themeOn(d, t), es = t.s.filter(x => x.k === "e").slice(0, 3).map(x => x.e).join("") || "🎨";
       // Petit aperçu : la couleur du thème en bord, fond sombre pour les thèmes de nuit, ses premiers stickers
       const hex = t.k && /^#[0-9a-f]{6}$/.test(t.k) ? t.k : (PAL[t.c] || PAL.sapin)[1];
@@ -125,10 +874,8 @@ function panelHtml(d, person, mine){
     <p class="muted">Un thème change l'apparence ; tes textes et tes photos restent.</p>`;
   if(d.tab === "st") return `<h2>Stickers <span class="muted">${d.s.length} sur ${STK_MAX}</span></h2>
     <p class="muted">Touche-en un : il se pose sur la partie de la liste que tu vois. Tu le glisses ensuite où tu veux.</p>
-    <div class="row packs">${Object.keys(PACKS).map((n, i) => `<button type="button" class="btn small" data-pack="${i}" aria-pressed="${n === pack}">${n}</button>`).join("")}</div>
-    <div class="stkgrid" role="group" aria-label="Ajouter un sticker">${PACKS[pack].map(e => `<button type="button" data-ss="${e}"${full ? " disabled" : ""}>${e}</button>`).join("")}</div>
-    ${decoNew() ? `<p class="muted">Dessins faits maison</p>
-    <div class="stkgrid svgs" role="group" aria-label="Ajouter un dessin">${Object.entries(SVGS).map(([k, l]) => `<button type="button" data-sv="${k}" title="${esc(l)}" aria-label="${esc(l)}"${full ? " disabled" : ""}>${SVG_ART[k]}</button>`).join("")}</div>` : ""}
+    ${feat("stickers-plus") ? `<input class="field stkq" type="search" data-stkq value="${esc(d.q || "")}" placeholder="🔎 Chercher : chat, gâteau, foot…" aria-label="Chercher un sticker" enterkeyhint="search" autocomplete="off">` : ""}
+    <div data-stkres>${stkResHtml(d)}</div>
     <label>Texte d'une bulle (${STK_TXT_B} lettres) ou d'un post-it (${STK_TXT_P})<textarea class="field" name="newt" rows="2" maxlength="${STK_TXT_P}" placeholder="Ex. : J'adore les livres et les jeux de société !"></textarea></label>
     <div class="row"><button type="button" class="btn small ghost" data-addk="b"${full || nS("b") >= STK_BULLE ? " disabled" : ""}>💬 Bulle</button>
       <button type="button" class="btn small ghost" data-addk="p"${full || nS("p") >= STK_POSTIT ? " disabled" : ""}>📝 Post-it</button>
@@ -416,6 +1163,9 @@ app.addEventListener("input", e=>{
   if(sdraft && "sk" in t.dataset){          // champ du style : le brouillon et l'aperçu suivent, sans redessiner l'écran (le sélecteur de couleur doit rester ouvert)
     sdraft[t.name] = t.name === "k" || t.name === "d" ? t.value.toLowerCase() : t.value;
     return refreshPreview();
+  }
+  if(sdraft && "stkq" in t.dataset){        // recherche de stickers : seuls les résultats changent, le champ garde la main
+    sdraft.q = t.value.slice(0, 40); const r = app.querySelector("[data-stkres]"); if(r) r.innerHTML = stkResHtml(sdraft); return;
   }
   if(sdraft && "stxt" in t.dataset && sdraft.s[sdraft.sel]){ sdraft.s[sdraft.sel].t = txt(t.value, sdraft.s[sdraft.sel].k === "b" ? STK_TXT_B : STK_TXT_P); return refreshPreview(); }   // vide permis pendant la saisie ; une bulle vide n'est pas enregistrée (toPayload)
 });

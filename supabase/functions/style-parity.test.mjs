@@ -17,7 +17,7 @@ const sqlLiv = fs.readFileSync(new URL("../migrations/2026-12-26-noel-livraison.
 
 const a = html.indexOf("const PAL = "), b = html.indexOf("/*FIN-TABLES-STYLE*/");
 assert(a > 0 && b > a, "bloc de tables introuvable");
-const T = new Function(html.slice(a, b) + "; return {PAL, FONDS, POLICES, FORMES, DISPOS, SEPS, OUVS, SVGS, CADRES, EMOJIS, STK_MAX, STK_POSTIT, STK_BULLE, STK_PHOTO, STK_YMAX, STK_TXT_B, STK_TXT_P};")();
+const T = new Function(html.slice(a, b) + "; return {PAL, FONDS, POLICES, FORMES, DISPOS, SEPS, OUVS, SVGS, CADRES, EMOJIS, PACKS_PLUS, STK_EMOJIS, STK_MAX, STK_POSTIT, STK_BULLE, STK_PHOTO, STK_YMAX, STK_TXT_B, STK_TXT_P};")();
 
 // Premier tableau « nom text[] := array[...]; » de la migration, dans l'ordre d'apparition
 const arrays = (name, t = sql) => [...t.matchAll(new RegExp(name + "\\s+text\\[\\]\\s*:=\\s*array\\[([^\\]]*)\\]", "g"))].map(m => [...m[1].matchAll(/'([^']*)'/g)].map(x => x[1]));
@@ -72,4 +72,20 @@ const A = new Function(html.slice(html.indexOf("const ANC_RE = "), html.indexOf(
 assert(sqlAcc.includes("'" + A.ANC_RE.source + "'"), "même motif d'accroche dans la page et la base");
 assert(sqlAcc.includes(`(case when anc = 'cv' then ${A.ANC_MAX.cv} else ${A.ANC_MAX.other} end)`), "mêmes limites par accroche");
 assert(schema.includes(sqlAcc.trim()) && schema.indexOf(sqlAcc.trim()) > schema.indexOf(sqlLiv.trim()), "schema.sql : la migration des accroches doit venir après celle de la livraison");
+// Stickers en plus (2026-12-31-noel-stickers-plus) : copie des accroches plus le tableau « plus » (stickers emoji seulement)
+const sqlPlus = fs.readFileSync(new URL("../migrations/2026-12-31-noel-stickers-plus.sql", import.meta.url), "utf8");
+for (const n of ["colors", "fonds", "polices", "formes", "dispos", "seps", "ouvs", "cadres", "emojis", "svgs"])
+  assert.deepStrictEqual(arrays(n, sqlPlus)[0], arrays(n)[0], "liste " + n + " différente dans 2026-12-31-noel-stickers-plus");
+const plusSql = arrays("plus", sqlPlus)[0];
+assert.deepStrictEqual(plusSql, T.STK_EMOJIS.filter(e => !T.EMOJIS.includes(e)), "stickers en plus : page et base");
+assert.strictEqual(new Set(plusSql).size, plusSql.length, "sticker en plus en double");
+for (const e of T.STK_EMOJIS) assert(/^\p{Emoji_Presentation}$/u.test(e), "sticker à un seul point de code, affiché en couleur : " + e);
+assert(sqlPlus.includes("not ((el->>'e') = any(emojis) or (el->>'e') = any(plus))"), "plus accepté pour les stickers emoji");
+assert(!sqlPlus.includes("function public.noel_gift_deco"), "le décor d'un cadeau garde la liste emojis");
+assert(sqlPlus.includes(`(case when anc = 'cv' then ${A.ANC_MAX.cv} else ${A.ANC_MAX.other} end)`) && sqlPlus.includes(`case kind when 'b' then ${T.STK_TXT_B} else ${T.STK_TXT_P} end`), "bornes (stickers en plus)");
+assert(schema.includes(sqlPlus.trim()) && schema.indexOf(sqlPlus.trim()) > schema.indexOf(sqlAcc.trim()), "schema.sql : la migration des stickers en plus doit venir après celle des accroches");
+// L'éditeur donne des mots-clés à chaque sticker (recherche)
+const ed = fs.readFileSync(new URL("../../site/editeur.js", import.meta.url), "utf8");
+const mots = new Set(ed.match(/const STK_MOTS = `([^`]*)`/)[1].split("\n").map(l => l.split(" ")[0]));
+for (const e of T.STK_EMOJIS) assert(mots.has(e), "sticker sans mots-clés pour la recherche : " + e);
 console.log("style : listes fermées identiques (page et migration), schema.sql à jour");

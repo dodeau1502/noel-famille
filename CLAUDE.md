@@ -308,6 +308,18 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Textes : bulle 60 caractères, post-it 120 (`STK_TXT_B`, `STK_TXT_P` ; `noel_style_clean` redéfinie, vérifiée par `style-parity.test.mjs`).
   Post-it long : classe `long` (texte plus petit). Essai : `supabase/tests/livraison.sql`.
 
+## Stickers en plus et recherche (3 décembre 2026, demande de Dorian ; migration `2026-12-31-noel-stickers-plus`, PAS encore appliquée)
+- 555 stickers emoji de plus (711 en tout), en 22 paquets (`PACKS_PLUS` dans le bloc des tables de la page : chaînes séparées par des espaces ;
+  un paquet peut reprendre un emoji d'`EMOJIS`). `STK_EMOJIS` = `EMOJIS` + `PACKS_PLUS` : accepté SEULEMENT pour les stickers (`k:"e"`, `cleanStyle`) ;
+  signature, emoji de la fiche, avatar et décor d'un cadeau gardent `EMOJIS`. Base : tableau `plus` de `noel_style_clean` (nouveaux seulement),
+  `noel_gift_deco` inchangée. Chaque emoji : un seul point de code avec `Emoji_Presentation` (affiché en couleur partout), rien d'Unicode 14+.
+- Recherche dans l'onglet Stickers de l'éditeur (`editeur.js` : `STK_MOTS` = mots-clés français sans accents de CHAQUE sticker, nom du paquet en plus ;
+  `stkFind` : chaque mot doit commencer un mot-clé, pluriel simple retiré, mots entiers d'abord ; trouve aussi les dessins `SVGS`). Le champ `[data-stkq]`
+  ne redessine que `[data-stkres]` (il garde la main pendant la saisie). Derrière la clé bêta `stickers-plus` (paquets en plus ET recherche) ; NEWS n° 11.
+- `style-parity.test.mjs` vérifie : `plus` = `STK_EMOJIS` moins `EMOJIS`, un point de code coloré par sticker, des mots-clés pour chacun.
+  Essai : `supabase/tests/stickers-plus.sql` (passé sur PGlite avec `accroches` et `fetes` ; échoue bien sans la migration).
+  Nouveau sticker emoji : l'ajouter à `PACKS_PLUS`, au tableau `plus` d'une NOUVELLE migration, et à `STK_MOTS`.
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans
