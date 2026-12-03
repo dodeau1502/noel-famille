@@ -1188,8 +1188,6 @@
   .pal .cvz > .head,.pal .cvz > .mood,.pal .cvz > .devise,.pal .cvz > .count,.pal .cvz > .voeux,.pal .gift .top > .txt,.pal .gift .acts{position:relative; z-index:3}
   .pal .gift .admedit{z-index:4}
   /* Pas de halo (text-shadow) autour du texte : sur iPhone, il rendait flous les noms et les prix des cartes sombres (retour de Dorian, 3 décembre) */
-  /* Titre en dégradé du créateur : pas de plan à part autour (sur iPhone, background-clip:text ne peignait plus que le rectangle du dégradé) */
-  .pal .cvz > .head:has(h1.dname){position:static; z-index:auto}
   /* Stickers derrière : les bulles restent devant (sinon illisibles sous les photos) */
   .pal.behind .stz.front{z-index:2}
   .pal.behind > .sp.bulle,.pal.behind > .sp.postit{z-index:2}
