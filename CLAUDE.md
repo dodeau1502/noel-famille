@@ -342,7 +342,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - « Voir le site comme… » (sanctuaire, `AS_MODES`, `asMode`, `setAs`, `asBar`) : mode simple, la famille (sans les nouveautés en test),
   bêta-testeur, sans les décorations. Page seulement, avec SES données (rien de plus sur sa liste), dans cet onglet (`sessionStorage` `as`) ;
   `applySimple` ne touche pas au réglage du compte (`realSimple`). Barre « Revenir » en haut. Ce qu'il touche compte pour de vrai.
-  Listes en double : `node supabase/functions/aura-parity.test.mjs`. Essai : `supabase/tests/createur.sql` (passé sur PGlite). Appliquée sur le dev le 3 décembre (page `fcad9b6`), PAS en production.
+  Listes en double : `node supabase/functions/aura-parity.test.mjs`. Essai : `supabase/tests/createur.sql` (passé sur PGlite). Appliquée sur le dev et en production le 3 décembre (page `bbd6688`).
 
 ## Revue UI v2 (3 décembre 2026, revue critique validée par Dorian : « fais le tout » ; `design/proposition-ui-v2.md`)
 - Choix de Dorian : « 🧪 Bêta-testeur » reste ouvert à tous ; effets du créateur ADOUCIS mais gardés (animations plus lentes, moins de particules,
@@ -361,7 +361,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   « Décorer » et « Comme ma famille » en petits boutons, grand tri en une ligne (`.tribar`), petit « ✏️ Modifier » ; Ajouter : photo en vignette
   (`.phrow`), Nom, Prix, Lien, « Pour quand ? » (radio `when` ; Noël par défaut en saison, l'occasion hors saison si elle est dans 45 jours, `occSoon`),
   précisions repliées (`.prec`), « Enregistrer » collé en bas (`.savebtn`) ; J'offre : barre des achats, « À commander bientôt » en premier.
-- Stickers accrochés (migration `2026-12-29-noel-accroches`, appliquée sur le dev le 3 décembre, PAS en production ; essai `supabase/tests/accroches.sql` passé sur PGlite) :
+- Stickers accrochés (migration `2026-12-29-noel-accroches`, appliquée sur le dev et en production le 3 décembre (page `bbd6688`) ; essai `supabase/tests/accroches.sql` passé sur PGlite) :
   clé `a` d'un sticker = `cv` (couverture `.cvz` : titre, petit mot, carte de vœux), `s:<nom de section>`, `so` (titre de l'occasion), `sa`
   (« Les autres idées »), `g<id>` (partie HAUTE d'une carte, `.top` : jamais les boutons). x en % de l'élément, y en points de 6 px depuis son haut ;
   calque `.stz` posé sur l'élément (`stkAt`) ; post-its accrochés = blocs dans le fil (`postits`, `.pblock`). Au plus 4 sur la couverture, 2 par
