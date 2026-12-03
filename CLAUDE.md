@@ -322,7 +322,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   Essai : `supabase/tests/stickers-plus.sql` (passé sur PGlite avec `accroches` et `fetes` ; échoue bien sans la migration).
   Nouveau sticker emoji : l'ajouter à `PACKS_PLUS`, au tableau `plus` d'une NOUVELLE migration, et à `STK_MOTS`.
 
-## Molette d'angle des stickers (3 décembre 2026, demande de Dorian ; migration `2027-01-01-noel-angle`, PAS encore appliquée)
+## Molette d'angle des stickers (3 décembre 2026, demande de Dorian ; migration `2027-01-01-noel-angle`, appliquée sur le dev et en production le 3 décembre, page `96e4fd0`)
 - Sticker choisi dans l'éditeur : une molette (`rotHtml`, `rotTo`, `[data-rot]` dans `editeur.js`) remplace « ↻ Pencher » ; on tourne la poignée,
   le sticker suit en direct, angle exact de -180 à 180° (`STK_RMAX` de la page ; `noel_style_clean` : copie exacte de `2026-12-31-noel-stickers-plus`
   avec la borne de `r` élargie, vérifiée par `style-parity.test.mjs`). Aimant à 0, ±45, ±90, ±135, 180° ; flèches du clavier (Maj : 15°) ;

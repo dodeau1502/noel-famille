@@ -6352,7 +6352,7 @@ end $$;
 
 notify pgrst, 'reload schema';
 
--- ===== Migration 2027-01-01-noel-angle (PAS encore appliquée) =====
+-- ===== Migration 2027-01-01-noel-angle (appliquée sur le dev et en production le 3 décembre 2026, page 96e4fd0) =====
 -- Angle libre des stickers (3 décembre 2026, demande de Dorian : « glisser l'angle avec une sorte de molette, vraiment l'angle qu'on veut »).
 -- À appliquer après 2026-12-31-noel-stickers-plus, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc.
 -- Dev d'abord. Mise en ligne : migration AVANT la page (sinon un angle au-delà de 45° est refusé : « invalid »).
