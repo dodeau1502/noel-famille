@@ -916,7 +916,7 @@ function sheetHtml(d, person, mine){
   if(d.s[d.sel]) return `<div class="edsheet" data-sheet>${toolsHtml(d)}</div>`;
   // Ordinateur : le tiroir est un panneau à droite, jamais vide (Thèmes par défaut)
   const tab = d.tab || (edWide() ? "th" : "");
-  return `<div class="edsheet" data-sheet>${tab ? `<div class="edpanel" role="region" aria-label="Réglages">${panelHtml(Object.assign({}, d, {tab}), person, mine)}</div>` : ""}
+  return `<div class="edsheet" data-sheet>${tab ? `<div class="edpanel" role="region" aria-label="Réglages" data-keep="edpanel-${tab}">${panelHtml(Object.assign({}, d, {tab}), person, mine)}</div>` : ""}
     <nav class="edtabs" aria-label="Personnaliser">${ED_TABS.map(([k, e, l]) => `<button type="button" data-tab="${k}" aria-expanded="${tab === k}"><b aria-hidden="true">${e}</b>${l}</button>`).join("")}</nav></div>`;
 }
 function styleView(){

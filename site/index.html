@@ -3679,9 +3679,23 @@ function adminChange(i){
 }
 
 /* ---------- Affichage ---------- */
+// Zones qui défilent seules (pastilles, paquets de stickers, tiroir de l'éditeur, grilles) : redessiner l'écran ne doit pas les ramener au début
+const KEEP_SCROLL = ".packs, .filters, .fgrid, .edpanel, .edtools, [data-keep]";
+function scrollsOf(root){
+  const out = {}, n = {};
+  root.querySelectorAll(KEEP_SCROLL).forEach(el => { const k = el.dataset.keep || el.className, i = n[k] = (n[k] || 0) + 1; out[k + "#" + i] = el; });
+  return out;
+}
+// Dernière position de chaque zone, par écran : retrouvée même si la zone a disparu un moment (outils d'un sticker à la place du tiroir)
+let scrollMem = {}, scrollAt = "";
 function paint(html){
   if(html === lastHtml) return;
-  lastHtml = html; app.innerHTML = html; syncBg();
+  const at = location.hash;
+  if(at !== scrollAt){ scrollMem = {}; scrollAt = at; }
+  else for(const [k, el] of Object.entries(scrollsOf(app))) scrollMem[k] = [el.scrollLeft, el.scrollTop];
+  lastHtml = html; app.innerHTML = html;
+  for(const [k, el] of Object.entries(scrollsOf(app))){ const m = scrollMem[k]; if(m){ el.scrollLeft = m[0]; el.scrollTop = m[1]; } }
+  syncBg();
   if(legWant) legRun();
 }
 // Fond de page = thème de la liste décorée affichée (première .pal.styled de l'écran, fond du créateur compris) ; rien sinon
