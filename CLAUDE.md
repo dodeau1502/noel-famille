@@ -373,14 +373,15 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   sticker caché ; l'éditeur le signale (« Les remettre en haut »). Les stickers suivent les cartes : l'ordre différent chez le propriétaire ne gêne plus.
   Sans `a` (anciens) : ancienne mise en page figée `.pal.fixe` (`legacy(st)`). L'éditeur accroche tout seul les stickers sans `a` à la première
   peinture (`edAfterPaint`, appelé par `render`), d'après la mise en page dans l'ordre du propriétaire (mode édition : ni « Déjà pris » ni tri,
-  rien sur les réservations), y compris ceux d'un thème, du dé ou d'une copie ; enregistrer les garde. Aucune migration de données : une liste
-  reste figée tant que son propriétaire n'a pas rouvert l'éditeur et enregistré. Glisser (`dragAnc`) : le sticker suit le doigt, l'accroche visée
+  rien sur les réservations), y compris ceux d'un thème, du dé ou d'une copie ; enregistrer les garde. Aucune migration de données. À l'affichage (`legView`, `legRun`, derrière `feat("accroches")`), la page accroche
+  elle-même les stickers sans `a` : calcul dans un cadre caché de 390 px (`iframe` srcdoc, texte normal, ordre du propriétaire, tous les cadeaux libres :
+  règle 1), même résultat sur tout appareil, gardé en `localStorage` `leg<id>` ; rien n'est enregistré tant que le propriétaire n'a pas rouvert l'éditeur. Glisser (`dragAnc`) : le sticker suit le doigt, l'accroche visée
   est entourée (`.edanc`), il s'y pose au lâcher ; aimant au milieu et aux stickers de la même accroche.
   Mise en ligne : migration AVANT la page (sinon « invalid » à l'enregistrement d'un style).
 - Fond plein écran (choix de Dorian, 3 décembre) : le thème de la liste décorée affichée couvre toute la page (calque fixe `#pagebg`, rempli par
   `syncBg()` après chaque `paint` et `refreshPreview` d'après la première `.pal.styled` de l'écran ; `data-palbg`, `data-palnight` sur `<html>`).
-  Le cadre `.pal` garde son retrait et sa bordure (transparente) : même géométrie, les anciens stickers ne bougent pas. Pas pour le fond exclusif
-  du créateur (`data-dvfond`), qui garde son cadre. Fond sombre (`espace`, `neon`) : toute la page passe en couleurs de nuit.
+  Le cadre `.pal` garde son retrait et sa bordure (transparente) : même géométrie, les anciens stickers ne bougent pas. Le fond exclusif du créateur
+  (`data-dvfond`) aussi (`aube`, clair : `data-pallight`). Fond sombre (`espace`, `neon`) : toute la page passe en couleurs de nuit.
 
 ## Notifications et sans réseau (2 décembre 2026, choix de Dorian ; migration `2026-12-18-noel-notifications`)
 - Notifications (Web Push, une par appareil) : « 🎁 Léa a ajouté 2 idées » (listes des AUTRES qui partagent un groupe avec moi, pas celles que je

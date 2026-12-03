@@ -341,8 +341,9 @@
   #pagebg{position:fixed; inset:0; z-index:-1; pointer-events:none}
   #pagebg > .pal{position:absolute; inset:0; padding:0; border:0; border-radius:0; display:block}
   :root[data-palbg] body{background:transparent}
-  :root[data-palbg] #app .pal.styled:not([data-dvfond]){border-color:transparent; background:none; box-shadow:none}
-  :root[data-palbg] #app .pal.styled:not([data-dvfond])::before{display:none}
+  :root[data-palbg] #app .pal.styled{border-color:transparent; background:none; box-shadow:none}
+  :root[data-palbg] #app .pal.styled::before,:root[data-palbg] #app .pal.styled[data-dvfond]::after{display:none}
+  :root[data-pallight] body{--bg:#fff8ee; --surface:#fffdf8; --ink:#2a1a0c; --muted:#7a6550; --line:#ecd9bd; --main:#a8650a; --main-ink:#fff; --soft:#fbe6c4; color:var(--ink); color-scheme:light}
   :root[data-palnight] body{--bg:#05060f; --surface:#0f1430; --ink:#eef1ff; --muted:#a6aed3; --line:#2a3160; --main:#74d6a0; --main-ink:#06210f; --soft:#173a3a; --snow:#ffffff1c; color:var(--ink); color-scheme:dark}
   .pal.styled .gift{border-color:color-mix(in srgb,var(--main) 40%,var(--line))}
   .pal.styled h1:not(.dname),.pal.styled .ptitle{color:var(--main)}
@@ -2491,7 +2492,7 @@ function listView(over, sel){
   // Éditeur : toujours l'ordre du propriétaire, sans « Déjà pris » (les stickers s'accrochent sans rien savoir des réservations)
   const own = mine || edit, gone = g => !own && g.taken && !g.mine && !g.multi;
   const gifts = own ? all : all.filter(g => !gone(g)).sort((a, b) => !!b.top - !!a.top), done = own ? [] : all.filter(gone);
-  const st = over || styleOf(id), canStyle = !over && (mine || manage) && !simpleMode, au = over ? null : auraOf(id);
+  const st = over ? over : legView(id, styleOf(id)), canStyle = !over && (mine || manage) && !simpleMode, au = over ? null : auraOf(id);
   trailOn = !!(au && au.x);
   if(!over && !mine && !prev && st.ou && !opened_.get("ouv" + id)){
     if(GATES.includes(st.ou)) return gateView(st, id, name);
@@ -2547,6 +2548,64 @@ function listView(over, sel){
     <p class="muted">Les cadeaux retirés sont gardés ici.</p>
     ${trash.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><button type="button" class="btn ghost small" data-restore="${g.id}">Remettre dans la liste</button></div></div>`).join("")}</details>` : ""}
   ${receivedHtml(over)}`;
+}
+/* ---------- Anciens stickers accrochés à l'affichage (3 décembre, choix de Dorian) ----------
+   Une liste dont les stickers n'ont pas d'accroche (« a ») gardait l'ancienne mise en page figée (.pal.fixe) tant que son propriétaire n'avait pas
+   rouvert l'éditeur. Désormais la page les accroche elle-même, sans rien enregistrer : la liste est dessinée hors écran dans l'ancienne mise en page
+   (cadre caché de 390 px, comme un téléphone : 358 px de liste, texte normal, ordre du propriétaire, TOUS les cadeaux montrés libres : rien sur les réservations, règle 1), chaque sticker va à
+   l'élément sur lequel il tombait (même règle que l'éditeur, edAfterPaint), puis la liste est redessinée normalement. Même résultat chez tout le monde,
+   gardé sur l'appareil (localStorage « leg<id> »). En attendant le calcul, les anciens stickers sont cachés (pas de saut de mise en page).
+   Le propriétaire qui ouvre l'éditeur les accroche pour de bon en enregistrant. Derrière feat("accroches"). */
+const LEG_W = 358;
+let legWant = null, legBusy = false;
+const legHash = t => { let h = 5381; for(let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length.toString(36); };
+const legKey = st => legHash(JSON.stringify([st, list.member.name, list.member.occasion || null, list.member.birth || null,
+  list.gifts.map(g => [g.id, g.title, g.price, g.size, g.color, g.note, g.store, g.url, !!g.image, !!g.occ, g.deco, !!g.top, !!g.used, !!g.multi])]));
+function legView(id, st){
+  if(!feat("accroches") || !legacy(st) || !list || list.member.id !== id) return st;
+  const k = legKey(st), c = store.get("leg" + id);
+  try{ const v = c ? JSON.parse(c) : null; if(v && v.k === k && Array.isArray(v.s)) return {...st, s:v.s}; }catch(e){}
+  legWant = {id, st, k};
+  return {...st, s:st.s.filter(x => x.a)};
+}
+async function legRun(){
+  const w = legWant; legWant = null;
+  if(!w || legBusy || !list || list.member.id !== w.id) return;
+  legBusy = true;
+  const box = document.createElement("iframe");
+  try{
+    // Comme sur sa propre liste dans l'éditeur : ordre du propriétaire, cartes « Modifier », aucun cadeau pris
+    const saved = list, tr = trailOn, fv = famView;
+    list = {...list, mine:true, manage:false, gifts:list.gifts.map(g => ({...g, taken:false, mine:false, by:"", shares:[], givers:[]}))}; famView = false;
+    let html; try{ html = listView(w.st, -1); } finally { list = saved; trailOn = tr; famView = fv; }
+    // Cadre caché de la taille d'un téléphone (390 px) : mêmes règles CSS, mêmes polices, texte normal, quel que soit l'appareil
+    box.setAttribute("aria-hidden", "true"); box.tabIndex = -1;
+    box.style.cssText = "position:absolute; left:-20000px; top:0; width:390px; height:900px; border:0; visibility:hidden; pointer-events:none";
+    const head = [...document.querySelectorAll("style, link[rel=stylesheet]")].map(e => e.outerHTML).join("");
+    const season = document.documentElement.dataset.season ? ` data-season="${esc(document.documentElement.dataset.season)}"` : "";
+    box.srcdoc = `<!DOCTYPE html><html lang="fr"${season}><head><meta charset="utf-8">${head}</head><body><div style="width:${LEG_W}px; margin:0 16px; display:flex; flex-direction:column">${html}</div></body></html>`;
+    await new Promise(ok => { box.onload = ok; document.body.append(box); setTimeout(ok, 4000); });
+    const doc = box.contentDocument; if(!doc) return;
+    await Promise.race([doc.fonts.ready, new Promise(ok => setTimeout(ok, 3000))]);
+    const pal = doc.querySelector(".pal"); if(!pal) return;
+    let s;
+    {
+      const R = pal.getBoundingClientRect(); if(!R.width) return;
+      const els = [...pal.querySelectorAll("[data-anc]")].filter(el => el.dataset.anc).map(el => ({a:el.dataset.anc, r:el.getBoundingClientRect()})).filter(c => c.r.width > 0 && c.r.height > 0);
+      s = w.st.s.map(x => ({...x}));
+      const near = (cx, cy, skip, full) => els.map(c => { const dy = cy < c.r.top ? c.r.top - cy : cy > c.r.bottom ? cy - c.r.bottom : 0, dx = cx < c.r.left ? c.r.left - cx : cx > c.r.right ? cx - c.r.right : 0; return {...c, d:dy * 3 + dx}; })
+        .filter(c => full || s.filter((x, i) => i !== skip && x.a === c.a).length < ancMax(c.a)).sort((p, q) => p.d - q.d)[0] || null;
+      s.map((x, i) => [x, i]).filter(([x]) => !x.a).sort((p, q) => p[0].y - q[0].y).forEach(([x, i]) => {
+        const cx = R.left + x.x / 100 * R.width, cy = R.top + Math.min(x.y * 6, R.height - 16), c = near(cx, cy, i) || near(cx, cy, i, true);
+        if(c) Object.assign(x, {a:c.a, x:Math.round(clampN((cx - c.r.left) / c.r.width * 100, 3, 97, 50)),
+          y:x.k === "p" ? 0 : Math.round(clampN((cy - c.r.top) / 6, 0, Math.min(STK_YMAX, Math.max(0, Math.floor((c.r.height - 8) / 6))), 0))});
+      });
+    }
+    if(!s || s.some(x => !x.a)) return;
+    store.set("leg" + w.id, JSON.stringify({k:w.k, s}));
+    if(list && list.member.id === w.id) render();
+  } catch(e){ /* l'ancienne mise en page reste */ }
+  finally { box.remove(); legBusy = false; }
 }
 /* ---------- Le grand tri (une fois par an, à partir d'octobre) ----------
    Les idées de plus d'un an (date d'ajout, ou du dernier « Je le veux toujours » : noel_list `added`), une par une, avec deux gros boutons.
@@ -3479,18 +3538,20 @@ function adminChange(i){
 function paint(html){
   if(html === lastHtml) return;
   lastHtml = html; app.innerHTML = html; syncBg();
+  if(legWant) legRun();
 }
-// Fond de page = thème de la liste décorée affichée (première .pal.styled de l'écran, hors fond du créateur) ; rien sinon
+// Fond de page = thème de la liste décorée affichée (première .pal.styled de l'écran, fond du créateur compris) ; rien sinon
 function syncBg(){
-  const pal = feat("plein-ecran") ? app.querySelector(".pal.styled:not([data-dvfond])") : null, root = document.documentElement;
+  const pal = feat("plein-ecran") ? app.querySelector(".pal.styled") : null, root = document.documentElement;
   let bg = document.getElementById("pagebg");
-  if(!pal){ if(bg) bg.remove(); delete root.dataset.palbg; delete root.dataset.palnight; return; }
+  if(!pal){ if(bg) bg.remove(); delete root.dataset.palbg; delete root.dataset.palnight; delete root.dataset.pallight; return; }
   if(!bg){ bg = document.createElement("div"); bg.id = "pagebg"; bg.setAttribute("aria-hidden", "true"); document.body.append(bg); }
-  const at = ["data-pal", "data-fond", "data-night", "data-grad"].map(a => pal.hasAttribute(a) ? ` ${a}="${esc(pal.getAttribute(a))}"` : "").join("");
+  const at = ["data-pal", "data-fond", "data-night", "data-grad", "data-dvfond"].map(a => pal.hasAttribute(a) ? ` ${a}="${esc(pal.getAttribute(a))}"` : "").join("");
   const st = pal.getAttribute("style"), html = `<div class="pal styled"${at}${st ? ` style="${esc(st)}"` : ""}></div>`;
   if(bg.innerHTML !== html){ bg.innerHTML = html; bg.style.background = getComputedStyle(bg.firstChild).getPropertyValue("--bg") || ""; }
   root.dataset.palbg = "1";
   if(pal.hasAttribute("data-night")) root.dataset.palnight = "1"; else delete root.dataset.palnight;
+  if(pal.getAttribute("data-dvfond") === "aube") root.dataset.pallight = "1"; else delete root.dataset.pallight;   // fond clair du créateur
 }
 function toLogin(note){ token = ""; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; paint(loginView(note)); }
 function fail(e){
