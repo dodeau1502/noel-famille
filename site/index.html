@@ -242,6 +242,12 @@
   .waslist li+li{margin-top:3px}
   .waslist i{opacity:.7}
   small.late{display:block}
+  .trk{display:flex; flex-direction:column; gap:4px; background:var(--soft); border-radius:12px; padding:10px 14px; overflow-wrap:anywhere}
+  .trk p small{display:block; font-weight:400; color:var(--muted)}
+  .trk.ok{border-left:4px solid var(--main)} .trk.bad{border-left:4px solid var(--gold)}
+  .trk .row{align-items:center}
+  .trkadd{align-self:flex-start; min-height:44px}
+  .trkform label{display:flex; flex-direction:column; gap:6px; font-weight:600}
   .gone{color:var(--muted); font-weight:600} small.gone{display:block}
   /* Sur téléphone : photo à gauche, pour voir plusieurs cadeaux d'un coup */
   @media (max-width:759px){
@@ -1362,7 +1368,7 @@ const READS = new Set([...OFF_READ, "noel_news", "noel_seen", "noel_trash", "noe
   "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
-  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add"]);
+  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -1515,6 +1521,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"suivi", e:"📦", t:"Suivi des colis dans « J'offre » (mis à jour tout seul)"},
   {k:"molette", e:"🎡", t:"Molette pour tourner les stickers (dans « Décorer »)"},
   {k:"stickers-plus", e:"🔎", t:"Plus de 700 stickers, et une recherche (dans « Décorer »)"},
   {k:"modifie", e:"🔍", t:"Ce qui a changé dans un cadeau que j'offre (avant → maintenant)"},
@@ -1740,6 +1747,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:13, date:"Décembre 2026", items:[
+    {f:"suivi", e:"📦", t:"Où en est ton colis ?", d:"Dans « J'offre », colle le lien ou le numéro de suivi d'un cadeau commandé : tu vois où il en est, et tu es prévenu quand il est livré.", go:"offre", o:["🚚", "📍", "✅"]},
+  ]},
   {n:12, date:"Décembre 2026", items:[
     {f:"molette", deco:1, e:"🎡", t:"Tourne tes stickers comme tu veux", d:"Dans « Décorer », touche un sticker : une molette permet de le tourner à l'angle exact que tu veux.", go:"style", who:"list", o:["⭐", "🎀", "🎄"]},
   ]},
@@ -1824,7 +1834,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 12;
+const NEWS_QUIET = 13;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -2295,6 +2305,63 @@ function wasHtml(o){
   if(Array.isArray(w.url)) rows.push(`<li><b>Lien</b> : ${link(w.url[0], "l'ancien")} → ${link(w.url[1], "le nouveau")}</li>`);
   return rows.length ? `<ul class="waslist">${rows.join("")}</ul>` : "";
 }
+/* Suivi de colis (clé bêta « suivi », migration 2027-01-02-noel-suivi) : le lien ou le numéro collé par celui qui offre, et l'état lu
+   chez 17TRACK par le serveur (server/track.ts), toutes les 15 minutes. Règle 1 : seulement dans « J'offre », jamais au propriétaire. */
+let tracks = {}, trkEdit = 0;      // mes suivis par cadeau (noel_tracks) ; cadeau dont le champ est ouvert
+let trackOn = false, trackAt = 0, trackP = null;   // suivi automatique en marche sur le serveur (clé 17TRACK) ; réponse gardée 10 min
+function checkTrack(){
+  if(Date.now() - trackAt < 600000) return Promise.resolve();
+  return trackP || (trackP = fetch(location.origin + "/functions/v1/noel-track", {cache:"no-store", signal:AbortSignal.timeout(10000)})
+    .then(async r => { trackOn = !!(r.ok && (await r.json()).on); trackAt = Date.now(); })
+    .catch(() => { trackOn = false; }).finally(() => { trackP = null; }));
+}
+// Texte collé → {number, url} : un lien (le numéro y est souvent : ?code=…, #nums=…, /…/6A123…), ou le numéro seul. Amazon : lien seul
+// (son suivi demande d'être connecté à son compte). null = rien de reconnu.
+function trackParse(text){
+  const t = String(text || "").trim(), u = urlIn(t), ok = v => { const n = String(v || "").replace(/\s/g, "").toUpperCase(); return /^[A-Z0-9]{8,40}$/.test(n) && /\d/.test(n) ? n : ""; };
+  if(u){
+    let x; try{ x = new URL(u); }catch(e){ return null; }
+    if(/(^|\.)amazon\.|(^|\.)amzn\./i.test(x.hostname)) return {url:u, number:""};
+    const cands = [...x.searchParams.values(), ...new URLSearchParams(x.hash.replace(/^#/, "")).values(), ...x.pathname.split("/").reverse()].flatMap(v => String(v).split(","));
+    return {url:u, number:cands.map(ok).find(Boolean) || ""};
+  }
+  const n = ok(t) || ok((t.match(/[A-Za-z0-9 ]{8,60}/) || [""])[0]);
+  return n ? {url:"", number:n} : null;
+}
+const TRK = {
+  NotFound:["⏳", "Le transporteur n'a pas encore d'information sur ce colis."], InfoReceived:["🏷️", "Colis annoncé : le transporteur l'attend."],
+  InTransit:["📦", "En route"], OutForDelivery:["🚚", "En cours de livraison aujourd'hui"], AvailableForPickup:["📍", "Arrivé en point relais : à retirer"],
+  Delivered:["✅", "Livré"], DeliveryFailure:["⚠️", "Livraison manquée"], Exception:["⚠️", "Souci signalé par le transporteur"],
+  Expired:["⌛", "Plus de nouvelles du transporteur depuis longtemps"], Invalid:["❓", "Ce numéro n'est pas reconnu : vérifie-le."],
+};
+// « aujourd'hui à 9 h 05 », « hier à 18 h 30 », « lundi », « le 6 décembre »
+function trkWhen(iso){
+  const s = new Date(iso), day = new Date(s); day.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const n = Math.round((today - day) / 864e5), hm = `${s.getHours()} h ${String(s.getMinutes()).padStart(2, "0")}`;
+  return n <= 0 ? `aujourd'hui à ${hm}` : n === 1 ? `hier à ${hm}` : n < 7 ? s.toLocaleDateString("fr-FR", {weekday:"long"}) : "le " + s.toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
+}
+const trkLink = t => webUrl(t.url) || (t.number ? "https://t.17track.net/fr#nums=" + encodeURIComponent(t.number) : "");
+function trackHtml(o){
+  const t = tracks[o.id];
+  if(trkEdit === o.id) return `<form class="trk trkform" data-trkform="${o.id}"><label>📦 Lien ou numéro de suivi<input name="trk" type="text" autocomplete="off" maxlength="1000" placeholder="colle-le ici" value="${t ? esc(t.url || t.number || "") : ""}"></label>
+    <p class="muted">Le lien reçu par e-mail après la commande, ou le numéro du colis.</p>
+    <div class="row"><button class="btn small">Enregistrer</button><button type="button" class="btn ghost small" data-trkedit="0">Annuler</button></div></form>`;
+  if(!t) return simpleMode ? "" : `<button type="button" class="link trkadd" data-trkedit="${o.id}">📦 Ajouter le suivi du colis</button>`;
+  const amazon = !t.number && /amazon\.|amzn\./i.test(t.url || "");
+  let head, sub = "";
+  if(!t.number) head = `🔗 ${amazon ? "Suivi dans ton compte Amazon" : "Suivi sur le site du magasin"}`, sub = amazon ? "Amazon ne laisse suivre ses colis qu'une fois connecté : touche « Ouvrir le suivi »." : "Sans numéro de colis, il ne se met pas à jour tout seul.";
+  else if(t.status && TRK[t.status]){
+    const [e, txt] = TRK[t.status];
+    head = `${e} ${t.status === "Delivered" && t.delivered ? `Livré ${trkWhen(t.delivered)}` : txt}`;
+    if(t.status !== "Invalid") sub = [t.status === "Delivered" ? "" : t.event, t.place, t.at && t.status !== "Delivered" ? trkWhen(t.at) : ""].filter(Boolean).map(esc).join(" · ");
+  }
+  else head = trackOn ? "⏳ Suivi demandé : les premières nouvelles arrivent d'ici quelques minutes." : "📦 Numéro de suivi noté";
+  if(t.number && !trackOn && t.status !== "Delivered") sub = "La mise à jour automatique n'est pas en marche pour l'instant : touche « Ouvrir le suivi ».";
+  const st = t.status === "Delivered" ? " ok" : ["DeliveryFailure", "Exception", "Invalid"].includes(t.status) ? " bad" : "";
+  return `<div class="trk${st}"><p><b>${esc(head)}</b>${sub ? `<small>${sub}</small>` : ""}${t.number && trackOn && t.checked && t.status !== "Delivered" ? `<small class="muted">Vérifié ${esc(trkWhen(t.checked))} · mis à jour tout seul</small>` : ""}</p>
+    <div class="row">${trkLink(t) ? `<a class="btn ghost small" href="${esc(trkLink(t))}" target="_blank" rel="noopener noreferrer">Ouvrir le suivi</a>` : ""}<button type="button" class="link" data-trkedit="${o.id}">Modifier</button><button type="button" class="link" data-trkdel="${o.id}">Retirer</button></div></div>`;
+}
 function offerView(){
   const all = home.offering, gone = o => o.removed || o.received, live = all.filter(o => !gone(o));
   // Ma part : ma participation, sinon le prix que j'ai payé, sinon le prix indicatif de la liste
@@ -2318,6 +2385,7 @@ function offerView(){
       ${o.removed ? `<p class="gone">Ce cadeau a été retiré de la liste de ${vb(o.ownerName)}.</p>` : o.received ? `<p class="gone">🎁 ${vb(o.ownerName)} a indiqué l'avoir déjà reçu.</p>` : o.changed ? `<div class="was"><p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>${feat("modifie") ? wasHtml(o) : ""}</div>` : ""}
       ${lateOf(o) ? `<p class="late">⏰ Attention : le site annonce ${shipText(o.ship)} de livraison${lateOf(o)[0] != null ? ` (${esc(lateOf(o)[1])} ${lateOf(o)[0] === 0 ? "aujourd'hui" : lateOf(o)[0] === 1 ? "demain" : "dans " + lateOf(o)[0] + " jours"})` : ""}. Pense à le commander.</p>` : ""}
       ${gone(o) ? "" : o.amount != null ? sharesHtml(o.shares, o.price) + together(o) : boughtBox(o) + paidBox(o)}
+      ${feat("suivi") && !gone(o) ? trackHtml(o) : ""}
       <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${gone(o) ? "Retirer de ma liste" : o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
     </div>`;
   // Un volet fermé par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
@@ -2332,7 +2400,7 @@ function offerView(){
     const bits = [on.length > 1 ? on.length + " cadeaux" : on.length ? "1 cadeau" : "", money ? "environ " + eur(money) : "",
       noPrice ? noPrice + " sans prix" : "", alone.length ? (done === alone.length ? "✓ tout acheté" : `${done} sur ${alone.length} acheté${done > 1 ? "s" : ""}`) : ""].filter(Boolean);
     return `<details class="card fold" data-k="${esc(k)}"${opened.has(k) ? " open" : ""}><summary>${avatar(typeof key === "number" ? key : 0, name, "s")}
-      <span class="grow"><b>${vb(name)}</b><small>${bits.join(" · ")}</small>${alert ? `<small class="err">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}</span></summary>
+      <span class="grow"><b>${vb(name)}</b><small>${bits.join(" · ")}</small>${alert ? `<small class="err">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${feat("suivi") && gifts.some(o => !gone(o) && ["OutForDelivery", "AvailableForPickup"].includes((tracks[o.id] || {}).status)) ? `<small class="late">🚚 Un colis arrive</small>` : ""}</span></summary>
       ${gifts.map(card).join("")}</details>`;
   };
   // Rappel discret en bas : les personnes de mes groupes (et les listes que je gère) qui ont des idées et pour qui je n'ai encore rien pris
@@ -3990,13 +4058,15 @@ async function load(){
   loading++;
   try{
   // Les photos de profil ne doivent jamais empêcher d'afficher les listes
-  const [h, f, l0, n] = await Promise.all([
+  const [h, f, l0, n, , tk] = await Promise.all([
     api("noel_home"),
     wantFaces ? api("noel_faces").catch(()=>null) : null,
     wantList && guess ? getList(guess) : null,
     // Nouveautés (accueil) : un échec ne doit pas empêcher d'afficher les listes
     r ? null : api("noel_news").catch(()=>null),
     page === "style" ? needEditor() : null,
+    // Suivi des colis (« J'offre ») : un échec n'empêche jamais d'afficher la page
+    page === "offre" && feat("suivi") ? Promise.all([api("noel_tracks").then(x => x.tracks).catch(()=>null), checkTrack()]).then(x => x[0]) : null,
   ]);
   const who = asked || h.me.id;
   const l = !wantList ? null : guess === who ? l0 : await getList(who);
@@ -4036,6 +4106,7 @@ async function load(){
   }
   if(r !== route()) return;                 // l'écran a changé pendant le chargement
   if(n) news = n.news;
+  if(tk && typeof tk === "object") tracks = tk;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
   if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); }
@@ -4057,7 +4128,7 @@ async function load(){
 }
 async function show(){
   const r = route();
-  error = ""; confirming = ""; pname = null; pedit = ""; opened.clear(); danger = {key:"", step:0}; famView = false; tri = null;
+  error = ""; confirming = ""; pname = null; pedit = ""; trkEdit = 0; opened.clear(); danger = {key:"", step:0}; famView = false; tri = null;
   if(!r.startsWith("style")) sdraft = null;
   if(!r.startsWith("modifier/")) ddraft = null;
   const inv = r.match(/^inv=([a-f0-9]{32})$/);
@@ -4112,7 +4183,7 @@ async function run(fn, done, undo){
   }finally{ busy = false; app.classList.remove("busy"); }
 }
 async function signedIn(t){
-  token = t; store.set("session", t); store.del("c"); store.del("is_owner"); offClear(); offline = false;
+  token = t; tracks = {}; store.set("session", t); store.del("c"); store.del("is_owner"); offClear(); offline = false;
   // Réservations faites sur cet appareil avant les comptes
   for(const k of ["nom", "ftok"]){
     const v = store.get(k);
@@ -4130,6 +4201,13 @@ app.addEventListener("submit", async e=>{
   e.preventDefault();
   const f = e.target, kind = f.dataset.form, v = n => f.elements.namedItem(n).value.trim();
   if(busy) return;
+  // Suivi d'un colis (« J'offre ») : lien ou numéro
+  if("trkform" in f.dataset){
+    const x = trackParse(v("trk"));
+    if(!x){ error = "Colle le lien de suivi reçu par e-mail, ou le numéro du colis (des lettres et des chiffres)."; render(); return; }
+    return run(async()=>{ await api("noel_track_save", {p_gift:+f.dataset.trkform, p_number:x.number, p_url:x.url}); trkEdit = 0; },
+      x.number ? "Suivi ajouté 📦" : "Lien de suivi noté");
+  }
   // Livre des cadeaux : un souvenir (petit mot, photo) sur un cadeau reçu
   if("souvform" in f.dataset){
     const id = +f.dataset.souvform, file = f.elements.namedItem("photo").files[0], no = f.elements.namedItem("nophoto"), old = (souv || {})[id] || {};
@@ -4261,6 +4339,8 @@ app.addEventListener("click", async e=>{
   const t = e.target.closest("button"); if(!t || t.disabled) return;
   const d = t.dataset;
   if("go" in d) return go(d.go);
+  if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit) app.querySelector(`[data-trkform="${trkEdit}"] input`)?.focus(); return; }
+  if("trkdel" in d) return run(()=>api("noel_track_save", {p_gift:+d.trkdel, p_number:"", p_url:""}), "Suivi retiré");
   if("news" in d) return newsOpen(true);
   if("since" in d){ const rec = sinceLast(); return rec && sinceOpen(rec); }
   if("install" in d) return install();

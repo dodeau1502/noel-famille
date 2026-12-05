@@ -18,7 +18,7 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
    Toute nouvelle table de données de liste doit être journalisée. Sauvegarde : `--column-inserts` obligatoire. Procédures : `deploy/RESTAURER.md`.
 3. **Base fermée.** Toute table : RLS, aucune policy, `revoke all` pour `anon` et `authenticated`. Toute fonction : `revoke` de `public`, puis `grant`
    explicite si la page l'appelle. Le serveur ne relaie que `POST /rest/v1/rpc/noel_*` (`/rest/v1/<table>` → 403) et refuse `noel_photo_get`, `noel_push_due`,
-   `noel_push_due_on`, `noel_push_result` (clé de service seulement).
+   `noel_push_due_on`, `noel_push_result`, `noel_track_due`, `noel_track_result` (clé de service seulement).
 4. **Secrets.** Aucun code, jeton, clé ni mot de passe dans le dépôt, un commit, une issue ou un message. Les secrets (`GEMINI_API_KEY`,
    `SERPAPI_KEY`, JWT…) se posent dans Coolify par Dorian. La clé « anon » est injectée dans la page par le serveur (publique par conception).
 5. **Texte et liens.** Échapper tout texte venant de la base (`esc()`) ; liens `http(s)` seulement, images `https` seulement.
@@ -330,6 +330,24 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `aria-label` / `title`, « ✓ OK » ; ~113 px de haut sur téléphone au lieu de ~340) pour laisser voir le placement.
   Clé bêta `molette` (sans elle : l'ancien bouton et l'ancien volet) ; NEWS n° 12. Migration AVANT la page.
 
+## Suivi de colis (5 décembre 2026, demande de Dorian : « la version automatique directement » ; migration `2027-01-02-noel-suivi`, PAS encore appliquée)
+- Dans « J'offre », sous chaque cadeau que j'offre (prise seule, offre multi, participation) : « 📦 Ajouter le suivi du colis » → on colle le lien reçu par
+  e-mail ou le numéro (`trackParse` : numéro trouvé dans le lien, `?code=`, `#nums=`, chemin ; Amazon = lien seul, son suivi demande d'être connecté).
+  Carte `.trk` (`trackHtml`) : état (`TRK` : en route, en livraison aujourd'hui, point relais, livré le…, souci, numéro inconnu), dernier événement, lieu,
+  « Vérifié … · mis à jour tout seul », « Ouvrir le suivi » (lien collé, sinon `t.17track.net`), Modifier, Retirer. Volet fermé : « 🚚 Un colis arrive ».
+  Rafraîchi par `tick` (20 s) sur `#offre`. Clé bêta `suivi` ; NEWS n° 13 ; mode simple : rien tant qu'aucun suivi n'est posé.
+- Base : table fermée `noel_tracks` (une ligne par cadeau et par personne qui offre ; journalisée sur les changements de numéro ou de lien et les
+  suppressions, pas sur les relectures). `noel_track_save(token, gift, number, url)` (deux vides = retirer ; seulement sur un cadeau que j'offre,
+  `noel_i_offer` ; 20 changements par jour), `noel_tracks(token)` (les miens seulement). Règle 1 : rien dans `noel_list`, `noel_home`, ni pour qui gère la liste.
+  `noel_track_due()` / `noel_track_result(...)` : clé de service seule (jamais relayées). Essai : `supabase/tests/suivi.sql` (passé sur PGlite ; échoue sans la migration).
+- Serveur `server/track.ts` (`startTrack`) : toutes les 15 min de 9 h à 21 h (Paris), 17TRACK API v2.4 (`/register` une fois par numéro, `/gettrackinfo`
+  par paquets de 40, 3 demandes/s). Passage à « en livraison », « point relais », « livré » ou « souci » → notification à celui qui offre seulement
+  (appareils renvoyés par `noel_track_result`, envoi par `push.ts`). Clé `TRACK17_API_KEY` dans Coolify (par Dorian) ; sans elle rien ne tourne,
+  `GET /functions/v1/noel-track` répond `{"on":false}` et la page garde le lien (« Ouvrir le suivi »). Offre gratuite de 17TRACK : 200 numéros
+  une seule fois pour un nouveau compte (puis payant) ; les relectures d'un numéro déjà annoncé ne recomptent pas. Les numéros partent chez 17TRACK
+  (service extérieur). Essai : `deno test --allow-env --allow-read server/track.test.ts`.
+- Jamais essayé avec la vraie API 17TRACK (format de réponse pris dans sa documentation v2.4).
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans
@@ -466,7 +484,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (woff2, licence OFL ; les polices décoratives des listes restent chargées chez Google à la demande). `site/manifest.webmanifest` : installation
   sur l'écran d'accueil (`#ecran` : bouton « Ajouter » sur Android, gestes expliqués sur iPhone, où Apple ne permet aucun bouton). `site/editeur.js` : éditeur de style. `site/favori.txt` : favori.
   `site/ucp-agent.json` : profil lu par les boutiques Shopify (doit rester en ligne). `site/gestion.html` : ancienne adresse, redirige.
-- `server/push.ts` : envoi des notifications. `deno.json` (`nodeModulesDir: none`) : évite qu'un `package.json` d'un dossier parent gêne Deno.
+- `server/push.ts` : envoi des notifications. `server/track.ts` : suivi de colis (17TRACK). `deno.json` (`nodeModulesDir: none`) : évite qu'un `package.json` d'un dossier parent gêne Deno.
 - `server/main.ts` : serveur Deno (fichiers de `site/`, relais PostgREST, `/functions/v1/noel-link`, `/functions/v1/noel-capture`, `/functions/v1/noel-image`, `/photo/<id>.jpg`,
   `/healthz`). `/functions/v1/noel-refresh` répond « désactivé » tant que la tâche Coolify `price-refresh` existe (à supprimer par Dorian).
 - `supabase/functions/noel-link/`, `noel-capture/`, `shared/` ; `supabase/migrations/` ; `supabase/schema.sql` (état complet : chaque migration y est
@@ -528,7 +546,7 @@ sur les routeurs de `noel-app`, ni de domaine sur la page d'attente.
 - `node supabase/functions/favori.test.mjs`, `node supabase/functions/style-parity.test.mjs`, `node supabase/functions/shared/parse.test.mjs`,
   `node supabase/functions/shared/shopify.test.mjs`, `node supabase/functions/noel-link/guess.test.mjs` (et `page.test.mjs`, `photos.test.mjs`),
   `node supabase/functions/noel-capture/gemini.test.mjs`, `node supabase/functions/aura-parity.test.mjs`
-- `deno test --allow-env --allow-read supabase/functions/noel-link/index.test.ts supabase/functions/noel-link/image.test.ts supabase/functions/noel-capture/index.test.ts server/push.test.ts`, `deno check server/main.ts`
+- `deno test --allow-env --allow-read supabase/functions/noel-link/index.test.ts supabase/functions/noel-link/image.test.ts supabase/functions/noel-capture/index.test.ts server/push.test.ts server/track.test.ts`, `deno check server/main.ts`
 - Page : servir `site/` avec des réponses `noel_*` simulées (aucune base réelle), contrôler à 390 px en clair et en sombre, sans défilement horizontal
   ni erreur de console ; pour l'éditeur, ouvrir `#style` (il doit charger `editeur.js`) et glisser un sticker.
 

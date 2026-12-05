@@ -5,6 +5,7 @@ import { handler as link } from "../supabase/functions/noel-link/index.ts";
 import { handler as capture } from "../supabase/functions/noel-capture/index.ts";
 import { handler as image } from "../supabase/functions/noel-link/image.ts";
 import { startPush, VAPID_PUBLIC } from "./push.ts";
+import { startTrack, trackOn } from "./track.ts";
 import zlib, { brotliCompressSync, gzipSync } from "node:zlib";
 // Recherche, relecture et radar des prix : retirés le 29 novembre, code supprimé le 2 décembre (historique git).
 
@@ -240,9 +241,9 @@ Deno.serve({ port: PORT }, async (req, info) => {
 
   if (p.startsWith("/rest/v1/")) {
     // Seules les fonctions noel_* sont joignables de l'extérieur (les tables sont de toute façon fermées).
-    // noel_job_lease, noel_radar_purge, noel_serp_bump, noel_photo_get, noel_push_due, noel_push_due_on et noel_push_result sont réservées à la clé de service
+    // noel_job_lease, noel_radar_purge, noel_serp_bump, noel_photo_get, noel_push_due, noel_push_due_on, noel_push_result, noel_track_due et noel_track_result sont réservées à la clé de service
     // (le serveur interne) : jamais relayées de l'extérieur.
-    if (req.method === "POST" && /^\/rest\/v1\/rpc\/noel_(?!job_lease$|radar_purge$|serp_bump$|photo_get$|push_due$|push_due_on$|push_result$)[a-z_]+$/.test(p) && !u.search) return relay(req, info, true);
+    if (req.method === "POST" && /^\/rest\/v1\/rpc\/noel_(?!job_lease$|radar_purge$|serp_bump$|photo_get$|push_due$|push_due_on$|push_result$|track_due$|track_result$)[a-z_]+$/.test(p) && !u.search) return relay(req, info, true);
     return text("Interdit", 403);
   }
   if (p === "/functions/v1/noel-link" || p === "/functions/v1/noel-capture") {
@@ -257,6 +258,8 @@ Deno.serve({ port: PORT }, async (req, info) => {
     if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
     return withSec(await image(r));
   }
+  // Suivi de colis automatique : la page demande seulement s'il est en marche (clé 17TRACK posée)
+  if (p === "/functions/v1/noel-track") return withSec(new Response(JSON.stringify({ on: trackOn() }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }));
   // La tâche planifiée Coolify « price-refresh » appelle encore cette adresse : on répond sans rien faire.
   if (p === "/functions/v1/noel-refresh") return text("désactivé", 200);
   if (p.startsWith("/functions/")) return text("Introuvable", 404);
@@ -277,3 +280,5 @@ Deno.serve({ port: INTERNAL_PORT, hostname: "127.0.0.1" }, (req, info) => {
 
 // --- Notifications (server/push.ts) : toutes les 10 minutes, de 9 h à 21 h, si les clés VAPID sont posées -----
 startPush(POSTGREST, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+// --- Suivi de colis (server/track.ts) : toutes les 15 minutes, de 9 h à 21 h, si la clé 17TRACK est posée -----
+startTrack(POSTGREST, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
