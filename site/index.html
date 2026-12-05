@@ -247,6 +247,7 @@
   .trk.ok{border-left:4px solid var(--main)} .trk.bad{border-left:4px solid var(--gold)}
   .trk .row{align-items:center}
   .trkadd{align-self:flex-start; min-height:44px}
+  .ostate button{padding:0 4px; font-size:.9rem}
   .trkform label{display:flex; flex-direction:column; gap:6px; font-weight:600}
   .gone{color:var(--muted); font-weight:600} small.gone{display:block}
   /* Sur téléphone : photo à gauche, pour voir plusieurs cadeaux d'un coup */
@@ -1368,7 +1369,7 @@ const READS = new Set([...OFF_READ, "noel_news", "noel_seen", "noel_trash", "noe
   "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
-  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save"]);
+  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -1521,7 +1522,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
-  {k:"suivi", e:"📦", t:"Suivi des colis dans « J'offre » (mis à jour tout seul)"},
+  {k:"suivi", e:"📦", t:"« J'offre » : à commander, commandé, livré, et suivi des colis (mis à jour tout seul)"},
   {k:"molette", e:"🎡", t:"Molette pour tourner les stickers (dans « Décorer »)"},
   {k:"stickers-plus", e:"🔎", t:"Plus de 700 stickers, et une recherche (dans « Décorer »)"},
   {k:"modifie", e:"🔍", t:"Ce qui a changé dans un cadeau que j'offre (avant → maintenant)"},
@@ -1748,7 +1749,7 @@ function releaseUndo(id){
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
   {n:13, date:"Décembre 2026", items:[
-    {f:"suivi", e:"📦", t:"Où en est ton colis ?", d:"Dans « J'offre », colle le lien ou le numéro de suivi d'un cadeau commandé : tu vois où il en est, et tu es prévenu quand il est livré.", go:"offre", o:["🚚", "📍", "✅"]},
+    {f:"suivi", e:"📦", t:"À commander, commandé, livré", d:"Dans « J'offre », note où en est chaque cadeau. Colle le lien de suivi du colis : il passe tout seul à « Commandé », puis à « Livré ».", go:"offre", o:["🚚", "📍", "✅"]},
   ]},
   {n:12, date:"Décembre 2026", items:[
     {f:"molette", deco:1, e:"🎡", t:"Tourne tes stickers comme tu veux", d:"Dans « Décorer », touche un sticker : une molette permet de le tourner à l'angle exact que tu veux.", go:"style", who:"list", o:["⭐", "🎀", "🎄"]},
@@ -2341,9 +2342,21 @@ function trkWhen(iso){
   const n = Math.round((today - day) / 864e5), hm = `${s.getHours()} h ${String(s.getMinutes()).padStart(2, "0")}`;
   return n <= 0 ? `aujourd'hui à ${hm}` : n === 1 ? `hier à ${hm}` : n < 7 ? s.toLocaleDateString("fr-FR", {weekday:"long"}) : "le " + s.toLocaleDateString("fr-FR", {day:"numeric", month:"long"});
 }
+// À commander (0), Commandé (1), Livré (2) : le choix fait à la main, sauf si le transporteur a annoncé la livraison après ce choix ;
+// sans choix : livré si le transporteur l'a dit, commandé si « C'est acheté » est coché ou s'il y a un suivi
+const STATES = [["todo", "À commander"], ["ordered", "Commandé"], ["delivered", "Livré"]];
+function stateOf(o){
+  const t = tracks[o.id] || {}, man = STATES.findIndex(([k]) => k === t.state);
+  if(man >= 0 && !(t.delivered && t.stateAt && new Date(t.delivered) > new Date(t.stateAt))) return man;
+  return t.delivered ? 2 : o.bought || t.number || t.url ? 1 : 0;
+}
+const i0 = w => w !== "à commander";
+const stateBox = o => `<div class="seg ostate" role="group" aria-label="Où en est ce cadeau">${STATES.map(([k, label], i) =>
+  `<button type="button" data-ostate="${o.id}:${k}" aria-pressed="${stateOf(o) === i}">${label}</button>`).join("")}</div>`;
 const trkLink = t => webUrl(t.url) || (t.number ? "https://t.17track.net/fr#nums=" + encodeURIComponent(t.number) : "");
 function trackHtml(o){
-  const t = tracks[o.id];
+  // Une ligne peut n'avoir qu'un état choisi à la main (À commander, Commandé, Livré) : pas de suivi alors
+  const t = tracks[o.id] && (tracks[o.id].number || tracks[o.id].url) ? tracks[o.id] : null;
   if(trkEdit === o.id) return `<form class="trk trkform" data-trkform="${o.id}"><label>📦 Lien ou numéro de suivi<input name="trk" type="text" autocomplete="off" maxlength="1000" placeholder="colle-le ici" value="${t ? esc(t.url || t.number || "") : ""}"></label>
     <p class="muted">Le lien reçu par e-mail après la commande, ou le numéro du colis.</p>
     <div class="row"><button class="btn small">Enregistrer</button><button type="button" class="btn ghost small" data-trkedit="0">Annuler</button></div></form>`;
@@ -2375,7 +2388,7 @@ function offerView(){
   // À plusieurs : un seul acheteur ; les autres notent s'ils lui ont remboursé leur part
   const together = o => {
     const b = o.shares.find(x => x.buyer);
-    if(o.buyer) return `<div class="buy"><p><b>Tu t'occupes de l'achat.</b></p>${boughtBox(o)}${paidBox(o)}<button type="button" class="link" data-buyer="${o.id}" data-on="0">Je ne m'en occupe plus</button></div>`;
+    if(o.buyer) return `<div class="buy"><p><b>Tu t'occupes de l'achat.</b></p>${feat("suivi") ? stateBox(o) : boughtBox(o)}${paidBox(o)}<button type="button" class="link" data-buyer="${o.id}" data-on="0">Je ne m'en occupe plus</button></div>`;
     if(!b) return `<button type="button" class="btn ghost small" data-buyer="${o.id}" data-on="1">Je m'occupe de l'acheter</button>`;
     return `<div class="buy"><p>${b.bought ? `✓ Acheté par <b>${vb(b.name)}</b>${b.paid != null ? ` (${eur(b.paid)})` : ""}` : `<b>${vb(b.name)}</b> s'occupe de l'achat`}</p>
       <label class="check"><input type="checkbox" data-settled="${o.id}"${o.settled ? " checked" : ""}> Ma part est réglée</label></div>`;
@@ -2384,7 +2397,7 @@ function offerView(){
       <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.multi ? `<p class="muted">${feat("plusieurs-fois") ? "🔁 Peut être offert plusieurs fois : d'autres en offrent peut-être un aussi" : "👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi"}</p>` : ""}${o.price > 0 ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
       ${o.removed ? `<p class="gone">Ce cadeau a été retiré de la liste de ${vb(o.ownerName)}.</p>` : o.received ? `<p class="gone">🎁 ${vb(o.ownerName)} a indiqué l'avoir déjà reçu.</p>` : o.changed ? `<div class="was"><p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>${feat("modifie") ? wasHtml(o) : ""}</div>` : ""}
       ${lateOf(o) ? `<p class="late">⏰ Attention : le site annonce ${shipText(o.ship)} de livraison${lateOf(o)[0] != null ? ` (${esc(lateOf(o)[1])} ${lateOf(o)[0] === 0 ? "aujourd'hui" : lateOf(o)[0] === 1 ? "demain" : "dans " + lateOf(o)[0] + " jours"})` : ""}. Pense à le commander.</p>` : ""}
-      ${gone(o) ? "" : o.amount != null ? sharesHtml(o.shares, o.price) + together(o) : boughtBox(o) + paidBox(o)}
+      ${gone(o) ? "" : o.amount != null ? sharesHtml(o.shares, o.price) + together(o) : (feat("suivi") ? stateBox(o) : boughtBox(o)) + paidBox(o)}
       ${feat("suivi") && !gone(o) ? trackHtml(o) : ""}
       <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${gone(o) ? "Retirer de ma liste" : o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
     </div>`;
@@ -2409,7 +2422,7 @@ function offerView(){
     `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}${esc(m.name)}</button>`).join("")}</div></section>` : "";
   return `<h1>Ce que j'offre</h1>
   ${errHtml()}
-  ${live.length ? `<section class="card sum"><p><b>${eur(sum)}</b></p><p>${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}${solo.length ? ` · <span class="nw">${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}</span>` : ""}</p>
+  ${live.length ? `<section class="card sum"><p><b>${eur(sum)}</b></p><p>${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}${solo.length ? feat("suivi") ? ` · <span class="nw">${[0, 1, 2].map(i => [solo.filter(o => stateOf(o) === i).length, ["à commander", "commandé", "livré"][i]]).filter(([n]) => n).map(([n, w]) => n + " " + w + (n > 1 && i0(w) ? "s" : "")).join(" · ")}</span>` : ` · <span class="nw">${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}</span>` : ""}</p>
     ${solo.length ? `<span class="sbar" role="img" aria-label="${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}"><i style="width:${Math.round(bought / solo.length * 100)}%"></i></span>` : ""}
     <p class="muted">Total à peu près : les prix que tu as payés, sinon ceux des listes, et tes participations.${unknown ? ` Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.` : ""}</p></section>` : ""}
   ${all.length ? [...people.filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o))), ...people.filter(k => !all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o)))].map(person).join("")
@@ -4340,6 +4353,7 @@ app.addEventListener("click", async e=>{
   const d = t.dataset;
   if("go" in d) return go(d.go);
   if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit) app.querySelector(`[data-trkform="${trkEdit}"] input`)?.focus(); return; }
+  if("ostate" in d){ const [id, k] = d.ostate.split(":"); return run(()=>api("noel_offer_state", {p_gift:+id, p_state:k}), "Noté : " + STATES.find(x => x[0] === k)[1].toLowerCase() + " ✓"); }
   if("trkdel" in d) return run(()=>api("noel_track_save", {p_gift:+d.trkdel, p_number:"", p_url:""}), "Suivi retiré");
   if("news" in d) return newsOpen(true);
   if("since" in d){ const rec = sinceLast(); return rec && sinceOpen(rec); }

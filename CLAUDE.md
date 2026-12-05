@@ -347,6 +347,14 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   une seule fois pour un nouveau compte (puis payant) ; les relectures d'un numéro déjà annoncé ne recomptent pas. Les numéros partent chez 17TRACK
   (service extérieur). Essai : `deno test --allow-env --allow-read server/track.test.ts`.
 - Jamais essayé avec la vraie API 17TRACK (format de réponse pris dans sa documentation v2.4).
+- États « À commander / Commandé / Livré » (5 décembre, demande de Dorian : « qu'on gère manuellement + que le lien gère » ; migration
+  `2027-01-03-noel-etats`, PAS encore appliquée ; même clé bêta `suivi`) : trois boutons (`stateBox`, `.seg.ostate`) à la place de « C'est acheté »
+  (prise seule, offre multi, acheteur d'une participation). « Commandé » = `bought` coché, comme avant. Choix manuel dans `noel_tracks.state`
+  (`todo`, `ordered`, `delivered`) + `state_at`, posé par `noel_offer_state` (coche ou décoche `bought` via `noel_mark_bought`) ; une ligne de
+  `noel_tracks` peut n'avoir qu'un état (contrainte `noel_tracks_quoi`). Le lien gère : poser un suivi coche `bought` et efface un « À commander » ;
+  17TRACK « livré » coche `bought`. Page (`stateOf`) : le choix manuel, sauf si la livraison annoncée par le transporteur est plus récente ; sinon
+  livré (transporteur), commandé (`bought` ou suivi), à commander. Bilan du haut : « 1 à commander · 3 commandés · 2 livrés ». Retirer le suivi garde
+  l'état choisi. Changements d'état non journalisés. Essai : `supabase/tests/etats.sql` (passé sur PGlite avec `suivi`, `offre`, `multi`, `annee`).
 
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
