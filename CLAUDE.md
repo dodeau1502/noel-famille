@@ -330,7 +330,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `aria-label` / `title`, « ✓ OK » ; ~113 px de haut sur téléphone au lieu de ~340) pour laisser voir le placement.
   Clé bêta `molette` (sans elle : l'ancien bouton et l'ancien volet) ; NEWS n° 12. Migration AVANT la page.
 
-## Suivi de colis (5 décembre 2026, demande de Dorian : « la version automatique directement » ; migration `2027-01-02-noel-suivi`, PAS encore appliquée)
+## Suivi de colis (5 décembre 2026, demande de Dorian : « la version automatique directement » ; migration `2027-01-02-noel-suivi`, appliquée en production seulement le 5 décembre, page `4644a4f`, PAS sur le dev)
 - Dans « J'offre », sous chaque cadeau que j'offre (prise seule, offre multi, participation) : « 📦 Ajouter le suivi du colis » → on colle le lien reçu par
   e-mail ou le numéro (`trackParse` : numéro trouvé dans le lien, `?code=`, `#nums=`, chemin ; Amazon = lien seul, son suivi demande d'être connecté).
   Carte `.trk` (`trackHtml`) : état (`TRK` : en route, en livraison aujourd'hui, point relais, livré le…, souci, numéro inconnu), dernier événement, lieu,
