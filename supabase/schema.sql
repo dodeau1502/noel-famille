@@ -6670,7 +6670,7 @@ revoke all on function public.noel_track_save(text,bigint,text,text), public.noe
 grant execute on function public.noel_track_save(text,bigint,text,text), public.noel_tracks(text) to anon, authenticated;
 grant execute on function public.noel_track_due(), public.noel_track_result(bigint,bigint,text,boolean,text,text,text,timestamptz) to service_role;
 
--- ===== Migration 2027-01-03-noel-etats (PAS encore appliquée) =====
+-- ===== Migration 2027-01-03-noel-etats (appliquée en production le 5 décembre 2026, page 5dab790 ; pas sur le dev) =====
 -- États dans « J'offre » : À commander, Commandé, Livré (5 décembre 2026, demande de Dorian : « qu'on gère manuellement + que le lien gère »).
 -- À appliquer après 2027-01-02-noel-suivi, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc. Migration AVANT la page.
 -- Aucune migration de données.

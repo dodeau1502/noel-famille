@@ -348,7 +348,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (service extérieur). Essai : `deno test --allow-env --allow-read server/track.test.ts`.
 - Jamais essayé avec la vraie API 17TRACK (format de réponse pris dans sa documentation v2.4).
 - États « À commander / Commandé / Livré » (5 décembre, demande de Dorian : « qu'on gère manuellement + que le lien gère » ; migration
-  `2027-01-03-noel-etats`, PAS encore appliquée ; même clé bêta `suivi`) : trois boutons (`stateBox`, `.seg.ostate`) à la place de « C'est acheté »
+  `2027-01-03-noel-etats`, appliquée en production le 5 décembre, page `5dab790`, PAS sur le dev ; même clé bêta `suivi`) : trois boutons (`stateBox`, `.seg.ostate`) à la place de « C'est acheté »
   (prise seule, offre multi, acheteur d'une participation). « Commandé » = `bought` coché, comme avant. Choix manuel dans `noel_tracks.state`
   (`todo`, `ordered`, `delivered`) + `state_at`, posé par `noel_offer_state` (coche ou décoche `bought` via `noel_mark_bought`) ; une ligne de
   `noel_tracks` peut n'avoir qu'un état (contrainte `noel_tracks_quoi`). Le lien gère : poser un suivi coche `bought` et efface un « À commander » ;
