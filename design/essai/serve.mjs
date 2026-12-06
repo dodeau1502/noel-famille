@@ -24,6 +24,12 @@ let AURA = {a:"or", t:"createur", e:"rayons", h:1, x:1}; let AS = 1;
 const calls = []; let liked = false;
 const R = {
   _calls: () => calls,
+  // Demander plus d'idées : 2 demandes sur ma liste, 1 sur celle de Jules ; j'ai déjà demandé à Léa (3)
+  noel_idea_asks: () => (globalThis.ASKS ??= {lists:[{id:1, n:2}, {id:7, n:1}], asked:[3]}),
+  noel_ask_ideas: a => { const x = R.noel_idea_asks(); x.asked = x.asked.filter(i => i != a.p_member); if(a.p_on) x.asked.push(+a.p_member); calls.push(["ask", a]); return {ok:true}; },
+  noel_idea_asks_seen: a => { const x = R.noel_idea_asks(); x.lists = x.lists.filter(l => l.id != a.p_member); return {ok:true}; },
+  // Qui est en ligne : HERE=0 (personne), HERE=1 (Léa), sinon quatre personnes dont une qui offre seulement
+  noel_here: a => a.p_away ? {ok:true} : {people:[{id:3, name:"Léa", hasList:true}, {id:5, name:"Papi", hasList:true}, {id:2, name:"Maman", hasList:true}, {id:9, name:"Tata Zoé", hasList:false}].slice(0, process.env.HERE ? +process.env.HERE : 4)},
   noel_gift_keep: a => (calls.push(["keep", a]), {ok:true}), noel_gift_delete: a => (calls.push(["del", a]), {ok:true}),
   noel_admin_occasion: a => (calls.push(["occ", a]), {ok:true}), noel_admin_parent: a => (calls.push(["parent", a]), {ok:true}),
   noel_home: () => AS === 3 ? ({me:{id:3, name:"Léa", admin:false, hasList:true, count:3}, groups:[{id:1, name:"Famille", members:[{id:1, name:"Dorian", count:6, offered:1, free:4}, {id:2, name:"Maman", count:7, offered:0, free:5}, {id:5, name:"Papi", count:5, offered:0, free:5}, {id:4, name:"Mamie", count:0, offered:0}]}], managed:[], offering:[]}) : ({me:{...me, count:6, birth:[12,2], occasion:{k:"cremaillere", d:"2026-12-20", t:null}}, groups:[{id:1, name:"Côté maman", members:[{id:2, name:"Maman", count:7, offered:1, birth:[3,2], fete:"mere", occasion:{k:"mariage", d:"2027-06-12", t:"Mariage de Maman et Jean"}}, {id:3, name:"Léa", count:3, offered:0, birth:[12,14]}, {id:4, name:"Mamie", count:0, offered:0, birth:[12,8]}]}, {id:2, name:"Côté papa", members:[{id:3, name:"Léa", count:3, offered:0, birth:[1,14]}, {id:5, name:"Papi", count:5, offered:0}, {id:6, name:"Tonton Marc", count:2, offered:0}]}], managed:[{id:7, name:"Jules", count:4}], offering:[{id:5, title:"Plaid tout doux", ownerId:2, ownerName:"Maman", price:30, shares:[], bought:true, paid:28}, {id:9, title:"Écharpe", ownerId:3, ownerName:"Léa", price:20, shares:[], bought:false, received:true}]}),

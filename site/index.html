@@ -685,6 +685,27 @@
   .person .cap.occ{color:var(--main)}
   /* Hors saison : les prochains anniversaires à la place du compte à rebours ; fêtes des parents et occasion à soi, en petits bandeaux */
   .bdnext{display:flex; flex-wrap:wrap; gap:6px}
+  /* Qui est en ligne (clé bêta « enligne ») : pastille à côté du compte à rebours, même hauteur que lui ; zone à toucher agrandie à 48 px */
+  .hrow{display:flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:100%}
+  .hrow:not(:has(> :not([hidden]))){display:none}
+  .hrow > .days,.hrow > .bdnext{align-self:center}
+  .here{position:relative; display:inline-flex; align-items:center; gap:8px; min-height:32px; max-width:100%; padding:3px 13px 3px 10px; border:1.5px solid var(--line); border-radius:999px;
+    background:var(--surface); color:var(--ink); font:inherit; font-weight:700; font-size:.92rem; line-height:1.2; cursor:pointer; -webkit-tap-highlight-color:transparent; animation:hereIn .35s ease both}
+  .here::after{content:""; position:absolute; inset:-8px -4px}
+  .here .hdot{position:relative; flex:none; width:9px; height:9px; border-radius:50%; background:#2fb36a}
+  .here .hdot::before{content:""; position:absolute; inset:-4px; border-radius:50%; background:#2fb36a; opacity:.35; animation:herePulse 2.4s ease-out infinite}
+  .here .hfaces{display:inline-flex; flex:none}
+  .here .hfaces .ava{width:24px; height:24px; font-size:.85rem; box-shadow:0 0 0 2px var(--surface)}
+  .here .hfaces .ava + .ava{margin-left:-7px}
+  .here .hn{white-space:nowrap}
+  @media (hover:hover){ .here:hover{border-color:#2fb36a} }
+  .here:focus-visible{outline:3px solid var(--main); outline-offset:2px}
+  @keyframes herePulse{0%{transform:scale(.6); opacity:.5} 70%,100%{transform:scale(1.9); opacity:0}}
+  @keyframes hereIn{from{opacity:0; transform:scale(.92)}}
+  .wn-row.hp{cursor:default}
+  .wn-row .ava{width:44px; height:44px; font-size:1.3rem}
+  .wn-row .ava > .hdot{position:absolute; right:-1px; bottom:-1px; width:12px; height:12px; border-radius:50%; background:#2fb36a; box-shadow:0 0 0 2.5px var(--surface)}
+  .here-me{margin:2px 4px 0; color:var(--muted); font-size:.9rem; text-align:center}
   button.days{border:0; font:inherit; font-weight:700; font-size:.92rem; cursor:pointer; text-align:left; max-width:100%; overflow-wrap:anywhere}
   .days.bd{background:var(--soft); color:var(--ink); border:1.5px solid var(--gold)}
   .fetebar, .occbar{border-left:4px solid var(--gold); gap:10px}
@@ -766,6 +787,9 @@
   .listbar svg{width:20px; height:20px}
   .listbar .btn{width:auto}
   .listbar .btn:first-child{flex:1}
+  .listsum{display:flex; flex-direction:column; gap:2px; align-items:center; text-align:center; color:var(--muted); font-size:.9rem; margin:14px 0 2px; padding-top:12px; border-top:1px dashed var(--line, rgba(127,127,127,.3))}
+  .listsum b{font-weight:700; white-space:nowrap}
+  .listsum small{font-size:.8rem}
   .hint{display:flex; gap:8px; justify-content:center; text-align:center; color:var(--muted); font-size:.9rem}
 
   /* Profil : lignes groupées, interrupteurs, choix du fond */
@@ -1086,6 +1110,13 @@
   .occline small{display:block; color:var(--muted); font-size:.88rem}
   .tribar{display:flex; gap:8px; align-items:stretch}
   .tribar .occline{border-left-color:var(--gold)}
+  /* Demander plus d'idées (clé bêta « demande ») : bandeau chez soi (comme le grand tri), encadré sous la liste d'un autre */
+  .askbar .occline{border-left-color:var(--main)}
+  .askbox{display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:12px; text-align:center}
+  .askbox .btn{width:100%}
+  .askbox small{color:var(--muted); font-size:.85rem}
+  .askbox.sent{display:block; margin:14px 0 0; color:var(--muted)}
+  .askbox.sent .link{min-height:44px}
   .tri-x{flex:none; width:48px; border-radius:14px; border:1.5px solid var(--line); background:var(--surface); color:var(--muted); font-size:1.1rem; cursor:pointer}
   /* « Depuis ta dernière visite » : une ligne par chose, toute la ligne se touche */
   .wn-rows{gap:8px}
@@ -1179,8 +1210,10 @@
     main[data-r="liste"] > .minibar{flex:0 1 auto; margin-left:auto; flex-wrap:nowrap}
     main[data-r="liste"] > .minibar .btn{flex:none; min-height:44px}
     main[data-r="liste"] > .bravo,main[data-r="liste"] > .gestlink,main[data-r="liste"] > .btn.ghost{flex:0 1 auto; align-self:center; margin:0 auto}
-    main[data-r="liste"] > details.card,main[data-r="liste"] > .hint{max-width:760px; margin-left:auto; margin-right:auto}
+    main[data-r="liste"] > details.card,main[data-r="liste"] > .hint,main[data-r="liste"] > .listsum{max-width:760px; margin-left:auto; margin-right:auto}
     main[data-r="liste"] > .tribar{max-width:760px}
+    main[data-r="liste"] > .askbox{flex:1 1 100%}
+    main[data-r="accueil"] > .askbar{max-width:720px}
     .gifts{grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px}
     .pal.styled:not(.fixe){padding:22px}
     .pal:not(.fixe) .gift .top > .img{width:108px; height:108px}
@@ -1369,7 +1402,7 @@ const READS = new Set([...OFF_READ, "noel_news", "noel_seen", "noel_trash", "noe
   "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
-  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state"]);
+  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -1522,6 +1555,9 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"demande", e:"🙏", t:"Demander plus d'idées sur la liste de quelqu'un (sans dire qui)"},
+  {k:"enligne", e:"🟢", t:"Qui est en ligne en ce moment (sur l'accueil)"},
+  {k:"total", e:"💶", t:"Le total de sa liste, et des « très envie » (en bas de « Ma liste »)"},
   {k:"suivi", e:"📦", t:"« J'offre » : à commander, commandé, livré, et suivi des colis (mis à jour tout seul)"},
   {k:"molette", e:"🎡", t:"Molette pour tourner les stickers (dans « Décorer »)"},
   {k:"stickers-plus", e:"🔎", t:"Plus de 700 stickers, et une recherche (dans « Décorer »)"},
@@ -1748,6 +1784,15 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:16, date:"Décembre 2026", items:[
+    {f:"demande", e:"🙏", t:"Demander plus d'idées", d:"Tu ne trouves pas ton bonheur sur la liste de quelqu'un ? En bas de sa liste, demande-lui plus d'idées : la personne ne saura pas que c'est toi.", o:["💡", "🎁", "🤫"]},
+  ]},
+  {n:15, date:"Décembre 2026", items:[
+    {f:"enligne", e:"🟢", t:"Qui est là ?", d:"Sur l'accueil, une pastille verte montre combien de personnes de la famille sont sur le site en ce moment. Touche-la pour voir qui.", go:"", o:["👋", "💬", "🎄"]},
+  ]},
+  {n:14, date:"Décembre 2026", items:[
+    {f:"total", e:"💶", t:"Combien vaut ta liste ?", d:"En bas de ta liste : le total des prix de tes idées, et celui de tes « très envie ».", go:"liste/me", who:"list", o:["🧮", "★", "🎁"]},
+  ]},
   {n:13, date:"Décembre 2026", items:[
     {f:"suivi", e:"📦", t:"À commander, commandé, livré", d:"Dans « J'offre », note où en est chaque cadeau. Colle le lien de suivi du colis : il passe tout seul à « Commandé », puis à « Livré ».", go:"offre", o:["🚚", "📍", "✅"]},
   ]},
@@ -1835,7 +1880,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 13;
+const NEWS_QUIET = 16;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -1976,6 +2021,84 @@ function sinceOpen(rec){
   document.body.append(w);
   w.querySelector(".wn-foot .btn").focus({preventScroll:true});
 }
+/* ---------- Qui est en ligne (clé bêta « enligne », migration 2027-01-04-noel-enligne) ----------
+   Un signe de vie toutes les 25 s tant que le site est affiché à l'écran (jamais en arrière-plan), « je pars » quand l'onglet est caché.
+   noel_here renvoie les personnes de mes groupes vues depuis moins de 75 s (tout le monde pour l'administrateur), moi exclu.
+   Un prénom, c'est tout : rien sur ce que chacun regarde (règle 1). La pastille se met à jour sur place, sans redessiner l'écran
+   (rien ne bouge pendant une saisie) ; la fenêtre ouverte aussi. */
+let here = null, hereBusy = false, hereT = 0;          // personnes en ligne (null : pas encore demandé) ; demande en cours
+const hereOk = () => !!(token && !pre && home && feat("enligne"));
+function herePing(away){
+  if(!hereOk()) return;
+  if(away){ api("noel_here", {p_away:true}).catch(() => {}); return; }
+  if(hereBusy || document.hidden) return;
+  hereBusy = true;
+  api("noel_here").then(d => { here = Array.isArray(d.people) ? d.people : []; hereSync(); })
+    .catch(() => {}).finally(() => { hereBusy = false; });
+}
+function hereSoon(){ clearTimeout(hereT); hereT = setTimeout(() => herePing(), 300); }
+// Les listes que je peux ouvrir : mes groupes, celles que je gère ; l'administrateur, toutes
+const hereList = p => p.hasList !== false && !!home && (home.me.admin || managed().some(m => m.id === p.id) || (home.groups || []).some(g => g.members.some(m => m.id === p.id)));
+const hereNames = ps => ps.length === 1 ? esc(ps[0].name) : ps.length === 2 ? `${esc(ps[0].name)} et ${esc(ps[1].name)}` : `${esc(ps[0].name)}, ${esc(ps[1].name)} et ${ps.length - 2} autre${ps.length > 3 ? "s" : ""}`;
+function hereHtml(){
+  if(!feat("enligne") || !here || !here.length) return `<span data-here hidden></span>`;
+  const n = here.length, faces3 = here.slice(0, 3).map(p => avatar(p.id, p.name, "xs")).join("");
+  const label = simpleMode ? `${n} ${n > 1 ? "personnes" : "personne"} en ligne` : `${n} en ligne`;
+  return `<button type="button" class="here" data-here aria-haspopup="dialog" aria-label="${n > 1 ? `${n} personnes de la famille sont` : "1 personne de la famille est"} sur le site en ce moment : ${hereNames(here)}. Voir qui." title="En ligne : ${here.map(p => esc(p.name)).join(", ")}">
+    <span class="hdot" aria-hidden="true"></span>${simpleMode ? "" : `<span class="hfaces" aria-hidden="true">${faces3}</span>`}<span class="hn" aria-hidden="true">${label}</span></button>`;
+}
+function hereRows(){
+  if(!here || !here.length) return `<p class="here-me">Plus personne d'autre pour l'instant. Ça se met à jour tout seul.</p>`;
+  return here.map((p, i) => {
+    const ava = avatar(p.id, p.name, "s").replace(/<\/i>$/, `<b class="hdot"></b></i>`);
+    return hereList(p)
+      ? `<button type="button" class="wn-row" data-wn-go="liste/${p.id}">${ava}<span class="grow"><b>${esc(p.name)}</b><small>Voir sa liste</small></span><span class="chev" aria-hidden="true">›</span></button>`
+      : `<div class="wn-row hp">${ava}<span class="grow"><b>${esc(p.name)}</b><small>En ligne</small></span></div>`;
+  }).join("") + `<p class="here-me">Et toi 👋</p>`;
+}
+function hereSync(){
+  const el = document.querySelector("[data-here]");
+  if(el && route() === "") el.outerHTML = hereHtml();
+  const box = document.querySelector("[data-herelist]");
+  if(box){
+    box.innerHTML = hereRows();
+    const h = document.querySelector("[data-heresub]"); if(h) h.textContent = hereSub();
+  }
+}
+const hereSub = () => !here || !here.length ? "Il n'y a que toi pour l'instant" : here.length > 1 ? `${here.length} personnes de la famille sont sur le site` : "1 personne de la famille est sur le site";
+let hereClose = () => {};
+function hereOpen(){
+  if(!home || document.querySelector(".wn")) return;
+  const w = document.createElement("div");
+  w.className = "wn";
+  w.innerHTML = `<div class="wn-box" role="dialog" aria-modal="true" aria-labelledby="wn-t">
+    <header class="wn-head"><h2 id="wn-t"><span aria-hidden="true">🟢</span> En ligne maintenant</h2><p data-heresub>${esc(hereSub())}</p>
+      <button type="button" class="wn-x" data-wn-close aria-label="Fermer">×</button></header>
+    <div class="wn-body wn-rows" data-herelist aria-live="polite">${hereRows()}</div>
+    <div class="wn-foot"><button type="button" class="btn" data-wn-close>Fermer</button></div></div>`;
+  const prev = document.activeElement, oldOverflow = document.body.style.overflow;
+  const close = to => {
+    if(!w.isConnected) return;
+    w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); hereClose = () => {};
+    if(to != null) go(to); else prev && prev.isConnected && prev.focus && prev.focus();
+  };
+  hereClose = () => close();
+  const key = e => { if(e.key === "Escape") close(); };
+  w.addEventListener("click", e => {
+    if(e.target === w || e.target.closest("[data-wn-close]")) return close();
+    const b = e.target.closest("[data-wn-go]"); if(b) return close(b.dataset.wnGo);
+  });
+  document.addEventListener("keydown", key);
+  document.body.style.overflow = "hidden";
+  document.body.append(w);
+  w.querySelector(".wn-foot .btn").focus({preventScroll:true});
+  herePing();
+}
+document.addEventListener("click", e => { if(e.target.closest("button[data-here]")) hereOpen(); });
+setInterval(() => herePing(), 25000);
+document.addEventListener("visibilitychange", () => document.hidden ? herePing(true) : herePing());
+window.addEventListener("pagehide", () => herePing(true));
+window.addEventListener("hashchange", () => hereClose());
 /* ---------- Bienvenue (première connexion, juste après le choix du code) ----------
    3 écrans rassurants, puis le choix : « Tout simple » (mode simple, noel_simple_save) ou « Avec les décorations ». Le choix déjà posé
    par l'administrateur (noel_faces.simple) est proposé en premier. Rien sur les réservations de sa propre liste (règle 1). */
@@ -2282,10 +2405,12 @@ function homeView(){
     : days() && !xmas ? `<span class="days">${days()}</span>` : "";
   // Ma liste a une occasion ouverte (crémaillère, mariage…) : un mot pour y ajouter des idées
   const myOcc = me.hasList !== false && occOk(me.occasion) ? `<button type="button" class="occline" data-go="ajouter"><span class="grow"><b>${esc(occLabel(me.occasion))}</b><small>Ajoute des idées pour l'occasion</small></span><span aria-hidden="true">›</span></button>` : "";
-  return `<div class="hello"><div><h1>${hi}</h1>${top}</div>${SCENE}</div>
+  if(here === null) hereSoon();
+  return `<div class="hello"><div><h1>${hi}</h1><div class="hrow">${top}${hereHtml()}</div></div>${SCENE}</div>
   ${errHtml()}
   ${feteHtml(people)}
   ${myOcc}
+  ${askHome()}
   ${me.hasList === false ? `<p class="muted">Ici, tu choisis ce que tu offres sur les listes des autres.</p>`
     : me.count ? "" : `<section class="card empty"><div><b>Ta liste est vide</b><span class="muted">Ajoute une idée de cadeau.</span></div><button type="button" class="btn small" data-go="ajouter">Ajouter une idée</button></section>`}
   ${filters}
@@ -2766,6 +2891,15 @@ function playEffect(k){ if(k.startsWith("dv-")) return divine(k.slice(3)); k ===
 // over : style en cours d'essai (éditeur) ; sans lui, le style enregistré. sel (éditeur seulement) : numéro du sticker choisi, -1 pour aucun.
 // Dans le cadre décoré (.pal), rien qui dépende de qui regarde (boutons du propriétaire, erreurs) : les stickers y sont posés en pixels
 // depuis le haut, ils doivent tomber au même endroit pour tout le monde.
+// Total de sa liste (6 décembre 2026, demande de Dorian) : somme des prix indiqués, et part des « ★ Très envie ».
+// Sur sa liste ou une liste gérée seulement, hors du cadre décoré. Ne dépend que des idées elles-mêmes, jamais des réservations (règle 1).
+function sumHtml(mine){
+  if(!feat("total")) return "";
+  const p = list.gifts.filter(g => g.price > 0), top = p.filter(g => g.top), none = list.gifts.length - p.length;
+  if(!p.length) return "";
+  const sum = a => a.reduce((n, g) => n + +g.price, 0), r = n => eur(Math.round(n * 100) / 100);
+  return `<p class="listsum"><span><span aria-hidden="true">💶\u00a0</span>${mine ? "Ta liste" : "Sa liste"} : <b>${r(sum(p))}</b> en tout</span>${top.length ? `<span>dont <b>${r(sum(top))}</b> en ★ très envie</span>` : ""}${none ? `<small>${none > 1 ? none + " idées sans prix" : "1 idée sans prix"}</small>` : ""}</p>`;
+}
 function listView(over, sel){
   // prev : « Ce que voit ma famille ». Les cadeaux y sont tous montrés libres : la personne ne sait rien des réservations, l'aperçu non plus.
   const prev = famView && (list.mine || list.manage) && sel === undefined;
@@ -2813,6 +2947,7 @@ function listView(over, sel){
   ${mine && !over ? `<div class="listbar"><button type="button" class="btn" data-go="ajouter">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost small" data-go="style">🎨 Décorer</button>` : ""}</div>` : canStyle ? `<button type="button" class="btn ghost" data-go="style/${id}">🎨 Décorer cette liste</button>` : ""}
   ${manage && !over ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
   ${over ? "" : triBar()}
+  ${over ? "" : askBar()}
   ${!mine && !over && (admOn() || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${over ? "" : errHtml()}
   ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? (feat("accroches") ? "edit" : "edit fixe") : "")}
@@ -2825,9 +2960,11 @@ function listView(over, sel){
   ${stickersHtml(st, edit ? sel : -2)}
   </div>
   ${over ? "" : wishHtml(mine, manage)}
+  ${over ? "" : askHtml()}
   ${over ? "" : likeHtml(st, mine || manage)}
   ${(() => { const g = !mine && !over && !manage && home.me.admin && !simpleMode ? `<button type="button" class="link" data-gestion aria-pressed="${gestion}">🛠️ ${gestion ? "Quitter le mode gestion" : "Mode gestion"}</button>` : "";
     return g || copy ? `<p class="listfoot">${copy}${g}</p>` : ""; })()}
+  ${(mine || manage) && !over ? sumHtml(mine) : ""}
   ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas ce qui est pris : c'est la surprise\u00a0!</span></p>${simpleMode ? "" : `<p class="listfoot"><button type="button" class="link" data-famview>👀 Voir ma liste comme ma famille</button></p>`}` : ""}
   ${trash.length && !over && (mine || manage || admOn()) ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>🗑️ Corbeille (${trash.length})</summary>
     <p class="muted">Les cadeaux retirés sont gardés ici.</p>
@@ -2900,6 +3037,28 @@ function triOld(){
   const d = new Date(); d.setFullYear(d.getFullYear() - 1);
   const lim = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   return list.gifts.filter(g => /^\d{4}-\d{2}-\d{2}$/.test(g.added || "") && g.added < lim);
+}
+/* ---------- Demander plus d'idées (clé bêta « demande », migration 2027-01-05-noel-demande ; choix de Dorian : ANONYME) ----------
+   Sur la liste d'un autre : « 🙏 Demander plus d'idées à Léa », TOUJOURS proposé (même si rien n'est pris, même liste vide : règle 1).
+   Léa (et qui gère sa liste) voit seulement un nombre, jamais qui. Ajouter une idée répond aux demandes ; ✕ = « C'est noté ». */
+let asks = null;                                   // noel_idea_asks : {lists:[{id, n}] (ma liste et celles que je gère), asked:[listes où j'ai demandé]}
+const askN = id => { const x = asks && (asks.lists || []).find(l => l.id === id); return x ? x.n : 0; };
+function askLine(id, mine, name){
+  const n = askN(id); if(!n) return "";
+  return `<div class="tribar askbar"><button type="button" class="occline" data-go="${mine ? "ajouter" : "ajouter/" + id}"><span class="grow"><b>🙏 ${mine ? "Encore des idées ?" : "Plus d'idées pour " + esc(name)}</b><small>${n > 1 ? n + " demandes" : "1 demande"}, sans dire qui</small></span><span aria-hidden="true">›</span></button>
+    <button type="button" class="tri-x" data-askseen="${id}" aria-label="C'est noté : masquer" title="C'est noté">✕</button></div>`;
+}
+// Accueil : ma liste, puis les listes que je gère
+const askHome = () => !feat("demande") || !asks ? "" : (asks.lists || []).map(l => l.id === home.me.id ? askLine(l.id, true) : (m => m ? askLine(m.id, false, m.name) : "")(managed().find(m => m.id === l.id))).join("");
+// Ma liste (ou une liste gérée) : au-dessus du cadre décoré
+const askBar = () => feat("demande") && !famView && (list.mine || list.manage) ? askLine(list.member.id, list.mine, list.member.name) : "";
+// Liste d'un autre : sous le cadre décoré (rien qui dépende de qui regarde dans .pal)
+function askHtml(){
+  if(!feat("demande") || !asks || list.mine || list.manage) return "";
+  const name = esc(list.member.name);
+  return (asks.asked || []).includes(list.member.id)
+    ? `<p class="askbox sent" role="status">✓ Demande envoyée · <button type="button" class="link" data-ask="0">Annuler</button></p>`
+    : `<div class="askbox"><button type="button" class="btn ghost" data-ask="1">🙏 Demander plus d'idées</button><small>${name} ne saura pas que c'est toi</small></div>`;
 }
 function triBar(){
   const now = new Date();
@@ -3037,9 +3196,17 @@ document.addEventListener("keydown", e => {
 /* ---------- Décor d'un cadeau (écran « Modifier ») ---------- */
 // Ce qu'on envoie à noel_gift_deco (toujours dans le même ordre : sert aussi à voir si le décor a changé)
 function decoOf(x){ const o = {}; if(x.tg) o.tg = x.tg; if(x.sc) o.sc = x.sc; if(x.hc) o.hc = x.hc; if(x.w) o.w = x.w; if(x.em) o.em = x.em; if(x.bg) o.bg = 1; return o; }
+// Sections déjà utilisées sur la liste concernée (à l'ajout, la liste choisie peut ne pas être celle chargée : on prend les idées de « pool »)
+function decoSecs(){
+  const owner = draft.owner || home.me.id;
+  const gifts = list && list.member.id === owner ? list.gifts : pool && pool.owner === owner ? pool.items.filter(g => !g.got) : [];
+  return [...new Set(gifts.map(g => cleanDeco(g.deco).sc).filter(Boolean))];
+}
+// Aussi à l'ajout (6 décembre 2026, demande de Dorian : tout ce qu'offre « Modifier » doit exister dès l'ajout) : ddraft.id = 0,
+// le décor part après noel_gift_save avec l'id renvoyé.
 function decoCard(){
-  if(!draft || !draft.id || !ddraft || ddraft.id !== draft.id || !list) return "";
-  const x = ddraft, secs = [...new Set(list.gifts.map(g => cleanDeco(g.deco).sc).filter(Boolean))];
+  if(!draft || !ddraft || ddraft.id !== (draft.id || 0)) return "";
+  const x = ddraft, secs = decoSecs();
   // Section (ranger ses idées) : visible sans ouvrir le décor
   // Dans le formulaire du cadeau, avant « Enregistrer » : un seul bouton garde tout (audit du 3 décembre)
   return `<div class="decobox"><label>Section <span class="muted">(pour ranger tes idées, facultatif)</span><input type="text" data-dk name="sc" maxlength="30" list="decosecs" placeholder="Ex. : Pour la maison" value="${esc(x.sc)}"></label>
@@ -3155,6 +3322,7 @@ async function loadPool(owner){
   if(!pool || pool.owner !== owner || !l || !l.gifts) return;
   pool.items = [...l.gifts, ...(l.received || []).map(g => ({...g, got:true}))];
   showDup();
+  const dl = app.querySelector("#decosecs"); if(dl) dl.innerHTML = decoSecs().map(n => `<option value="${esc(n)}">`).join("");
 }
 // Adresse comparable : sans #, sans paramètres de suivi, sans www ni / final ; un produit Amazon se reconnaît à son numéro
 const TRACK = /^(utm_|fbclid$|gclid$|gbraid$|wbraid$|msclkid$|mc_|igshid$|srsltid$|_ga$|ref$|ref_|tag$|si$|spm$|from$|source$)/i;
@@ -3868,7 +4036,7 @@ function syncBg(){
   if(bg.innerHTML !== html) bg.innerHTML = html;
   bg.style.background = getComputedStyle(bg.firstChild).getPropertyValue("--bg") || "";
 }
-function toLogin(note){ token = ""; facesAt = 0; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
+function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; token = ""; facesAt = 0; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -4071,7 +4239,7 @@ async function load(){
   loading++;
   try{
   // Les photos de profil ne doivent jamais empêcher d'afficher les listes
-  const [h, f, l0, n, , tk] = await Promise.all([
+  const [h, f, l0, n, , tk, ak] = await Promise.all([
     api("noel_home"),
     wantFaces ? api("noel_faces").catch(()=>null) : null,
     wantList && guess ? getList(guess) : null,
@@ -4080,6 +4248,8 @@ async function load(){
     page === "style" ? needEditor() : null,
     // Suivi des colis (« J'offre ») : un échec n'empêche jamais d'afficher la page
     page === "offre" && feat("suivi") ? Promise.all([api("noel_tracks").then(x => x.tracks).catch(()=>null), checkTrack()]).then(x => x[0]) : null,
+    // Demandes d'idées (accueil, listes) : un échec n'empêche jamais d'afficher la page
+    (!r || page === "liste") && feat("demande") ? api("noel_idea_asks").catch(()=>null) : null,
   ]);
   const who = asked || h.me.id;
   const l = !wantList ? null : guess === who ? l0 : await getList(who);
@@ -4120,6 +4290,7 @@ async function load(){
   if(r !== route()) return;                 // l'écran a changé pendant le chargement
   if(n) news = n.news;
   if(tk && typeof tk === "object") tracks = tk;
+  if(!r || page === "liste") asks = ak;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
   if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); }
@@ -4143,7 +4314,7 @@ async function show(){
   const r = route();
   error = ""; confirming = ""; pname = null; pedit = ""; trkEdit = 0; opened.clear(); danger = {key:"", step:0}; famView = false; tri = null;
   if(!r.startsWith("style")) sdraft = null;
-  if(!r.startsWith("modifier/")) ddraft = null;
+  if(!r.startsWith("modifier/")) ddraft = r.startsWith("ajouter") ? {id:0, ...cleanDeco({})} : null;
   const inv = r.match(/^inv=([a-f0-9]{32})$/);
   if(inv){
     try{ const i = await rpc("noel_invite_info", {p_invite:inv[1]}); pre = {kind:"activate", token:inv[1], name:i.name, login:i.login}; render(); }
@@ -4301,7 +4472,7 @@ app.addEventListener("submit", async e=>{
     if(price !== null && !(price > 0 && price < 100000)){ error = "Écris le prix avec des chiffres, par exemple 25."; render(); return; }
     if(image && !imgUrl(image)){ error = "L'adresse de la photo doit commencer par https://"; render(); return; }
     return run(async()=>{
-      await api("noel_gift_save", {p_id:d.id, p_title:d.title.trim(), p_url:url, p_size:d.size.trim(), p_color:d.color.trim(), p_note:d.note.trim(),
+      const saved = await api("noel_gift_save", {p_id:d.id, p_title:d.title.trim(), p_url:url, p_size:d.size.trim(), p_color:d.color.trim(), p_note:d.note.trim(),
         p_image:await keepPhoto(image), p_price:price, p_store:url ? d.store : "", p_top:d.top, p_owner:d.owner || null, p_multi:!!d.multi,
         // Case « pour l'occasion » montrée seulement si la liste a une occasion ouverte ; sinon null : la base garde ce qui était
         p_used:!!d.used, p_occasion:occOk(occOf(d.owner || home.me.id)) ? !!d.occ : null,
@@ -4310,6 +4481,8 @@ app.addEventListener("submit", async e=>{
       // Le décor déplié et changé part avec le gros bouton « Enregistrer » (sinon il était perdu sans rien dire)
       const g0 = d.id && ddraft && ddraft.id === d.id && list && list.gifts.find(x => x.id === d.id);
       if(g0 && JSON.stringify(decoOf(ddraft)) !== JSON.stringify(decoOf(cleanDeco(g0.deco)))) await api("noel_gift_deco", {p_id:d.id, p_deco:decoOf(ddraft)});
+      // Nouveau cadeau : section et décor choisis dès l'ajout
+      if(!d.id && ddraft && ddraft.id === 0 && saved && saved.id && Object.keys(decoOf(ddraft)).length) await api("noel_gift_deco", {p_id:saved.id, p_deco:decoOf(ddraft)});
       if(!d.id && d.owner && d.owner !== home.me.id) await api("noel_seen", {p_member:d.owner}).catch(()=>{});
       const back = listBack(); draft = null; location.hash = back;
     }, "Cadeau enregistré ✓");
@@ -4445,6 +4618,11 @@ app.addEventListener("click", async e=>{
   if("bpage" in d) return bookGo(+d.bpage);
   if("souvedit" in d){ bookEdit = +d.souvedit; render(); const t = app.querySelector("[data-souvform] textarea"); if(t) t.focus(); return; }
   if("wish" in d) return run(async()=>{ await api("noel_birthday_wish", {p_member:list.member.id}); burst(true); }, "C'est envoyé 🎉");
+  if("ask" in d){
+    const m = list.member, on = d.ask === "1";
+    return run(()=>api("noel_ask_ideas", {p_member:m.id, p_on:on}), on ? "Demande envoyée 🙏" : "Demande annulée", on ? () => api("noel_ask_ideas", {p_member:m.id, p_on:false}) : null);
+  }
+  if("askseen" in d) return run(()=>api("noel_idea_asks_seen", {p_member:+d.askseen}), "C'est noté ✓");
   if("like" in d) return run(()=>api("noel_style_like", {p_member:list.member.id, p_on:d.like === "1"}), d.like === "1" ? "Bravo envoyé 💚" : "");
   if("frelease" in d) return run(()=>api("noel_feature_release", {p_key:d.frelease, p_on:d.v === "1"}), d.v === "1" ? "Validée pour tout le monde ✓" : "Remise en test");
   if("fnews" in d) return run(()=>api("noel_feature_release", {p_key:"n-" + d.fnews, p_on:d.v === "1"}), d.v === "1" ? "Dans « Quoi de neuf ? » 📣" : "Retiré de « Quoi de neuf ? »");

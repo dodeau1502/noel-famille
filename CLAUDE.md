@@ -73,6 +73,9 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
   renvoyé que par `noel_home.offering` (offrant et participants), jamais au propriétaire ni dans `noel_list`. Essai : `supabase/tests/offre.sql`.
 - Nouvelles idées (`noel_list_seen`, `noel_news`) : « ● 2 nouvelles idées » sur l'accueil, « ● Nouveau » sur la liste. Seuls les ajouts comptent ;
   jamais sur sa propre liste ; liste jamais ouverte : rien.
+- Total de sa liste (6 décembre 2026, demande de Dorian ; clé bêta `total`, NEWS n° 14) : en bas de sa liste ou d'une liste gérée, hors du cadre décoré
+  (`sumHtml`) : « 💶 Ta liste : 467 € en tout », « dont 89 € en ★ très envie » (`top`), « 2 idées sans prix ». Somme des prix indicatifs des idées
+  affichées (sans « Déjà reçus »), jamais rien sur les réservations (règle 1). Jamais sur la liste d'un autre ni dans « Ce que voit ma famille ».
 - Précisions par cadeau seulement : taille, couleur, autre info. REFUSÉS par Dorian : profil « tailles et goûts », idée cachée.
 - Prix indicatif saisi ou lu une seule fois sur la page du lien. Aucune recherche ni actualisation de prix.
 - Profil : chacun change son prénom affiché (jamais son identifiant ; un prénom porté par un autre compte actif est refusé) et met une photo.
@@ -171,7 +174,7 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   Ajouter une valeur = migration AVANT la page (sinon « invalid »).
 - Écran `#style` (`#style/<id>` pour un enfant) : son code est dans `site/editeur.js`, chargé à la demande (`needEditor()` dans `load()`). Script
   classique qui partage les variables globales de la page (`sdraft`, `home`, `render`…) et pose ses propres écouteurs sur `app` ; il ne doit rien
-  exécuter au chargement. Servi en `no-cache` (le serveur revalide les `.js`). Décor d'un cadeau : DANS le formulaire de `#modifier/<id>`, avant l'unique « Enregistrer » (`decoCard`, bloc `.decobox`).
+  exécuter au chargement. Servi en `no-cache` (le serveur revalide les `.js`). Décor d'un cadeau (et sa section) : DANS le formulaire de `#modifier/<id>` ET de l'ajout (6 décembre 2026 : `ddraft.id` = 0, envoyé par `noel_gift_deco` avec l'`id` renvoyé par `noel_gift_save`), avant l'unique « Enregistrer » (`decoCard`, bloc `.decobox`, sections d'après `decoSecs`).
   L'éditeur affiche la VRAIE liste en entier (`listView(style, sel)` : classes `edit fixe`, seuls les stickers réagissent ; `canvasHtml`, deux cadeaux
   d'exemple si la liste n'a pas pu être lue), barre du haut (retour avec « Quitter sans enregistrer ? » si le style diffère, annuler, rétablir,
   Enregistrer) et tiroir du bas (`sheetHtml`, onglets Thèmes, Stickers, Couleurs, Textes, Plus ; `sdraft.tab`). Sticker choisi : ses outils
@@ -355,6 +358,26 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   17TRACK « livré » coche `bought`. Page (`stateOf`) : le choix manuel, sauf si la livraison annoncée par le transporteur est plus récente ; sinon
   livré (transporteur), commandé (`bought` ou suivi), à commander. Bilan du haut : « 1 à commander · 3 commandés · 2 livrés ». Retirer le suivi garde
   l'état choisi. Changements d'état non journalisés. Essai : `supabase/tests/etats.sql` (passé sur PGlite avec `suivi`, `offre`, `multi`, `annee`).
+
+## Qui est en ligne (6 décembre 2026, demande de Dorian ; migration `2027-01-04-noel-enligne`, PAS encore appliquée ; clé bêta `enligne`, NEWS n° 15)
+- Accueil : pastille « 🟢 3 en ligne » (3 avatars, `hereHtml`) à côté du compte à rebours (`.hrow`), seulement si quelqu'un d'autre est là ; mode simple :
+  « 3 personnes en ligne », sans avatars. Le toucher ouvre une fenêtre (`hereOpen`, style de « Depuis ta dernière visite ») : chaque personne, « Voir sa liste »
+  si je peux l'ouvrir (`hereList`), « Et toi 👋 ». Pastille et fenêtre se mettent à jour sur place (`hereSync`), jamais de `render`.
+- Page : `herePing` toutes les 25 s tant que le site est à l'écran, « je pars » (`p_away`) quand l'onglet est caché, fermé ou à la déconnexion.
+- Base : table fermée `noel_presence` (une ligne par compte, non journalisée : pas une donnée de liste), `noel_here(p_token, p_away)` : les personnes
+  de mes groupes vues depuis moins de 75 s (tout le monde pour l'administrateur), moi exclu, prénom et `hasList` seulement, jamais ce qu'elles regardent (règle 1).
+  Les personnes qui offrent seulement (`has_list` faux) y apparaissent (sans « Voir sa liste »). Essai : `supabase/tests/enligne.sql` (passé sur PGlite ; échoue sans la migration).
+
+## Demander plus d'idées (6 décembre 2026, demande de Dorian ; choix de Dorian : ANONYME ; migration `2027-01-05-noel-demande`, PAS encore appliquée ; clé bêta `demande`, NEWS n° 16)
+- Liste d'un autre : sous le cadre décoré, avant « Bravo » (`askHtml`) : « 🙏 Demander plus d'idées » + « Léa ne saura pas que c'est toi » ; envoyée :
+  « ✓ Demande envoyée · Annuler ». TOUJOURS proposé (même si rien n'est pris, même liste vide) : une demande ne doit pas dire « tes cadeaux sont pris » (règle 1).
+- Chez soi (et listes gérées) : ligne `askLine` (motif du grand tri, `.tribar.askbar`) sur l'accueil (`askHome`) et au-dessus de sa liste (`askBar`) :
+  « 🙏 Encore des idées ? · 2 demandes, sans dire qui » → Ajouter ; ✕ = « C'est noté » (`noel_idea_asks_seen`). Jamais de prénom.
+  Demande Dorian : textes courts, rien d'inutile.
+- Base : tables fermées `noel_idea_asks` (liste × personne, jamais effacée, annuler = `asked_at` null) et `noel_idea_ask_seen` ; non journalisées (pas des
+  données de liste). En cours = moins de 30 jours et aucune idée ajoutée depuis (`noel_ask_open`) : ajouter une idée y répond. `noel_ask_ideas(p_token, p_member, p_on)`
+  (ni sa liste, ni une liste gérée, `noel_sees`, `has_list`), `noel_idea_asks(p_token)` (`lists` : [{id, n}] ; `asked` : mes demandes en cours).
+  Essai : `supabase/tests/demande.sql` (passé sur PGlite ; échoue sans la migration). Pas encore : notification à la personne, ni dans « Depuis ta dernière visite ».
 
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
