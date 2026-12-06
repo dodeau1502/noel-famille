@@ -72,3 +72,10 @@ begin
   for i in 1..25 loop r := noel_thanks_save(ta, null, 'gif', gifb, ''); exit when r->>'error' is not null; end loop;
   assert r->>'error' = 'throttled', 'limite';
 end $$;
+
+-- 8. Droits (2027-01-09-noel-merci-droits) : le serveur (service_role) lit le merci ; l'API publique jamais
+do $$ begin
+  assert has_function_privilege('service_role', 'public.noel_thanks_get(text)', 'execute'), 'service_role doit pouvoir lire noel_thanks_get';
+  assert not has_function_privilege('anon', 'public.noel_thanks_get(text)', 'execute'), 'anon ne doit pas lire noel_thanks_get';
+  assert not has_function_privilege('authenticated', 'public.noel_thanks_get(text)', 'execute'), 'authenticated ne doit pas lire noel_thanks_get';
+end $$;

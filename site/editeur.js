@@ -1003,7 +1003,7 @@ function edMusSync(){
   const b = app.querySelector('[data-mu="play"]'); if(b) b.textContent = MUS.playing && MUS.edit ? "⏸ Pause" : "▶ Écouter d'ici";
   if(MUS.title && sdraft.mu && !sdraft.mu.n){ sdraft.mu.n = txt(MUS.title, 60); const c = app.querySelector(".mucur > b"); if(c) c.textContent = sdraft.mu.n; }
 }
-function edMusPlay(){ if(!sdraft || !sdraft.mu) return; MUS.edit = true; MUS.title = ""; musPlay({v:sdraft.mu.v, t:sdraft.mu.t, n:sdraft.mu.n}, true); }
+function edMusPlay(){ if(!sdraft || !sdraft.mu) return; MUS.edit = true; MUS.title = ""; musPlay({v:sdraft.mu.v, t:sdraft.mu.t, n:sdraft.mu.n}, true, true); }
 app.addEventListener("click", async e => {
   const t = e.target.closest("button[data-mu]"); if(!t || !sdraft || !feat("musique")) return;
   const k = t.dataset.mu;
