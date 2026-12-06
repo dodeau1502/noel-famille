@@ -58,7 +58,7 @@ const SEC = {
 // Page seulement (pas le service worker, qui garde en copie les polices de Google) : scripts et styles de la page (en ligne),
 // polices décoratives chez Google, photos des magasins en https, requêtes vers notre serveur seulement.
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
+  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
   "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const withSec = (r: Response) => {
   const h = new Headers(r.headers);
@@ -195,6 +195,23 @@ async function servePhoto(id: string): Promise<Response> {
   }
 }
 
+// --- « Mon merci » : audio et GIF d'une liste (noel_thanks), adresse /merci/<id> (identifiant au hasard, versions jamais modifiées) -----
+async function serveThanks(id: string): Promise<Response> {
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  try {
+    const r = await fetch(POSTGREST + "/rpc/noel_thanks_get", {
+      method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_id: id }), signal: AbortSignal.timeout(5000),
+    });
+    const j = r.ok ? await r.json() : null;
+    if (!j || typeof j.data !== "string" || !j.data) return text("Introuvable", 404);
+    const bytes = Uint8Array.from(atob(j.data.replace(/\s/g, "")), (c) => c.charCodeAt(0));
+    return new Response(bytes, { headers: { "Content-Type": String(j.mime), "Cache-Control": "private, max-age=31536000, immutable", "Content-Length": String(bytes.byteLength), ...SEC } });
+  } catch (_) {
+    return text("Indisponible", 503);
+  }
+}
+
 // --- Relais PostgREST ---------------------------------------------------
 async function relay(req: Request, info: Deno.ServeHandlerInfo, publicFacing: boolean): Promise<Response> {
   const u = new URL(req.url);
@@ -241,9 +258,9 @@ Deno.serve({ port: PORT }, async (req, info) => {
 
   if (p.startsWith("/rest/v1/")) {
     // Seules les fonctions noel_* sont joignables de l'extérieur (les tables sont de toute façon fermées).
-    // noel_job_lease, noel_radar_purge, noel_serp_bump, noel_photo_get, noel_push_due, noel_push_due_on, noel_push_result, noel_track_due et noel_track_result sont réservées à la clé de service
+    // noel_job_lease, noel_radar_purge, noel_serp_bump, noel_photo_get, noel_thanks_get, noel_push_due, noel_push_due_on, noel_push_result, noel_track_due et noel_track_result sont réservées à la clé de service
     // (le serveur interne) : jamais relayées de l'extérieur.
-    if (req.method === "POST" && /^\/rest\/v1\/rpc\/noel_(?!job_lease$|radar_purge$|serp_bump$|photo_get$|push_due$|push_due_on$|push_result$|track_due$|track_result$)[a-z_]+$/.test(p) && !u.search) return relay(req, info, true);
+    if (req.method === "POST" && /^\/rest\/v1\/rpc\/noel_(?!job_lease$|radar_purge$|serp_bump$|photo_get$|thanks_get$|push_due$|push_due_on$|push_result$|track_due$|track_result$)[a-z_]+$/.test(p) && !u.search) return relay(req, info, true);
     return text("Interdit", 403);
   }
   if (p === "/functions/v1/noel-link" || p === "/functions/v1/noel-capture") {
@@ -267,6 +284,8 @@ Deno.serve({ port: PORT }, async (req, info) => {
   if (req.method !== "GET" && req.method !== "HEAD") return text("Méthode non autorisée", 405);
   const photo = p.match(/^\/photo\/([a-f0-9]{24})\.jpg$/);
   if (photo) return servePhoto(photo[1]);
+  const thanks = p.match(/^\/merci\/([a-f0-9]{24})$/);
+  if (thanks) return serveThanks(thanks[1]);
   const denied = await devAccessDenied(req);
   if (denied) return denied;
   return serveStatic(req, p);

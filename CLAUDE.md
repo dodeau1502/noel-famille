@@ -49,8 +49,11 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
 
 ## Listes et cadeaux
 - Sur la liste d'un autre : « Je l'offre » (`noel_take`) ou « Participer à plusieurs » avec un montant (`noel_shares`, exclusif avec la prise seule),
-  « Pris par X ». Les cadeaux pris passent en bas de chaque section (tri dans `listView`, jamais sur sa propre liste). Pris par moi : cadre vert et
-  bandeau « C'est toi qui l'offres » ; pris par un autre : grisé.
+  « Pris par X ». Les cadeaux pris passent en bas de chaque section (tri dans `listView`, jamais sur sa propre liste). Pris par moi (6 décembre 2026, demande de Dorian : « on ne voit pas
+  assez la différence ») : il quitte le milieu de la liste et descend, comme ceux des autres, dans son propre bloc vert « Tu offres · N » (`offerRowHtml`,
+  `.offerblock`, toujours ouvert, au-dessus de « Déjà pris » ; ligne avec photo, « ✓ C'est toi qui l'offres », « Je ne l'offre plus »), y compris une idée
+  « plusieurs fois » que j'ai offerte ; « N encore libres » ne le compte plus. Pris par un autre : grisé, replié dans « Déjà pris ». Une participation à plusieurs
+  reste sur la liste (d'autres peuvent encore participer). Pour tous, sans clé bêta (amélioration de l'existant).
 - Idée « à offrir plusieurs fois » (migration `2026-12-14-noel-multi` ; textes refaits le 3 décembre : « à plusieurs » se lisait « se cotiser »,
   qui est « Participer » ; nouveaux textes derrière la clé bêta `plusieurs-fois`, anciens sinon) : case « 🔁 Peut être offert plusieurs fois » (`noel_gifts.multi`,
   `noel_gift_save` paramètre `p_multi`, qui renvoie aussi `id`). Chacun l'offre de son côté (`noel_multi_claims`, une ligne par offrant, journalisée) :
@@ -359,6 +362,16 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   livré (transporteur), commandé (`bought` ou suivi), à commander. Bilan du haut : « 1 à commander · 3 commandés · 2 livrés ». Retirer le suivi garde
   l'état choisi. Changements d'état non journalisés. Essai : `supabase/tests/etats.sql` (passé sur PGlite avec `suivi`, `offre`, `multi`, `annee`).
 
+## Réactions sous une liste (6 décembre 2026, demande de Dorian ; migration `2027-01-06-noel-reactions`, PAS encore appliquée ; clé bêta `reactions`, NEWS n° 17)
+- Remplace le seul « 🤍 Bravo pour la déco ! » (sans la clé : l'ancien bouton) par six réactions 💚 😍 🎉 👏 😂 🔥, chacune avec son compteur EN DESSOUS (`rxHtml`, `.rx`) :
+  on en met plusieurs, on les retire d'un toucher (affiché tout de suite, la base confirme ; refus = tout relu). Mêmes règles que « Bravo » : sur la LISTE, jamais un cadeau
+  (règle 1) ; liste décorée seulement ; ni la sienne ni une liste gérée. Ordre sous la liste : vœux d'anniversaire, réactions, « Demander plus d'idées ».
+- La personne (et qui gère) voit les compteurs et « Léa, Papi et Hugo ont réagi à ta liste » (prénoms, sans dire qui a mis quoi) ; les autres, les compteurs et leurs propres choix.
+- Base : le 💚 reste dans `noel_style_likes` (aucune migration de données, « Depuis ta dernière visite » le compte toujours) ; les cinq autres dans la table fermée
+  `noel_list_reactions` (journalisée, jamais effacée : retirer = `reacted_at` null). `noel_react(p_token, p_member, p_emoji, p_on)`, `noel_reactions(p_token, p_member)`.
+  Liste des six EN DOUBLE : page (`REACTS`) et `noel_react`. Essai : `supabase/tests/reactions.sql` (passé sur PGlite ; échoue sans la migration).
+  Pas encore : les nouvelles réactions (hors 💚) ne figurent pas dans « Depuis ta dernière visite ».
+
 ## Qui est en ligne (6 décembre 2026, demande de Dorian ; migration `2027-01-04-noel-enligne`, appliquée sur le dev et en production le 6 décembre, page `f3b18bf` ; clé bêta `enligne`, NEWS n° 15)
 - Accueil : pastille « 🟢 3 en ligne » (3 avatars, `hereHtml`) à côté du compte à rebours (`.hrow`), seulement si quelqu'un d'autre est là ; mode simple :
   « 3 personnes en ligne », sans avatars. Le toucher ouvre une fenêtre (`hereOpen`, style de « Depuis ta dernière visite ») : chaque personne, « Voir sa liste »
@@ -378,6 +391,20 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   données de liste). En cours = moins de 30 jours et aucune idée ajoutée depuis (`noel_ask_open`) : ajouter une idée y répond. `noel_ask_ideas(p_token, p_member, p_on)`
   (ni sa liste, ni une liste gérée, `noel_sees`, `has_list`), `noel_idea_asks(p_token)` (`lists` : [{id, n}] ; `asked` : mes demandes en cours).
   Essai : `supabase/tests/demande.sql` (passé sur PGlite ; échoue sans la migration). Pas encore : notification à la personne, ni dans « Depuis ta dernière visite ».
+
+## Mon merci (6 décembre 2026, demande de Dorian ; migration `2027-01-07-noel-merci`, PAS encore appliquée ; clé bêta `merci`, NEWS n° 18)
+- Chacun enregistre à l'avance un petit mot vocal (20 s) et choisit un GIF pour SA liste (ou celle d'un enfant qu'il gère) : Profil → « 🎙️ Mon merci » (`#merci`,
+  `#merci/<id>`, `merciView`). Quand quelqu'un prend un cadeau (« Je l'offre », « J'en offre un aussi »), CELUI QUI OFFRE entend et voit le merci aussitôt
+  (`thxAfterTake`, `thxShow`, bouton « 🔊 Écouter le merci » si le téléphone refuse la lecture automatique). Le propriétaire n'est prévenu de rien (règle 1) :
+  il ne relit que ce qu'il a enregistré (`noel_thanks_mine`). Aperçu : « 👀 Voir ce que verra celui qui offre ». Pas de merci sur « Participer » (pas encore).
+- Base : table fermée `noel_thanks` (une ligne par liste, jamais effacée, journalisée ; retirer = colonnes à null). Audio 500 o à 250 Ko (webm, mp4, ogg, mpeg),
+  GIF 500 o à 700 Ko (signature `GIF8`) : le serveur relaie 1 Mo au plus, donc deux envois séparés (`noel_thanks_save(p_member, p_kind, p_data, p_mime)`,
+  20 par heure et par liste). Chaque version a un identifiant au hasard ; `noel_thanks(p_member)` ne le donne qu'à qui OFFRE quelque chose sur cette liste
+  (`noel_i_offer`), sinon réponse vide, comme une liste sans merci. `noel_thanks_get(id)` : clé de service seule, jamais relayée ; le serveur sert `/merci/<id>`
+  (`serveThanks`). La CSP autorise `media-src 'self' blob:`. La page télécharge le son et le joue depuis la mémoire (Safari lit mal un son sans « Range »).
+- Choix d'implémentation : GIF pris dans la galerie du téléphone (pas de recherche Giphy : service extérieur, clé, CSP). À proposer à Dorian si on veut une recherche.
+  Le format d'enregistrement dépend du navigateur (`MediaRecorder` : webm sur Android et ordinateur, mp4 sur iPhone). Essai : `supabase/tests/merci.sql` (passé sur PGlite).
+  Jamais essayé sur un vrai téléphone (micro, lecture automatique, GIF de la galerie).
 
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
@@ -403,6 +430,11 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Deuxième lot (3 décembre, page `fcad9b6`) : `plein-ecran` (fond de page = thème de la liste, `syncBg`), `accroches` (l'éditeur accroche
   les stickers et en pose de nouveaux accrochés ; sans la clé, éditeur figé `edit fixe` comme avant ; les stickers déjà accrochés s'affichent pour tous).
   Pour tous : revue UI v2 (corrections et écrans), « Mode gestion ». `createur` était déjà une clé.
+- Fenêtre « 🧪 Nouveautés à tester » (6 décembre 2026, demande de Dorian) : à l'ouverture, chaque VRAI bêta-testeur voit les entrées de `FEATURES` pas encore
+  validées et pas encore montrées sur cet appareil (`betaPending`, `localStorage` `bvu` = `clé:v`), avec le texte de leur entrée de `NEWS` (`d`) et un bouton
+  « 💬 Faire un retour » qui ouvre `#idee` prérempli (`ideeTxt`). Avant « Quoi de neuf ? » et « Depuis ta dernière visite ». Une nouveauté en test modifiée
+  Les bêta-testeurs ont aussi sur l'accueil une pastille « 🧪 Suggestion / retour » (`.betapill`, à côté du compte à rebours, discrète pour ne pas ajouter un bandeau de plus) vers `#idee`.
+  après coup : mettre `v:2` (puis 3…) sur son entrée de `FEATURES` pour la remontrer. Pas en « Voir le site comme… ».
 - **Toute nouveauté visible par la famille : une clé EN HAUT de `FEATURES`, `feat("clé")` sur CHACUN de ses points d'entrée, et son entrée
   de `NEWS` avec `f:"clé"`.** Une nouveauté qui change la base (migration) est en production pour tous côté serveur : elle ne doit rien
   changer pour ceux qui ne la voient pas. Essai : `supabase/tests/beta.sql`.

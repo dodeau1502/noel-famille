@@ -728,6 +728,19 @@
   .suggs .answer{border-left:3px solid var(--main); padding:2px 0 2px 10px; margin-top:8px}
   .prow small .new{color:var(--main)}
   .bravo{margin-top:12px}
+  /* Réactions sous une liste : six émojis, le compteur en dessous (clé bêta « reactions ») */
+  .rx{display:flex; justify-content:center; gap:6px; margin-top:16px}
+  .rx-b{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; flex:1 1 0; min-width:0; max-width:64px; min-height:64px; padding:6px 0 5px; border-radius:16px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:transform .12s, border-color .15s, background .15s}
+  .rx-b .e{font-size:1.55rem; line-height:1.1}
+  .rx-b .n{min-height:1em; font-size:.82rem; font-weight:800; line-height:1; color:var(--muted)}
+  .rx-b[aria-pressed="true"]{border-color:var(--main); background:var(--soft)}
+  .rx-b[aria-pressed="true"] .n{color:var(--main)}
+  .rx-b:active{transform:scale(.92)}
+  .rx-b:focus-visible{outline:3px solid var(--main); outline-offset:2px}
+  .rx.own .rx-b{flex:0 0 auto; max-width:none; min-height:56px; padding:6px 16px; cursor:default}
+  .rx.own + .bravo{margin-top:8px}
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  @media (hover:hover){ button.rx-b:hover{border-color:var(--main)} }
   .btn.wish{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 30%,var(--surface)),color-mix(in srgb,var(--red) 18%,var(--surface))); color:var(--ink); border:1px solid var(--line)}
   /* Tuile d'une personne le jour de son anniversaire : confettis doux qui tombent derrière le contenu */
   .person.bdtoday{position:relative; isolation:isolate; overflow:hidden; border-color:var(--gold)}
@@ -779,6 +792,13 @@
   .gift.mini .top > .txt,[data-grid] .gift.mini .top > .txt,.pal.fixe:not([data-grid]) .gift.mini:not(.big) .top > .txt{padding:0; gap:2px}
   .gift.mini h3{font-size:.98rem}
   .gift.mini .by{color:var(--muted); font-size:.9rem; font-weight:600}
+  /* Ce que j'offre : bloc vert à part, sous les idées libres et au-dessus de « Déjà pris » */
+  .offerblock{margin-top:20px}
+  .offerblock > h2.ofh{display:flex; align-items:center; gap:8px; margin:0 0 10px; color:var(--main)}
+  .gift.byme.mini{opacity:1; background:var(--soft); box-shadow:inset 5px 0 0 var(--main); border:1.5px solid color-mix(in srgb,var(--main) 40%,var(--line))}
+  .gift.byme.mini .by.ok{color:var(--main); font-weight:800}
+  .gift.byme.mini .acts{display:flex; flex-direction:row; padding:0 14px 4px 18px; margin-top:-4px}
+  .gift.byme.mini .acts > .link{flex:0 0 auto; min-height:44px; padding:0; font-size:.92rem}
   .pal.fixe .gift.mini .acts,.gift.mini .acts{min-height:0; padding:0 12px 10px}
   .gift.mini.taken .img,.gift.mini.taken .txt{opacity:1}
 
@@ -881,6 +901,12 @@
   .ouvprev-x{width:100%; margin-top:12px; background:var(--bg)}
   /* « Quoi de neuf ? » : tiroir montré une fois après une mise à jour (NEWS, store « vu ») */
   .wn{position:fixed; inset:0; z-index:20; display:flex; align-items:flex-end; justify-content:center; background:#0008; animation:wnFade .2s ease}
+  .thxgif{display:block; max-width:100%; max-height:46vh; margin:0 auto; border-radius:16px}
+  .thxbig{font-size:4.5rem; line-height:1.4}
+  .thxrec{display:flex; align-items:center; gap:8px; margin:0; font-size:1.1rem}
+  .thxdot{width:14px; height:14px; border-radius:50%; background:var(--err); animation:thxp 1s infinite}
+  @keyframes thxp{50%{opacity:.25}}
+  @media (prefers-reduced-motion:reduce){ .thxdot{animation:none} }
   .wn-box{position:relative; width:100%; max-width:520px; max-height:min(88vh, 760px); display:flex; flex-direction:column; background:var(--bg); border-radius:24px 24px 0 0; overflow:hidden; box-shadow:0 -10px 40px #0005; animation:wnUp .32s cubic-bezier(.2,.9,.3,1.1)}
   .wn-head{position:relative; padding:18px 60px 10px 20px}
   [data-season="noel"] .wn-head::before{content:""; position:absolute; left:0; right:0; top:0; height:4px; background:repeating-linear-gradient(-45deg,var(--red) 0 8px,#f6f3ea 8px 16px)}
@@ -1105,6 +1131,8 @@
   .person .ava{width:50px; height:50px; font-size:1.55rem}
   .person b{font-size:1.04rem}
   .person:has(.cap.none):not(.legend):not([data-pal]){border-style:dashed; background:transparent; box-shadow:none}
+  .betapill{display:inline-flex; align-items:center; min-height:44px; padding:6px 14px; border-radius:999px; border:1.5px dashed var(--gold); background:transparent; color:var(--ink); font:inherit; font-size:.9rem; font-weight:700; cursor:pointer}
+  .betapill:hover{background:var(--surface)}
   .occline{display:flex; align-items:center; gap:10px; width:100%; min-height:48px; padding:8px 14px; border-radius:14px; border:1.5px solid var(--line); border-left:4px solid var(--main); background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer}
   .occline > span:last-child{font-size:1.4rem; color:var(--muted)}
   .occline small{display:block; color:var(--muted); font-size:.88rem}
@@ -1213,6 +1241,7 @@
     main[data-r="liste"] > details.card,main[data-r="liste"] > .hint,main[data-r="liste"] > .listsum{max-width:760px; margin-left:auto; margin-right:auto}
     main[data-r="liste"] > .tribar{max-width:760px}
     main[data-r="liste"] > .askbox{flex:1 1 100%}
+    main[data-r="liste"] > .rx{flex:1 1 100%; max-width:520px; margin-left:auto; margin-right:auto}
     main[data-r="accueil"] > .askbar{max-width:720px}
     .gifts{grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px}
     .pal.styled:not(.fixe){padding:22px}
@@ -1286,7 +1315,7 @@
   :root[data-simple] h2,:root[data-simple] .sec{font-size:1.05rem; letter-spacing:.03em}
   :root[data-simple] .person.bdtoday::before{content:none}
   /* Ce qui se déplie : un chevron, pour qu'on voie que ça s'ouvre */
-  .prec > summary::after,details.fold > summary::after{content:"▾"; margin-left:auto; color:var(--muted); transition:transform .15s}
+  .prec > summary::after,details.fold > summary::after{content:"▾"; margin-left:auto; flex:none; font-size:1.1rem; color:var(--muted); transform:none; transition:transform .15s}
   .prec[open] > summary::after,details.fold[open] > summary::after{transform:rotate(180deg)}
   /* Champ date natif : suit le thème */
   input[type=date]{color-scheme:inherit; min-height:52px; padding:10px 14px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); font:inherit}
@@ -1398,11 +1427,11 @@ const offKey = (fn, args) => "off:" + fn + ":" + (args.p_member || "");
 function offClear(){ try{ Object.keys(localStorage).filter(k => k.startsWith("off:")).forEach(k => localStorage.removeItem(k)); }catch(e){} }
 // Lectures, et actions qui ne touchent qu'aux cadeaux ou aux messages : noel_faces (photos, prénoms, styles des listes, bêta, mode simple)
 // n'en dépend pas. Toute autre fonction peut le changer : il sera relu au prochain chargement.
-const READS = new Set([...OFF_READ, "noel_news", "noel_seen", "noel_trash", "noel_style_likes", "noel_birthday_wishes", "noel_souvenirs",
+const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_thanks_save", "noel_news", "noel_seen", "noel_trash", "noel_style_likes", "noel_birthday_wishes", "noel_souvenirs",
   "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
-  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen"]);
+  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -1555,6 +1584,8 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"merci", e:"🎙️", t:"Un merci en voix et en GIF, pour ceux qui offrent (dans le profil)"},
+  {k:"reactions", e:"😍", t:"Plus de réactions sous une liste, avec leurs compteurs"},
   {k:"demande", e:"🙏", t:"Demander plus d'idées sur la liste de quelqu'un (sans dire qui)"},
   {k:"enligne", e:"🟢", t:"Qui est en ligne en ce moment (sur l'accueil)"},
   {k:"total", e:"💶", t:"Le total de sa liste, et des « très envie » (en bas de « Ma liste »)"},
@@ -1784,6 +1815,12 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:18, date:"Décembre 2026", items:[
+    {f:"merci", e:"🎙️", t:"Dis merci d'avance", d:"Enregistre ta voix et choisis un GIF. Quand quelqu'un prend un cadeau de ta liste, c'est lui qui les entend et les voit. Toi, tu ne sais toujours pas qui a pris quoi.", go:"merci", who:"list", o:["🎙️", "🎞️", "💚"]},
+  ]},
+  {n:17, date:"Décembre 2026", items:[
+    {f:"reactions", e:"😍", t:"Plus de réactions", d:"En bas d'une liste décorée, choisis ton émoji : 😍 🎉 👏 😂 🔥 💚. Le nombre de réactions s'affiche en dessous.", o:["😍", "🎉", "👏"]},
+  ]},
   {n:16, date:"Décembre 2026", items:[
     {f:"demande", e:"🙏", t:"Demander plus d'idées", d:"Tu ne trouves pas ton bonheur sur la liste de quelqu'un ? En bas de sa liste, demande-lui plus d'idées : la personne ne saura pas que c'est toi.", o:["💡", "🎁", "🤫"]},
   ]},
@@ -1880,7 +1917,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 16;
+const NEWS_QUIET = 18;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -1953,6 +1990,39 @@ function newsOpen(all){
   w.querySelector(".wn-foot .btn").focus({preventScroll:true});
 }
 // Après le chargement d'un écran : pas pendant une saisie ni dans l'éditeur, pour ne rien interrompre
+/* ---------- Bêta-testeurs : à chaque ouverture, ce qui est NOUVEAU à tester (FEATURES pas encore validées, jamais montrées sur cet appareil) ----------
+   Une nouveauté en test modifiée après coup : ajouter/monter `v` dans son entrée de FEATURES pour la remontrer. Seuls les vrais bêta-testeurs
+   (réglage du profil), jamais « Voir le site comme… ». Les retours partent par #idee (noel_suggest). */
+const betaPending = () => !asMode && betaOn && !!home ? FEATURES.filter(f => !featsOn.has(f.k) && !jsonSet("bvu").has(f.k + ":" + (f.v || 1))) : [];
+function betaOpen(){
+  const todo = betaPending(); if(!todo.length || document.querySelector(".wn")) return false;
+  const w = document.createElement("div");
+  w.className = "wn";
+  const more = it => { const n = NEWS.flatMap(u => u.items).find(x => x.f === it.k); return n && n.d ? n.d : ""; };
+  w.innerHTML = `<div class="wn-box" role="dialog" aria-modal="true" aria-labelledby="wn-t">
+    <header class="wn-head"><h2 id="wn-t"><span aria-hidden="true">🧪</span> ${todo.length > 1 ? "Nouveautés" : "Nouveauté"} à tester</h2>
+      <p>Tu es bêta-testeur : ${todo.length > 1 ? "voici de nouvelles fonctions" : "voici une nouvelle fonction"} à essayer en avance. Dis-nous ce que tu en penses !</p>
+      <button type="button" class="wn-x" data-wn-close aria-label="Fermer">×</button></header>
+    <div class="wn-body">${todo.slice(0, 6).map((it, i) => `<div class="wn-item" style="--i:${i}; --tint:${WN_TINTS[i % WN_TINTS.length]}"><span class="wn-ico" aria-hidden="true">${esc(it.e)}</span>
+      <div><b>${esc(it.t)}</b>${more(it) ? `<p>${esc(more(it))}</p>` : ""}</div></div>`).join("")}${todo.length > 6 ? `<p class="muted">Et ${todo.length - 6} autres, à retrouver dans Profil → Quoi de neuf ?</p>` : ""}</div>
+    <div class="wn-foot"><button type="button" class="btn" data-wn-fb>💬 Faire un retour</button><button type="button" class="btn ghost" data-wn-close>Je vais tester</button></div></div>`;
+  const v = jsonSet("bvu"); todo.forEach(f => v.add(f.k + ":" + (f.v || 1))); store.set("bvu", JSON.stringify([...v]));
+  const oldOverflow = document.body.style.overflow;
+  const close = fb => {
+    if(!w.isConnected) return;
+    w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
+    if(fb === true){ ideeTxt = "🧪 Retour sur " + todo.slice(0, 3).map(f => "« " + f.t.replace(/ \(.*$/, "") + " »").join(", ") + " : "; return go("idee"); }
+    newsMaybe(); sinceMaybe();
+  };
+  const key = e => { if(e.key === "Escape") close(); };
+  w.addEventListener("click", e => { if(e.target.closest("[data-wn-fb]")) return close(true); if(e.target === w || e.target.closest("[data-wn-close]")) close(); });
+  document.addEventListener("keydown", key);
+  document.body.style.overflow = "hidden";
+  document.body.append(w);
+  w.querySelector(".wn-foot .btn").focus({preventScroll:true});
+  return true;
+}
+const betaMaybe = () => { const r = route(); if(!betaPending().length || /^(ajouter|modifier|style|famille|code)/.test(r)) return false; setTimeout(betaOpen, 300); return true; };
 const newsMaybe = () => { const r = route(); if(wnAny() && !/^(ajouter|modifier|style|famille|code)/.test(r)) setTimeout(() => newsOpen(false), 400); };
 /* ---------- « Depuis ta dernière visite » ----------
    Fenêtre à l'arrivée (choix de Dorian), seulement s'il s'est passé quelque chose : noel_since (migration 2026-12-22-noel-depuis) compte
@@ -2406,7 +2476,7 @@ function homeView(){
   // Ma liste a une occasion ouverte (crémaillère, mariage…) : un mot pour y ajouter des idées
   const myOcc = me.hasList !== false && occOk(me.occasion) ? `<button type="button" class="occline" data-go="ajouter"><span class="grow"><b>${esc(occLabel(me.occasion))}</b><small>Ajoute des idées pour l'occasion</small></span><span aria-hidden="true">›</span></button>` : "";
   if(here === null) hereSoon();
-  return `<div class="hello"><div><h1>${hi}</h1><div class="hrow">${top}${hereHtml()}</div></div>${SCENE}</div>
+  return `<div class="hello"><div><h1>${hi}</h1><div class="hrow">${top}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div></div>${SCENE}</div>
   ${errHtml()}
   ${feteHtml(people)}
   ${myOcc}
@@ -2629,6 +2699,7 @@ function profileView(){
       ${myLogin ? `<p class="muted">Pour te connecter, ton identifiant reste <b>${esc(myLogin)}</b>.</p>` : ""}
       ${actions("Enregistrer")}</form>`}
     ${[{id:me.id, name:me.name, birth:me.birth}, ...managed()].map(birth).join("")}
+    ${feat("merci") ? mineOrManaged().map(m => `<button type="button" class="prow" data-go="${m.id === me.id ? "merci" : "merci/" + m.id}"><span class="grow"><b>🎙️ Mon merci${m.id === me.id ? "" : " : " + esc(m.name)}</b><small>${m.id === me.id ? "Ta voix et un GIF, pour ceux qui t'offrent un cadeau" : "Pour sa liste"}</small></span>${CHEV}</button>`).join("") : ""}
     <button type="button" class="prow" data-go="code"><span class="grow"><b>Changer mon code</b><small>Ton code secret à 4 chiffres</small></span>${CHEV}</button>
   </section>
   ${simpleMode ? "" : ficheHtml()}
@@ -2741,7 +2812,7 @@ function tabsHtml(){
   const mineTo = noList ? kid && "liste/" + kid.id : own;
   const isMine = r === own || managed().some(m => r === "liste/" + m.id);
   const isBook = r.split("/")[0] === "livre";   // le livre des cadeaux : celui de ma liste (ou d'une liste gérée)
-  const here = pc ? (r.startsWith("ajouter") ? r : "·") : r === "offre" ? "offre" : isMine || isBook ? mineTo : ["profil","code","famille","idee","ecran","aide","beta","createur"].includes(r.split("/")[0]) ? "profil" : r === "" || r.startsWith("liste/") ? "" : "·";
+  const here = pc ? (r.startsWith("ajouter") ? r : "·") : r === "offre" ? "offre" : isMine || isBook ? mineTo : ["profil","code","famille","idee","ecran","aide","beta","createur","merci"].includes(r.split("/")[0]) ? "profil" : r === "" || r.startsWith("liste/") ? "" : "·";
   const tab = (to, label, pic, extra = "", cls = "") => `<button type="button"${cls ? ` class="${cls}"` : ""} data-go="${to}"${here === to ? ' aria-current="page"' : ""}${cls === "me" ? ` aria-label="${label}"` : ""}>${pic}<span>${label}</span>${extra}</button>`;
   // Pastille de « J'offre » : ce qu'il me reste à acheter (ce que j'offre seul, ou dont je m'occupe de l'achat, pas encore coché « acheté »)
   const n = home.offering.filter(o => !o.removed && !o.received && (o.amount == null || o.buyer) && !o.bought).length;
@@ -2802,6 +2873,14 @@ function giftHtml(g, mine, st, sel = -2){
 // « Modifier ce cadeau » de l'administrateur ou du gestionnaire sur la liste d'un autre : un crayon posé sur le coin de la photo, hors du flux,
 // pour que la carte garde la même hauteur que chez les autres (sinon les stickers tombent ailleurs).
 const admEdit = g => `<button type="button" class="admedit" data-go="modifier/${g.id}/${list.member.id}" aria-label="Modifier ce cadeau" title="Modifier ce cadeau">✏️</button>`;
+// Ce que J'offre (liste d'un autre) : comme les cadeaux pris par les autres, il descend en bas de la liste (plus au milieu des idées libres),
+// mais dans son propre bloc vert, toujours ouvert : une ligne avec la photo, « ✓ C'est toi qui l'offres », et de quoi le retrouver ou le retirer.
+function offerRowHtml(g, st, sel = -2){
+  const url = webUrl(g.url), tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
+  const editBtn = admOn() ? admEdit(g) : "";
+  return `<li class="gift byme mini"><${tag} class="top" data-anc="g${g.id}"${href}>${picture(g.image, "", cleanDeco(g.deco).em)}<div class="txt"><h3>${esc(g.title)}</h3><span class="by ok">✓ C'est toi qui l'offres</span></div>${st ? stkAt(st, "g" + g.id, sel) : ""}</${tag}>
+    <div class="acts"><button type="button" class="link" data-release="${g.id}">Je ne l'offre plus</button></div>${editBtn}</li>`;
+}
 // Déjà pris (liste d'un autre) : une ligne grisée, la photo en petit et qui l'offre
 function miniHtml(g, st, sel = -2){
   const url = webUrl(g.url), tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
@@ -2910,7 +2989,7 @@ function listView(over, sel){
   // Pris par un autre (jamais une idée « à plusieurs », jamais sur sa propre liste) : à part, tout en bas, sous « Déjà pris »
   // Éditeur : toujours l'ordre du propriétaire, sans « Déjà pris » (les stickers s'accrochent sans rien savoir des réservations)
   const own = mine || edit, gone = g => !own && g.taken && !g.mine && !g.multi;
-  const gifts = own ? all : all.filter(g => !gone(g)).sort((a, b) => !!b.top - !!a.top), done = own ? [] : all.filter(gone);
+  const gifts = own ? all : all.filter(g => !gone(g) && !g.mine).sort((a, b) => !!b.top - !!a.top), done = own ? [] : all.filter(gone), offered = own ? [] : all.filter(g => g.mine);
   const st = over ? over : legView(id, styleOf(id)), canStyle = !over && (mine || manage) && !simpleMode, au = over ? null : auraOf(id);
   trailOn = !!(au && au.x);
   if(!over && !mine && !manage && !prev && st.ou && !opened_.get("ouv" + id)){
@@ -2952,16 +3031,16 @@ function listView(over, sel){
   ${over ? "" : errHtml()}
   ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? (feat("accroches") ? "edit" : "edit fixe") : "")}
   <div class="cvz" data-anc="cv">${coverHtml(st)}
-  <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${title}</h1>${auraTitle(au)}${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}${!mine && !over && !prev ? ` · <b class="free">${freeText(list.gifts.filter(g => g.multi || !g.taken).length)}</b>` : ""}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
+  <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${title}</h1>${auraTitle(au)}${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}${!mine && !over && !prev ? ` · <b class="free">${freeText(list.gifts.filter(g => (g.multi || !g.taken) && !g.mine).length)}</b>` : ""}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}
   ${voeuxHtml(st)}${stkAt(st, "cv", ssel)}</div>${postits(st, "cv", ssel)}
-  ${list.gifts.length ? body + (done.length ? `<details class="donefold" data-k="done${id}"${opened.has("done" + id) ? " open" : ""}><summary><span aria-hidden="true">✓</span><span class="grow">Déjà pris · ${done.length}</span></summary><ul class="gifts">${done.map(g => miniHtml(g, st)).join("")}</ul></details>` : "") : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
+  ${list.gifts.length ? body + (offered.length ? `<section class="offerblock" aria-labelledby="ofh${id}"><h2 class="sec ofh" id="ofh${id}">Tu offres · ${offered.length}</h2><ul class="gifts">${offered.map(g => offerRowHtml(g, st, ssel)).join("")}</ul></section>` : "") + (done.length ? `<details class="donefold" data-k="done${id}"${opened.has("done" + id) ? " open" : ""}><summary><span aria-hidden="true">✓</span><span class="grow">Déjà pris · ${done.length}</span></summary><ul class="gifts">${done.map(g => miniHtml(g, st)).join("")}</ul></details>` : "") : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
   ${signatureHtml(st)}
   ${stickersHtml(st, edit ? sel : -2)}
   </div>
   ${over ? "" : wishHtml(mine, manage)}
-  ${over ? "" : askHtml()}
   ${over ? "" : likeHtml(st, mine || manage)}
+  ${over ? "" : askHtml()}
   ${(() => { const g = !mine && !over && !manage && home.me.admin && !simpleMode ? `<button type="button" class="link" data-gestion aria-pressed="${gestion}">🛠️ ${gestion ? "Quitter le mode gestion" : "Mode gestion"}</button>` : "";
     return g || copy ? `<p class="listfoot">${copy}${g}</p>` : ""; })()}
   ${(mine || manage) && !over ? sumHtml(mine) : ""}
@@ -3087,8 +3166,26 @@ function triView(){
 // « Bravo pour la déco » : un seul bouton, sans texte, SOUS le cadre décoré (rien qui dépende de qui regarde dans .pal).
 // Porte sur la liste, jamais sur un cadeau : aucun lien avec les réservations (règle 1). Le propriétaire et qui gère la liste voient les prénoms.
 const andList = a => a.length > 1 ? a.slice(0, -1).join(", ") + " et " + a[a.length - 1] : a.join("");
+/* Réactions sous une liste (clé bêta « reactions », migration 2027-01-06-noel-reactions) : au lieu du seul « 🤍 Bravo pour la déco », six émojis,
+   chacun avec son compteur en dessous ; on peut en mettre plusieurs et les retirer. Même règles que « Bravo » : porte sur la liste, jamais sur
+   un cadeau (règle 1) ; liste décorée ; la personne (et qui gère) voit les nombres et les prénoms, les autres les nombres et leurs propres choix.
+   REACTS est en double avec noel_react (la migration). */
+const REACTS = ["💚", "😍", "🎉", "👏", "😂", "🔥"], REACT_NAME = {"💚":"J'aime", "😍":"J'adore", "🎉":"Bravo", "👏":"Chapeau", "😂":"Haha", "🔥":"Génial"};
+function rxHtml(st, own){
+  const c = likes.counts || {}, mine = likes.mine || [];
+  if(own){
+    const on = REACTS.filter(e => c[e]), names = likes.names || [];
+    return on.length ? `<div class="rx own" role="group" aria-label="Réactions à ${list.mine ? "ta" : "sa"} liste">${on.map(e => `<span class="rx-b"><span class="e" aria-hidden="true">${e}</span><span class="n">${c[e]}</span><span class="sr">${REACT_NAME[e]}</span></span>`).join("")}</div>
+      ${names.length ? `<p class="bravo"><b>${andList(names.map(vb))}</b> ${names.length > 1 ? "ont réagi" : "a réagi"} à ${list.mine ? "ta" : "sa"} liste</p>` : ""}` : "";
+  }
+  if(!isStyled(st) || !list.gifts.length) return "";
+  return `<div class="rx" role="group" aria-label="Réagir à la liste">${REACTS.map(e => { const on = mine.includes(e);
+    return `<button type="button" class="rx-b" data-react="${e}" data-rxv="${on ? 0 : 1}" aria-pressed="${on}" aria-label="${REACT_NAME[e]}${c[e] ? ", " + c[e] : ""}"><span class="e" aria-hidden="true">${e}</span><span class="n" aria-hidden="true">${c[e] || ""}</span></button>`; }).join("")}</div>`;
+}
 function likeHtml(st, own){
   if(!likes || likes.error) return "";
+  if(feat("reactions") && likes.counts) return rxHtml(st, own);
+  if(own) return likes.count ? `<p class="bravo">💚 <b>${andList((likes.names || []).map(vb))}</b> ${likes.count > 1 ? "aiment" : "aime"} ${list.mine ? "ta" : "sa"} déco</p>` : "";
   if(own) return likes.count ? `<p class="bravo">💚 <b>${andList((likes.names || []).map(vb))}</b> ${likes.count > 1 ? "aiment" : "aime"} ${list.mine ? "ta" : "sa"} déco</p>` : "";
   if(!isStyled(st) || !list.gifts.length) return "";
   return `<button type="button" class="btn ghost bravo" data-like="${likes.mine ? 0 : 1}" aria-pressed="${!!likes.mine}">${likes.mine ? "💚 Tu as dit bravo pour la déco" : "🤍 Bravo pour la déco !"}</button>`;
@@ -3707,6 +3804,143 @@ const ideeView = () => `${backBtn("profil", "Profil")}<h1>Une suggestion pour le
   ${mySuggs && mySuggs.length ? `<h2>Tes suggestions</h2>
     <ul class="suggs">${mySuggs.map(x => `<li class="card"><p class="muted">${esc(dateFr(x.at))}</p><p class="body">${esc(x.body)}</p>
       ${x.reply ? `<div class="answer"><p class="muted"><b>💬 Réponse de Dorian</b></p><p class="body">${esc(x.reply)}</p></div>` : `<p class="muted">Pas encore de réponse.</p>`}</li>`).join("")}</ul>` : ""}`;
+/* ---------- « 🎙️ Mon merci » (#merci, #merci/<id> pour une liste gérée ; migration 2027-01-07-noel-merci ; clé bêta « merci ») ----------
+   Un petit mot vocal (20 s) et un GIF, enregistrés à l'avance. Quand quelqu'un prend un cadeau de ma liste, CE SONT LUI qui l'entend et le voit
+   (thxShow) ; moi je ne suis prévenu de rien (règle 1). Audio et GIF partent séparément (le serveur relaie 1 Mo au plus). */
+const THX_GIF_MAX = 700000, THX_SEC = 20;
+let thx = {key:null, mine:null, rec:null, state:"", sec:0, msg:""};
+const thxMid = () => { const r = route().split("/"); return r[1] ? +r[1] : home.me.id; };
+const thxUrl = id => location.origin + "/merci/" + id;
+const thxBlobs = new Map();
+// Safari lit mal un son servi sans « Range » : on télécharge le son et on le joue depuis la mémoire
+const thxBlob = id => { if(!thxBlobs.has(id)) thxBlobs.set(id, fetch(thxUrl(id)).then(r => r.ok ? r.blob() : Promise.reject()).then(b => URL.createObjectURL(b))); return thxBlobs.get(id); };
+const b64of = blob => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = ko; r.readAsDataURL(blob); });
+async function thxLoad(){
+  const mid = thxMid(), key = String(mid);
+  if(thx.key === key) return;
+  thx = {key, mine:null, rec:null, state:"", sec:0, msg:""};
+  try{ thx.mine = await api("noel_thanks_mine", {p_member:mid}); }catch(e){ thx.mine = {audio:null, gif:null}; thx.msg = "Je n'ai pas pu relire ton merci."; }
+  if(route().startsWith("merci")) render();
+}
+function merciView(){
+  thxLoad();
+  const mid = thxMid(), mine = thx.mine, who = mid === home.me.id ? "ta liste" : "la liste de " + ((managed().find(m => m.id === mid) || {}).name || "cet enfant");
+  const back = backBtn("profil", "Profil");
+  if(!mine) return `${back}<h1>🎙️ Mon merci</h1><p class="muted">Un instant…</p>`;
+  const rec = thx.rec, canRec = typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices;
+  let voice;
+  if(thx.state === "rec") voice = `<p class="thxrec"><span class="thxdot" aria-hidden="true"></span> Je t'écoute… <b data-thxsec>${thx.sec} s</b></p>
+    <button type="button" class="btn" data-merci="stop">⏹ Terminer</button>`;
+  else if(rec) voice = `<audio controls preload="auto" src="${esc(rec.url)}" style="width:100%"></audio>
+    <div class="row"><button type="button" class="btn" data-merci="keep">💚 Garder ce mot</button><button type="button" class="btn ghost" data-merci="redo">Refaire</button></div>`;
+  else if(mine.audio) voice = `<audio controls preload="none" data-thxplay="${esc(mine.audio)}" style="width:100%"></audio>
+    <div class="row"><button type="button" class="btn ghost" data-merci="start">🎙️ Refaire</button><button type="button" class="btn danger" data-merci="audioclear">Retirer</button></div>`;
+  else voice = canRec ? `<button type="button" class="btn" data-merci="start">🎙️ Enregistrer mon merci</button><p class="muted">20 secondes au plus. Dis juste « Merci ! » avec ta voix.</p>`
+    : `<p class="muted">Ce téléphone ne permet pas d'enregistrer ici.</p>`;
+  const gif = mine.gif ? `<img class="thxgif" src="${esc(thxUrl(mine.gif))}" alt="Ton GIF de remerciement">
+    <div class="row"><label class="btn ghost thxpick">Changer<input type="file" accept="image/gif" data-thxgif hidden></label><button type="button" class="btn danger" data-merci="gifclear">Retirer</button></div>`
+    : `<label class="btn thxpick">🎞️ Choisir un GIF<input type="file" accept="image/gif" data-thxgif hidden></label>
+       <p class="muted">Un GIF « merci » rangé dans ta galerie (il doit peser moins de 700 Ko).</p>`;
+  return `${back}<h1>🎙️ Mon merci</h1>
+  <p class="muted">Quand quelqu'un prend un cadeau sur ${esc(who)}, il entend ton mot et voit ton GIF. <b>Toi, tu ne sais jamais qui a pris quoi</b> : la surprise est gardée.</p>
+  ${thx.msg ? `<p class="err" role="alert">${esc(thx.msg)}</p>` : ""}
+  <h2>Ma voix</h2><section class="card" style="display:flex; flex-direction:column; gap:12px">${voice}</section>
+  <h2>Mon GIF</h2><section class="card" style="display:flex; flex-direction:column; gap:12px">${gif}</section>
+  ${mine.audio || mine.gif ? `<button type="button" class="btn ghost" data-merci="test">👀 Voir ce que verra celui qui offre</button>` : ""}`;
+}
+// Le son déjà enregistré se charge au dessin de l'écran
+function thxAfterPaint(){
+  const a = app.querySelector("audio[data-thxplay]");
+  if(a && !a.src) thxBlob(a.dataset.thxplay).then(u => { a.src = u; }).catch(()=>{});
+}
+let thxRecorder = null, thxTimer = 0;
+async function thxStart(){
+  thx.msg = "";
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+    const mr = new MediaRecorder(stream, mime ? {mimeType:mime, audioBitsPerSecond:24000} : undefined), parts = [];
+    mr.ondataavailable = e => { if(e.data && e.data.size) parts.push(e.data); };
+    mr.onstop = () => {
+      stream.getTracks().forEach(t => t.stop()); clearInterval(thxTimer); thxRecorder = null;
+      const type = (mr.mimeType || mime || "audio/webm").split(";")[0], blob = new Blob(parts, {type});
+      thx.state = ""; thx.rec = blob.size > 500 ? {blob, type, url:URL.createObjectURL(blob)} : null;
+      if(!thx.rec) thx.msg = "Je n'ai rien entendu. Réessaie.";
+      if(route().startsWith("merci")) render();
+    };
+    thxRecorder = mr; thx.state = "rec"; thx.sec = 0; thx.rec = null; mr.start(); render();
+    thxTimer = setInterval(() => {
+      thx.sec++; const b = app.querySelector("[data-thxsec]"); if(b) b.textContent = thx.sec + " s";
+      if(thx.sec >= THX_SEC && mr.state === "recording") mr.stop();
+    }, 1000);
+  }catch(e){ thx.state = ""; thx.msg = "Je n'ai pas accès au micro. Autorise-le dans les réglages du navigateur, puis réessaie."; render(); }
+}
+async function thxSave(kind, blob, mime){
+  const mid = thxMid(), ok = ["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg"].includes(mime);
+  if(kind === "audio" && blob && !ok){ thx.msg = "Ce téléphone enregistre dans un format que le site ne garde pas."; return render(); }
+  try{
+    await api("noel_thanks_save", {p_member:mid === home.me.id ? null : mid, p_kind:kind, p_data:blob ? await b64of(blob) : "", p_mime:mime || ""});
+    thx.mine = await api("noel_thanks_mine", {p_member:mid}); thx.rec = null; thx.msg = "";
+    toast(blob ? "C'est enregistré 💚" : "C'est retiré");
+  }catch(e){ thx.msg = e.code === "throttled" ? "Trop d'essais : réessaie dans un moment." : e.code === "invalid" ? "Ce fichier est trop gros ou ne convient pas." : "Ça n'a pas marché. Réessaie."; }
+  render();
+}
+app.addEventListener("click", e => {
+  const t = e.target.closest("button[data-merci]"); if(!t || !feat("merci")) return;
+  const k = t.dataset.merci;
+  if(k === "start") return thxStart();
+  if(k === "stop") return thxRecorder && thxRecorder.state === "recording" && thxRecorder.stop();
+  if(k === "redo"){ thx.rec = null; thx.msg = ""; return thxStart(); }
+  if(k === "keep" && thx.rec) return thxSave("audio", thx.rec.blob, thx.rec.type);
+  if(k === "audioclear") return thxSave("audio", null);
+  if(k === "gifclear") return thxSave("gif", null);
+  if(k === "test") return thxShow(thx.mine, "Aperçu : voilà ce que verra celui qui offre.");
+});
+app.addEventListener("change", e => {
+  const i = e.target.closest("input[data-thxgif]"); if(!i || !feat("merci")) return;
+  const f = i.files && i.files[0]; i.value = "";
+  if(!f) return;
+  if(f.type !== "image/gif"){ thx.msg = "Il faut un fichier GIF."; return render(); }
+  if(f.size > THX_GIF_MAX){ thx.msg = "Ce GIF est trop lourd (" + Math.round(f.size / 1000) + " Ko). Il en faut moins de 700."; return render(); }
+  thxSave("gif", f);
+});
+// La fenêtre de remerciement : montrée à celui qui vient de prendre un cadeau (ou en aperçu à qui a enregistré le merci)
+function thxShow(m, line){
+  if(!m || (!m.audio && !m.gif) || document.querySelector(".wn")) return;
+  const w = document.createElement("div");
+  w.className = "wn";
+  w.innerHTML = `<div class="wn-box thx" role="dialog" aria-modal="true" aria-labelledby="wn-t">
+    <header class="wn-head"><h2 id="wn-t">💚 Merci !</h2><p>${esc(line)}</p><button type="button" class="wn-x" data-wn-close aria-label="Fermer">×</button></header>
+    <div class="wn-body" style="text-align:center">${m.gif ? `<img class="thxgif" src="${esc(thxUrl(m.gif))}" alt="">` : `<div class="thxbig" aria-hidden="true">💚</div>`}
+      ${m.audio ? `<button type="button" class="btn ghost" data-thxagain>🔊 Écouter le merci</button>` : ""}</div>
+    <div class="wn-foot"><button type="button" class="btn" data-wn-close>OK</button></div></div>`;
+  let audio = null;
+  const stop = () => { if(audio){ audio.pause(); audio = null; } };
+  const play = async () => {
+    try{ stop(); audio = new Audio(await thxBlob(m.audio)); await audio.play(); }catch(e){}   // refusé par le téléphone : le bouton reste là
+  };
+  const oldOverflow = document.body.style.overflow;
+  const close = () => { stop(); w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); };
+  const key = e => { if(e.key === "Escape") close(); };
+  w.addEventListener("click", e => {
+    if(e.target === w || e.target.closest("[data-wn-close]")) return close();
+    if(e.target.closest("[data-thxagain]")) play();
+  });
+  document.addEventListener("keydown", key);
+  document.body.style.overflow = "hidden";
+  document.body.append(w);
+  w.querySelector(".wn-foot .btn").focus({preventScroll:true});
+  if(m.audio) play();
+}
+// Après « Je l'offre » : le merci de la personne, s'il y en a un (aucune erreur n'est montrée : le cadeau est pris dans tous les cas)
+async function thxAfterTake(ownerId, name){
+  if(!feat("merci")) return;
+  try{
+    const m = await api("noel_thanks", {p_member:ownerId});
+    if(m && (m.audio || m.gif)) thxShow(m, name + " te remercie !");
+  }catch(e){}
+}
+
 /* ---------- « ❓ Besoin d'aide ? » (#aide) : 4 réponses en gros caractères, et prévenir Dorian (par noel_suggest, lu dans #idee) ---------- */
 let aideTxt = "";
 function aideView(){
@@ -4054,6 +4288,7 @@ function render(){
   paint(offlineHtml() + asBar() + screen(r) + tabsHtml());
   if(burstPending){ const k = burstPending; burstPending = false; playEffect(k); }
   scratchInit(app, openGate);
+  if(feat("merci") && route().startsWith("merci")) thxAfterPaint();
   if(sdraft && typeof edAfterPaint === "function") edAfterPaint();   // éditeur : accrocher les stickers qui ne le sont pas encore
 }
 function openGate(id){ opened_.set("ouv" + id); burstPending = "doux"; render(); }
@@ -4210,6 +4445,7 @@ function screen(r){
   if(r === "code") return codeView();
   if(r === "idee") return ideeView();
   if(r === "aide" && feat("aide")) return aideView();
+  if(r.split("/")[0] === "merci" && feat("merci") && (r === "merci" ? home.me.hasList !== false : managed().some(m => m.id === +r.split("/")[1]))) return merciView();
   if(r === "beta" && home.me.admin) return betaView();
   if(r === "createur" && home.me.admin && feat("createur")) return createurView();
   if(r === "createur/stats" && home.me.admin) return statsView();
@@ -4259,7 +4495,7 @@ async function load(){
   const [sg, lk, bw, sv, ms, bf, mc, a, t, seen] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
-    isList && feat("bravo") ? api("noel_style_likes", {p_member:who}).catch(()=>null) : null,
+    isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
     // Vœux d'anniversaire : seulement le jour même (la base revérifie) ; un échec n'empêche jamais d'afficher la liste
     isList && feat("anniv") && birthIn(l.member && l.member.birth) === 0 ? api("noel_birthday_wishes", {p_member:who}).catch(()=>null) : null,
     // Livre des cadeaux : souvenirs des cadeaux reçus (la personne et qui gère sa liste)
@@ -4349,7 +4585,7 @@ async function show(){
     }
     if(r === "favori"){ render(); await loadFav().catch(()=>{}); }
     render(); window.scrollTo(0,0);
-    newsMaybe(); sinceMaybe(); nudgeMaybe();
+    if(!betaMaybe()){ newsMaybe(); sinceMaybe(); } nudgeMaybe();
     if(r.startsWith("ajouter") && draft) loadPool(draft.owner || home.me.id);
   }catch(e){
     if(e.code === "denied") return go("");
@@ -4613,7 +4849,9 @@ app.addEventListener("click", async e=>{
   if("mrestore" in d) return run(()=>api("noel_admin_member_restore", {p_member:+d.mrestore}));
   if("take" in d){
     const g = list && list.gifts.find(x => x.id === +d.take), what = g ? `« ${g.title.length > 30 ? g.title.slice(0, 28).trim() + "…" : g.title} »` : "ce cadeau";
-    return run(()=>api("noel_take", {p_gift:+d.take}), `Noté : tu offres ${what}`, +d.take);
+    const ow = list && list.member, pris = {ok:false};
+    await run(async()=>{ await api("noel_take", {p_gift:+d.take}); pris.ok = true; }, `Noté : tu offres ${what}`, +d.take);
+    return pris.ok && ow && !list.mine ? thxAfterTake(ow.id, ow.name) : undefined;
   }
   if("bpage" in d) return bookGo(+d.bpage);
   if("souvedit" in d){ bookEdit = +d.souvedit; render(); const t = app.querySelector("[data-souvform] textarea"); if(t) t.focus(); return; }
@@ -4623,6 +4861,15 @@ app.addEventListener("click", async e=>{
     return run(()=>api("noel_ask_ideas", {p_member:m.id, p_on:on}), on ? "Demande envoyée 🙏" : "Demande annulée", on ? () => api("noel_ask_ideas", {p_member:m.id, p_on:false}) : null);
   }
   if("askseen" in d) return run(()=>api("noel_idea_asks_seen", {p_member:+d.askseen}), "C'est noté ✓");
+  if("react" in d){
+    if(busy) return;
+    const e = d.react, on = d.rxv === "1", m = list.member.id, c = likes.counts || (likes.counts = {});
+    // On le voit tout de suite ; la base confirme ensuite (et si elle refuse, on relit tout)
+    c[e] = Math.max(0, (c[e] || 0) + (on ? 1 : -1)); if(!c[e]) delete c[e];
+    likes.mine = on ? [...new Set([...(likes.mine || []), e])] : (likes.mine || []).filter(x => x !== e);
+    render();
+    return run(async () => { try{ await api("noel_react", {p_member:m, p_emoji:e, p_on:on}); }catch(x){ await load().catch(()=>{}); throw x; } });
+  }
   if("like" in d) return run(()=>api("noel_style_like", {p_member:list.member.id, p_on:d.like === "1"}), d.like === "1" ? "Bravo envoyé 💚" : "");
   if("frelease" in d) return run(()=>api("noel_feature_release", {p_key:d.frelease, p_on:d.v === "1"}), d.v === "1" ? "Validée pour tout le monde ✓" : "Remise en test");
   if("fnews" in d) return run(()=>api("noel_feature_release", {p_key:"n-" + d.fnews, p_on:d.v === "1"}), d.v === "1" ? "Dans « Quoi de neuf ? » 📣" : "Retiré de « Quoi de neuf ? »");

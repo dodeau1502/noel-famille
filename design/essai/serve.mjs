@@ -5,6 +5,9 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../../site");
 const img = c => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><rect width='200' height='200' fill='${c}'/></svg>`);
 let style = {c:"rouge", f:"etoiles", s:[{e:"⭐", x:90, y:5, z:2, r:10}, {e:"🎅", x:10, y:40, z:3, r:-10}, {k:"b", t:"J'adore !", x:70, y:75, z:2, r:0}]};
+const THX = {audio:null, gif:null, n:0};   // « Mon merci » simulé : le son est un silence de 1 s, le GIF une image de 120 px
+const GIF1 = Buffer.from('R0lGODlhAQABAIAAAP8AAAAAACwAAAAAAQABAAACAkQBADs=', 'base64');
+const WAV = (() => { const n = 8000, b = Buffer.alloc(44 + n); b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40); b.fill(128, 44); return b; })();
 const gifts = [
   {id:30, title:"Coffret de chocolats", price:20, url:"", image:"https://picsum.photos/seed/g1/300", shares:[], deco:{}, taken:true, by:"Dorian"},
   {id:1, title:"Casque audio sans fil avec réduction de bruit", price:89, url:"https://example.com/a", image:"https://picsum.photos/seed/g2/300", size:"", color:"Noir", note:"", top:true, shares:[], deco:{}, used:true, added:"2025-03-02"},
@@ -28,6 +31,9 @@ const R = {
   noel_idea_asks: () => (globalThis.ASKS ??= {lists:[{id:1, n:2}, {id:7, n:1}], asked:[3]}),
   noel_ask_ideas: a => { const x = R.noel_idea_asks(); x.asked = x.asked.filter(i => i != a.p_member); if(a.p_on) x.asked.push(+a.p_member); calls.push(["ask", a]); return {ok:true}; },
   noel_idea_asks_seen: a => { const x = R.noel_idea_asks(); x.lists = x.lists.filter(l => l.id != a.p_member); return {ok:true}; },
+  // Réactions sous une liste : la mienne (1) montre les nombres et les prénoms ; les autres, les nombres et mes choix
+  noel_reactions: a => a.p_member == 1 ? {counts:{"💚":2, "😍":3, "🎉":1}, mine:[], names:["Léa", "Papi", "Hugo"]} : (globalThis.RX ??= {counts:{"💚":2, "😍":1}, mine:["😍"]}),
+  noel_react: a => { const x = R.noel_reactions(a); x.counts[a.p_emoji] = Math.max(0, (x.counts[a.p_emoji] || 0) + (a.p_on ? 1 : -1)); if(!x.counts[a.p_emoji]) delete x.counts[a.p_emoji]; x.mine = a.p_on ? [...new Set([...x.mine, a.p_emoji])] : x.mine.filter(e => e !== a.p_emoji); calls.push(["react", a]); return {ok:true}; },
   // Qui est en ligne : HERE=0 (personne), HERE=1 (Léa), sinon quatre personnes dont une qui offre seulement
   noel_here: a => a.p_away ? {ok:true} : {people:[{id:3, name:"Léa", hasList:true}, {id:5, name:"Papi", hasList:true}, {id:2, name:"Maman", hasList:true}, {id:9, name:"Tata Zoé", hasList:false}].slice(0, process.env.HERE ? +process.env.HERE : 4)},
   noel_gift_keep: a => (calls.push(["keep", a]), {ok:true}), noel_gift_delete: a => (calls.push(["del", a]), {ok:true}),
@@ -54,6 +60,9 @@ const R = {
     people:[{id:7, name:"Jules", kid:true, ideas:0, taken:1, by:["Mamie"]}, {id:3, name:"Léa", kid:false, ideas:3, taken:0, by:[]}, {id:5, name:"Papi", kid:false, ideas:1, taken:2, by:["Léa", "Tonton Marc"]}],
     offers:[{id:5, title:"Plaid tout doux", ownerId:2, ownerName:"Maman", kind:"changed"}],
     likes:[{id:1, name:"Dorian", mine:true, names:["Léa", "Papi"]}], replies:1}),
+  noel_thanks_mine: () => ({audio:THX.audio, gif:THX.gif, mime:THX.audio ? "audio/wav" : null}),
+  noel_thanks_save: a => { THX[a.p_kind] = a.p_data ? "a1b2c3d4e5f6a7b8c9d0e1f" + (++THX.n % 10) : null; calls.push(["thanks_save", a.p_kind, (a.p_data || "").length, a.p_mime]); return {ok:true, id:THX[a.p_kind]}; },
+  noel_thanks: a => ({audio:THX.audio, gif:THX.gif, mime:"audio/wav"}),
   noel_since_done: a => (calls.push(["since_done", a]), {ok:true}),
   noel_beta_save: a => (BETA.on = !!a.p_on, {ok:true}),
   noel_feature_release: a => (a.p_on ? BETA.rel.set(a.p_key, new Date().toISOString()) : BETA.rel.delete(a.p_key), {ok:true}),
@@ -75,6 +84,7 @@ http.createServer((req, res) => {
     }); return;
   }
   if(req.url.startsWith("/functions/v1/noel-image")){ let b = ""; req.on("data", c => b += c); req.on("end", () => { calls.push(["image", JSON.parse(b).url]); res.setHeader("content-type", "image/png"); res.end(PNG); }); return; }
+  if(req.url.startsWith("/merci/")){ const g = req.url.includes(THX.gif || "zzz"); res.setHeader("content-type", g ? "image/gif" : "audio/wav"); return res.end(g ? GIF1 : WAV); }
   if(req.url === "/healthz"){ res.setHeader("X-Started", new Date(Date.now()-3*3600e3).toISOString()); return res.end("ok"); }
   if(req.url.startsWith("/functions/")){ res.setHeader("content-type", "application/json"); return res.end('{"on":false}'); }
   let p = decodeURIComponent(req.url.split("?")[0]); if(p === "/") p = "/index.html";
@@ -82,7 +92,7 @@ http.createServer((req, res) => {
   if(!f.startsWith(ROOT) || !fs.existsSync(f)){ res.statusCode = 404; return res.end(); }
   res.setHeader("content-type", f.endsWith(".html") ? "text/html; charset=utf-8" : f.endsWith(".js") ? "text/javascript" : "text/plain");
   res.setHeader("cache-control", "no-store"); if(f.endsWith(".html")) res.setHeader("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
+  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
   "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   res.end(f.endsWith('.html') ? fs.readFileSync(f, 'utf8').replaceAll('__VAPID_PUBLIC_KEY__', '') : fs.readFileSync(f));
 }).listen(+process.env.PORT || 8801);
