@@ -79,3 +79,18 @@ do $$ begin
   assert not has_function_privilege('anon', 'public.noel_thanks_get(text)', 'execute'), 'anon ne doit pas lire noel_thanks_get';
   assert not has_function_privilege('authenticated', 'public.noel_thanks_get(text)', 'execute'), 'authenticated ne doit pas lire noel_thanks_get';
 end $$;
+
+-- 9. Vocal WAV (2027-01-10-noel-merci-wav) : accepté avec une vraie signature, refusé sinon ; plus gros qu'avant (jusqu'à 480 Ko)
+do $$
+declare a bigint; ta text; wav text; big text; r jsonb;
+begin
+  insert into noel_members(name, login) values ('Merci Wav', 'merci-wav') returning id into a; ta := noel_new_session(a);
+  wav := encode('RIFF'::bytea || decode('00000000', 'hex') || 'WAVE'::bytea || decode(repeat('00', 441000), 'hex'), 'base64');
+  r := noel_thanks_save(ta, null, 'audio', wav, 'audio/wav');
+  assert r->>'ok' = 'true', 'wav accepté : ' || coalesce(r::text, '');
+  assert noel_thanks_mine(ta, null)->>'mime' = 'audio/wav', 'mime wav';
+  assert noel_thanks_get(noel_thanks_mine(ta, null)->>'audio')->>'mime' = 'audio/wav', 'get wav';
+  assert noel_thanks_save(ta, null, 'audio', encode('RIFX'::bytea || decode(repeat('00', 2000), 'hex'), 'base64'), 'audio/wav')->>'error' = 'invalid', 'pas un WAV';
+  big := encode('RIFF'::bytea || decode('00000000', 'hex') || 'WAVE'::bytea || decode(repeat('00', 480100), 'hex'), 'base64');
+  assert noel_thanks_save(ta, null, 'audio', big, 'audio/wav')->>'error' = 'invalid', 'trop gros';
+end $$;

@@ -6,7 +6,7 @@
 import { memberOf } from "../supabase/functions/noel-link/index.ts";
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
-export const KINDS = new Set(["music-error", "music-muted", "music-blocked", "music-search", "gif-search", "gif-pick", "gif-img", "thx-save", "thx-audio", "thx-img", "rec-format", "rec-mic"]);
+export const KINDS = new Set(["music-error", "music-muted", "music-state", "music-blocked", "music-search", "gif-search", "gif-pick", "gif-img", "thx-save", "thx-audio", "thx-img", "rec-format", "rec-mic"]);
 const perMember = new Map<number, number[]>();
 export function tooMany(id: number, now = Date.now()): boolean {
   const recent = (perMember.get(id) ?? []).filter((t) => now - t < 3600_000);

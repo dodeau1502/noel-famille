@@ -421,6 +421,9 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Récolte : la page signale ce qui échoue (`diag(kind, info)`, une fois par type et texte) à `POST /functions/v1/noel-diag` (`server/diag.ts`) : types fixes (`music-error`, `music-muted`, `music-blocked`,
   `music-search`, `gif-search`, `gif-pick`, `gif-img`, `thx-save`, `thx-audio`, `thx-img`, `rec-format`, `rec-mic`), texte court nettoyé, navigateur abrégé, 30 par heure et par membre, une ligne `[diag] …` dans les journaux
   du serveur (Coolify). Jamais de donnée de liste ni de réservation (règle 1). Pas de table, pas d'écran : à ajouter si Dorian veut les lire dans la page.
+- Vocal en WAV (migration `2027-01-10-noel-merci-wav`, 6 décembre : « on n'entend que la première seconde » sur iPhone, le MP4 de `MediaRecorder` ne se relit pas en entier) : la page enregistre elle-même (`thxStart`, `wavOf` : AudioContext + ScriptProcessor,
+  mono, 11 025 Hz, 16 bits, ~441 Ko pour 20 s, `audio/wav`) ; la base accepte `audio/wav` (RIFF…WAVE) jusqu'à 480 Ko. `MediaRecorder` reste en repli seulement. Les vocaux MP4/WebM déjà enregistrés restent permis.
+- Musique : jamais de volume 0 au départ (le lecteur restait muet) ; `unMute()` toujours ; sur iPhone le volume du lecteur est ignoré (`MUS_IOS`). Diagnostic `music-state` 4 s après le départ (muet ? volume ?).
 - iPhone : la musique peut démarrer en sourdine sans geste ; le premier toucher rend le son (`musUnmute`), la pastille affiche 🔇 en attendant. Le GIF du merci cassé n'efface plus la carte (`document` « error »).
 
 ## Musique de la liste (6 décembre 2026, demande de Dorian : « n'importe quoi depuis YouTube », avec le moment où ça démarre ; migration `2027-01-08-noel-musique`, appliquée sur le dev et en production le 6 décembre, page `6c65246` ; clé bêta `musique`, NEWS n° 19)

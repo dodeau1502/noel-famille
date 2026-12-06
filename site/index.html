@@ -3873,7 +3873,7 @@ function musPlay(mu, fromStart = true, fromGesture = false){
   musApi(() => {
     const go = () => {
       try{
-        MUS.p.setVolume(0); if(fromGesture) MUS.p.unMute();
+        if(!MUS_IOS) MUS.p.setVolume(0); if(fromGesture) MUS.p.unMute();
         if(MUS.loaded !== mu.v){ MUS.loaded = mu.v; MUS.p.loadVideoById({videoId:mu.v, startSeconds:mu.t}); }
         else{ if(fromStart) MUS.p.seekTo(mu.t, true); MUS.p.playVideo(); }
         musFade(MUS_VOL);
@@ -3888,8 +3888,9 @@ function musPlay(mu, fromStart = true, fromGesture = false){
     const old = document.getElementById("musframe"); old.replaceWith(fr);
     MUS.p = new YT.Player("musframe", {
       events:{
-        onReady:() => { MUS.ready = true; MUS.p.setVolume(0); if(MUS.pend){ const f = MUS.pend; MUS.pend = null; f(); } else{ MUS.p.playVideo(); musFade(MUS_VOL); } },
+        onReady:() => { MUS.ready = true; if(!MUS_IOS) MUS.p.setVolume(0); if(MUS.pend){ const f = MUS.pend; MUS.pend = null; f(); } else{ MUS.p.playVideo(); musFade(MUS_VOL); } },
         onStateChange:e => {
+          if(e.data === 1 && !MUS.stTimer){ MUS.stTimer = setTimeout(() => { MUS.stTimer = 0; try{ diag("music-state", (MUS_IOS ? "ios" : "web") + " muted " + (MUS.p.isMuted() ? 1 : 0) + " vol " + MUS.p.getVolume() + " state " + MUS.p.getPlayerState()); }catch(x){} }, 4000); }
           if(e.data === 0 && MUS.cur){ try{ MUS.p.seekTo(MUS.cur.t, true); MUS.p.playVideo(); }catch(x){} }   // fin du morceau : on reprend à la seconde choisie
           MUS.playing = e.data === 1;
           if(e.data === 1){ const n = (MUS.p.getVideoData() || {}).title; if(n) MUS.title = n; }
@@ -3898,8 +3899,12 @@ function musPlay(mu, fromStart = true, fromGesture = false){
         onError:ev => { diag("music-error", "code " + (ev && ev.data) + " v " + mu.v); MUS.err = "play"; MUS.playing = false; musUi(); musTick(); }}});
   });
 }
+const MUS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function musFade(to){
   clearInterval(MUS.fade);
+  try{ MUS.p.unMute(); }catch(e){}   // setVolume(0) ou un départ en sourdine laissent le lecteur muet : on rend toujours le son
+  if(MUS_IOS){ try{ MUS.p.setVolume(100); }catch(e){} return; }   // l'iPhone ignore le volume du lecteur : c'est celui du téléphone
+
   MUS.fade = setInterval(() => {
     try{ const v = MUS.p.getVolume(), n = v < to ? Math.min(to, v + 2) : Math.max(to, v - 4); MUS.p.setVolume(n); if(n === to) clearInterval(MUS.fade); }catch(e){ clearInterval(MUS.fade); }
   }, 90);
@@ -4025,7 +4030,7 @@ function merciView(){
   const mid = thxMid(), mine = thx.mine, who = mid === home.me.id ? "ta liste" : "la liste de " + ((managed().find(m => m.id === mid) || {}).name || "cet enfant");
   const back = backBtn("profil", "Profil");
   if(!mine) return `${back}<h1>🎙️ Mon merci</h1><p class="muted">Un instant…</p>`;
-  const rec = thx.rec, canRec = typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices;
+  const rec = thx.rec, canRec = (typeof MediaRecorder !== "undefined" || !!(window.AudioContext || window.webkitAudioContext)) && !!navigator.mediaDevices;
   let voice;
   if(thx.state === "rec") voice = `<p class="thxrec"><span class="thxdot" aria-hidden="true"></span> Je t'écoute… <b data-thxsec>${thx.sec} s</b></p>
     <button type="button" class="btn" data-merci="stop">⏹ Terminer</button>`;
@@ -4056,29 +4061,65 @@ function thxAfterPaint(){
   if(a && !a.src) thxBlob(a.dataset.thxplay).then(u => { a.src = u; }).catch(() => { diag("thx-audio", "load"); a.insertAdjacentHTML("afterend", '<p class="muted" role="status">Le son n\'a pas pu être chargé.</p>'); });
 }
 let thxRecorder = null, thxTimer = 0;
+// Le vocal est enregistré en WAV par la page (mono, 11 025 Hz, 16 bits, ~441 Ko pour 20 s) : le MP4 de MediaRecorder sur iPhone ne se relit
+// qu'à moitié (« on n'entend que la première seconde »). MediaRecorder ne sert plus que si le navigateur n'a pas d'AudioContext.
+const WAV_HZ = 11025;
+function wavOf(chunks, inHz){
+  let n = 0; for(const c of chunks) n += c.length;
+  const all = new Float32Array(n); let o = 0; for(const c of chunks){ all.set(c, o); o += c.length; }
+  const ratio = inHz / WAV_HZ, outN = Math.floor(n / ratio), pcm = new Int16Array(outN);
+  for(let i = 0; i < outN; i++){   // moyenne des échantillons qui tombent dans chaque case (filtre simple, évite le repliement)
+    const a = Math.floor(i * ratio), b = Math.max(a + 1, Math.min(n, Math.floor((i + 1) * ratio)));
+    let sum = 0; for(let k = a; k < b; k++) sum += all[k];
+    const v = Math.max(-1, Math.min(1, sum / (b - a))); pcm[i] = v < 0 ? v * 32768 : v * 32767;
+  }
+  const buf = new ArrayBuffer(44 + pcm.length * 2), dv = new DataView(buf), w = (off, t) => { for(let k = 0; k < t.length; k++) dv.setUint8(off + k, t.charCodeAt(k)); };
+  w(0, "RIFF"); dv.setUint32(4, 36 + pcm.length * 2, true); w(8, "WAVE"); w(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, WAV_HZ, true); dv.setUint32(28, WAV_HZ * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, "data"); dv.setUint32(40, pcm.length * 2, true);
+  new Int16Array(buf, 44).set(pcm);
+  return new Blob([buf], {type:"audio/wav"});
+}
 async function thxStart(){
   thx.msg = "";
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ diag("rec-mic", e && e.name || "?"); thx.state = ""; thx.msg = "Je n'ai pas accès au micro. Autorise-le dans les réglages du navigateur, puis réessaie."; return render(); }
+  const done = blob => {
+    clearInterval(thxTimer); thxRecorder = null;
+    thx.state = ""; thx.rec = blob && blob.size > 4000 ? {blob, type:blob.type.split(";")[0], url:URL.createObjectURL(blob)} : null;
+    if(!thx.rec) thx.msg = "Je n'ai rien entendu. Réessaie.";
+    if(route().startsWith("merci")) render();
+  };
+  const tick = rec => { thxTimer = setInterval(() => { thx.sec++; const b = app.querySelector("[data-thxsec]"); if(b) b.textContent = thx.sec + " s"; if(thx.sec >= THX_SEC && rec.state === "recording") rec.stop(); }, 1000); };
+  const AC = window.AudioContext || window.webkitAudioContext;
   try{
-    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
-    const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
-    const mr = new MediaRecorder(stream, mime ? {mimeType:mime, audioBitsPerSecond:24000} : undefined), parts = [];
-    mr.ondataavailable = e => { if(e.data && e.data.size) parts.push(e.data); };
-    mr.onstop = () => {
-      stream.getTracks().forEach(t => t.stop()); clearInterval(thxTimer); thxRecorder = null;
-      const type = (mr.mimeType || mime || "audio/webm").split(";")[0], blob = new Blob(parts, {type});
-      thx.state = ""; thx.rec = blob.size > 500 ? {blob, type, url:URL.createObjectURL(blob)} : null;
-      if(!thx.rec) thx.msg = "Je n'ai rien entendu. Réessaie.";
-      if(route().startsWith("merci")) render();
-    };
-    thxRecorder = mr; thx.state = "rec"; thx.sec = 0; thx.rec = null; mr.start(); render();
-    thxTimer = setInterval(() => {
-      thx.sec++; const b = app.querySelector("[data-thxsec]"); if(b) b.textContent = thx.sec + " s";
-      if(thx.sec >= THX_SEC && mr.state === "recording") mr.stop();
-    }, 1000);
-  }catch(e){ diag("rec-mic", e && e.name || "?"); thx.state = ""; thx.msg = "Je n'ai pas accès au micro. Autorise-le dans les réglages du navigateur, puis réessaie."; render(); }
+    if(!AC) throw new Error("pas d'AudioContext");
+    const ctx = new AC(); if(ctx.state === "suspended") await ctx.resume();
+    const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
+    proc.onaudioprocess = e => { chunks.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
+    src.connect(proc); proc.connect(ctx.destination);   // sans cette connexion Safari n'appelle jamais onaudioprocess ; on n'écrit rien en sortie : silence
+    const rec = {state:"recording", stop(){
+      if(rec.state !== "recording") return; rec.state = "stopped";
+      try{ src.disconnect(); proc.disconnect(); }catch(e){}
+      stream.getTracks().forEach(t => t.stop());
+      const hz = ctx.sampleRate; ctx.close().catch(() => {});
+      done(chunks.length ? wavOf(chunks, hz) : null);
+    }};
+    thxRecorder = rec; thx.state = "rec"; thx.sec = 0; thx.rec = null; render(); tick(rec);
+  }catch(e){
+    // Repli : MediaRecorder (format du navigateur)
+    diag("rec-format", "repli " + (e && e.message || "").slice(0, 40));
+    try{
+      const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus", "audio/webm"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+      const mr = new MediaRecorder(stream, mime ? {mimeType:mime, audioBitsPerSecond:24000} : undefined), parts = [];
+      mr.ondataavailable = ev => { if(ev.data && ev.data.size) parts.push(ev.data); };
+      mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); const type = (mr.mimeType || mime || "audio/webm").split(";")[0]; done(new Blob(parts, {type})); };
+      thxRecorder = mr; thx.state = "rec"; thx.sec = 0; thx.rec = null; mr.start(); render(); tick(mr);
+    }catch(x){ stream.getTracks().forEach(t => t.stop()); diag("rec-mic", "repli " + (x && x.name || "?")); thx.state = ""; thx.msg = "Ce téléphone ne permet pas d'enregistrer ici."; render(); }
+  }
 }
 async function thxSave(kind, blob, mime){
-  const mid = thxMid(), ok = ["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg"].includes(mime);
+  const mid = thxMid(), ok = ["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg", "audio/wav"].includes(mime);
   if(kind === "audio" && blob && !ok){ diag("rec-format", mime || "vide"); thx.msg = "Ce téléphone enregistre dans un format que le site ne garde pas."; return render(); }
   try{
     await api("noel_thanks_save", {p_member:mid === home.me.id ? null : mid, p_kind:kind, p_data:blob ? await b64of(blob) : "", p_mime:mime || ""});

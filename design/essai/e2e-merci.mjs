@@ -62,6 +62,12 @@ for (const [nom, id, type, buf] of [["GIF", gid, "image/gif", gif], ["vocal", ai
   if (!body.equals(buf)) fail(`${nom} : octets différents (${body.length} au lieu de ${buf.length})`);
   ok(`/merci/<${nom}> sert exactement les mêmes octets (${body.length}) en ${type}`);
 }
+// Vocal WAV de 20 s (441 Ko, ce que enregistre la page) : passe le relais (1 Mo au plus) et la base, revient octet pour octet
+const wavb = Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4), Buffer.from("WAVE"), Buffer.alloc(441_000 - 12, 3)]);
+r = await rpc("noel_thanks_save", { p_token: tok, p_member: null, p_kind: "audio", p_data: wavb.toString("base64"), p_mime: "audio/wav" });
+r.status === 200 && r.j && r.j.ok ? ok("vocal WAV de 441 Ko enregistré par le relais public") : fail("save wav " + r.status + " " + JSON.stringify(r.j));
+{ const x = await fetch("http://127.0.0.1:8792/merci/" + r.j.id); const body = Buffer.from(await x.arrayBuffer());
+  x.status === 200 && x.headers.get("content-type") === "audio/wav" && body.equals(wavb) ? ok("/merci/<wav> sert les 441 Ko exacts en audio/wav") : fail("wav servi : " + x.status + " " + x.headers.get("content-type") + " " + body.length); }
 // Jamais lisible par l'API publique, jamais relayé
 r = await rpc("noel_thanks_get", { p_id: gid }); r.status === 403 ? ok("noel_thanks_get refusé par le relais public (403)") : fail("noel_thanks_get exposé : " + r.status);
 const direct = await fetch("http://127.0.0.1:8791/rpc/noel_thanks_get", { method: "POST", headers: { authorization: "Bearer ANON" }, body: JSON.stringify({ p_id: gid }) });
