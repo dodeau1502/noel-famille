@@ -362,7 +362,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   livré (transporteur), commandé (`bought` ou suivi), à commander. Bilan du haut : « 1 à commander · 3 commandés · 2 livrés ». Retirer le suivi garde
   l'état choisi. Changements d'état non journalisés. Essai : `supabase/tests/etats.sql` (passé sur PGlite avec `suivi`, `offre`, `multi`, `annee`).
 
-## Réactions sous une liste (6 décembre 2026, demande de Dorian ; migration `2027-01-06-noel-reactions`, PAS encore appliquée ; clé bêta `reactions`, NEWS n° 17)
+## Réactions sous une liste (6 décembre 2026, demande de Dorian ; migration `2027-01-06-noel-reactions`, appliquée sur le dev et en production le 6 décembre, page `b0f1b8e` ; clé bêta `reactions`, NEWS n° 17)
 - Remplace le seul « 🤍 Bravo pour la déco ! » (sans la clé : l'ancien bouton) par six réactions 💚 😍 🎉 👏 😂 🔥, chacune avec son compteur EN DESSOUS (`rxHtml`, `.rx`) :
   on en met plusieurs, on les retire d'un toucher (affiché tout de suite, la base confirme ; refus = tout relu). Mêmes règles que « Bravo » : sur la LISTE, jamais un cadeau
   (règle 1) ; liste décorée seulement ; ni la sienne ni une liste gérée. Ordre sous la liste : vœux d'anniversaire, réactions, « Demander plus d'idées ».
@@ -392,7 +392,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (ni sa liste, ni une liste gérée, `noel_sees`, `has_list`), `noel_idea_asks(p_token)` (`lists` : [{id, n}] ; `asked` : mes demandes en cours).
   Essai : `supabase/tests/demande.sql` (passé sur PGlite ; échoue sans la migration). Pas encore : notification à la personne, ni dans « Depuis ta dernière visite ».
 
-## Mon merci (6 décembre 2026, demande de Dorian ; migration `2027-01-07-noel-merci`, PAS encore appliquée ; clé bêta `merci`, NEWS n° 18)
+## Mon merci (6 décembre 2026, demande de Dorian ; migration `2027-01-07-noel-merci`, appliquée sur le dev et en production le 6 décembre, page `b0f1b8e` ; clé bêta `merci`, NEWS n° 18)
 - Chacun enregistre à l'avance un petit mot vocal (20 s) et choisit un GIF pour SA liste (ou celle d'un enfant qu'il gère) : Profil → « 🎙️ Mon merci » (`#merci`,
   `#merci/<id>`, `merciView`). Quand quelqu'un prend un cadeau (« Je l'offre », « J'en offre un aussi »), CELUI QUI OFFRE entend et voit le merci aussitôt
   (`thxAfterTake`, `thxShow`, bouton « 🔊 Écouter le merci » si le téléphone refuse la lecture automatique). Le propriétaire n'est prévenu de rien (règle 1) :
