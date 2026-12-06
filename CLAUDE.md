@@ -408,7 +408,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   Le format d'enregistrement dépend du navigateur (`MediaRecorder` : webm sur Android et ordinateur, mp4 sur iPhone). Essai : `supabase/tests/merci.sql` (passé sur PGlite).
   Jamais essayé sur un vrai téléphone (micro, lecture automatique, GIF de la galerie).
 
-## Musique de la liste (6 décembre 2026, demande de Dorian : « n'importe quoi depuis YouTube », avec le moment où ça démarre ; migration `2027-01-08-noel-musique`, PAS encore appliquée ; clé bêta `musique`, NEWS n° 19)
+## Musique de la liste (6 décembre 2026, demande de Dorian : « n'importe quoi depuis YouTube », avec le moment où ça démarre ; migration `2027-01-08-noel-musique`, appliquée sur le dev et en production le 6 décembre, page `6c65246` ; clé bêta `musique`, NEWS n° 19)
 - Dans « Décorer » → Plus → « 🎵 Musique de la liste » (`musicPanel`, `editeur.js`) : on cherche sur YouTube (si `GET /functions/v1/noel-music` répond `{"on":true}`) ou on colle un lien
   (`ytParse` : youtu.be, watch, shorts, embed, music.youtube.com ; un `?t=1m30s` du lien donne la seconde de départ), on règle la seconde de départ avec une jauge (la durée
   vient du lecteur après la première écoute), « ▶ Écouter d'ici » joue depuis là. Enregistré dans le style : `mu` = `{v: identifiant YouTube (11 car.), t: seconde, n: titre ≤ 60}`
