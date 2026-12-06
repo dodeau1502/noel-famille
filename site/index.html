@@ -901,6 +901,24 @@
   .ouvprev-x{width:100%; margin-top:12px; background:var(--bg)}
   /* « Quoi de neuf ? » : tiroir montré une fois après une mise à jour (NEWS, store « vu ») */
   .wn{position:fixed; inset:0; z-index:20; display:flex; align-items:flex-end; justify-content:center; background:#0008; animation:wnFade .2s ease}
+  #musbox{position:fixed; right:0; bottom:0; width:200px; height:200px; opacity:0; pointer-events:none; z-index:-1; overflow:hidden}
+  .musbtn{position:fixed; right:12px; top:calc(10px + env(safe-area-inset-top)); z-index:19; width:44px; height:44px; padding:0; border-radius:50%; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); box-shadow:0 2px 10px #0003; font-size:1.2rem; line-height:1; display:grid; place-items:center; opacity:.8; cursor:pointer; transition:opacity .2s}
+  .musbtn:hover,.musbtn.on{opacity:1}
+  .musbtn.on{border-color:var(--main)}
+  @media (min-width:900px){ .musbtn{top:76px; right:18px} }
+  .musbtn .eq{display:flex; align-items:flex-end; gap:3px; width:18px; height:16px}
+  .musbtn .eq b{flex:1; background:var(--main); border-radius:2px; height:40%; animation:eqb 1.1s ease-in-out infinite}
+  .musbtn .eq b:nth-child(2){animation-delay:-.4s} .musbtn .eq b:nth-child(3){animation-delay:-.8s}
+  @keyframes eqb{50%{height:100%}}
+  @media (prefers-reduced-motion:reduce){ .musbtn .eq b{animation:none; height:70%} }
+  .mucur{display:flex; flex-direction:column; gap:10px; padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--line)}
+  .mutime{display:flex; flex-direction:column; gap:6px; font-weight:400}
+  .mutime input[type=range]{width:100%; min-height:44px; accent-color:var(--main)}
+  .museek{display:flex; flex-direction:column; gap:8px; margin-top:10px}
+  .mures{align-items:center; gap:10px}
+  .mures .grow b{display:block; font-size:.95rem; line-height:1.25; overflow-wrap:anywhere}
+  .mures small{color:var(--muted)}
+  .muthumb{flex:none; width:64px; height:48px; border-radius:8px; background:var(--surface) center/cover no-repeat}
   .thxgif{display:block; max-width:100%; max-height:46vh; margin:0 auto; border-radius:16px}
   .thxbig{font-size:4.5rem; line-height:1.4}
   .thxrec{display:flex; align-items:center; gap:8px; margin:0; font-size:1.1rem}
@@ -1572,7 +1590,7 @@ const clampN = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== "" ?
 const HEX = /^#[0-9a-f]{6}$/, PHOTO_ID = /^[a-f0-9]{24}$/;
 const txt = (v, n) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "";
 const pick = (v, table) => typeof v === "string" && Object.prototype.hasOwnProperty.call(table, v) ? v : "";
-const EMPTY_STYLE = () => ({c:"", k:"", d:"", f:"", p:"", fm:"", ds:"", sp:"", sd:0, an:0, ou:"", fr:"", av:"", sg:"", ti:"", m:"", h:"", ca:"", cd:null, cv:"", tc:"", te:"", s:[]});
+const EMPTY_STYLE = () => ({mu:null, c:"", k:"", d:"", f:"", p:"", fm:"", ds:"", sp:"", sd:0, an:0, ou:"", fr:"", av:"", sg:"", ti:"", m:"", h:"", ca:"", cd:null, cv:"", tc:"", te:"", s:[]});
 // La fiche de l'accueil (réglée dans le profil, pas dans « Décorer ») : tc couleur, te emoji du coin, av emoji à la place de la photo, fr cadre de la photo
 const FICHE_KEYS = ["tc", "te", "av", "fr"];
 /* ---------- Mode bêta-testeur (migration 2026-12-27-noel-beta, choix de Dorian) ----------
@@ -1584,6 +1602,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"musique", e:"🎵", t:"Une musique YouTube sur sa liste, qui démarre à la seconde choisie (dans « Décorer » → Plus)"},
   {k:"merci", e:"🎙️", t:"Un merci en voix et en GIF, pour ceux qui offrent (dans le profil)"},
   {k:"reactions", e:"😍", t:"Plus de réactions sous une liste, avec leurs compteurs"},
   {k:"demande", e:"🙏", t:"Demander plus d'idées sur la liste de quelqu'un (sans dire qui)"},
@@ -1657,6 +1676,7 @@ function cleanStyle(s){
   o.tc = pick(s.tc, PAL); o.te = EMOJIS.includes(s.te) ? s.te : "";
   o.ti = txt(s.ti, 40); o.m = txt(s.m, 60); o.h = txt(s.h, 40); o.ca = txt(s.ca, 300);
   o.cv = PHOTO_ID.test(s.cv) ? s.cv : "";
+  if(s.mu && typeof s.mu === "object" && YT_ID.test(s.mu.v)) o.mu = {v:s.mu.v, t:Math.min(43200, Math.max(0, Math.floor(+s.mu.t) || 0)), n:txt(s.mu.n, 60)};
   if(s.cd && typeof s.cd === "object" && txt(s.cd.l, 30) && /^\d{4}-\d{2}-\d{2}$/.test(s.cd.d || "")) o.cd = {l:txt(s.cd.l, 30), d:s.cd.d};
   if(Array.isArray(s.s)) o.s = s.s.slice(0, STK_MAX).map(x => {
     if(!x || typeof x !== "object") return null;
@@ -1676,6 +1696,7 @@ function toPayload(st){
   const o = {};
   for(const k of ["c", "k", "d", "f", "p", "fm", "ds", "sp", "ou", "fr", "av", "sg", "ti", "m", "h", "ca", "cv", "tc", "te"]) if(st[k]) o[k] = st[k];
   if(st.sd) o.sd = 1; if(st.an) o.an = 1; if(st.cd) o.cd = st.cd;
+  if(st.mu) o.mu = {v:st.mu.v, t:st.mu.t || 0, ...(st.mu.n ? {n:st.mu.n} : {})};
   const keep = st.s.filter(x => !((x.k === "b" || x.k === "p") && !x.t));   // bulle ou post-it vidé : pas enregistré
   if(keep.length) o.s = keep.map(x => {
     const b = {x:x.x, y:x.y, z:x.z, r:x.r}; if(x.fl) b.fl = 1; if(x.a) b.a = x.a;
@@ -1815,6 +1836,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:19, date:"Décembre 2026", items:[
+    {f:"musique", e:"🎵", t:"Une musique sur ta liste", d:"Cherche n'importe quelle musique sur YouTube, choisis à quel moment elle démarre. Elle joue doucement quand on ouvre ta liste. Dans « Décorer », onglet Plus.", go:"style", who:"list", deco:1, o:["🎵", "🎶", "🎧"]},
+  ]},
   {n:18, date:"Décembre 2026", items:[
     {f:"merci", e:"🎙️", t:"Dis merci d'avance", d:"Enregistre ta voix et choisis un GIF. Quand quelqu'un prend un cadeau de ta liste, c'est lui qui les entend et les voit. Toi, tu ne sais toujours pas qui a pris quoi.", go:"merci", who:"list", o:["🎙️", "🎞️", "💚"]},
   ]},
@@ -1917,7 +1941,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 18;
+const NEWS_QUIET = 19;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -2039,11 +2063,9 @@ function sinceItems(d){
   for(const o of d.offers || []) it.push({e:o.kind === "removed" ? "🗑️" : o.kind === "received" ? "📦" : "✏️", t:esc(o.title),
     d:`${vb(o.ownerName)} ${o.kind === "removed" ? "l'a retiré de sa liste" : o.kind === "received" ? "l'a déjà reçu" : "l'a modifié"}. Tu l'offres : regarde ce qui a changé.`, go:"offre", b:"Voir « J'offre » →"});
   for(const p of d.people || []){
-    const parts = [];
-    if(p.ideas) parts.push(p.ideas > 1 ? `${p.ideas} nouvelles idées` : "1 nouvelle idée");
-    if(p.taken) parts.push((p.taken > 1 ? `${p.taken} cadeaux pris` : "1 cadeau pris") + (p.by && p.by.length ? " par " + andNames(p.by) : ""));
-    const s = parts.join(", ");
-    it.push({e:p.ideas ? "🎁" : "✅", t:p.kid ? `${vb(p.name)} <small class="muted">(tu gères sa liste)</small>` : vb(p.name), d:s.charAt(0).toUpperCase() + s.slice(1) + ".", go:"liste/" + p.id, b:"Voir la liste →"});
+    if(!p.ideas) continue;       // les cadeaux pris par les autres ne sont plus annoncés (6 décembre, demande de Dorian) : seulement les nouvelles idées
+    const s = p.ideas > 1 ? `${p.ideas} nouvelles idées` : "1 nouvelle idée";
+    it.push({e:"🎁", t:p.kid ? `${vb(p.name)} <small class="muted">(tu gères sa liste)</small>` : vb(p.name), d:s.charAt(0).toUpperCase() + s.slice(1) + ".", go:"liste/" + p.id, b:"Voir la liste →"});
   }
   // Anniversaires : le jour « J − 7 » est passé depuis la dernière visite
   const seen = new Set(), today = new Date(); today.setHours(0, 0, 0, 0);
@@ -2710,6 +2732,7 @@ function profileView(){
     <div style="display:flex; flex-direction:column; gap:10px"><b>Couleurs du site</b><div class="seg" role="group" aria-label="Couleurs du site">${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([k, l]) =>
       `<button type="button" data-theme-set="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div></div>
     ${toggleRow("data-size", document.documentElement.dataset.size === "big", "Texte plus grand")}
+    ${feat("musique") && !simpleMode ? toggleRow("data-mus", store.get("musoff") !== "1", "🎵 Musique sur les listes", "Une musique douce quand une liste en a une") : ""}
     ${simpleMode ? "" : toggleRow("data-plain", plainOthers(), "Listes des autres sans décor", "Cache les couleurs et stickers qu'ils ont choisis")}
   </section>
   <h2>Le site</h2>
@@ -3806,6 +3829,120 @@ const ideeView = () => `${ideeFrom === "" ? backBtn("", "Accueil") : backBtn("pr
   ${mySuggs && mySuggs.length ? `<h2>Tes suggestions</h2>
     <ul class="suggs">${mySuggs.map(x => `<li class="card"><p class="muted">${esc(dateFr(x.at))}</p><p class="body">${esc(x.body)}</p>
       ${x.reply ? `<div class="answer"><p class="muted"><b>💬 Réponse de Dorian</b></p><p class="body">${esc(x.reply)}</p></div>` : `<p class="muted">Pas encore de réponse.</p>`}</li>`).join("")}</ul>` : ""}`;
+/* ---------- « 🎵 Musique de la liste » (clé bêta « musique » ; migration 2027-01-08-noel-musique) ----------
+   Chacun met sur SA liste une musique prise sur YouTube (recherche ou lien collé) et choisit la seconde où elle démarre (style.mu = {v, t, n}).
+   Elle se lance toute seule, bas, quand on ouvre cette liste (si le navigateur le permet : sinon un toucher sur la pastille), boucle depuis la
+   seconde choisie et s'arrête en quittant la liste. Lecteur officiel YouTube (IFrame API, domaine youtube-nocookie), volume bas. Réglage « Musique
+   sur les listes » dans le profil (store `musoff`). Jamais en mode simple (comme les décors). Décor seulement : rien sur les réservations (règle 1). */
+const YT_ID = /^[A-Za-z0-9_-]{11}$/, MUS_VOL = 22;
+function ytParse(raw){           // lien YouTube collé → {v, t} (t : seconde de départ du lien, s'il en a une) ; null sinon
+  let u; raw = String(raw || "").trim(); if(!raw || raw.length > 300) return null;
+  try{ u = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw); }catch(e){ return null; }
+  const h = u.hostname.replace(/^(www|m|music)\./, ""); let v = "";
+  if(h === "youtu.be") v = u.pathname.split("/")[1] || "";
+  else if(h === "youtube.com" || h === "youtube-nocookie.com") v = u.pathname === "/watch" ? u.searchParams.get("v") || "" : (u.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?]+)/) || [])[1] || "";
+  else return null;
+  if(!YT_ID.test(v)) return null;
+  const ts = u.searchParams.get("t") || u.searchParams.get("start") || "", m = ts.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+  return {v, t:m && ts ? Math.min(43200, (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0)) : 0};
+}
+const musClock = s => { s = Math.max(0, Math.floor(+s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const MUS = {p:null, ready:false, api:0, q:[], cur:null, loaded:"", playing:false, userPaused:false, key:"", fade:0, err:"", show:false, hid:false, edit:false};
+function musApi(cb){
+  if(window.YT && YT.Player) return cb();
+  MUS.q.push(cb);
+  if(MUS.api) return;
+  MUS.api = 1;
+  window.onYouTubeIframeAPIReady = () => { MUS.api = 2; MUS.q.splice(0).forEach(f => f()); };
+  const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api";
+  s.onerror = () => { MUS.api = 0; MUS.q = []; MUS.err = "net"; musUi(); };
+  document.head.append(s);
+}
+function musBox(){
+  let b = document.getElementById("musbox");
+  if(!b){ b = document.createElement("div"); b.id = "musbox"; b.setAttribute("aria-hidden", "true"); b.innerHTML = '<div id="musframe"></div>'; document.body.append(b); }
+  return b;
+}
+// Lance (ou relance) la musique choisie, depuis sa seconde de départ ; à appeler dans un geste (toucher) quand c'est possible
+function musPlay(mu, fromStart = true){
+  if(!mu || !YT_ID.test(mu.v)) return;
+  MUS.cur = mu; MUS.err = ""; MUS.hid = false; musBox();
+  musApi(() => {
+    const go = () => {
+      try{
+        MUS.p.setVolume(0);
+        if(MUS.loaded !== mu.v){ MUS.loaded = mu.v; MUS.p.loadVideoById({videoId:mu.v, startSeconds:mu.t}); }
+        else{ if(fromStart) MUS.p.seekTo(mu.t, true); MUS.p.playVideo(); }
+        musFade(MUS_VOL);
+      }catch(e){}
+    };
+    if(MUS.p){ MUS.ready ? go() : (MUS.pend = go); return; }
+    MUS.loaded = mu.v;
+    MUS.p = new YT.Player("musframe", {host:"https://www.youtube-nocookie.com", width:"200", height:"200", videoId:mu.v,
+      playerVars:{start:mu.t, controls:0, disablekb:1, playsinline:1, rel:0, modestbranding:1, fs:0, iv_load_policy:3, origin:location.origin},
+      events:{
+        onReady:() => { MUS.ready = true; MUS.p.setVolume(0); if(MUS.pend){ const f = MUS.pend; MUS.pend = null; f(); } else{ MUS.p.playVideo(); musFade(MUS_VOL); } },
+        onStateChange:e => {
+          if(e.data === 0 && MUS.cur){ try{ MUS.p.seekTo(MUS.cur.t, true); MUS.p.playVideo(); }catch(x){} }   // fin du morceau : on reprend à la seconde choisie
+          MUS.playing = e.data === 1;
+          if(e.data === 1){ const n = (MUS.p.getVideoData() || {}).title; if(n) MUS.title = n; }
+          musUi(); musTick();
+        },
+        onError:() => { MUS.err = "play"; MUS.playing = false; musUi(); musTick(); }}});
+  });
+}
+function musFade(to){
+  clearInterval(MUS.fade);
+  MUS.fade = setInterval(() => {
+    try{ const v = MUS.p.getVolume(), n = v < to ? Math.min(to, v + 2) : Math.max(to, v - 4); MUS.p.setVolume(n); if(n === to) clearInterval(MUS.fade); }catch(e){ clearInterval(MUS.fade); }
+  }, 90);
+}
+function musPause(){
+  clearInterval(MUS.fade);
+  try{ if(MUS.p && MUS.ready) MUS.p.pauseVideo(); }catch(e){}
+  MUS.playing = false; musUi(); musTick();
+}
+const musTick = () => { if(typeof edMusSync === "function") edMusSync(); };    // l'éditeur (editeur.js) redessine sa jauge de départ
+// La pastille : un petit bouton rond en bas, discret ; toucher = pause ou lecture (la pause reste valable sur les autres listes)
+function musUi(){
+  let b = document.getElementById("musbtn");
+  if(!MUS.show || MUS.err === "play"){ if(b) b.remove(); return; }
+  if(!b){ b = document.createElement("button"); b.type = "button"; b.id = "musbtn"; b.className = "musbtn"; document.body.append(b); }
+  const name = MUS.who ? "Musique de " + MUS.who : "Musique", t = MUS.cur && MUS.cur.n ? " : " + MUS.cur.n : "";
+  b.setAttribute("aria-label", name + t + (MUS.playing ? ". Mettre en pause" : ". Écouter"));
+  b.title = name + t; b.classList.toggle("on", MUS.playing); b.setAttribute("aria-pressed", MUS.playing);
+  b.innerHTML = MUS.playing ? '<i class="eq" aria-hidden="true"><b></b><b></b><b></b></i>' : '<span aria-hidden="true">🎵</span>';
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("#musbtn"); if(!b) return;
+  if(MUS.playing){ MUS.userPaused = true; musPause(); } else{ MUS.userPaused = false; musPlay(MUS.cur, false); }
+});
+// À chaque dessin d'écran : la musique de la liste ouverte, s'il y en a une (aucun effet dans l'éditeur, qui a ses propres boutons)
+function musicSync(){
+  const r = route();
+  if(r.startsWith("style")){ MUS.show = false; MUS.key = ""; if(MUS.playing && !MUS.edit) musPause(); musUi(); return; }
+  MUS.edit = false;
+  let mu = null, who = "";
+  if(home && token && feat("musique") && store.get("musoff") !== "1" && list && list.member && r.startsWith("liste/") && (list.mine || String(list.member.id) === r.split("/")[1])){
+    mu = styleOf(list.member.id).mu; who = list.mine ? "" : list.member.name;
+  }
+  if(!mu){ if(MUS.show || MUS.playing){ MUS.show = false; MUS.key = ""; musPause(); musUi(); } return; }
+  const key = list.member.id + ":" + mu.v + ":" + mu.t;
+  MUS.show = true; MUS.who = who; MUS.cur = mu;
+  if(MUS.key !== key){
+    MUS.key = key;
+    if(!MUS.userPaused){
+      musPlay(mu, true);
+      setTimeout(() => { if(MUS.key === key && !MUS.playing) musUi(); }, 2500);     // le navigateur n'a pas voulu : la pastille propose
+    }
+  }
+  musUi();
+}
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden){ if(MUS.playing){ MUS.hid = true; musPause(); } }
+  else if(MUS.hid && !MUS.userPaused && MUS.show){ MUS.hid = false; musPlay(MUS.cur, false); }
+});
+
 /* ---------- « 🎙️ Mon merci » (#merci, #merci/<id> pour une liste gérée ; migration 2027-01-07-noel-merci ; clé bêta « merci ») ----------
    Un petit mot vocal (20 s) et un GIF, enregistrés à l'avance. Quand quelqu'un prend un cadeau de ma liste, CE SONT LUI qui l'entend et le voit
    (thxShow) ; moi je ne suis prévenu de rien (règle 1). Audio et GIF partent séparément (le serveur relaie 1 Mo au plus). */
@@ -4248,6 +4385,7 @@ function scrollsOf(root){
 // Dernière position de chaque zone, par écran : retrouvée même si la zone a disparu un moment (outils d'un sticker à la place du tiroir)
 let scrollMem = {}, scrollAt = "";
 function paint(html){
+  musicSync();
   if(html === lastHtml) return;
   const at = location.hash;
   if(at !== scrollAt){ scrollMem = {}; scrollAt = at; }
@@ -4822,6 +4960,7 @@ app.addEventListener("click", async e=>{
   if("tip" in d){ store.set(d.tip, "1"); return render(); }
   if("aideCall" in d) return run(()=>api("noel_suggest", {p_body:"🙋 J'ai besoin d'aide sur le site. Peux-tu m'appeler ?"}), "C'est envoyé : Dorian va te contacter ✓");
   if("simple" in d){ const on = !simpleMode; return run(async()=>{ await api("noel_simple_save", {p_on:on}); setSimple(on); }, on ? "Mode simple activé ✓" : "Mode simple désactivé"); }
+  if("mus" in d){ store.get("musoff") === "1" ? store.del("musoff") : store.set("musoff", "1"); MUS.key = ""; return render(); }
   if("plain" in d){ plainOthers() ? store.del("plain") : store.set("plain", "1"); return render(); }
   if("open" in d) return openAnim(t, () => openGate(d.open));
   if("copy" in d){

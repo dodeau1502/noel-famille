@@ -254,6 +254,8 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   idées ajoutées, sauf sur une liste que je gère ; cadeaux pris, participations, offres multi par d'autres que moi, avec les prénoms),
   `offers` (ce que j'offre : modifié, retiré, déjà reçu), `likes` (bravos sur ma déco ou celle d'une liste gérée), `replies`.
   `noel_since_done(p_token, p_at)` (avec le `now` renvoyé, la date ne recule jamais) dès que la fenêtre s'affiche, ou tout de suite s'il n'y a rien.
+- Page (6 décembre 2026, demande de Dorian : « laisse juste les trucs vraiment intéressants ») : plus de « cadeaux pris par… » dans la fenêtre ; elle garde les nouvelles idées, ce que j'offre
+  (modifié, retiré, déjà reçu), les anniversaires, les bravos et les réponses. La base renvoie toujours `taken` / `by` (pas de migration) : la page les ignore.
 - Règle 1 : TOUJOURS compté par liste (« Papi : 2 cadeaux pris par Léa »), jamais par personne qui offre (« Léa a pris 2 cadeaux » laisserait
   deviner par élimination ce qui est sur sa propre liste, surtout pour l'administrateur qui voit tout). Les listes vues seulement comme
   administrateur n'y sont pas. Anniversaires : côté page, d'après `noel_home`, quand le « J − 7 » est passé depuis la dernière visite.
@@ -405,6 +407,24 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Choix d'implémentation : GIF pris dans la galerie du téléphone (pas de recherche Giphy : service extérieur, clé, CSP). À proposer à Dorian si on veut une recherche.
   Le format d'enregistrement dépend du navigateur (`MediaRecorder` : webm sur Android et ordinateur, mp4 sur iPhone). Essai : `supabase/tests/merci.sql` (passé sur PGlite).
   Jamais essayé sur un vrai téléphone (micro, lecture automatique, GIF de la galerie).
+
+## Musique de la liste (6 décembre 2026, demande de Dorian : « n'importe quoi depuis YouTube », avec le moment où ça démarre ; migration `2027-01-08-noel-musique`, PAS encore appliquée ; clé bêta `musique`, NEWS n° 19)
+- Dans « Décorer » → Plus → « 🎵 Musique de la liste » (`musicPanel`, `editeur.js`) : on cherche sur YouTube (si `GET /functions/v1/noel-music` répond `{"on":true}`) ou on colle un lien
+  (`ytParse` : youtu.be, watch, shorts, embed, music.youtube.com ; un `?t=1m30s` du lien donne la seconde de départ), on règle la seconde de départ avec une jauge (la durée
+  vient du lecteur après la première écoute), « ▶ Écouter d'ici » joue depuis là. Enregistré dans le style : `mu` = `{v: identifiant YouTube (11 car.), t: seconde, n: titre ≤ 60}`
+  (`noel_style_clean` : copie exacte de `2027-01-01-noel-angle` + la clé `mu` ; essai `supabase/tests/musique.sql`, passé sur PGlite). Rien d'enregistré sans « Enregistrer ».
+- Lecture (`musicSync`, appelé à chaque `paint`) : en ouvrant la liste, la musique démarre toute seule à la seconde choisie, volume bas (22 %, fondu), reprend à cette seconde
+  quand le morceau finit, s'arrête en quittant la liste ou l'onglet caché. Si le navigateur refuse le son sans geste (iPhone surtout), une petite pastille ronde 🎵 en haut à droite
+  (`#musbtn`, barres animées quand ça joue) : un toucher lance ou met en pause (la pause reste valable sur les autres listes). Profil → « 🎵 Musique sur les listes » (`localStorage` `musoff`)
+  la coupe partout. Jamais en mode simple (comme les décors) ; la lecture est AUSSI derrière `feat("musique")` : la famille n'entend rien avant la validation dans `#beta`.
+- Lecteur officiel YouTube (IFrame API, `host` = youtube-nocookie.com) dans `#musbox`, invisible (1 px de zone utile, opacité 0). Réserve connue : les règles de YouTube demandent un lecteur
+  visible d'au moins 200 × 200 px ; c'est un usage privé en famille, à revoir si Dorian veut être strict (lecteur visible dans la pastille). Certaines vidéos refusent l'intégration
+  (erreur 101/150) : l'éditeur le dit (« Cette vidéo ne peut pas être lue ici »), la pastille disparaît. La recherche n'ajoute que des vidéos « intégrables » (`videoEmbeddable`).
+- Serveur : `server/music.ts` (API officielle YouTube Data v3 `search.list`, clé `YOUTUBE_API_KEY` posée dans Coolify par Dorian ; sans elle la recherche est éteinte et la page ne propose
+  que « coller un lien »). Membres connectés seulement, 30 recherches par heure et par membre, 90 par jour pour le site (le quota gratuit de Google : 10 000 unités par jour, 100 par recherche),
+  mêmes recherches gardées 24 h en mémoire. CSP : `script-src` ajoute `https://www.youtube.com`, `frame-src` `https://www.youtube-nocookie.com https://www.youtube.com`
+  (toute nouvelle source externe passe par `CSP`). Vie privée : lire une musique charge YouTube chez chaque personne qui ouvre la liste (Google voit son adresse IP).
+  Essai : `deno test --allow-env --allow-read server/music.test.ts`. Jamais essayé avec la vraie clé de recherche ni sur un vrai téléphone.
 
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà

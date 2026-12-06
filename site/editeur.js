@@ -957,11 +957,93 @@ function panelHtml(d, person, mine){
       <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>`)}
     ${edFold("e-cv", "Photo de couverture", `${d.cv ? `<div class="cover" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
       <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)}
+    ${feat("musique") ? edFold("e-mu", "🎵 Musique de la liste", musicPanel(d)) : ""}
     ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Quand la famille ouvre ta liste. Touche pour essayer.</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).filter(([k]) => decoNew() || !NEW_OU.includes(k) || d.ou === k).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
     ${others.length ? edFold("e-in", "S'inspirer des autres", `<p class="muted">Copie l'apparence d'une liste (pas ses textes ni ses photos). Tu peux ensuite tout retoucher.</p>
       ${others.map(m => `<div class="line"><div class="grow"><b>${esc(m.name)}</b></div><button type="button" class="btn small ghost" data-copy="${m.id}">Copier</button></div>`).join("")}`) : ""}
     <button type="button" class="link" data-sreset>Tout effacer et revenir au style d'origine</button>`;
 }
+
+/* ---------- Musique de la liste (clé bêta « musique » ; le lecteur est dans la page : MUS, musPlay, musPause) ----------
+   Recherche YouTube (si GET /functions/v1/noel-music répond {"on":true}) ou lien collé ; on choisit la seconde de départ avec la jauge, « Écouter
+   d'ici » joue le morceau depuis là. Le choix est dans le brouillon (sdraft.mu) : rien n'est gardé sans « Enregistrer ». */
+const MUSQ = {q:"", items:null, busy:false, err:"", on:null, link:"", linkErr:""};
+const MUS_MSG = {busy:"La recherche est très demandée aujourd'hui. Colle plutôt un lien YouTube.", throttled:"Trop de recherches d'un coup : réessaie dans un moment.", off:"La recherche n'est pas encore activée : colle un lien YouTube.",
+  unreadable:"La recherche n'a pas marché. Réessaie, ou colle un lien YouTube.", invalid:"Écris au moins deux lettres."};
+async function musCheck(){
+  if(MUSQ.on !== null) return;
+  MUSQ.on = false;
+  try{ const r = await fetch(location.origin + "/functions/v1/noel-music"); MUSQ.on = !!(await r.json()).on; }catch(e){}
+  if(sdraft) render();
+}
+const musDur = () => { try{ return MUS.p && MUS.ready ? Math.floor(MUS.p.getDuration() || 0) : 0; }catch(e){ return 0; } };
+function musicPanel(d){
+  musCheck();
+  const mu = d.mu, dur = musDur(), max = Math.max(dur, mu ? mu.t : 0, 60);
+  const cur = mu ? `<div class="mucur"><b>${esc(mu.n || "Ta musique")}</b>
+    <label class="mutime"><span>Elle démarre à <b data-mutime>${musClock(mu.t)}</b></span><input type="range" min="0" max="${max}" step="1" value="${mu.t}" data-mut aria-label="Seconde où la musique démarre"></label>
+    ${dur ? "" : `<p class="muted">La durée s'affiche après la première écoute.</p>`}
+    <div class="row"><button type="button" class="btn small" data-mu="play">${MUS.playing && MUS.edit ? "⏸ Pause" : "▶ Écouter d'ici"}</button><button type="button" class="btn small ghost" data-mu="clear">Retirer</button></div>
+    ${MUS.err === "play" ? `<p class="err" role="alert">Cette vidéo ne peut pas être lue ici. Choisis-en une autre.</p>` : ""}</div>` : `<p class="muted">Elle joue doucement quand on ouvre ta liste. Tu choisis à quel moment elle démarre.</p>`;
+  const found = (MUSQ.items || []).map(x => `<div class="line mures"><span class="muthumb"${x.thumb && /^https:\/\/i\.ytimg\.com\//.test(x.thumb) ? ` style="background-image:url(${esc(x.thumb)})"` : ""} aria-hidden="true"></span>
+    <div class="grow"><b>${esc(x.title)}</b><small>${esc(x.channel)}</small></div><button type="button" class="btn small" data-mu="pick" data-v="${esc(x.id)}" data-n="${esc(x.title.slice(0, 60))}">Choisir</button></div>`).join("");
+  return `${cur}
+    ${MUSQ.on ? `<form data-museek class="museek"><label>Chercher une musique<input class="field" name="q" maxlength="80" value="${esc(MUSQ.q)}" placeholder="Un titre, un artiste…" enterkeyhint="search"></label>
+      <button type="submit" class="btn small"${MUSQ.busy ? " disabled" : ""}>${MUSQ.busy ? "Je cherche…" : "🔎 Chercher"}</button></form>
+      ${MUSQ.err ? `<p class="err" role="alert">${esc(MUSQ.err)}</p>` : ""}${MUSQ.items && !MUSQ.items.length && !MUSQ.err ? `<p class="muted">Rien trouvé. Essaie d'autres mots.</p>` : ""}${found}` : ""}
+    <form data-mulink class="museek"><label>${MUSQ.on ? "Ou colle un lien YouTube" : "Colle un lien YouTube"}<input class="field" name="l" inputmode="url" autocomplete="off" value="${esc(MUSQ.link)}" placeholder="https://youtu.be/…"></label>
+      <button type="submit" class="btn small ghost">Utiliser ce lien</button></form>
+    ${MUSQ.linkErr ? `<p class="err" role="alert">${esc(MUSQ.linkErr)}</p>` : ""}`;
+}
+// Le lecteur change d'état (ou la durée arrive) : la jauge et le bouton suivent, sans redessiner tout l'écran
+function edMusSync(){
+  if(!sdraft || !sdraft.mu) return;
+  const r = app.querySelector("[data-mut]"), dur = musDur();
+  if(r && dur && +r.max !== Math.max(dur, sdraft.mu.t)){ r.max = Math.max(dur, sdraft.mu.t); r.value = sdraft.mu.t; }
+  const b = app.querySelector('[data-mu="play"]'); if(b) b.textContent = MUS.playing && MUS.edit ? "⏸ Pause" : "▶ Écouter d'ici";
+  if(MUS.title && sdraft.mu && !sdraft.mu.n){ sdraft.mu.n = txt(MUS.title, 60); const c = app.querySelector(".mucur > b"); if(c) c.textContent = sdraft.mu.n; }
+}
+function edMusPlay(){ if(!sdraft || !sdraft.mu) return; MUS.edit = true; MUS.title = ""; musPlay({v:sdraft.mu.v, t:sdraft.mu.t, n:sdraft.mu.n}, true); }
+app.addEventListener("click", async e => {
+  const t = e.target.closest("button[data-mu]"); if(!t || !sdraft || !feat("musique")) return;
+  const k = t.dataset.mu;
+  if(k === "play") return MUS.playing && MUS.edit ? musPause() : edMusPlay();
+  if(k === "clear"){ commit(); sdraft.mu = null; musPause(); MUS.edit = false; return render(); }
+  if(k === "pick"){ commit(); sdraft.mu = {v:t.dataset.v, t:0, n:txt(t.dataset.n, 60)}; MUSQ.linkErr = ""; render(); return edMusPlay(); }
+});
+app.addEventListener("submit", async e => {
+  const f = e.target;
+  if(!sdraft || !feat("musique")) return;
+  if("museek" in f.dataset){
+    e.preventDefault(); e.stopImmediatePropagation();
+    const q = f.elements.namedItem("q").value.replace(/\s+/g, " ").trim(); MUSQ.q = q;
+    if(q.length < 2){ MUSQ.err = MUS_MSG.invalid; return render(); }
+    MUSQ.busy = true; MUSQ.err = ""; render();
+    try{
+      const r = await fetch(location.origin + "/functions/v1/noel-music", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token, q}), signal:AbortSignal.timeout(15000)});
+      const d = await r.json().catch(() => ({}));
+      if(d.error === "session") return toLogin(MSG.session);
+      if(!r.ok) throw d;
+      MUSQ.items = d.items || [];
+    }catch(x){ MUSQ.items = null; MUSQ.err = MUS_MSG[x && x.error] || MUS_MSG.unreadable; }
+    MUSQ.busy = false; if(sdraft) render();
+  }
+  else if("mulink" in f.dataset){
+    e.preventDefault(); e.stopImmediatePropagation();
+    const raw = f.elements.namedItem("l").value, y = ytParse(raw); MUSQ.link = raw.slice(0, 300);
+    if(!y){ MUSQ.linkErr = "Ce n'est pas un lien YouTube. Copie l'adresse depuis YouTube (bouton Partager)."; return render(); }
+    commit(); sdraft.mu = {v:y.v, t:y.t, n:""}; MUSQ.linkErr = ""; MUSQ.link = ""; render(); edMusPlay();
+  }
+}, true);
+app.addEventListener("input", e => {
+  const r = e.target.closest("[data-mut]"); if(!r || !sdraft || !sdraft.mu) return;
+  sdraft.mu.t = Math.max(0, Math.min(43200, Math.floor(+r.value) || 0));
+  const l = app.querySelector("[data-mutime]"); if(l) l.textContent = musClock(sdraft.mu.t);
+});
+app.addEventListener("change", e => {
+  const r = e.target.closest("[data-mut]"); if(!r || !sdraft || !sdraft.mu) return;
+  commit(); edMusPlay();            // lâcher la jauge : on entend aussitôt d'où ça démarre
+});
 const ED_TABS = [["th", "🎨", "Thèmes"], ["st", "⭐", "Stickers"], ["co", "🖌️", "Couleurs"], ["tx", "✏️", "Textes"], ["plus", "⋯", "Plus"]];
 const edWide = () => matchMedia("(min-width:900px)").matches;
 function sheetHtml(d, person, mine){

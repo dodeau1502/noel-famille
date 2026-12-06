@@ -86,13 +86,18 @@ http.createServer((req, res) => {
   if(req.url.startsWith("/functions/v1/noel-image")){ let b = ""; req.on("data", c => b += c); req.on("end", () => { calls.push(["image", JSON.parse(b).url]); res.setHeader("content-type", "image/png"); res.end(PNG); }); return; }
   if(req.url.startsWith("/merci/")){ const g = req.url.includes(THX.gif || "zzz"); res.setHeader("content-type", g ? "image/gif" : "audio/wav"); return res.end(g ? GIF1 : WAV); }
   if(req.url === "/healthz"){ res.setHeader("X-Started", new Date(Date.now()-3*3600e3).toISOString()); return res.end("ok"); }
+  if(req.url.startsWith("/functions/v1/noel-music")){ res.setHeader("content-type", "application/json");
+    if(req.method === "GET") return res.end('{"on":true}');
+    let b = ""; req.on("data", c => b += c); req.on("end", () => { const q = JSON.parse(b).q; calls.push(["music", q]); res.end(JSON.stringify({items:[
+      {id:"dQw4w9WgXcQ", title:"Douce nuit (version piano) · " + q, channel:"Chorale du village", thumb:"https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg"},
+      {id:"a_b-c1234AB", title:"Musique douce pour Noël, une heure", channel:"Ambiance", thumb:""}]})); }); return; }
   if(req.url.startsWith("/functions/")){ res.setHeader("content-type", "application/json"); return res.end('{"on":false}'); }
   let p = decodeURIComponent(req.url.split("?")[0]); if(p === "/") p = "/index.html";
   const f = path.join(ROOT, p);
   if(!f.startsWith(ROOT) || !fs.existsSync(f)){ res.statusCode = 404; return res.end(); }
   res.setHeader("content-type", f.endsWith(".html") ? "text/html; charset=utf-8" : f.endsWith(".js") ? "text/javascript" : "text/plain");
-  res.setHeader("cache-control", "no-store"); if(f.endsWith(".html")) res.setHeader("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
+  res.setHeader("cache-control", "no-store"); if(f.endsWith(".html")) res.setHeader("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; " +
   "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   res.end(f.endsWith('.html') ? fs.readFileSync(f, 'utf8').replaceAll('__VAPID_PUBLIC_KEY__', '') : fs.readFileSync(f));
 }).listen(+process.env.PORT || 8801);

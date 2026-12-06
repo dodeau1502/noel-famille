@@ -6,6 +6,7 @@ import { handler as capture } from "../supabase/functions/noel-capture/index.ts"
 import { handler as image } from "../supabase/functions/noel-link/image.ts";
 import { startPush, VAPID_PUBLIC } from "./push.ts";
 import { startTrack, trackOn } from "./track.ts";
+import { handler as music } from "./music.ts";
 import zlib, { brotliCompressSync, gzipSync } from "node:zlib";
 // Recherche, relecture et radar des prix : retirés le 29 novembre, code supprimé le 2 décembre (historique git).
 
@@ -57,8 +58,8 @@ const SEC = {
 
 // Page seulement (pas le service worker, qui garde en copie les polices de Google) : scripts et styles de la page (en ligne),
 // polices décoratives chez Google, photos des magasins en https, requêtes vers notre serveur seulement.
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; " +
   "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const withSec = (r: Response) => {
   const h = new Headers(r.headers);
@@ -274,6 +275,12 @@ Deno.serve({ port: PORT }, async (req, info) => {
     const r = req.method === "POST" ? await capped(req, 16_000) : req;
     if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
     return withSec(await image(r));
+  }
+  // Musique de la liste : recherche YouTube (API officielle, clé YOUTUBE_API_KEY) ; GET : la page demande seulement si elle est en marche
+  if (p === "/functions/v1/noel-music") {
+    const r = req.method === "POST" ? await capped(req, 2_000) : req;
+    if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
+    return withSec(await music(r));
   }
   // Suivi de colis automatique : la page demande seulement s'il est en marche (clé 17TRACK posée)
   if (p === "/functions/v1/noel-track") return withSec(new Response(JSON.stringify({ on: trackOn() }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }));
