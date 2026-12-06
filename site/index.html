@@ -3878,8 +3878,12 @@ function musPlay(mu, fromStart = true){
     };
     if(MUS.p){ MUS.ready ? go() : (MUS.pend = go); return; }
     MUS.loaded = mu.v;
-    MUS.p = new YT.Player("musframe", {host:"https://www.youtube-nocookie.com", width:"200", height:"200", videoId:mu.v,
-      playerVars:{start:mu.t, controls:0, disablekb:1, playsinline:1, rel:0, modestbranding:1, fs:0, iv_load_policy:3, origin:location.origin},
+    // Le serveur envoie « Referrer-Policy: no-referrer » ; YouTube refuse alors de lire (erreur 153). L'iframe est donc créée ici, avec son propre réglage.
+    const fr = document.createElement("iframe");
+    fr.id = "musframe"; fr.width = "200"; fr.height = "200"; fr.referrerPolicy = "strict-origin-when-cross-origin"; fr.allow = "autoplay; encrypted-media";
+    fr.src = "https://www.youtube-nocookie.com/embed/" + mu.v + "?" + new URLSearchParams({enablejsapi:1, start:mu.t, controls:0, disablekb:1, playsinline:1, rel:0, modestbranding:1, fs:0, iv_load_policy:3, origin:location.origin});
+    const old = document.getElementById("musframe"); old.replaceWith(fr);
+    MUS.p = new YT.Player("musframe", {
       events:{
         onReady:() => { MUS.ready = true; MUS.p.setVolume(0); if(MUS.pend){ const f = MUS.pend; MUS.pend = null; f(); } else{ MUS.p.playVideo(); musFade(MUS_VOL); } },
         onStateChange:e => {

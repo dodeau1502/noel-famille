@@ -96,7 +96,7 @@ http.createServer((req, res) => {
   const f = path.join(ROOT, p);
   if(!f.startsWith(ROOT) || !fs.existsSync(f)){ res.statusCode = 404; return res.end(); }
   res.setHeader("content-type", f.endsWith(".html") ? "text/html; charset=utf-8" : f.endsWith(".js") ? "text/javascript" : "text/plain");
-  res.setHeader("cache-control", "no-store"); if(f.endsWith(".html")) res.setHeader("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+  res.setHeader("cache-control", "no-store"); res.setHeader("referrer-policy", "no-referrer"); if(f.endsWith(".html")) res.setHeader("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
   "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; " +
   "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   res.end(f.endsWith('.html') ? fs.readFileSync(f, 'utf8').replaceAll('__VAPID_PUBLIC_KEY__', '') : fs.readFileSync(f));
