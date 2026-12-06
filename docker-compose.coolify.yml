@@ -22,6 +22,8 @@ services:
       # Capture d'écran → cadeau (2 décembre). Clé Gemini posée par Dorian dans Coolify (vide = fonction coupée), projet AVEC facturation
       # (en accès gratuit, Google peut utiliser les captures, et la recherche Google n'y est pas disponible).
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - YOUTUBE_API_KEY=${YOUTUBE_API_KEY:-}
+      - GIPHY_API_KEY=${GIPHY_API_KEY:-}
       - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.6-flash}
       - GEMINI_FALLBACK_MODEL=${GEMINI_FALLBACK_MODEL:-gemini-3.5-flash-lite}
       - CAPTURE_DAY_MAX=${CAPTURE_DAY_MAX:-300}
