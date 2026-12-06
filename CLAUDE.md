@@ -444,6 +444,16 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (toute nouvelle source externe passe par `CSP`). Vie privée : lire une musique charge YouTube chez chaque personne qui ouvre la liste (Google voit son adresse IP).
   Essai : `deno test --allow-env --allow-read server/music.test.ts`. Jamais essayé avec la vraie clé de recherche ni sur un vrai téléphone.
 
+## Fond en photo, bannière, recadrage (6 décembre 2026, demande de Dorian ; migration `2027-01-12-noel-photos-fond`, PAS encore appliquée ; clés bêta `fond-photo` et `cadrage`, NEWS n° 21)
+- Style : `bg` (photo de fond, mêmes règles que `cv`, gardée si déjà dans le style : `p_keep`), `cp` (`b` = bannière en bas de la liste, sinon en haut), `cs` (taille de la bannière :
+  `f` fine 84 px, `m` moyenne 116, `h` haute 220, sinon grande 150 comme avant). `noel_style_clean` : copie exacte de `2027-01-08-noel-musique` + ces trois clés. Essai : `supabase/tests/photos-fond.sql`
+  (passé sur PGlite). Migration AVANT la page. `style-parity.test.mjs` échoue déjà avant ce changement (« migration de l'angle … schema.sql » : les migrations `2027-01-01` à `-06` ne sont pas dans `schema.sql`).
+- Fond photo : `#pagebg > .bgph` (calque fixe de 480 px au plus, centré, léger voile de la couleur du fond), posé par `syncBg` d'après `data-bgphoto` du cadre `.pal`. Rendu SEULEMENT avec `feat("fond-photo")`
+  (bannière en bas, taille et fond : `coverHtml(st, bottom)`, `palOpen`). Éditeur : plis « Bannière » et « Fond de la liste » (Plus).
+- Recadrage (`cropAsk(fichier, {title, ratios, max})` dans la page, partagé avec `editeur.js`) : fenêtre où l'on glisse, pince, molette, barre de zoom (dézoom permis : marges blanches) ; rend un JPEG recadré,
+  rien n'est envoyé par elle. Utilisé pour la photo de profil, la bannière (format selon la taille), le fond (9:16), les stickers photo ; « ✂️ Recadrer » sur le cadeau, la bannière et le fond
+  (`photoBlob` reprend la photo : la nôtre, ou celle d'un magasin via `noel-image`). Souvenirs du livre : pas recadrés. Jamais essayé sur un vrai téléphone (pincer, glisser).
+
 ## Commentaires sous une liste (6 décembre 2026, demande de Dorian : « pas anonyme le tout » ; migration `2027-01-11-noel-commentaires` ; clé bêta `commentaires`, NEWS n° 20)
 - En bas de la liste d'un autre : « 💬 Commentaires » (`cmtHtml`), un petit mot (300 car.) avec le PRÉNOM de l'auteur (jamais anonyme). Le propriétaire (ou qui gère sa liste)
   répond sous chaque commentaire (une réponse par commentaire, modifiable, retirable) ; l'auteur ou le propriétaire (ou l'administrateur) supprime (`cmtDo`, confirmation en deux temps).

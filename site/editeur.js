@@ -849,7 +849,7 @@ function canvasHtml(d){
   const demoGift = (t, p) => `<li class="gift"><div class="top">${picture("")}<div class="txt"><h3>${t}</h3><p class="price">${p}</p></div></div><div class="acts"></div></li>`;
   return `${palOpen(st, 'data-canvas aria-label="Aperçu de la liste"', "edit")}<div class="cvz" data-anc="cv">${coverHtml(st)}
     <div class="head">${avatar(person.id, person.name)}<div><h1>${st.ti ? esc(st.ti) : mine ? "Ma liste" : "La liste de " + esc(person.name)}</h1></div></div>${decorHtml(st)}${voeuxHtml(st)}${stkAt(st, "cv", d.sel)}</div>${postits(st, "cv", d.sel)}
-    <ul class="gifts">${demoGift("Un cadeau", "25 €")}${demoGift("Un autre", "40 €")}</ul>${signatureHtml(st)}${stickersHtml(st, d.sel)}</div>`;
+    <ul class="gifts">${demoGift("Un cadeau", "25 €")}${demoGift("Un autre", "40 €")}</ul>${coverHtml(st, 1)}${signatureHtml(st)}${stickersHtml(st, d.sel)}</div>`;
 }
 // Outils du sticker choisi (à la place des onglets)
 function toolsHtml(d){
@@ -955,7 +955,13 @@ function panelHtml(d, person, mine){
       <p class="muted">Forme des cartes</p><div class="row">${optBtn("fm", "", "Arrondies", d.fm)}${Object.entries(FORMES).map(([k, l]) => optBtn("fm", k, l, d.fm)).join("")}</div>
       <p class="muted">Disposition</p><div class="row">${optBtn("ds", "", "Liste", d.ds)}${Object.entries(DISPOS).map(([k, l]) => optBtn("ds", k, l, d.ds)).join("")}</div>
       <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>`)}
-    ${edFold("e-cv", "Photo de couverture", `${d.cv ? `<div class="cover" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
+    ${feat("fond-photo") ? edFold("e-cv", "Bannière (photo du haut ou du bas)", `${d.cv ? `<div class="cover${d.cs ? " cs-" + d.cs : ""}" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
+      <p class="muted">Taille</p><div class="row">${optBtn("cs", "f", "Fine", d.cs)}${optBtn("cs", "m", "Moyenne", d.cs)}${optBtn("cs", "", "Grande", d.cs)}${optBtn("cs", "h", "Haute", d.cs)}</div>
+      <p class="muted">Place</p><div class="row">${optBtn("cp", "", "En haut", d.cp)}${optBtn("cp", "b", "En bas de la liste", d.cp)}</div>
+      <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv && feat("cadrage") ? `<button type="button" class="btn small ghost" data-recov="cv">✂️ Recadrer</button>` : ""}${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)
+    + edFold("e-bg", "Fond de la liste (photo)", `<p class="muted">Une photo fixe derrière ta liste, à la taille d'un téléphone.</p>${d.bg ? `<div class="bgprev" style="background-image:url(/photo/${d.bg}.jpg)"></div>` : ""}
+      <div class="row"><label class="btn small ghost">🖼️ ${d.bg ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-bgfile hidden></label>${d.bg && feat("cadrage") ? `<button type="button" class="btn small ghost" data-recov="bg">✂️ Recadrer</button>` : ""}${d.bg ? `<button type="button" class="btn small ghost" data-clr="bg">Retirer</button>` : ""}</div>`)
+    : edFold("e-cv", "Photo de couverture", `${d.cv ? `<div class="cover" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
       <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)}
     ${feat("musique") ? edFold("e-mu", "🎵 Musique de la liste", musicPanel(d)) : ""}
     ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Quand la famille ouvre ta liste. Touche pour essayer.</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).filter(([k]) => decoNew() || !NEW_OU.includes(k) || d.ou === k).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
@@ -1245,9 +1251,9 @@ app.addEventListener("click", e=>{
     commit();
     if("sc" in d){ sdraft.c = d.sc === "sapin" ? "" : d.sc; sdraft.k = ""; }
     if("sf" in d) sdraft.f = d.sf;
-    if("opt" in d){ const i = d.opt.indexOf(":"), f = d.opt.slice(0, i), v = d.opt.slice(i + 1); if(["f", "p", "fm", "ds", "sp", "ou", "fr", "sd", "an"].includes(f)) sdraft[f] = f === "sd" || f === "an" ? +v : v; }
+    if("opt" in d){ const i = d.opt.indexOf(":"), f = d.opt.slice(0, i), v = d.opt.slice(i + 1); if(["f", "p", "fm", "ds", "sp", "ou", "fr", "sd", "an", ...(feat("fond-photo") ? ["cp", "cs"] : [])].includes(f)) sdraft[f] = f === "sd" || f === "an" ? +v : v; }
     if("pickf" in d){ const i = d.pickf.indexOf(":"), f = d.pickf.slice(0, i), v = d.pickf.slice(i + 1); if(f === "sg" || f === "av") sdraft[f] = sdraft[f] === v ? "" : v; }
-    if("clr" in d && ["k", "d", "cv"].includes(d.clr)) sdraft[d.clr] = "";
+    if("clr" in d && ["k", "d", "cv", ...(feat("fond-photo") ? ["bg"] : [])].includes(d.clr)) sdraft[d.clr] = "";
     if("theme" in d && THEMES[d.theme]){ const t = JSON.parse(JSON.stringify(THEMES[d.theme])); Object.assign(sdraft, {c:"", k:"", d:"", sd:0, an:0}, t, {sel:-1, conv:false, quiet:true}); }
     if("dice" in d) Object.assign(sdraft, {k:"", d:""}, randomLook(), {sel:-1, conv:false, quiet:true});
     if("ss" in d && sdraft.s.length < STK_MAX){   // posé sur la partie visible de la liste ; on le glisse ensuite
@@ -1304,16 +1310,38 @@ app.addEventListener("input", e=>{
 
 app.addEventListener("change", e=>{
   const i = e.target;
-  if(sdraft && ("cover" in i.dataset || "stkphoto" in i.dataset) && i.files && i.files[0]){
-    const file = i.files[0], cover = "cover" in i.dataset;
-    toast("J'envoie la photo…");
-    return run(async()=>{
-      let b = await shrink(file, cover ? 900 : 260, 0.8, cover ? null : await centerBox(file));
-      if(b.length > 400000) b = await shrink(file, cover ? 600 : 200, 0.65, cover ? null : await centerBox(file));
-      const ph = await api("noel_photo_add", {p_data:b});
-      commit();
-      if(cover) sdraft.cv = ph.id;
-      else if(sdraft.s.length < STK_MAX){ sdraft.s.push({k:"i", i:ph.id, ...spotForNew(sdraft.s.length, "i"), z:2, r:0, fl:0}); sdraft.sel = sdraft.s.length - 1; }
-    }, cover ? "Photo de couverture ajoutée ✓" : "Photo ajoutée ✓").then(() => showSel());
+  if(sdraft && ("cover" in i.dataset || "stkphoto" in i.dataset || "bgfile" in i.dataset) && i.files && i.files[0]){
+    let file = i.files[0]; const cover = "cover" in i.dataset, back = "bgfile" in i.dataset; i.value = "";
+    return coverUpload(file, back ? "bg" : cover ? "cv" : "st");
   }
+});
+
+// Photo de la bannière (cv), du fond (bg) ou d'un sticker (st) : recadrée d'abord (clé bêta « cadrage »), puis envoyée comme les autres photos
+const COVER_RATIO = {f:4, m:3, "":2.2, h:1.5};
+async function coverUpload(file, kind){
+  if(feat("cadrage")){
+    const o = kind === "bg" ? {title:"Photo de fond", ratios:[["Téléphone", 9 / 16]], max:1100}
+      : kind === "cv" ? {title:"Photo de la bannière", ratios:[["Bannière", COVER_RATIO[feat("fond-photo") ? sdraft.cs || "" : ""] || 2.2]], max:1100}
+      : {title:"Photo du sticker", ratios:[["Carré", 1]], max:600};
+    file = await cropAsk(file, o); if(!file) return;
+  }
+  toast("J'envoie la photo…");
+  return run(async()=>{
+    const box = kind === "st" && !feat("cadrage") ? await centerBox(file) : null, big = kind === "st" ? 260 : kind === "bg" ? 1000 : 900, small = kind === "st" ? 200 : kind === "bg" ? 760 : 600;
+    let b = await shrink(file, big, 0.8, box);
+    if(b.length > 400000) b = await shrink(file, small, 0.65, box);
+    const ph = await api("noel_photo_add", {p_data:b});
+    commit();
+    if(kind === "cv") sdraft.cv = ph.id;
+    else if(kind === "bg") sdraft.bg = ph.id;
+    else if(sdraft.s.length < STK_MAX){ sdraft.s.push({k:"i", i:ph.id, ...spotForNew(sdraft.s.length, "i"), z:2, r:0, fl:0}); sdraft.sel = sdraft.s.length - 1; }
+  }, kind === "bg" ? "Photo de fond ajoutée ✓" : kind === "cv" ? "Photo de couverture ajoutée ✓" : "Photo ajoutée ✓").then(() => showSel());
+}
+// « ✂️ Recadrer » une bannière ou un fond déjà envoyé : on la reprend, on la recadre, la nouvelle remplace l'ancienne dans le brouillon
+app.addEventListener("click", async e => {
+  const b = e.target.closest("[data-recov]"); if(!b || !sdraft) return;
+  const kind = b.dataset.recov, id = sdraft[kind]; if(!id) return;
+  const blob = await photoBlob(location.origin + "/photo/" + id + ".jpg");
+  if(!blob){ toast("Cette photo ne peut pas être recadrée ici."); return; }
+  coverUpload(blob, kind);
 });

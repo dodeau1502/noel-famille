@@ -360,7 +360,22 @@
   .pal.styled .gift{border-color:color-mix(in srgb,var(--main) 40%,var(--line))}
   .pal.styled h1:not(.dname),.pal.styled .ptitle{color:var(--main)}
   .pal .ptitle{font-family:var(--f-display)}
+  .cropwin{position:fixed; inset:0; z-index:300; background:#000d; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:16px; color:#fff; overflow:auto}
+  .cropt{display:flex; flex-direction:column; gap:2px; text-align:center; max-width:420px}
+  .cropt span{font-size:.9rem; opacity:.85}
+  .cropbox{border-radius:14px; overflow:hidden; box-shadow:0 0 0 2px #fff8; line-height:0}
+  .cropfr{touch-action:none; cursor:grab; display:block; background:#fff}
+  .croptools{width:min(100%,420px); background:var(--surface); color:var(--ink); border-radius:18px; padding:12px; display:flex; flex-direction:column; gap:10px}
+  .croptools .row{justify-content:center}
+  .cropzoom input{flex:1; min-width:0}
+  .cropwin [aria-pressed="true"]{background:var(--main); color:var(--main-ink)}
   .cover{height:150px; border-radius:16px; background:var(--soft) center/cover no-repeat; flex:none}
+  .cover.cs-f{height:84px} .cover.cs-m{height:116px} .cover.cs-h{height:220px}
+  .cover.cbot{margin-top:6px}
+  /* Fond en photo (clé bêta « fond-photo ») : fixe, à la taille d'un téléphone, centré derrière la liste */
+  #pagebg > .bgph{position:absolute; top:0; bottom:0; left:50%; width:min(100%,480px); transform:translateX(-50%); background:center/cover no-repeat}
+  #pagebg > .bgph::after{content:""; position:absolute; inset:0; background:color-mix(in srgb,var(--veil,#fff) 18%,transparent)}
+  .bgprev{width:84px; height:150px; border-radius:12px; background:var(--soft) center/cover no-repeat; border:1px solid var(--line)}
   .devise{font-style:italic; color:var(--muted); overflow-wrap:anywhere}
   .mood{align-self:flex-start; background:var(--soft); border-radius:999px; padding:5px 14px; font-weight:600; font-size:.95rem; overflow-wrap:anywhere}
   .mood::before{content:"Humeur : "; font-weight:500; color:var(--muted)}
@@ -1608,7 +1623,7 @@ const clampN = (v, lo, hi, d) => Number.isFinite(+v) && v !== null && v !== "" ?
 const HEX = /^#[0-9a-f]{6}$/, PHOTO_ID = /^[a-f0-9]{24}$/;
 const txt = (v, n) => typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "";
 const pick = (v, table) => typeof v === "string" && Object.prototype.hasOwnProperty.call(table, v) ? v : "";
-const EMPTY_STYLE = () => ({mu:null, c:"", k:"", d:"", f:"", p:"", fm:"", ds:"", sp:"", sd:0, an:0, ou:"", fr:"", av:"", sg:"", ti:"", m:"", h:"", ca:"", cd:null, cv:"", tc:"", te:"", s:[]});
+const EMPTY_STYLE = () => ({mu:null, c:"", k:"", d:"", f:"", p:"", fm:"", ds:"", sp:"", sd:0, an:0, ou:"", fr:"", av:"", sg:"", ti:"", m:"", h:"", ca:"", cd:null, cv:"", bg:"", cp:"", cs:"", tc:"", te:"", s:[]});
 // La fiche de l'accueil (réglée dans le profil, pas dans « Décorer ») : tc couleur, te emoji du coin, av emoji à la place de la photo, fr cadre de la photo
 const FICHE_KEYS = ["tc", "te", "av", "fr"];
 /* ---------- Mode bêta-testeur (migration 2026-12-27-noel-beta, choix de Dorian) ----------
@@ -1620,6 +1635,8 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste, la bannière en bas et sa taille au choix (dans « Décorer » → Plus)"},
+  {k:"cadrage", e:"✂️", t:"Recadrer ses photos : déplacer et zoomer (profil, cadeau, bannière, fond, stickers)"},
   {k:"commentaires", e:"💬", t:"Des commentaires en bas d'une liste, avec la réponse du propriétaire"},
   {k:"musique", e:"🎵", t:"Une musique YouTube sur sa liste, qui démarre à la seconde choisie (dans « Décorer » → Plus)"},
   {k:"merci", e:"🎙️", t:"Un merci en voix et en GIF, pour ceux qui offrent (dans le profil)"},
@@ -1694,7 +1711,7 @@ function cleanStyle(s){
   o.av = EMOJIS.includes(s.av) ? s.av : ""; o.sg = EMOJIS.includes(s.sg) ? s.sg : "";
   o.tc = pick(s.tc, PAL); o.te = EMOJIS.includes(s.te) ? s.te : "";
   o.ti = txt(s.ti, 40); o.m = txt(s.m, 60); o.h = txt(s.h, 40); o.ca = txt(s.ca, 300);
-  o.cv = PHOTO_ID.test(s.cv) ? s.cv : "";
+  o.cv = PHOTO_ID.test(s.cv) ? s.cv : ""; o.bg = PHOTO_ID.test(s.bg) ? s.bg : ""; o.cp = s.cp === "b" ? "b" : ""; o.cs = ["f", "m", "h"].includes(s.cs) ? s.cs : "";
   if(s.mu && typeof s.mu === "object" && YT_ID.test(s.mu.v)) o.mu = {v:s.mu.v, t:Math.min(43200, Math.max(0, Math.floor(+s.mu.t) || 0)), n:txt(s.mu.n, 60)};
   if(s.cd && typeof s.cd === "object" && txt(s.cd.l, 30) && /^\d{4}-\d{2}-\d{2}$/.test(s.cd.d || "")) o.cd = {l:txt(s.cd.l, 30), d:s.cd.d};
   if(Array.isArray(s.s)) o.s = s.s.slice(0, STK_MAX).map(x => {
@@ -1713,7 +1730,7 @@ function cleanStyle(s){
 // Ce que la base reçoit : seulement les champs remplis, dans la forme que noel_style_clean vérifie (éditeur et fiche du profil)
 function toPayload(st){
   const o = {};
-  for(const k of ["c", "k", "d", "f", "p", "fm", "ds", "sp", "ou", "fr", "av", "sg", "ti", "m", "h", "ca", "cv", "tc", "te"]) if(st[k]) o[k] = st[k];
+  for(const k of ["c", "k", "d", "f", "p", "fm", "ds", "sp", "ou", "fr", "av", "sg", "ti", "m", "h", "ca", "cv", "bg", "cp", "cs", "tc", "te"]) if(st[k]) o[k] = st[k];
   if(st.sd) o.sd = 1; if(st.an) o.an = 1; if(st.cd) o.cd = st.cd;
   if(st.mu) o.mu = {v:st.mu.v, t:st.mu.t || 0, ...(st.mu.n ? {n:st.mu.n} : {})};
   const keep = st.s.filter(x => !((x.k === "b" || x.k === "p") && !x.t));   // bulle ou post-it vidé : pas enregistré
@@ -1726,7 +1743,7 @@ function toPayload(st){
 }
 // Style d'une personne, tel que je dois l'afficher ; « Masquer les styles des autres » (profil) ne garde que le mien
 const styleOf = id => cleanStyle(simpleMode || (plainOthers() && home && id !== home.me.id) ? null : styles[id]);
-const isStyled = st => !!(st.c || st.k || st.d || st.f || st.s.length || st.cv);
+const isStyled = st => !!(st.c || st.k || st.d || st.f || st.s.length || st.cv || (st.bg && feat("fond-photo")));
 /* ---------- Profil du créateur (migration 2026-12-28-noel-createur, demande de Dorian) ----------
    L'administrateur seul règle son apparence dans #createur (noel_aura_save) ; noel_faces la renvoie (`auras`) à ceux qui voient sa liste.
    Listes fermées EN DOUBLE avec noel_aura_clean. Décor seulement : jamais lié aux réservations (règle 1). Comme les styles :
@@ -1772,7 +1789,7 @@ function palOpen(st, extra = "", extraCls = ""){
   if(Array.isArray(st.s) && st.s.some(x => x && x.k === "p")) loadFont("manuscrite");
   const cls = [isStyled(st) ? "styled" : "", legacy(st) && !/\bfixe\b/.test(extraCls) ? "fixe" : "", st.sd ? "behind" : "", st.an ? "anim" : "", extraCls].filter(Boolean).join(" ");
   const at = [st.c && !st.k ? `data-pal="${st.c}"` : "", st.f ? `data-fond="${st.f}"` : "", st.p ? `data-font="${st.p}"` : "", st.fm ? `data-card="${st.fm}"` : "",
-    st.ds ? `data-grid="${st.ds}"` : "", st.sp ? `data-sep="${st.sp}"` : "", st.d ? "data-grad" : "", NIGHT(st.f) ? "data-night" : ""].filter(Boolean);
+    st.ds ? `data-grid="${st.ds}"` : "", st.sp ? `data-sep="${st.sp}"` : "", st.d ? "data-grad" : "", NIGHT(st.f) ? "data-night" : "", st.bg && feat("fond-photo") ? `data-bgphoto="${esc(st.bg)}"` : ""].filter(Boolean);
   const v = [];
   if(st.k){ const m = readableMain(st.k, NIGHT(st.f)); v.push(`--main:${m}`, `--main-ink:${lumOf(m) > .4 ? "#101010" : "#ffffff"}`, `--soft:color-mix(in srgb, ${m} 22%, var(--surface))`); }
   if(st.d) v.push(`--d:${st.d}`);
@@ -1799,7 +1816,13 @@ function stickerHtml(x, i, sel){
   return `<span class="sp${on}" style="${vars}"${at} aria-hidden="true">${x.e}</span>`;
 }
 const stickersHtml = (st, sel = -2) => st.s.map((x, i) => x.a ? "" : stickerHtml(x, i, sel)).join("");   // anciens stickers (sans accroche) : sur toute la liste
-const coverHtml = st => st.cv ? `<div class="cover" role="img" aria-label="Photo de couverture" style="background-image:url(/photo/${st.cv}.jpg)"></div>` : "";
+// Bannière (clé bêta « fond-photo » : taille et place). bottom : on demande celle du bas de la liste (sinon celle du haut).
+const coverHtml = (st, bottom) => {
+  if(!st.cv) return "";
+  const nf = feat("fond-photo"), low = nf && st.cp === "b";
+  if(!!bottom !== !!low) return "";
+  return `<div class="cover${nf && st.cs ? " cs-" + st.cs : ""}${low ? " cbot" : ""}" role="img" aria-label="Photo de couverture" style="background-image:url(/photo/${st.cv}.jpg)"></div>`;
+};
 // Stickers dessinés faits maison (créations originales, aucune image reprise d'ailleurs). viewBox 100 × 100 ; aucun id (plusieurs sur une liste).
 const SVG_ART = {
   polenord:'<svg viewBox="0 0 100 100"><g fill="none" stroke="#c0392b" opacity=".9"><circle cx="50" cy="50" r="45" stroke-width="3" stroke-dasharray="5 3"/><circle cx="50" cy="50" r="37" stroke-width="2"/></g><g fill="#c0392b" opacity=".9" font-family="Georgia,serif" font-weight="700" text-anchor="middle"><text x="50" y="39" font-size="15" letter-spacing="1.5">PÔLE</text><text x="50" y="73" font-size="15" letter-spacing="1.5">NORD</text><path d="M50 42.5l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.6-4.8 2.6.9-5.4-3.9-3.8 5.4-.8z"/><rect x="17" y="49" width="20" height="2.4" rx="1"/><rect x="63" y="49" width="20" height="2.4" rx="1"/></g></svg>',
@@ -1855,6 +1878,10 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:21, date:"Décembre 2026", items:[
+    {f:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste", d:"Mets une photo derrière ta liste : elle reste fixe, à la taille d'un téléphone. Tu peux aussi mettre la bannière en bas et choisir sa taille. Dans « Décorer », onglet Plus.", go:"style", who:"list", deco:1, o:["🖼️", "📱", "✨"]},
+    {f:"cadrage", e:"✂️", t:"Recadre tes photos", d:"Quand tu mets une photo, tu peux la déplacer et zoomer pour choisir la partie qu'on voit.", go:"profil", o:["✂️", "🔍", "📷"]},
+  ]},
   {n:20, date:"Décembre 2026", items:[
     {f:"commentaires", e:"💬", t:"Des commentaires sous les listes", d:"Écris un petit mot en bas de la liste de quelqu'un : ton prénom s'affiche. Le propriétaire peut te répondre. Pense à garder la surprise : ne dis pas ce que tu offres.", go:"", o:["💬", "💌", "✨"]},
   ]},
@@ -1963,7 +1990,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 20;
+const NEWS_QUIET = 21;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -3066,7 +3093,7 @@ function listView(over, sel){
   <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${st.ti ? esc(st.ti) : "La liste de " + esc(name)}</h1>${auraTitle(au)}${all.length ? `<span class="muted">${plural(all.length)}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}${voeuxHtml(st)}${stkAt(st, "cv")}</div>${postits(st, "cv")}
   ${all.length ? body : `<p class="card">${esc(name)} n'a pas encore ajouté d'idées.</p>`}
-  ${signatureHtml(st)}${stickersHtml(st)}</div></div>`;
+  ${coverHtml(st, 1)}${signatureHtml(st)}${stickersHtml(st)}</div></div>`;
   return `${mine || over ? "" : backBtn("", "Les listes")}
   ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
   ${mine && !over ? `<div class="listbar"><button type="button" class="btn" data-go="ajouter">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost small" data-go="style">🎨 Décorer</button>` : ""}</div>` : canStyle ? `<button type="button" class="btn ghost" data-go="style/${id}">🎨 Décorer cette liste</button>` : ""}
@@ -3082,7 +3109,7 @@ function listView(over, sel){
   ${decorHtml(st)}
   ${voeuxHtml(st)}${stkAt(st, "cv", ssel)}</div>${postits(st, "cv", ssel)}
   ${list.gifts.length ? body + (offered.length ? `<section class="offerblock" aria-labelledby="ofh${id}"><h2 class="sec ofh" id="ofh${id}">Tu offres · ${offered.length}</h2><ul class="gifts">${offered.map(g => offerRowHtml(g, st, ssel)).join("")}</ul></section>` : "") + (done.length ? `<details class="donefold" data-k="done${id}"${opened.has("done" + id) ? " open" : ""}><summary><span aria-hidden="true">✓</span><span class="grow">Déjà pris · ${done.length}</span></summary><ul class="gifts">${done.map(g => miniHtml(g, st)).join("")}</ul></details>` : "") : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
-  ${signatureHtml(st)}
+  ${coverHtml(st, 1)}${signatureHtml(st)}
   ${stickersHtml(st, edit ? sel : -2)}
   </div>
   ${over ? "" : wishHtml(mine, manage)}
@@ -3509,7 +3536,7 @@ function editView(){
       <div data-picks>${picksHtml(d)}</div>
       <label data-linkbox${opened.has("photo") ? "" : " hidden"}>Adresse de l'image<input type="url" name="image" maxlength="2000" placeholder="https://…" value="${esc(d.image)}"></label>
       <p class="muted" data-photomsg role="status" hidden></p>
-      <button type="button" class="link" data-nophoto${imgUrl(d.image) ? "" : " hidden"}>Retirer la photo</button>
+      ${feat("cadrage") ? `<button type="button" class="link" data-recrop${imgUrl(d.image) ? "" : " hidden"}>✂️ Recadrer la photo</button> ` : ""}<button type="button" class="link" data-nophoto${imgUrl(d.image) ? "" : " hidden"}>Retirer la photo</button>
       ${captureOn ? `<label class="btn ghost" data-capbox${imgUrl(d.image) ? " hidden" : ""}>📷 Pas de photo ? Ajoute une capture de la page<input type="file" accept="image/*" data-capture2 hidden></label>
       <p class="muted" data-capmsg hidden></p><div data-progress="capture"></div>` : ""}
       ${field("title", "Nom", 120, "Ex. : pull en laine", " required")}
@@ -3667,6 +3694,7 @@ function showPhoto(){
   const f = giftForm(), el = f && f.querySelector(".phrow > .img"); if(el) el.outerHTML = picture(draft.image);
   const b = f && f.querySelector("[data-capbox]"); if(b) b.hidden = !!imgUrl(draft.image);
   const rm = f && f.querySelector("[data-nophoto]"); if(rm) rm.hidden = !imgUrl(draft.image);
+  const rc = f && f.querySelector("[data-recrop]"); if(rc) rc.hidden = !imgUrl(draft.image);
 }
 function showHint(text){ draft.hint = text; const el = giftForm() && giftForm().querySelector("[data-hint]"); if(el){ el.textContent = text; el.hidden = !text; } }
 function linkChanged(){
@@ -3800,6 +3828,81 @@ async function centerBox(file){
   const img = await createImageBitmap(file), {width:w, height:h} = img, side = Math.min(w, h); if(img.close) img.close();
   const x = (w - side) / 2 / w * 1000, y = (h - side) / 2 / h * 1000;
   return [y, x, 1000 - y, 1000 - x];
+}
+/* Recadrage d'une photo (clé bêta « cadrage ») : fenêtre où l'on déplace du doigt et où l'on zoome / dézoome, dans un cadre au format voulu.
+   cropAsk(fichier, {title, ratios:[[nom, largeur/hauteur]…], max}) → Promise<File JPEG | null> (null = annulé). ratio 0 = photo entière.
+   Rien n'est envoyé ici : l'appelant envoie le résultat comme n'importe quelle photo (shrink puis noel_photo_add). */
+function cropAsk(src, o = {}){
+  return new Promise(async res => {
+    let img; try{ img = await createImageBitmap(src); }catch(e){ toast("Cette image n'a pas pu être lue : choisis une photo (JPEG ou PNG)."); return res(null); }
+    const ratios = o.ratios && o.ratios.length ? o.ratios : [["Carré", 1]], maxOut = o.max || 1000, iw = img.width, ih = img.height;
+    let ri = 0, W = 0, H = 0, base = 1, zoom = 1, px = 0, py = 0;
+    const wrap = document.createElement("div"); wrap.className = "cropwin"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", o.title || "Recadrer la photo");
+    const cv = document.createElement("canvas"); cv.className = "cropfr";
+    wrap.innerHTML = `<p class="cropt"><b>${esc(o.title || "Recadrer la photo")}</b><span>Glisse pour déplacer, pince ou utilise la barre pour zoomer.</span></p>
+      <div class="cropbox"></div>
+      <div class="croptools">${ratios.length > 1 ? `<div class="row" data-cratios>${ratios.map((r, i) => `<button type="button" class="btn small ghost" data-cr="${i}">${esc(r[0])}</button>`).join("")}</div>` : ""}
+        <div class="row cropzoom"><button type="button" class="btn small ghost" data-cz="-1" aria-label="Dézoomer">−</button><input type="range" min="0" max="100" value="0" aria-label="Zoom"><button type="button" class="btn small ghost" data-cz="1" aria-label="Zoomer">+</button></div>
+        <div class="row"><button type="button" class="btn ghost" data-cx>Annuler</button><button type="button" class="btn" data-cok>✓ Valider</button></div></div>`;
+    wrap.querySelector(".cropbox").append(cv);
+    const range = wrap.querySelector("input[type=range]"), g = cv.getContext("2d");
+    const minZ = () => Math.min(W / iw, H / ih) / base, maxZ = () => 5;           // zoom relatif au « remplir le cadre »
+    const clamp = () => {
+      const w = iw * base * zoom, h = ih * base * zoom;
+      px = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, px)); py = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, py));
+    };
+    const draw = () => { clamp(); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); const k = cv.width / W; g.drawImage(img, px * k, py * k, iw * base * zoom * k, ih * base * zoom * k); };
+    const syncRange = () => { const a = Math.log(minZ()), b = Math.log(maxZ()); range.value = String(Math.round((Math.log(zoom) - a) / (b - a || 1) * 100)); };
+    const setZoom = (z, cx = W / 2, cy = H / 2) => {            // zoom autour d'un point du cadre
+      z = Math.min(maxZ(), Math.max(minZ(), z)); const f = z / zoom;
+      px = cx - (cx - px) * f; py = cy - (cy - py) * f; zoom = z; draw(); syncRange();
+    };
+    const layout = () => {
+      const r = ratios[ri][1] || iw / ih, avW = Math.min(innerWidth - 32, 420), avH = Math.max(160, innerHeight - 250);
+      W = Math.min(avW, avH * r); H = W / r; const q = Math.min(2, devicePixelRatio || 1);
+      cv.style.width = W + "px"; cv.style.height = H + "px"; cv.width = Math.round(W * q); cv.height = Math.round(H * q);
+      base = Math.max(W / iw, H / ih); zoom = 1; px = (W - iw * base) / 2; py = (H - ih * base) / 2; draw(); syncRange();
+      wrap.querySelectorAll("[data-cr]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.cr === ri));
+    };
+    const ptrs = new Map(); let pinch = 0;
+    cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
+    cv.addEventListener("pointermove", e => {
+      const o2 = ptrs.get(e.pointerId); if(!o2) return;
+      if(ptrs.size === 1){ px += e.clientX - o2[0]; py += e.clientY - o2[1]; ptrs.set(e.pointerId, [e.clientX, e.clientY]); draw(); return; }
+      ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+      const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if(pinch){ const r = cv.getBoundingClientRect(); setZoom(zoom * d / pinch, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); }
+      pinch = d;
+    });
+    const up = e => { ptrs.delete(e.pointerId); pinch = 0; };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    cv.addEventListener("wheel", e => { e.preventDefault(); const r = cv.getBoundingClientRect(); setZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - r.left, e.clientY - r.top); }, {passive:false});
+    range.addEventListener("input", () => { const a = Math.log(minZ()), b = Math.log(maxZ()); setZoom(Math.exp(a + (b - a) * range.value / 100)); });
+    const was = document.activeElement, wasInert = app.inert;
+    const close = v => { document.removeEventListener("keydown", key, true); wrap.remove(); app.inert = wasInert; if(img.close) img.close(); if(was && was.focus) try{ was.focus(); }catch(e){} res(v); };
+    const key = e => { if(e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); close(null); } };
+    wrap.addEventListener("click", e => {
+      const t = e.target.closest("button"); if(!t) return;
+      if("cx" in t.dataset) return close(null);
+      if("cr" in t.dataset){ ri = +t.dataset.cr; return layout(); }
+      if("cz" in t.dataset) return setZoom(zoom * (+t.dataset.cz > 0 ? 1.25 : 0.8));
+      if("cok" in t.dataset){
+        const k = Math.min(1, maxOut / Math.max(W, H)), out = document.createElement("canvas"); out.width = Math.max(1, Math.round(W * k)); out.height = Math.max(1, Math.round(H * k));
+        const og = out.getContext("2d"); og.fillStyle = "#fff"; og.fillRect(0, 0, out.width, out.height); og.drawImage(img, px * k, py * k, iw * base * zoom * k, ih * base * zoom * k);
+        out.toBlob(b => close(b ? new File([b], "photo.jpg", {type:"image/jpeg"}) : null), "image/jpeg", 0.92);
+      }
+    });
+    document.addEventListener("keydown", key, true);
+    document.body.append(wrap); app.inert = true; layout(); const ok = wrap.querySelector("[data-cok]"); if(ok) ok.focus();
+  });
+}
+// Récupère une photo déjà choisie (la nôtre ou celle d'un magasin, via notre serveur) pour la recadrer ; null si on ne peut pas la lire
+async function photoBlob(u){
+  try{
+    if(u.startsWith(location.origin + "/photo/")){ const r = await fetch(u); return r.ok ? await r.blob() : null; }
+    const r = await fetch(location.origin + "/functions/v1/noel-image", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token, url:u}), signal:AbortSignal.timeout(15000)});
+    return r.ok && /^image\//.test(r.headers.get("content-type") || "") ? await r.blob() : null;
+  }catch(e){ return null; }
 }
 // Photo de profil : carré pris au centre
 async function squareFace(file){
@@ -4622,18 +4725,20 @@ function paint(html){
 }
 // Fond de page = thème de la liste décorée affichée (première .pal.styled de l'écran, fond du créateur compris) ; rien sinon
 function syncBg(){
-  const pal = feat("plein-ecran") ? app.querySelector(".pal.styled") : null, root = document.documentElement;
+  const pal0 = app.querySelector(".pal.styled"), photo = pal0 && feat("fond-photo") && /^[a-f0-9]{24}$/.test(pal0.dataset.bgphoto || "") ? pal0.dataset.bgphoto : "";
+  const pal = pal0 && (feat("plein-ecran") || photo) ? pal0 : null, root = document.documentElement;
   let bg = document.getElementById("pagebg");
   if(!pal){ if(bg) bg.remove(); delete root.dataset.palbg; delete root.dataset.palnight; delete root.dataset.pallight; return; }
   if(!bg){ bg = document.createElement("div"); bg.id = "pagebg"; bg.setAttribute("aria-hidden", "true"); document.body.append(bg); }
   const at = ["data-pal", "data-fond", "data-night", "data-grad", "data-dvfond"].map(a => pal.hasAttribute(a) ? ` ${a}="${esc(pal.getAttribute(a))}"` : "").join("");
-  const st = pal.getAttribute("style"), html = `<div class="pal styled"${at}${st ? ` style="${esc(st)}"` : ""}></div>`;
+  const st = pal.getAttribute("style"), html = `<div class="pal styled"${at}${st ? ` style="${esc(st)}"` : ""}></div>` + (photo ? `<div class="bgph" style="background-image:url(/photo/${photo}.jpg)"></div>` : "");
   root.dataset.palbg = "1";
   // d'abord le réglage nuit / clair de CETTE liste : --bg en dépend (sinon le fond sombre de la liste d'avant reste)
   if(pal.hasAttribute("data-night")) root.dataset.palnight = "1"; else delete root.dataset.palnight;
   if(pal.getAttribute("data-dvfond") === "aube") root.dataset.pallight = "1"; else delete root.dataset.pallight;   // fond clair du créateur
   if(bg.innerHTML !== html) bg.innerHTML = html;
   bg.style.background = getComputedStyle(bg.firstChild).getPropertyValue("--bg") || "";
+  const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", bg.style.background || "#fff");
 }
 function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; token = ""; facesAt = 0; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
@@ -5203,6 +5308,14 @@ app.addEventListener("click", async e=>{
   }
   if("noface" in d) return run(()=>api("noel_profile_save", {p_photo:""}), "Photo retirée");
   if("nophoto" in d) return setPhoto("");
+  if("recrop" in d && draft){
+    const dr = draft; readForm(); photoNote("Je prépare la photo…");
+    return photoBlob(dr.image).then(async b => {
+      if(!b){ photoNote("Cette photo ne peut pas être recadrée ici : choisis-la depuis ta galerie."); return; }
+      photoNote(""); const c = await cropAsk(b, {title:"Recadrer la photo du cadeau", ratios:[["Entière", 0], ["Carré", 1], ["Large", 4 / 3], ["Haut", 3 / 4]], max:1000});
+      if(c) usePhotoFile(c);
+    });
+  }
   if("paste" in d) return pastePhoto();
   if("imglink" in d){
     const box = app.querySelector("[data-linkbox]"); box.hidden = !box.hidden; t.setAttribute("aria-expanded", !box.hidden);
@@ -5293,7 +5406,9 @@ app.addEventListener("change", e=>{
   const i = e.target;
   if("souvpic" in i.dataset){ const o = app.querySelector("[data-souvname]"); if(o) o.textContent = i.files && i.files[0] ? "Photo choisie : " + i.files[0].name : ""; return; }
   if("face" in i.dataset && i.files && i.files[0]){
-    const file = i.files[0];
+    let file = i.files[0]; i.value = "";
+    if(feat("cadrage")){ return cropAsk(file, {title:"Ta photo de profil", ratios:[["Carré", 1]], max:600}).then(c => { if(!c) return; toast("J'envoie la photo…");
+      return run(async()=>{ const photo = await api("noel_photo_add", {p_data:await squareFace(c)}); await api("noel_profile_save", {p_photo:photo.id}); }, "Photo enregistrée ✓"); }); }
     toast("J'envoie la photo…");
     return run(async()=>{
       const photo = await api("noel_photo_add", {p_data:await squareFace(file)});
