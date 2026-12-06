@@ -404,7 +404,13 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   20 par heure et par liste). Chaque version a un identifiant au hasard ; `noel_thanks(p_member)` ne le donne qu'à qui OFFRE quelque chose sur cette liste
   (`noel_i_offer`), sinon réponse vide, comme une liste sans merci. `noel_thanks_get(id)` : clé de service seule, jamais relayée ; le serveur sert `/merci/<id>`
   (`serveThanks`). La CSP autorise `media-src 'self' blob:`. La page télécharge le son et le joue depuis la mémoire (Safari lit mal un son sans « Range »).
-- Choix d'implémentation : GIF pris dans la galerie du téléphone (pas de recherche Giphy : service extérieur, clé, CSP). À proposer à Dorian si on veut une recherche.
+- Recherche de GIF (6 décembre 2026, demande de Dorian : « choisir DEPUIS le site ») : dans `#merci`, « 🔎 Chercher un GIF » ouvre un champ et une grille de 12 résultats ; un toucher
+  enregistre (`gifPanel`, `gifSearch`, `gifPick`, `thxSave`). La galerie reste en « Ou depuis ma galerie ». Serveur `server/gifs.ts` (`/functions/v1/noel-gif`, API Giphy, clé `GIPHY_API_KEY`
+  posée dans Coolify par Dorian ; sans elle `GET` répond `{"on":false}` et la page ne propose que la galerie). La page n'envoie JAMAIS d'adresse : elle envoie l'identifiant d'un résultat,
+  le serveur télécharge le GIF (`media*.giphy.com` seulement, https, sans redirection, signature GIF8, 700 Ko au plus) et le renvoie. Contenu « g » seulement. Plafonds : 30 recherches
+  et 20 choix par membre et par heure, 80 appels Giphy par heure pour le site (la clé bêta Giphy en permet 100). « Propulsé par GIPHY » affiché. Le GIF choisi est gardé chez nous
+  (`noel_thanks`), pas relié à Giphy. Essai : `deno test --allow-env --allow-read server/gifs.test.ts`. Jamais essayé avec la vraie clé Giphy.
+- (Ancien choix, remplacé par la recherche quand la clé est posée) GIF pris dans la galerie du téléphone.
   Le format d'enregistrement dépend du navigateur (`MediaRecorder` : webm sur Android et ordinateur, mp4 sur iPhone). Essai : `supabase/tests/merci.sql` (passé sur PGlite).
   Jamais essayé sur un vrai téléphone (micro, lecture automatique, GIF de la galerie).
 

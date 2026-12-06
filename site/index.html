@@ -919,6 +919,10 @@
   .mures .grow b{display:block; font-size:.95rem; line-height:1.25; overflow-wrap:anywhere}
   .mures small{color:var(--muted)}
   .muthumb{flex:none; width:64px; height:48px; border-radius:8px; background:var(--surface) center/cover no-repeat}
+  .gifgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+  .gifc{padding:0; border:2px solid transparent; border-radius:12px; overflow:hidden; background:var(--soft,#0001); aspect-ratio:1; cursor:pointer; min-height:44px}
+  .gifc img{display:block; width:100%; height:100%; object-fit:cover}
+  .gifc:hover,.gifc:focus-visible{border-color:var(--pri)}
   .thxgif{display:block; max-width:100%; max-height:46vh; margin:0 auto; border-radius:16px}
   .thxbig{font-size:4.5rem; line-height:1.4}
   .thxrec{display:flex; align-items:center; gap:8px; margin:0; font-size:1.1rem}
@@ -3951,7 +3955,41 @@ document.addEventListener("visibilitychange", () => {
    Un petit mot vocal (20 s) et un GIF, enregistrés à l'avance. Quand quelqu'un prend un cadeau de ma liste, CE SONT LUI qui l'entend et le voit
    (thxShow) ; moi je ne suis prévenu de rien (règle 1). Audio et GIF partent séparément (le serveur relaie 1 Mo au plus). */
 const THX_GIF_MAX = 700000, THX_SEC = 20;
-let thx = {key:null, mine:null, rec:null, state:"", sec:0, msg:""};
+let thx = {key:null, mine:null, rec:null, state:"", sec:0, msg:"", g:{open:false, q:"", items:null, busy:false, err:""}};
+// Recherche de GIF (si GET /functions/v1/noel-gif répond {"on":true}, clé GIPHY_API_KEY côté serveur) : on cherche, on touche, c'est enregistré
+let gifOn = null;
+async function gifCheck(){ try{ const r = await fetch(location.origin + "/functions/v1/noel-gif"); gifOn = !!(await r.json()).on; }catch(e){ gifOn = false; } if(route().startsWith("merci")) render(); }
+function gifRes(){
+  const g = thx.g;
+  if(g.busy) return '<p class="muted">Je cherche…</p>';
+  if(g.err) return `<p class="err" role="alert">${esc(g.err)}</p>`;
+  if(!g.items) return '<p class="muted">Écris un mot (« merci », « bravo »…) puis touche Chercher.</p>';
+  if(!g.items.length) return '<p class="muted">Rien trouvé. Essaie un autre mot.</p>';
+  return `<div class="gifgrid">${g.items.map(i => `<button type="button" class="gifc" data-gifpick="${esc(i.id)}" aria-label="${esc(i.title || "GIF")}"><img src="${esc(i.thumb)}" alt="" loading="lazy"></button>`).join("")}</div>`;
+}
+const gifPanel = () => `<form data-gifform style="display:flex; flex-direction:column; gap:8px"><input type="search" data-gifq placeholder="Ex. merci, bravo, câlin" maxlength="60" enterkeyhint="search" autocomplete="off" aria-label="Chercher un GIF" value="${esc(thx.g.q)}" style="width:100%"><button class="btn" type="submit">Chercher</button></form>
+  <div data-gifres aria-live="polite">${gifRes()}</div><p class="muted" style="font-size:12px; margin:0">Propulsé par GIPHY · touche un GIF pour le choisir</p>`;
+const gifRedraw = () => { const e = app.querySelector("[data-gifres]"); if(e) e.innerHTML = gifRes(); };
+async function gifSearch(q){
+  const g = thx.g; g.q = q; g.err = ""; g.busy = true; gifRedraw();
+  try{
+    const r = await fetch(location.origin + "/functions/v1/noel-gif", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token, q}), signal:AbortSignal.timeout(15000)});
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok) g.err = d.error === "throttled" ? "Trop de recherches : réessaie dans un moment." : d.error === "busy" ? "La recherche de GIF est très demandée. Réessaie un peu plus tard." : "Je n'ai pas pu chercher. Réessaie.";
+    else g.items = d.items || [];
+  }catch(e){ g.err = "Je n'ai pas pu chercher. Réessaie."; }
+  g.busy = false; gifRedraw();
+}
+async function gifPick(id){
+  const g = thx.g; g.err = ""; g.busy = true; gifRedraw();
+  try{
+    const r = await fetch(location.origin + "/functions/v1/noel-gif", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token, pick:id}), signal:AbortSignal.timeout(20000)});
+    if(!r.ok) throw 0;
+    const b = await r.blob(); if(b.type !== "image/gif" || b.size > THX_GIF_MAX) throw 0;
+    g.busy = false; g.open = false; g.items = null;
+    return thxSave("gif", b);
+  }catch(e){ g.busy = false; g.err = "Ce GIF n'a pas pu être récupéré. Choisis-en un autre."; gifRedraw(); }
+}
 const thxMid = () => { const r = route().split("/"); return r[1] ? +r[1] : home.me.id; };
 const thxUrl = id => location.origin + "/merci/" + id;
 const thxBlobs = new Map();
@@ -3961,7 +3999,8 @@ const b64of = blob => new Promise((ok, ko) => { const r = new FileReader(); r.on
 async function thxLoad(){
   const mid = thxMid(), key = String(mid);
   if(thx.key === key) return;
-  thx = {key, mine:null, rec:null, state:"", sec:0, msg:""};
+  thx = {key, mine:null, rec:null, state:"", sec:0, msg:"", g:{open:false, q:"", items:null, busy:false, err:""}};
+  if(gifOn === null) gifCheck();
   try{ thx.mine = await api("noel_thanks_mine", {p_member:mid}); }catch(e){ thx.mine = {audio:null, gif:null}; thx.msg = "Je n'ai pas pu relire ton merci."; }
   if(route().startsWith("merci")) render();
 }
@@ -3980,9 +4019,13 @@ function merciView(){
     <div class="row"><button type="button" class="btn ghost" data-merci="start">🎙️ Refaire</button><button type="button" class="btn danger" data-merci="audioclear">Retirer</button></div>`;
   else voice = canRec ? `<button type="button" class="btn" data-merci="start">🎙️ Enregistrer mon merci</button><p class="muted">20 secondes au plus. Dis juste « Merci ! » avec ta voix.</p>`
     : `<p class="muted">Ce téléphone ne permet pas d'enregistrer ici.</p>`;
+  const gal = lbl => `<label class="btn ghost thxpick">${lbl}<input type="file" accept="image/gif" data-thxgif hidden></label>`;
+  const find = gifOn ? (thx.g.open ? `<div style="display:flex; flex-direction:column; gap:10px">${gifPanel()}<button type="button" class="btn ghost" data-merci="gifclose">Fermer</button></div>`
+    : `<button type="button" class="btn${mine.gif ? " ghost" : ""}" data-merci="gifopen">🔎 ${mine.gif ? "Chercher un autre GIF" : "Chercher un GIF"}</button>`) : "";
   const gif = mine.gif ? `<img class="thxgif" src="${esc(thxUrl(mine.gif))}" alt="Ton GIF de remerciement">
-    <div class="row"><label class="btn ghost thxpick">Changer<input type="file" accept="image/gif" data-thxgif hidden></label><button type="button" class="btn danger" data-merci="gifclear">Retirer</button></div>`
-    : `<label class="btn thxpick">🎞️ Choisir un GIF<input type="file" accept="image/gif" data-thxgif hidden></label>
+    <div class="row">${gifOn ? "" : gal("Changer")}<button type="button" class="btn danger" data-merci="gifclear">Retirer</button></div>${find}${gifOn && !thx.g.open ? gal("Ou depuis ma galerie") : ""}`
+    : gifOn ? `${find}${thx.g.open ? "" : gal("Ou depuis ma galerie") + '<p class="muted">Cherche un GIF « merci » : touche-le, c\'est fait.</p>'}`
+    : `${gal("🎞️ Choisir un GIF")}
        <p class="muted">Un GIF « merci » rangé dans ta galerie (il doit peser moins de 700 Ko).</p>`;
   return `${back}<h1>🎙️ Mon merci</h1>
   <p class="muted">Quand quelqu'un prend un cadeau sur ${esc(who)}, il entend ton mot et voit ton GIF. <b>Toi, tu ne sais jamais qui a pris quoi</b> : la surprise est gardée.</p>
@@ -4037,8 +4080,17 @@ app.addEventListener("click", e => {
   if(k === "keep" && thx.rec) return thxSave("audio", thx.rec.blob, thx.rec.type);
   if(k === "audioclear") return thxSave("audio", null);
   if(k === "gifclear") return thxSave("gif", null);
+  if(k === "gifopen"){ thx.g.open = true; thx.msg = ""; render(); const i = app.querySelector("[data-gifq]"); return i && i.focus(); }
+  if(k === "gifclose"){ thx.g.open = false; return render(); }
   if(k === "test") return thxShow(thx.mine, "Aperçu : voilà ce que verra celui qui offre.");
 });
+app.addEventListener("submit", e => {
+  const f = e.target.closest("form[data-gifform]"); if(!f) return;
+  e.preventDefault(); const q = f.querySelector("[data-gifq]").value.replace(/\s+/g, " ").trim();
+  if(q.length < 2){ thx.g.err = "Écris au moins deux lettres."; return gifRedraw(); }
+  gifSearch(q);
+});
+app.addEventListener("click", e => { const b = e.target.closest("[data-gifpick]"); if(b && feat("merci") && !thx.g.busy) gifPick(b.dataset.gifpick); });
 app.addEventListener("change", e => {
   const i = e.target.closest("input[data-thxgif]"); if(!i || !feat("merci")) return;
   const f = i.files && i.files[0]; i.value = "";

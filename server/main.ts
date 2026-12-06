@@ -7,6 +7,7 @@ import { handler as image } from "../supabase/functions/noel-link/image.ts";
 import { startPush, VAPID_PUBLIC } from "./push.ts";
 import { startTrack, trackOn } from "./track.ts";
 import { handler as music } from "./music.ts";
+import { handler as gifs } from "./gifs.ts";
 import zlib, { brotliCompressSync, gzipSync } from "node:zlib";
 // Recherche, relecture et radar des prix : retirés le 29 novembre, code supprimé le 2 décembre (historique git).
 
@@ -281,6 +282,12 @@ Deno.serve({ port: PORT }, async (req, info) => {
     const r = req.method === "POST" ? await capped(req, 2_000) : req;
     if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
     return withSec(await music(r));
+  }
+  // GIF de « Mon merci » : recherche Giphy (clé GIPHY_API_KEY) et téléchargement du GIF choisi par le serveur ; GET : la page demande seulement si c'est en marche
+  if (p === "/functions/v1/noel-gif") {
+    const r = req.method === "POST" ? await capped(req, 2_000) : req;
+    if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
+    return withSec(await gifs(r));
   }
   // Suivi de colis automatique : la page demande seulement s'il est en marche (clé 17TRACK posée)
   if (p === "/functions/v1/noel-track") return withSec(new Response(JSON.stringify({ on: trackOn() }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }));

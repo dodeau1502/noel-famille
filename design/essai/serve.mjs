@@ -91,6 +91,13 @@ http.createServer((req, res) => {
     let b = ""; req.on("data", c => b += c); req.on("end", () => { const q = JSON.parse(b).q; calls.push(["music", q]); res.end(JSON.stringify({items:[
       {id:"dQw4w9WgXcQ", title:"Douce nuit (version piano) · " + q, channel:"Chorale du village", thumb:"https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg"},
       {id:"a_b-c1234AB", title:"Musique douce pour Noël, une heure", channel:"Ambiance", thumb:""}]})); }); return; }
+  if(req.url.startsWith("/functions/v1/noel-gif")){
+    if(req.method === "GET"){ res.setHeader("content-type", "application/json"); return res.end('{"on":true}'); }
+    let b = ""; req.on("data", c => b += c); req.on("end", () => { const j = JSON.parse(b);
+      if(j.pick){ calls.push(["gifpick", j.pick]); res.setHeader("content-type", "image/gif"); return res.end(GIF1); }
+      calls.push(["gif", j.q]); res.setHeader("content-type", "application/json");
+      const t = "data:image/gif;base64," + GIF1.toString("base64");
+      res.end(JSON.stringify({items:["merci1","bravo2","coeur3","fete4","wow5aa"].map((id, i) => ({id, title:"GIF " + j.q + " " + i, thumb:t}))})); }); return; }
   if(req.url.startsWith("/functions/")){ res.setHeader("content-type", "application/json"); return res.end('{"on":false}'); }
   let p = decodeURIComponent(req.url.split("?")[0]); if(p === "/") p = "/index.html";
   const f = path.join(ROOT, p);
