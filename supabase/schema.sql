@@ -6806,7 +6806,7 @@ grant execute on function public.noel_offer_state(text,bigint,text) to anon, aut
 
 notify pgrst, 'reload schema';
 
--- ===== Migration 2027-01-04-noel-enligne (PAS encore appliquée) =====
+-- ===== Migration 2027-01-04-noel-enligne (appliquée sur le dev et en production le 6 décembre 2026, page f3b18bf) =====
 -- Qui est en ligne (6 décembre 2026, demande de Dorian : « voir sur l'accueil le nombre de personnes en ligne, et qui en touchant »).
 -- 1. Table noel_presence (fermée : RLS, aucune policy, revoke) : dernier signe de vie de chaque compte, une ligne par compte.
 --    Pas une donnée de liste : non journalisée (comme noel_since). La page n'envoie un signe que quand le site est affiché à l'écran.
@@ -6847,7 +6847,7 @@ grant execute on function public.noel_here(text, boolean) to anon, authenticated
 
 notify pgrst, 'reload schema';
 
--- ===== Migration 2027-01-05-noel-demande (PAS encore appliquée) =====
+-- ===== Migration 2027-01-05-noel-demande (appliquée sur le dev et en production le 6 décembre 2026, page f3b18bf) =====
 -- « Demander plus d'idées » (6 décembre 2026, demande de Dorian ; choix de Dorian : demande ANONYME).
 -- Sur la liste d'un autre, un bouton « 🙏 Demander plus d'idées à Léa » ; Léa voit « 2 personnes de la famille aimeraient plus d'idées sur ta liste »,
 -- jamais qui. Règle 1 : le bouton est TOUJOURS proposé (même si rien n'est pris, même sur une liste vide), pour qu'une demande ne dise pas

@@ -333,7 +333,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `aria-label` / `title`, « ✓ OK » ; ~113 px de haut sur téléphone au lieu de ~340) pour laisser voir le placement.
   Clé bêta `molette` (sans elle : l'ancien bouton et l'ancien volet) ; NEWS n° 12. Migration AVANT la page.
 
-## Suivi de colis (5 décembre 2026, demande de Dorian : « la version automatique directement » ; migration `2027-01-02-noel-suivi`, appliquée en production seulement le 5 décembre, page `4644a4f`, PAS sur le dev)
+## Suivi de colis (5 décembre 2026, demande de Dorian : « la version automatique directement » ; migration `2027-01-02-noel-suivi`, appliquée en production le 5 décembre, page `4644a4f`, et sur le dev le 6 décembre)
 - Dans « J'offre », sous chaque cadeau que j'offre (prise seule, offre multi, participation) : « 📦 Ajouter le suivi du colis » → on colle le lien reçu par
   e-mail ou le numéro (`trackParse` : numéro trouvé dans le lien, `?code=`, `#nums=`, chemin ; Amazon = lien seul, son suivi demande d'être connecté).
   Carte `.trk` (`trackHtml`) : état (`TRK` : en route, en livraison aujourd'hui, point relais, livré le…, souci, numéro inconnu), dernier événement, lieu,
@@ -351,7 +351,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (service extérieur). Essai : `deno test --allow-env --allow-read server/track.test.ts`.
 - Jamais essayé avec la vraie API 17TRACK (format de réponse pris dans sa documentation v2.4).
 - États « À commander / Commandé / Livré » (5 décembre, demande de Dorian : « qu'on gère manuellement + que le lien gère » ; migration
-  `2027-01-03-noel-etats`, appliquée en production le 5 décembre, page `5dab790`, PAS sur le dev ; même clé bêta `suivi`) : trois boutons (`stateBox`, `.seg.ostate`) à la place de « C'est acheté »
+  `2027-01-03-noel-etats`, appliquée en production le 5 décembre, page `5dab790`, sur le dev le 6 décembre ; même clé bêta `suivi`) : trois boutons (`stateBox`, `.seg.ostate`) à la place de « C'est acheté »
   (prise seule, offre multi, acheteur d'une participation). « Commandé » = `bought` coché, comme avant. Choix manuel dans `noel_tracks.state`
   (`todo`, `ordered`, `delivered`) + `state_at`, posé par `noel_offer_state` (coche ou décoche `bought` via `noel_mark_bought`) ; une ligne de
   `noel_tracks` peut n'avoir qu'un état (contrainte `noel_tracks_quoi`). Le lien gère : poser un suivi coche `bought` et efface un « À commander » ;
@@ -359,7 +359,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   livré (transporteur), commandé (`bought` ou suivi), à commander. Bilan du haut : « 1 à commander · 3 commandés · 2 livrés ». Retirer le suivi garde
   l'état choisi. Changements d'état non journalisés. Essai : `supabase/tests/etats.sql` (passé sur PGlite avec `suivi`, `offre`, `multi`, `annee`).
 
-## Qui est en ligne (6 décembre 2026, demande de Dorian ; migration `2027-01-04-noel-enligne`, PAS encore appliquée ; clé bêta `enligne`, NEWS n° 15)
+## Qui est en ligne (6 décembre 2026, demande de Dorian ; migration `2027-01-04-noel-enligne`, appliquée sur le dev et en production le 6 décembre, page `f3b18bf` ; clé bêta `enligne`, NEWS n° 15)
 - Accueil : pastille « 🟢 3 en ligne » (3 avatars, `hereHtml`) à côté du compte à rebours (`.hrow`), seulement si quelqu'un d'autre est là ; mode simple :
   « 3 personnes en ligne », sans avatars. Le toucher ouvre une fenêtre (`hereOpen`, style de « Depuis ta dernière visite ») : chaque personne, « Voir sa liste »
   si je peux l'ouvrir (`hereList`), « Et toi 👋 ». Pastille et fenêtre se mettent à jour sur place (`hereSync`), jamais de `render`.
@@ -368,7 +368,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   de mes groupes vues depuis moins de 75 s (tout le monde pour l'administrateur), moi exclu, prénom et `hasList` seulement, jamais ce qu'elles regardent (règle 1).
   Les personnes qui offrent seulement (`has_list` faux) y apparaissent (sans « Voir sa liste »). Essai : `supabase/tests/enligne.sql` (passé sur PGlite ; échoue sans la migration).
 
-## Demander plus d'idées (6 décembre 2026, demande de Dorian ; choix de Dorian : ANONYME ; migration `2027-01-05-noel-demande`, PAS encore appliquée ; clé bêta `demande`, NEWS n° 16)
+## Demander plus d'idées (6 décembre 2026, demande de Dorian ; choix de Dorian : ANONYME ; migration `2027-01-05-noel-demande`, appliquée sur le dev et en production le 6 décembre, page `f3b18bf` ; clé bêta `demande`, NEWS n° 16)
 - Liste d'un autre : sous le cadre décoré, avant « Bravo » (`askHtml`) : « 🙏 Demander plus d'idées » + « Léa ne saura pas que c'est toi » ; envoyée :
   « ✓ Demande envoyée · Annuler ». TOUJOURS proposé (même si rien n'est pris, même liste vide) : une demande ne doit pas dire « tes cadeaux sont pris » (règle 1).
 - Chez soi (et listes gérées) : ligne `askLine` (motif du grand tri, `.tribar.askbar`) sur l'accueil (`askHome`) et au-dessus de sa liste (`askBar`) :
