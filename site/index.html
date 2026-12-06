@@ -2011,7 +2011,7 @@ function betaOpen(){
   const close = fb => {
     if(!w.isConnected) return;
     w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
-    if(fb === true){ ideeTxt = "🧪 Retour sur " + todo.slice(0, 3).map(f => "« " + f.t.replace(/ \(.*$/, "") + " »").join(", ") + " : "; return go("idee"); }
+    if(fb === true){ ideeTxt = "🧪 Retour sur " + todo.slice(0, 3).map(f => "« " + f.t.replace(/ \(.*$/, "") + " »").join(", ") + " : "; ideeFrom = route() === "" ? "" : "profil"; return go("idee"); }
     newsMaybe(); sinceMaybe();
   };
   const key = e => { if(e.key === "Escape") close(); };
@@ -2111,7 +2111,8 @@ function hereSoon(){ clearTimeout(hereT); hereT = setTimeout(() => herePing(), 3
 const hereList = p => p.hasList !== false && !!home && (home.me.admin || managed().some(m => m.id === p.id) || (home.groups || []).some(g => g.members.some(m => m.id === p.id)));
 const hereNames = ps => ps.length === 1 ? esc(ps[0].name) : ps.length === 2 ? `${esc(ps[0].name)} et ${esc(ps[1].name)}` : `${esc(ps[0].name)}, ${esc(ps[1].name)} et ${ps.length - 2} autre${ps.length > 3 ? "s" : ""}`;
 function hereHtml(){
-  if(!feat("enligne") || !here || !here.length) return `<span data-here hidden></span>`;
+  if(!feat("enligne") || !here) return `<span data-here hidden></span>`;
+  if(!here.length) return `<button type="button" class="here" data-here aria-haspopup="dialog" aria-label="Tu es seul sur le site en ce moment. Voir."><span class="hdot" aria-hidden="true"></span><span class="hn" aria-hidden="true">${simpleMode ? "Tu es seul en ligne" : "Seulement toi"}</span></button>`;
   const n = here.length, faces3 = here.slice(0, 3).map(p => avatar(p.id, p.name, "xs")).join("");
   const label = simpleMode ? `${n} ${n > 1 ? "personnes" : "personne"} en ligne` : `${n} en ligne`;
   return `<button type="button" class="here" data-here aria-haspopup="dialog" aria-label="${n > 1 ? `${n} personnes de la famille sont` : "1 personne de la famille est"} sur le site en ce moment : ${hereNames(here)}. Voir qui." title="En ligne : ${here.map(p => esc(p.name)).join(", ")}">
@@ -3787,7 +3788,8 @@ function betaView(){
     ${unsaid.length > 1 ? (confirming === "allnews" ? `<p>Mettre les ${unsaid.length} nouveautés dans « Quoi de neuf ? »&nbsp;?</p><div class="row"><button type="button" class="btn" data-newsall>Oui, tout annoncer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
       : `<button type="button" class="btn ghost" data-confirm="allnews">📣 Tout mettre dans « Quoi de neuf ? » (${unsaid.length})</button>`) : ""}` : ""}`;
 }
-const ideeView = () => `${backBtn("profil", "Profil")}<h1>Une suggestion pour le site</h1>
+let ideeFrom = "profil";   // d'où on vient : l'accueil (pastille « Suggestion / retour ») ou le profil
+const ideeView = () => `${ideeFrom === "" ? backBtn("", "Accueil") : backBtn("profil", "Profil")}<h1>Une suggestion pour le site</h1>
   ${errHtml()}
   <form class="card" data-form="idee">
     <label>Ton idée, ou ce qui ne marche pas bien<textarea class="field" name="body" rows="5" maxlength="1000" required placeholder="Par exemple : ce serait bien de pouvoir…">${esc(ideeTxt)}</textarea></label>
@@ -4760,7 +4762,7 @@ app.addEventListener("click", async e=>{
   if(e.target.closest("a[data-fav]")){ e.preventDefault(); const m = app.querySelector("[data-favmsg]"); if(m){ m.textContent = "Ne touche pas le bouton : fais-le glisser dans la barre de favoris, ou utilise « Copier le favori »."; m.hidden = false; } return; }
   const t = e.target.closest("button"); if(!t || t.disabled) return;
   const d = t.dataset;
-  if("go" in d) return go(d.go);
+  if("go" in d){ if(d.go === "idee") ideeFrom = route() === "" ? "" : "profil"; return go(d.go); }
   if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit) app.querySelector(`[data-trkform="${trkEdit}"] input`)?.focus(); return; }
   if("ostate" in d){ const [id, k] = d.ostate.split(":"); return run(()=>api("noel_offer_state", {p_gift:+id, p_state:k}), "Noté : " + STATES.find(x => x[0] === k)[1].toLowerCase() + " ✓"); }
   if("trkdel" in d) return run(()=>api("noel_track_save", {p_gift:+d.trkdel, p_number:"", p_url:""}), "Suivi retiré");

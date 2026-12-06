@@ -373,7 +373,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   Pas encore : les nouvelles réactions (hors 💚) ne figurent pas dans « Depuis ta dernière visite ».
 
 ## Qui est en ligne (6 décembre 2026, demande de Dorian ; migration `2027-01-04-noel-enligne`, appliquée sur le dev et en production le 6 décembre, page `f3b18bf` ; clé bêta `enligne`, NEWS n° 15)
-- Accueil : pastille « 🟢 3 en ligne » (3 avatars, `hereHtml`) à côté du compte à rebours (`.hrow`), seulement si quelqu'un d'autre est là ; mode simple :
+- Accueil : pastille « 🟢 3 en ligne » (3 avatars, `hereHtml`) à côté du compte à rebours (`.hrow`), aussi quand on est seul (« Seulement toi », « Tu es seul en ligne » en mode simple ; 6 décembre, demande de Dorian), cachée tant que la première réponse n'est pas arrivée ; mode simple :
   « 3 personnes en ligne », sans avatars. Le toucher ouvre une fenêtre (`hereOpen`, style de « Depuis ta dernière visite ») : chaque personne, « Voir sa liste »
   si je peux l'ouvrir (`hereList`), « Et toi 👋 ». Pastille et fenêtre se mettent à jour sur place (`hereSync`), jamais de `render`.
 - Page : `herePing` toutes les 25 s tant que le site est à l'écran, « je pars » (`p_away`) quand l'onglet est caché, fermé ou à la déconnexion.
@@ -433,7 +433,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Fenêtre « 🧪 Nouveautés à tester » (6 décembre 2026, demande de Dorian) : à l'ouverture, chaque VRAI bêta-testeur voit les entrées de `FEATURES` pas encore
   validées et pas encore montrées sur cet appareil (`betaPending`, `localStorage` `bvu` = `clé:v`), avec le texte de leur entrée de `NEWS` (`d`) et un bouton
   « 💬 Faire un retour » qui ouvre `#idee` prérempli (`ideeTxt`). Avant « Quoi de neuf ? » et « Depuis ta dernière visite ». Une nouveauté en test modifiée
-  Les bêta-testeurs ont aussi sur l'accueil une pastille « 🧪 Suggestion / retour » (`.betapill`, à côté du compte à rebours, discrète pour ne pas ajouter un bandeau de plus) vers `#idee`.
+  Le « ← » de `#idee` revient à l'accueil si on y est venu de la pastille (`ideeFrom`), sinon au profil. Les bêta-testeurs ont aussi sur l'accueil une pastille « 🧪 Suggestion / retour » (`.betapill`, à côté du compte à rebours, discrète pour ne pas ajouter un bandeau de plus) vers `#idee`.
   après coup : mettre `v:2` (puis 3…) sur son entrée de `FEATURES` pour la remontrer. Pas en « Voir le site comme… ».
 - **Toute nouveauté visible par la famille : une clé EN HAUT de `FEATURES`, `feat("clé")` sur CHACUN de ses points d'entrée, et son entrée
   de `NEWS` avec `f:"clé"`.** Une nouveauté qui change la base (migration) est en production pour tous côté serveur : elle ne doit rien
