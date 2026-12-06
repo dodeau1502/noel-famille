@@ -32,6 +32,10 @@ const R = {
   noel_ask_ideas: a => { const x = R.noel_idea_asks(); x.asked = x.asked.filter(i => i != a.p_member); if(a.p_on) x.asked.push(+a.p_member); calls.push(["ask", a]); return {ok:true}; },
   noel_idea_asks_seen: a => { const x = R.noel_idea_asks(); x.lists = x.lists.filter(l => l.id != a.p_member); return {ok:true}; },
   // Réactions sous une liste : la mienne (1) montre les nombres et les prénoms ; les autres, les nombres et mes choix
+  noel_comments: a => ({can_write:true, owner:globalThis.CMOWN??false, unanswered:(globalThis.CM??[]).filter(x=>!x.reply).length || 1, list: (globalThis.CM ??= [{id:2, by:{id:3, name:"Léa"}, at:"2026-12-05T10:00:00Z", body:"Super liste, bravo !", mine:false, reply:"Merci Léa 💚", reply_at:"2026-12-05T12:00:00Z", reply_by:"Dorian", can_remove:true}, {id:1, by:{id:5, name:"Papi"}, at:"2026-12-04T10:00:00Z", body:"Tu veux toujours le casque ?", mine:false, reply:null, reply_at:null, reply_by:null, can_remove:true}]).slice()}),
+  noel_comment_add: a => { (globalThis.CM ??= []).unshift({id:Date.now()%100000, by:{id:1, name:"Dorian"}, at:new Date().toISOString(), body:a.p_body, mine:true, reply:null, reply_at:null, reply_by:null, can_remove:true}); return {ok:true}; },
+  noel_comment_reply: a => { const c=(globalThis.CM ??= []).find(x=>x.id==a.p_id); if(c){c.reply=a.p_body||null; c.reply_by="Dorian"; c.reply_at=new Date().toISOString();} return {ok:true}; },
+  noel_comment_remove: a => { globalThis.CM = (globalThis.CM ?? []).filter(x=>x.id!=a.p_id); return {ok:true}; },
   noel_reactions: a => a.p_member == 1 ? {counts:{"💚":2, "😍":3, "🎉":1}, mine:[], names:["Léa", "Papi", "Hugo"]} : (globalThis.RX ??= {counts:{"💚":2, "😍":1}, mine:["😍"]}),
   noel_react: a => { const x = R.noel_reactions(a); x.counts[a.p_emoji] = Math.max(0, (x.counts[a.p_emoji] || 0) + (a.p_on ? 1 : -1)); if(!x.counts[a.p_emoji]) delete x.counts[a.p_emoji]; x.mine = a.p_on ? [...new Set([...x.mine, a.p_emoji])] : x.mine.filter(e => e !== a.p_emoji); calls.push(["react", a]); return {ok:true}; },
   // Qui est en ligne : HERE=0 (personne), HERE=1 (Léa), sinon quatre personnes dont une qui offre seulement

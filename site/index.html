@@ -1161,6 +1161,21 @@
   .tribar .occline{border-left-color:var(--gold)}
   /* Demander plus d'idées (clé bêta « demande ») : bandeau chez soi (comme le grand tri), encadré sous la liste d'un autre */
   .askbar .occline{border-left-color:var(--main)}
+  .cmts{margin-top:22px}
+  .cmts h2{margin:0 0 10px}
+  .cm-form{display:flex; flex-direction:column; gap:8px; margin:0 0 14px}
+  .cm-form textarea{width:100%; min-height:76px; padding:10px 14px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:inherit; font:inherit; resize:vertical}
+  .cm-row{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+  .cm-row small{color:var(--muted); font-size:.85rem; flex:1 1 12em}
+  .cm-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px}
+  .cm{padding:12px 14px; border-radius:14px; background:var(--surface); border:1px solid var(--line)}
+  .cm-top{display:flex; align-items:center; gap:10px}
+  .cm-top small,.cm-reply small{color:var(--muted); display:block}
+  .cm-body,.cm-reply p{margin:8px 0 0; white-space:pre-wrap; overflow-wrap:anywhere}
+  .cm-reply{margin:10px 0 0 14px; padding:8px 12px; border-left:3px solid var(--main); background:color-mix(in srgb, var(--main) 8%, transparent); border-radius:0 10px 10px 0}
+  .cm-acts{display:flex; gap:14px; flex-wrap:wrap; margin-top:6px}
+  .cm-acts .link{min-height:44px}
+  .cm-err{color:var(--err); margin:0}
   .askbox{display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:12px; text-align:center}
   .askbox .btn{width:100%}
   .askbox small{color:var(--muted); font-size:.85rem}
@@ -1452,7 +1467,7 @@ const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_tha
   "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
-  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react"]);
+  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -1605,6 +1620,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"commentaires", e:"💬", t:"Des commentaires en bas d'une liste, avec la réponse du propriétaire"},
   {k:"musique", e:"🎵", t:"Une musique YouTube sur sa liste, qui démarre à la seconde choisie (dans « Décorer » → Plus)"},
   {k:"merci", e:"🎙️", t:"Un merci en voix et en GIF, pour ceux qui offrent (dans le profil)"},
   {k:"reactions", e:"😍", t:"Plus de réactions sous une liste, avec leurs compteurs"},
@@ -1839,6 +1855,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:20, date:"Décembre 2026", items:[
+    {f:"commentaires", e:"💬", t:"Des commentaires sous les listes", d:"Écris un petit mot en bas de la liste de quelqu'un : ton prénom s'affiche. Le propriétaire peut te répondre. Pense à garder la surprise : ne dis pas ce que tu offres.", go:"", o:["💬", "💌", "✨"]},
+  ]},
   {n:19, date:"Décembre 2026", items:[
     {f:"musique", e:"🎵", t:"Une musique sur ta liste", d:"Cherche n'importe quelle musique sur YouTube, choisis à quel moment elle démarre. Elle joue doucement quand on ouvre ta liste. Dans « Décorer », onglet Plus.", go:"style", who:"list", deco:1, o:["🎵", "🎶", "🎧"]},
   ]},
@@ -1944,7 +1963,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 19;
+const NEWS_QUIET = 20;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -3054,6 +3073,7 @@ function listView(over, sel){
   ${manage && !over ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
   ${over ? "" : triBar()}
   ${over ? "" : askBar()}
+  ${over ? "" : cmtBar()}
   ${!mine && !over && (admOn() || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${over ? "" : errHtml()}
   ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? (feat("accroches") ? "edit" : "edit fixe") : "")}
@@ -3068,6 +3088,7 @@ function listView(over, sel){
   ${over ? "" : wishHtml(mine, manage)}
   ${over ? "" : likeHtml(st, mine || manage)}
   ${over ? "" : askHtml()}
+  ${over || prev ? "" : cmtHtml()}
   ${(() => { const g = !mine && !over && !manage && home.me.admin && !simpleMode ? `<button type="button" class="link" data-gestion aria-pressed="${gestion}">🛠️ ${gestion ? "Quitter le mode gestion" : "Mode gestion"}</button>` : "";
     return g || copy ? `<p class="listfoot">${copy}${g}</p>` : ""; })()}
   ${(mine || manage) && !over ? sumHtml(mine) : ""}
@@ -3166,6 +3187,83 @@ function askHtml(){
     ? `<p class="askbox sent" role="status">✓ Demande envoyée · <button type="button" class="link" data-ask="0">Annuler</button></p>`
     : `<div class="askbox"><button type="button" class="btn ghost" data-ask="1">🙏 Demander plus d'idées</button><small>${name} ne saura pas que c'est toi</small></div>`;
 }
+/* Commentaires sous une liste (clé bêta « commentaires », migration 2027-01-11-noel-commentaires, 6 décembre 2026, demande de Dorian : « pas anonyme le tout »).
+   Chaque commentaire porte le prénom de son auteur ; le propriétaire (ou qui gère sa liste) répond sous chacun. Porte sur la LISTE, jamais sur un cadeau
+   (règle 1) : le formulaire rappelle de ne pas dire ce qu'on offre. Le brouillon reste en mémoire (cmtUi) : un rafraîchissement ne l'efface pas. */
+let cmts = null;
+const cmtUi = {draft:"", reply:0, rdraft:"", del:0, err:"", busy:false};
+function cmtWhen(at){
+  const m = Math.floor((Date.now() - new Date(at)) / 6e4);
+  if(m < 1) return "à l'instant"; if(m < 60) return `il y a ${m} min`;
+  const h = Math.floor(m / 60); if(h < 24) return `il y a ${h} h`;
+  const d = Math.floor(h / 24); return d === 1 ? "hier" : d < 30 ? `il y a ${d} jours` : new Date(at).toLocaleDateString("fr-FR", {day:"numeric", month:"short"});
+}
+function cmtItem(c, own, owner){
+  const reply = c.reply ? `<div class="cm-reply"><b>↪ ${vb(c.reply_by || owner)}</b><small>${cmtWhen(c.reply_at)}</small><p>${esc(c.reply)}</p></div>` : "";
+  const acts = [];
+  if(own && cmtUi.reply !== c.id) acts.push(`<button type="button" class="link" data-cm="ropen" data-id="${c.id}">${c.reply ? "✏️ Modifier ma réponse" : "↩ Répondre"}</button>`);
+  if(own && c.reply && cmtUi.reply !== c.id) acts.push(`<button type="button" class="link" data-cm="rdel" data-id="${c.id}">Retirer ma réponse</button>`);
+  if(c.can_remove) acts.push(cmtUi.del === c.id
+    ? `<span role="alert">Supprimer ?</span> <button type="button" class="link" data-cm="delyes" data-id="${c.id}"><b>Oui</b></button> <button type="button" class="link" data-cm="delno">Non</button>`
+    : `<button type="button" class="link" data-cm="del" data-id="${c.id}">🗑️ Supprimer</button>`);
+  const rform = own && cmtUi.reply === c.id ? `<form class="cm-form" data-cmreply="${c.id}"><label class="sr" for="cmr${c.id}">Ta réponse</label>
+      <textarea id="cmr${c.id}" name="r" rows="2" maxlength="300" data-cmrin placeholder="Ta réponse à ${esc(c.by.name)}…">${esc(cmtUi.rdraft)}</textarea>
+      <div class="cm-row"><button type="button" class="btn ghost small" data-cm="rcancel">Annuler</button><button type="submit" class="btn small">Répondre</button></div></form>` : "";
+  return `<li class="cm" data-cmid="${c.id}"><div class="cm-top">${avatar(c.by.id, c.by.name, "xs")}<div><b>${vb(c.by.name)}</b><small>${cmtWhen(c.at)}</small></div></div>
+    <p class="cm-body">${esc(c.body)}</p>${reply}${rform}${acts.length ? `<div class="cm-acts">${acts.join("")}</div>` : ""}</li>`;
+}
+function cmtHtml(){
+  if(!feat("commentaires") || !cmts || cmts.error || !list || !list.member) return "";
+  const items = cmts.list || [], own = !!cmts.owner, name = esc(list.member.name);
+  if(!items.length && !cmts.can_write) return "";
+  const form = cmts.can_write ? `<form class="cm-form" data-cmform><label class="sr" for="cmt-in">Ton commentaire pour ${name}</label>
+      <textarea id="cmt-in" name="b" rows="2" maxlength="300" data-cmin placeholder="Écris un petit mot pour ${name}…">${esc(cmtUi.draft)}</textarea>
+      <div class="cm-row"><small>🔒 Garde la surprise : ne dis pas ce que tu offres. Ton prénom s'affiche.</small><button type="submit" class="btn small"${cmtUi.busy ? " disabled" : ""}>Publier</button></div></form>` : "";
+  return `<section class="cmts" data-cmts aria-labelledby="cmh">
+    <h2 class="sec" id="cmh">💬 Commentaires${items.length ? " · " + items.length : ""}</h2>${form}
+    ${cmtUi.err ? `<p class="cm-err" role="alert">${esc(cmtUi.err)}</p>` : ""}
+    ${items.length ? `<ul class="cm-list">${items.map(c => cmtItem(c, own, list.member.name)).join("")}</ul>` : `<p class="muted">Pas encore de commentaire. Sois la première personne à écrire !</p>`}</section>`;
+}
+// Propriétaire (ou qui gère la liste) : une ligne au-dessus de la liste s'il y a des commentaires sans réponse
+function cmtBar(){
+  if(!feat("commentaires") || famView || !cmts || cmts.error || !cmts.owner || !cmts.unanswered) return "";
+  const n = cmts.unanswered;
+  return `<div class="tribar askbar"><button type="button" class="occline" data-cm="goto"><span class="grow"><b>💬 ${n > 1 ? n + " commentaires" : "1 commentaire"}</b><small>${n > 1 ? "attendent" : "attend"} ta réponse</small></span><span aria-hidden="true">›</span></button></div>`;
+}
+const cmtDraw = () => { const e = app.querySelector("[data-cmts]"); if(e){ e.outerHTML = cmtHtml(); } else if(list) render(); };
+async function cmtReload(){ try{ const c = await api("noel_comments", {p_list:list.member.id}); cmts = c && !c.error ? {...c, forList:list.member.id} : cmts; }catch(e){} }
+async function cmtDo(fn, okText){
+  if(cmtUi.busy) return; cmtUi.busy = true; cmtUi.err = "";
+  const who = list.member.id;
+  try{ await fn(); await cmtReload(); if(okText) toast(okText); }
+  catch(e){ if(e && e.code === "session") return toLogin(MSG.session); cmtUi.err = e && e.code === "throttled" ? "Tu écris vite ! Réessaie dans un moment." : e && e.code === "denied" ? "Ce n'est plus possible." : e && e.code === "invalid" ? "Écris un petit texte (300 lettres au plus)." : "Ça n'a pas marché. Réessaie."; }
+  cmtUi.busy = false;
+  if(list && list.member.id === who){ cmtDraw(); if(cmtUi.err) return; }
+  if(route().startsWith("liste") && home) render();   // la pastille du haut (sans réponse) suit
+}
+app.addEventListener("input", e => { if(e.target.matches && e.target.matches("[data-cmin]")) cmtUi.draft = e.target.value; else if(e.target.matches && e.target.matches("[data-cmrin]")) cmtUi.rdraft = e.target.value; });
+app.addEventListener("submit", e => {
+  const f = e.target.closest && e.target.closest("form[data-cmform], form[data-cmreply]"); if(!f) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if("cmform" in f.dataset){
+    const b = f.elements.namedItem("b").value.trim(); if(b.length < 1){ cmtUi.err = "Écris un petit mot d'abord."; return cmtDraw(); }
+    return cmtDo(async () => { await api("noel_comment_add", {p_list:list.member.id, p_body:b}); cmtUi.draft = ""; }, "Commentaire publié 💬");
+  }
+  const id = +f.dataset.cmreply, r = f.elements.namedItem("r").value.trim();
+  if(r.length < 1){ cmtUi.err = "Écris ta réponse d'abord."; return cmtDraw(); }
+  cmtDo(async () => { await api("noel_comment_reply", {p_id:id, p_body:r}); cmtUi.reply = 0; cmtUi.rdraft = ""; }, "Réponse envoyée ✓");
+}, true);
+app.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("[data-cm]"); if(!t || !feat("commentaires")) return;
+  const k = t.dataset.cm, id = +t.dataset.id;
+  if(k === "goto"){ const s = app.querySelector("[data-cmts]"); return s && s.scrollIntoView({behavior:"smooth", block:"start"}); }
+  if(k === "ropen"){ const c = (cmts.list || []).find(x => x.id === id); cmtUi.reply = id; cmtUi.rdraft = c && c.reply ? c.reply : ""; cmtUi.del = 0; cmtDraw(); const i = app.querySelector("[data-cmrin]"); return i && i.focus(); }
+  if(k === "rcancel"){ cmtUi.reply = 0; cmtUi.rdraft = ""; return cmtDraw(); }
+  if(k === "rdel") return cmtDo(() => api("noel_comment_reply", {p_id:id, p_body:""}), "Réponse retirée");
+  if(k === "del"){ cmtUi.del = id; return cmtDraw(); }
+  if(k === "delno"){ cmtUi.del = 0; return cmtDraw(); }
+  if(k === "delyes"){ cmtUi.del = 0; return cmtDo(() => api("noel_comment_remove", {p_id:id}), "Commentaire supprimé"); }
+});
 function triBar(){
   const now = new Date();
   if(!feat("tri") || !(list.mine || list.manage) || famView || now.getMonth() < 9 || (now.getMonth() === 11 && now.getDate() > 24) || store.get("tri" + list.member.id) === String(now.getFullYear())) return "";
@@ -4759,7 +4857,7 @@ async function load(){
   const isList = page === "liste" && l;
   const stats = page === "createur" && a1 === "stats" && h.me.admin;
   const bfP = (page === "beta" || stats) && h.me.admin ? api("noel_features").catch(()=>null) : null;
-  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen] = await Promise.all([
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
@@ -4783,6 +4881,8 @@ async function load(){
     isList && (l.mine || l.manage || h.me.admin) ? api("noel_trash", {p_member:who}).catch(e => { if(offline) return {gifts:[]}; throw e; }).then(x => x.gifts) : [],
     // Liste ouverte : ce qui est nouveau pour moi
     isList && !l.mine ? api("noel_seen", {p_member:who}).catch(()=>null) : null,
+    // Commentaires sous la liste : un échec n'empêche jamais d'afficher la liste
+    isList && feat("commentaires") ? api("noel_comments", {p_list:who}).catch(()=>null) : null,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
   if(seen){
@@ -4794,6 +4894,8 @@ async function load(){
   if(n) news = n.news;
   if(tk && typeof tk === "object") tracks = tk;
   if(!r || page === "liste") asks = ak;
+  if(cmts && l && cmts.forList !== l.member.id){ cmtUi.draft = ""; cmtUi.reply = 0; cmtUi.rdraft = ""; cmtUi.del = 0; cmtUi.err = ""; }
+  cmts = cm && !cm.error ? {...cm, forList:l.member.id} : null;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
   if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); }

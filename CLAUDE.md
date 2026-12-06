@@ -444,6 +444,14 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (toute nouvelle source externe passe par `CSP`). Vie privée : lire une musique charge YouTube chez chaque personne qui ouvre la liste (Google voit son adresse IP).
   Essai : `deno test --allow-env --allow-read server/music.test.ts`. Jamais essayé avec la vraie clé de recherche ni sur un vrai téléphone.
 
+## Commentaires sous une liste (6 décembre 2026, demande de Dorian : « pas anonyme le tout » ; migration `2027-01-11-noel-commentaires` ; clé bêta `commentaires`, NEWS n° 20)
+- En bas de la liste d'un autre : « 💬 Commentaires » (`cmtHtml`), un petit mot (300 car.) avec le PRÉNOM de l'auteur (jamais anonyme). Le propriétaire (ou qui gère sa liste)
+  répond sous chaque commentaire (une réponse par commentaire, modifiable, retirable) ; l'auteur ou le propriétaire (ou l'administrateur) supprime (`cmtDo`, confirmation en deux temps).
+  Le propriétaire voit sur sa liste la ligne « 💬 N commentaires attendent ta réponse » (`cmtBar`). Texte d'aide : « ne dis pas ce que tu offres » (règle 1 : rien sur les réservations).
+- Base : table fermée `noel_comments` (journalisée, jamais effacée : supprimer = `removed_at`). `noel_comment_add` (qui voit la liste, ni le propriétaire ni qui la gère ; 20 par heure),
+  `noel_comment_reply`, `noel_comment_remove`, `noel_comments(p_token, p_list)` (100 derniers, `can_write`, `owner`, `unanswered`, `mine`, `can_remove` ; comptes supprimés exclus).
+  Essai : `supabase/tests/commentaires.sql` (passé sur PGlite). Pas encore : notification ni ligne dans « Depuis ta dernière visite ».
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans
