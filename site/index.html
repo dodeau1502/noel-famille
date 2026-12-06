@@ -3850,7 +3850,7 @@ function ytParse(raw){           // lien YouTube collé → {v, t} (t : seconde 
   return {v, t:m && ts ? Math.min(43200, (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0)) : 0};
 }
 const musClock = s => { s = Math.max(0, Math.floor(+s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
-const MUS = {p:null, ready:false, api:0, q:[], cur:null, loaded:"", playing:false, userPaused:false, key:"", fade:0, err:"", show:false, hid:false, edit:false};
+const MUS = {muted:store.get("musmute") === "1", p:null, ready:false, api:0, q:[], cur:null, loaded:"", playing:false, userPaused:false, key:"", fade:0, err:"", show:false, hid:false, edit:false};
 function musApi(cb){
   if(window.YT && YT.Player) return cb();
   MUS.q.push(cb);
@@ -3873,7 +3873,7 @@ function musPlay(mu, fromStart = true, fromGesture = false){
   musApi(() => {
     const go = () => {
       try{
-        if(!MUS_IOS) MUS.p.setVolume(0); if(fromGesture) MUS.p.unMute();
+        if(!MUS_IOS) MUS.p.setVolume(0); if(fromGesture && (!MUS.muted || MUS.edit)) MUS.p.unMute();
         if(MUS.loaded !== mu.v){ MUS.loaded = mu.v; MUS.p.loadVideoById({videoId:mu.v, startSeconds:mu.t}); }
         else{ if(fromStart) MUS.p.seekTo(mu.t, true); MUS.p.playVideo(); }
         musFade(MUS_VOL);
@@ -3902,6 +3902,7 @@ function musPlay(mu, fromStart = true, fromGesture = false){
 const MUS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function musFade(to){
   clearInterval(MUS.fade);
+  if(MUS.muted && !MUS.edit){ try{ MUS.p.mute(); }catch(e){} return; }   // le choix de la personne : couper le son (la pastille), valable sur toutes les listes
   try{ MUS.p.unMute(); }catch(e){}   // setVolume(0) ou un départ en sourdine laissent le lecteur muet : on rend toujours le son
   if(MUS_IOS){ try{ MUS.p.setVolume(100); }catch(e){} return; }   // l'iPhone ignore le volume du lecteur : c'est celui du téléphone
 
@@ -3915,29 +3916,36 @@ function musPause(){
   MUS.playing = false; musUi(); musTick();
 }
 const musTick = () => { if(typeof edMusSync === "function") edMusSync(); };    // l'éditeur (editeur.js) redessine sa jauge de départ
-// La pastille : un petit bouton rond en bas, discret ; toucher = pause ou lecture (la pause reste valable sur les autres listes)
+// La pastille (bord droit) : la musique démarre toute seule ; toucher = couper le son / le remettre (le choix reste valable sur toutes les listes, `musmute`)
 const musMuted = () => { try{ return !!(MUS.p && MUS.ready && MUS.p.isMuted && MUS.p.isMuted()); }catch(e){ return false; } };
 // Le navigateur (iPhone surtout) peut lancer la vidéo en sourdine tant qu'on n'a rien touché : au premier toucher, on rend le son
 function musUnmute(){
   try{ MUS.p.unMute(); MUS.p.setVolume(MUS_VOL); if(MUS.p.getPlayerState() !== 1) MUS.p.playVideo(); }catch(e){}
   setTimeout(musUi, 300);
 }
-document.addEventListener("pointerdown", () => { if(MUS.show && MUS.playing && !MUS.userPaused && musMuted()) musUnmute(); }, {passive:true, capture:true});
+// Le navigateur refuse souvent le son sans geste (iPhone) : la musique démarre alors au tout premier toucher sur la liste, sans rien demander de plus
+document.addEventListener("pointerdown", e => {
+  if(!MUS.show || MUS.userPaused || MUS.err || (e.target.closest && e.target.closest("#musbtn"))) return;
+  if(MUS.playing){ if(!MUS.muted && musMuted()) musUnmute(); return; }
+  if(MUS.cur && MUS.gesture !== MUS.key){ MUS.gesture = MUS.key; musPlay(MUS.cur, false, true); }
+}, {passive:true, capture:true});
 function musUi(){
   let b = document.getElementById("musbtn");
   if(!MUS.show || MUS.err === "play"){ if(b) b.remove(); return; }
   if(!b){ b = document.createElement("button"); b.type = "button"; b.id = "musbtn"; b.className = "musbtn"; document.body.append(b); }
   const name = MUS.who ? "Musique de " + MUS.who : "Musique", t = MUS.cur && MUS.cur.n ? " : " + MUS.cur.n : "";
-  const mute = MUS.playing && musMuted();
-  if(mute) diag("music-muted", "");
-  b.setAttribute("aria-label", name + t + (mute ? ". Activer le son" : MUS.playing ? ". Mettre en pause" : ". Écouter"));
-  b.title = name + t; b.classList.toggle("on", MUS.playing && !mute); b.setAttribute("aria-pressed", MUS.playing);
+  const mute = MUS.playing && ((MUS.muted && !MUS.edit) || musMuted());
+  if(mute && !MUS.muted && musMuted()) diag("music-muted", "");
+  b.setAttribute("aria-label", name + t + (mute ? ". Remettre le son" : MUS.playing ? ". Couper le son" : ". Lancer la musique"));
+  b.title = name + t + (mute ? " (son coupé)" : ""); b.classList.toggle("on", MUS.playing && !mute); b.setAttribute("aria-pressed", String(MUS.playing && !mute));
   b.innerHTML = mute ? '<span aria-hidden="true">🔇</span>' : MUS.playing ? '<i class="eq" aria-hidden="true"><b></b><b></b><b></b></i>' : '<span aria-hidden="true">🎵</span>';
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("#musbtn"); if(!b) return;
-  if(MUS.playing && musMuted()) return musUnmute();
-  if(MUS.playing){ MUS.userPaused = true; musPause(); } else{ MUS.userPaused = false; musPlay(MUS.cur, false, true); }
+  if(!MUS.playing){ MUS.userPaused = false; return musPlay(MUS.cur, false, true); }
+  if(MUS.muted){ MUS.muted = false; store.del("musmute"); return musUnmute(); }   // remettre le son
+  if(musMuted()) return musUnmute();                                              // coupé par le navigateur, pas par la personne
+  MUS.muted = true; store.set("musmute", "1"); try{ MUS.p.mute(); }catch(e){} musUi();
 });
 // À chaque dessin d'écran : la musique de la liste ouverte, s'il y en a une (aucun effet dans l'éditeur, qui a ses propres boutons)
 function musicSync(){
