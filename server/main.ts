@@ -8,6 +8,7 @@ import { startPush, VAPID_PUBLIC } from "./push.ts";
 import { startTrack, trackOn } from "./track.ts";
 import { handler as music } from "./music.ts";
 import { handler as gifs } from "./gifs.ts";
+import { handler as diag } from "./diag.ts";
 import zlib, { brotliCompressSync, gzipSync } from "node:zlib";
 // Recherche, relecture et radar des prix : retirés le 29 novembre, code supprimé le 2 décembre (historique git).
 
@@ -288,6 +289,12 @@ Deno.serve({ port: PORT }, async (req, info) => {
     const r = req.method === "POST" ? await capped(req, 2_000) : req;
     if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
     return withSec(await gifs(r));
+  }
+  // Diagnostics (échecs de la musique, des GIF et des mercis signalés par la page : type fixe, code court, aucune donnée de liste)
+  if (p === "/functions/v1/noel-diag") {
+    const r = req.method === "POST" ? await capped(req, 1_000) : req;
+    if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
+    return withSec(await diag(r));
   }
   // Suivi de colis automatique : la page demande seulement s'il est en marche (clé 17TRACK posée)
   if (p === "/functions/v1/noel-track") return withSec(new Response(JSON.stringify({ on: trackOn() }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }));

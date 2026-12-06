@@ -3895,7 +3895,7 @@ function musPlay(mu, fromStart = true, fromGesture = false){
           if(e.data === 1){ const n = (MUS.p.getVideoData() || {}).title; if(n) MUS.title = n; }
           musUi(); musTick();
         },
-        onError:() => { MUS.err = "play"; MUS.playing = false; musUi(); musTick(); }}});
+        onError:ev => { diag("music-error", "code " + (ev && ev.data) + " v " + mu.v); MUS.err = "play"; MUS.playing = false; musUi(); musTick(); }}});
   });
 }
 function musFade(to){
@@ -3924,6 +3924,7 @@ function musUi(){
   if(!b){ b = document.createElement("button"); b.type = "button"; b.id = "musbtn"; b.className = "musbtn"; document.body.append(b); }
   const name = MUS.who ? "Musique de " + MUS.who : "Musique", t = MUS.cur && MUS.cur.n ? " : " + MUS.cur.n : "";
   const mute = MUS.playing && musMuted();
+  if(mute) diag("music-muted", "");
   b.setAttribute("aria-label", name + t + (mute ? ". Activer le son" : MUS.playing ? ". Mettre en pause" : ". Écouter"));
   b.title = name + t; b.classList.toggle("on", MUS.playing && !mute); b.setAttribute("aria-pressed", MUS.playing);
   b.innerHTML = mute ? '<span aria-hidden="true">🔇</span>' : MUS.playing ? '<i class="eq" aria-hidden="true"><b></b><b></b><b></b></i>' : '<span aria-hidden="true">🎵</span>';
@@ -3949,7 +3950,7 @@ function musicSync(){
     MUS.key = key;
     if(!MUS.userPaused){
       musPlay(mu, true);
-      setTimeout(() => { if(MUS.key === key && !MUS.playing) musUi(); }, 2500);     // le navigateur n'a pas voulu : la pastille propose
+      setTimeout(() => { if(MUS.key === key && !MUS.playing){ diag("music-blocked", "v " + mu.v); musUi(); } }, 2500);     // le navigateur n'a pas voulu : la pastille propose
     }
   }
   musUi();
@@ -3963,6 +3964,12 @@ document.addEventListener("visibilitychange", () => {
    Un petit mot vocal (20 s) et un GIF, enregistrés à l'avance. Quand quelqu'un prend un cadeau de ma liste, CE SONT LUI qui l'entend et le voit
    (thxShow) ; moi je ne suis prévenu de rien (règle 1). Audio et GIF partent séparément (le serveur relaie 1 Mo au plus). */
 const THX_GIF_MAX = 700000, THX_SEC = 20;
+// Diagnostics : la page signale (une fois par type et par texte) ce qui a échoué ; aucun texte libre ni donnée de liste (server/diag.ts)
+const diagSeen = new Set();
+function diag(kind, info = ""){
+  const k = kind + "|" + info; if(diagSeen.has(k) || !token) return; diagSeen.add(k);
+  try{ fetch(location.origin + "/functions/v1/noel-diag", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token, kind, info:String(info).slice(0, 120)}), keepalive:true}).catch(() => {}); }catch(e){}
+}
 let thx = {key:null, mine:null, rec:null, state:"", sec:0, msg:"", g:{open:false, q:"", items:null, busy:false, err:""}};
 // Recherche de GIF (si GET /functions/v1/noel-gif répond {"on":true}, clé GIPHY_API_KEY côté serveur) : on cherche, on touche, c'est enregistré
 let gifOn = null;
@@ -3983,9 +3990,10 @@ async function gifSearch(q){
   try{
     const r = await fetch(location.origin + "/functions/v1/noel-gif", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token, q}), signal:AbortSignal.timeout(15000)});
     const d = await r.json().catch(() => ({}));
+    if(!r.ok) diag("gif-search", "http " + r.status + " " + (d.error || ""));
     if(!r.ok) g.err = d.error === "throttled" ? "Trop de recherches : réessaie dans un moment." : d.error === "busy" ? "La recherche de GIF est très demandée. Réessaie un peu plus tard." : "Je n'ai pas pu chercher. Réessaie.";
     else g.items = d.items || [];
-  }catch(e){ g.err = "Je n'ai pas pu chercher. Réessaie."; }
+  }catch(e){ diag("gif-search", "reseau " + (e && e.name || "")); g.err = "Je n'ai pas pu chercher. Réessaie."; }
   g.busy = false; gifRedraw();
 }
 async function gifPick(id){
@@ -3996,7 +4004,7 @@ async function gifPick(id){
     const b = await r.blob(); if(b.type !== "image/gif" || b.size > THX_GIF_MAX) throw 0;
     g.busy = false; g.open = false; g.items = null;
     return thxSave("gif", b);
-  }catch(e){ g.busy = false; g.err = "Ce GIF n'a pas pu être récupéré. Choisis-en un autre."; gifRedraw(); }
+  }catch(e){ diag("gif-pick", "echec"); g.busy = false; g.err = "Ce GIF n'a pas pu être récupéré. Choisis-en un autre."; gifRedraw(); }
 }
 const thxMid = () => { const r = route().split("/"); return r[1] ? +r[1] : home.me.id; };
 const thxUrl = id => location.origin + "/merci/" + id;
@@ -4045,7 +4053,7 @@ function merciView(){
 // Le son déjà enregistré se charge au dessin de l'écran
 function thxAfterPaint(){
   const a = app.querySelector("audio[data-thxplay]");
-  if(a && !a.src) thxBlob(a.dataset.thxplay).then(u => { a.src = u; }).catch(()=>{});
+  if(a && !a.src) thxBlob(a.dataset.thxplay).then(u => { a.src = u; }).catch(() => { diag("thx-audio", "load"); a.insertAdjacentHTML("afterend", '<p class="muted" role="status">Le son n\'a pas pu être chargé.</p>'); });
 }
 let thxRecorder = null, thxTimer = 0;
 async function thxStart(){
@@ -4067,16 +4075,16 @@ async function thxStart(){
       thx.sec++; const b = app.querySelector("[data-thxsec]"); if(b) b.textContent = thx.sec + " s";
       if(thx.sec >= THX_SEC && mr.state === "recording") mr.stop();
     }, 1000);
-  }catch(e){ thx.state = ""; thx.msg = "Je n'ai pas accès au micro. Autorise-le dans les réglages du navigateur, puis réessaie."; render(); }
+  }catch(e){ diag("rec-mic", e && e.name || "?"); thx.state = ""; thx.msg = "Je n'ai pas accès au micro. Autorise-le dans les réglages du navigateur, puis réessaie."; render(); }
 }
 async function thxSave(kind, blob, mime){
   const mid = thxMid(), ok = ["audio/webm", "audio/mp4", "audio/ogg", "audio/mpeg"].includes(mime);
-  if(kind === "audio" && blob && !ok){ thx.msg = "Ce téléphone enregistre dans un format que le site ne garde pas."; return render(); }
+  if(kind === "audio" && blob && !ok){ diag("rec-format", mime || "vide"); thx.msg = "Ce téléphone enregistre dans un format que le site ne garde pas."; return render(); }
   try{
     await api("noel_thanks_save", {p_member:mid === home.me.id ? null : mid, p_kind:kind, p_data:blob ? await b64of(blob) : "", p_mime:mime || ""});
     thx.mine = await api("noel_thanks_mine", {p_member:mid}); thx.rec = null; thx.msg = "";
     toast(blob ? "C'est enregistré 💚" : "C'est retiré");
-  }catch(e){ thx.msg = e.code === "throttled" ? "Trop d'essais : réessaie dans un moment." : e.code === "invalid" ? "Ce fichier est trop gros ou ne convient pas." : "Ça n'a pas marché. Réessaie."; }
+  }catch(e){ diag("thx-save", kind + " " + (e && (e.code || e.message) || "?")); thx.msg = e.code === "throttled" ? "Trop d'essais : réessaie dans un moment." : e.code === "invalid" ? "Ce fichier est trop gros ou ne convient pas." : "Ça n'a pas marché. Réessaie."; }
   render();
 }
 app.addEventListener("click", e => {
@@ -4120,7 +4128,13 @@ function thxShow(m, line){
   let audio = null;
   const stop = () => { if(audio){ audio.pause(); audio = null; } };
   const play = async () => {
-    try{ stop(); audio = new Audio(await thxBlob(m.audio)); await audio.play(); }catch(e){}   // refusé par le téléphone : le bouton reste là
+    try{ stop(); audio = new Audio(await thxBlob(m.audio)); await audio.play(); }
+    catch(e){   // refusé par le téléphone (NotAllowedError) : le bouton reste là ; sinon on le dit
+      if(!e || e.name !== "NotAllowedError"){
+        diag("thx-audio", "play " + (e && e.name || "load"));
+        if(!w.querySelector(".thxerr")) w.querySelector(".wn-body").insertAdjacentHTML("beforeend", '<p class="muted thxerr" role="status">Le son n\'a pas pu être lu.</p>');
+      }
+    }
   };
   const oldOverflow = document.body.style.overflow;
   const close = () => { stop(); w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); };
@@ -5187,8 +5201,13 @@ app.addEventListener("change", e=>{
   if(i.dataset.adm) return adminChange(i);
 });
 // Photo disparue du site du magasin : on la retire de l'écran (photo de profil : on revient à l'initiale)
-app.addEventListener("error", e=>{ const t = e.target; if(t.tagName === "IMG" && t.classList.contains("thxgif")){ const m = document.createElement("p"); m.className = "muted"; m.textContent = "Ton GIF ne s'affiche pas pour le moment. Tu peux le retirer ou en choisir un autre."; t.replaceWith(m); return; }
-  const p = e.target.tagName === "IMG" && e.target.parentElement; if(p) p.innerHTML = p.dataset.letter ? esc(p.dataset.letter) : GIFT; }, true);
+// GIF du merci qui ne se charge pas (dans « Mon merci » comme dans la fenêtre de remerciement, qui est hors de #app) : on le dit, sans vider le reste
+document.addEventListener("error", e => {
+  const t = e.target; if(!t || t.tagName !== "IMG" || !t.classList.contains("thxgif")) return;
+  const m = document.createElement("p"); m.className = "muted"; m.textContent = "Ce GIF ne s'affiche pas pour le moment.";
+  diag("thx-img", (t.src || "").split("/").pop()); t.replaceWith(m);
+}, true);
+app.addEventListener("error", e=>{ const p = e.target.tagName === "IMG" && e.target.parentElement; if(p) p.innerHTML = p.dataset.letter ? esc(p.dataset.letter) : GIFT; }, true);
 
 // Mise à jour discrète du menu et des listes (jamais pendant une saisie)
 const typing = () => { const a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox"; };

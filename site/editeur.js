@@ -1025,7 +1025,7 @@ app.addEventListener("submit", async e => {
       if(d.error === "session") return toLogin(MSG.session);
       if(!r.ok) throw d;
       MUSQ.items = d.items || [];
-    }catch(x){ MUSQ.items = null; MUSQ.err = MUS_MSG[x && x.error] || MUS_MSG.unreadable; }
+    }catch(x){ diag("music-search", (x && x.error) || "reseau"); MUSQ.items = null; MUSQ.err = MUS_MSG[x && x.error] || MUS_MSG.unreadable; }
     MUSQ.busy = false; if(sdraft) render();
   }
   else if("mulink" in f.dataset){

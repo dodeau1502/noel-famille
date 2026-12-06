@@ -414,6 +414,15 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   Le format d'enregistrement dépend du navigateur (`MediaRecorder` : webm sur Android et ordinateur, mp4 sur iPhone). Essai : `supabase/tests/merci.sql` (passé sur PGlite).
   Jamais essayé sur un vrai téléphone (micro, lecture automatique, GIF de la galerie).
 
+## Diagnostics et droits des fonctions « clé de service » (6 décembre 2026, demande de Dorian : « que TOUT fonctionne à coup sûr, intègre une récolte de données si nécessaire »)
+- Panne trouvée : `noel_thanks_get` (lue par le serveur avec la clé de service pour `/merci/<id>`) n'avait pas `grant execute … to service_role` ; elle répondait 404, donc GIF cassé et son muet.
+  Migration `2027-01-09-noel-merci-droits`. **Toute nouvelle fonction lue par le serveur seul : `grant execute … to service_role` ET `revoke` de `public`, `anon`, `authenticated`.**
+- Essai de bout en bout `node design/essai/e2e-merci.mjs` (vrai serveur Deno + vraie base PGlite reliés par un faux PostgREST qui applique le rôle de la clé reçue ; `sans-droits` reproduit la panne).
+- Récolte : la page signale ce qui échoue (`diag(kind, info)`, une fois par type et texte) à `POST /functions/v1/noel-diag` (`server/diag.ts`) : types fixes (`music-error`, `music-muted`, `music-blocked`,
+  `music-search`, `gif-search`, `gif-pick`, `gif-img`, `thx-save`, `thx-audio`, `thx-img`, `rec-format`, `rec-mic`), texte court nettoyé, navigateur abrégé, 30 par heure et par membre, une ligne `[diag] …` dans les journaux
+  du serveur (Coolify). Jamais de donnée de liste ni de réservation (règle 1). Pas de table, pas d'écran : à ajouter si Dorian veut les lire dans la page.
+- iPhone : la musique peut démarrer en sourdine sans geste ; le premier toucher rend le son (`musUnmute`), la pastille affiche 🔇 en attendant. Le GIF du merci cassé n'efface plus la carte (`document` « error »).
+
 ## Musique de la liste (6 décembre 2026, demande de Dorian : « n'importe quoi depuis YouTube », avec le moment où ça démarre ; migration `2027-01-08-noel-musique`, appliquée sur le dev et en production le 6 décembre, page `6c65246` ; clé bêta `musique`, NEWS n° 19)
 - Dans « Décorer » → Plus → « 🎵 Musique de la liste » (`musicPanel`, `editeur.js`) : on cherche sur YouTube (si `GET /functions/v1/noel-music` répond `{"on":true}`) ou on colle un lien
   (`ytParse` : youtu.be, watch, shorts, embed, music.youtube.com ; un `?t=1m30s` du lien donne la seconde de départ), on règle la seconde de départ avec une jauge (la durée
