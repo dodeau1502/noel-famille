@@ -478,6 +478,11 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Bulle et post-it (pour tous) : posés vides (« … »), le texte s'écrit ensuite dans les outils du sticker ; sans texte à l'enregistrement, ils ne sont pas gardés.
 - Essai : `supabase/tests/cadenas.sql` (passé sur PGlite).
 
+## Effets sonores du merci (7 décembre 2026, demande de Dorian ; clé bêta `sons`, NEWS n° 24 ; aucune migration)
+- Dans « Mon merci », « 🔊 Ou un effet sonore » : 18 sons (`FX`) fabriqués par calcul dans la page (`fxMake`, 11 025 Hz), aucun fichier ni service extérieur. Toucher = écouter, « 💚 Garder ce son » :
+  le WAV remplace la voix (`noel_thanks_save` type audio, comme le vocal) ; celui qui offre l'entend de la même façon. Il faut aussi la clé `merci`.
+- Sons jamais écoutés par une personne au moment de leur écriture : à valider à l'oreille avant de valider la clé.
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans
