@@ -36,5 +36,13 @@ begin
   assert noel_gift_port(ta, gid, 5)->>'ok' = 'true';
   assert noel_gift_port(ta, gid, null)->>'ok' = 'true', 'effacer';
   assert not (noel_ports(ta)->'ports') ? gid::text;
+  -- Port payé par celui qui offre : à lui seul
+  assert noel_paid_port(ta, gid, 3)->>'error' = 'denied', 'le propriétaire n''offre pas son cadeau';
+  assert noel_paid_port(tb, gid, -1)->>'error' = 'invalid';
+  assert noel_paid_port(tb, gid, 6.5)->>'ok' = 'true';
+  assert (noel_ports(tb)->'paid'->>gid::text)::numeric = 6.5;
+  assert noel_ports(ta)->'paid' = '{}'::jsonb, 'règle 1 : rien pour le propriétaire';
+  assert noel_paid_port(tb, gid, null)->>'ok' = 'true';
+  assert noel_ports(tb)->'paid' = '{}'::jsonb, 'port payé effacé';
   raise notice 'port : OK';
 end $$;

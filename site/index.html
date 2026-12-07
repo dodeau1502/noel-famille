@@ -1482,7 +1482,7 @@ const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_tha
   "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
-  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove"]);
+  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -1635,7 +1635,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
-  {k:"frais-port", e:"📮", t:"Indiquer les frais de port d'un cadeau"},
+  {k:"frais-port", e:"📮", t:"Indiquer les frais de port d'un cadeau, et le port payé dans « J'offre »"},
   {k:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste, la bannière en bas et sa taille au choix (dans « Décorer » → Plus)"},
   {k:"cadrage", e:"✂️", t:"Recadrer ses photos : déplacer et zoomer (profil, cadeau, bannière, fond, stickers)"},
   {k:"commentaires", e:"💬", t:"Des commentaires en bas d'une liste, avec la réponse du propriétaire"},
@@ -1862,11 +1862,13 @@ document.getElementById("toast").addEventListener("click", e=>{
 function releaseUndo(id){
   const o = (home && home.offering || []).find(x => x.id === id);
   if(!o) return () => api("noel_take", {p_gift:id});
+  const port = paidPortOf(id);
   return async () => {
     if(o.amount != null) await api("noel_share", {p_gift:id, p_amount:Number(o.amount)}); else await api("noel_take", {p_gift:id});
     if(o.buyer) await api("noel_buyer", {p_gift:id, p_on:true});
     if(o.bought) await api("noel_bought", {p_gift:id, p_bought:true});
     if(o.paid != null && (o.amount == null || o.buyer)) await api("noel_paid", {p_gift:id, p_paid:Number(o.paid)});
+    if(port != null && (o.amount == null || o.buyer)) await api("noel_paid_port", {p_gift:id, p_port:port});
     if(o.settled) await api("noel_settled", {p_gift:id, p_on:true});
   };
 }
@@ -1880,7 +1882,7 @@ function releaseUndo(id){
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
   {n:22, date:"Décembre 2026", items:[
-    {f:"frais-port", e:"📮", t:"Les frais de port d'un cadeau", d:"En ajoutant ou en modifiant une idée, tu peux noter les frais de port (0 si la livraison est gratuite). Ils s'affichent à côté du prix et comptent dans les totaux.", go:"", o:["📮", "📦", "💶"]},
+    {f:"frais-port", e:"📮", t:"Les frais de port d'un cadeau", d:"En ajoutant ou en modifiant une idée, tu peux noter les frais de port (0 si la livraison est gratuite). Ils s'affichent à côté du prix et comptent dans les totaux. Dans « J'offre », tu peux aussi noter le port que tu as payé.", go:"", o:["📮", "📦", "💶"]},
   ]},
   {n:21, date:"Décembre 2026", items:[
     {f:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste", d:"Mets une photo derrière ta liste : elle reste fixe, à la taille d'un téléphone. Tu peux aussi mettre la bannière en bas et choisir sa taille. Dans « Décorer », onglet Plus.", go:"style", who:"list", deco:1, o:["🖼️", "📱", "✨"]},
@@ -2320,8 +2322,9 @@ const sinceLast = () => { try{ return JSON.parse(store.get("off:depuis") || "nul
 // Site resté ouvert (appli sur l'écran d'accueil) : on refait le point au retour, après une heure
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && sinceAt && Date.now() - sinceAt > 36e5){ sinceAsked = false; sinceMaybe(); } });
 // Frais de port (migration 2027-01-13-noel-port) : {id du cadeau: montant} ; 0 = livraison gratuite
-let ports = {};
+let ports = {}, paidPorts = {};                    // port du cadeau ; port que J'AI payé (J'offre)
 const portOf = id => feat("frais-port") && ports[id] != null ? Number(ports[id]) : null;
+const paidPortOf = id => feat("frais-port") && paidPorts[id] != null ? Number(paidPorts[id]) : null;
 const portText = p => p === 0 ? "livraison gratuite" : "+ " + eur(p) + " de port";
 const amountOf = v => { const raw = String(v).replace(/[€\s]/g, "").replace(",", "."); return raw === "" ? null : Number(raw); };
 const total = shares => shares.reduce((n, x) => n + Number(x.amount), 0);
@@ -2653,12 +2656,12 @@ function trackHtml(o){
 function offerView(){
   const all = home.offering, gone = o => o.removed || o.received, live = all.filter(o => !gone(o));
   // Ma part : ma participation, sinon le prix que j'ai payé, sinon le prix indicatif de la liste
-  const mine = o => o.amount != null ? Number(o.amount) : o.paid != null ? Number(o.paid) : o.price != null ? Number(o.price) + (portOf(o.id) || 0) : null;
+  const mine = o => o.amount != null ? Number(o.amount) : o.paid != null ? Number(o.paid) + (paidPortOf(o.id) || 0) : o.price != null ? Number(o.price) + (paidPortOf(o.id) ?? portOf(o.id) ?? 0) : null;
   const sum = live.reduce((n, o) => n + (mine(o) || 0), 0), unknown = live.filter(o => mine(o) == null).length;
   // À acheter par moi : ce que j'offre seul, et les cadeaux à plusieurs dont je m'occupe de l'achat
   const toBuy = o => o.amount == null || o.buyer;
   const solo = live.filter(toBuy), bought = solo.filter(o => o.bought).length;
-  const paidBox = o => simpleMode ? "" : `<label class="paid">Prix payé <input type="text" inputmode="decimal" maxlength="9" placeholder="facultatif" data-paid="${o.id}" value="${o.paid != null ? esc(priceText(o.paid)) : ""}"> €</label>`;
+  const paidBox = o => simpleMode ? "" : `<label class="paid">Prix payé <input type="text" inputmode="decimal" maxlength="9" placeholder="facultatif" data-paid="${o.id}" value="${o.paid != null ? esc(priceText(o.paid)) : ""}"> €</label>${feat("frais-port") ? `<label class="paid">Port payé <input type="text" inputmode="decimal" maxlength="7" placeholder="facultatif" data-paidport="${o.id}" value="${esc(priceText(paidPortOf(o.id)))}"> €</label>` : ""}`;
   const boughtBox = o => `<label class="check"><input type="checkbox" data-bought="${o.id}"${o.bought ? " checked" : ""}> C'est acheté</label>`;
   // À plusieurs : un seul acheteur ; les autres notent s'ils lui ont remboursé leur part
   const together = o => {
@@ -5013,7 +5016,7 @@ async function load(){
   if(!r || page === "liste") asks = ak;
   if(cmts && l && cmts.forList !== l.member.id){ cmtUi.draft = ""; cmtUi.reply = 0; cmtUi.rdraft = ""; cmtUi.del = 0; cmtUi.err = ""; }
   cmts = cm && !cm.error ? {...cm, forList:l.member.id} : null;
-  if(pt && pt.ports) ports = pt.ports;
+  if(pt && pt.ports){ ports = pt.ports; paidPorts = pt.paid || {}; }
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
   if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); }
@@ -5482,6 +5485,11 @@ app.addEventListener("change", e=>{
     const paid = amountOf(i.value);
     if(paid !== null && !(paid > 0 && paid < 100000)){ error = "Écris le prix payé en chiffres, par exemple 25."; render(); return; }
     return run(()=>api("noel_paid", {p_gift:+i.dataset.paid, p_paid:paid}), paid === null ? "Prix payé effacé" : "Prix payé noté ✓");
+  }
+  if(i.dataset.paidport){
+    const port = amountOf(i.value);
+    if(port !== null && !(port >= 0 && port < 1000)){ error = "Écris le port payé en chiffres, par exemple 4,90."; render(); return; }
+    return run(()=>api("noel_paid_port", {p_gift:+i.dataset.paidport, p_port:port}), port === null ? "Port payé effacé" : "Port payé noté ✓");
   }
   if(i.dataset.adm) return adminChange(i);
 });

@@ -466,6 +466,9 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Champ facultatif « Frais de port (€) » sous le prix (ajout et modification ; mode simple : seulement s'il y en a déjà). 0 = « livraison gratuite ». Saisi à la main, jamais lu sur le magasin.
 - Affiché à côté du prix sur la carte et dans « J'offre » (`portOf`, `portText`) ; ajouté au total de « J'offre » (pas à une participation ni à un prix payé) et signalé à part sous « Ta liste : … en tout ».
   Pas montré sur les lignes compactes « Tu offres » / « Déjà pris ».
+- « Port payé » dans « J'offre », sous « Prix payé » (offrant seul ou acheteur d'une participation) : colonnes `paid_port` des trois tables de prise, `noel_paid_port`,
+  `noel_ports.paid` (les miens seulement, règle 1). Total : prix payé + port payé ; sans prix payé, prix indicatif + port payé (sinon port de la liste).
+  Remis par « Annuler » (`releaseUndo`). Limite : passer une idée prise en « plusieurs » perd le port payé.
 - Base : `noel_gifts.ship_cost`, `noel_gift_port(p_token, p_id, p_port)` (appelée après `noel_gift_save`, pas une modification), `noel_ports(p_token)` (listes que je vois et cadeaux que j'offre).
   `noel_gift_save`, `noel_list`, `noel_home` inchangés. Essai : `supabase/tests/port.sql` (passé sur PGlite).
 
