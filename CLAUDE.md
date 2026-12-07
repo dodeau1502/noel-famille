@@ -541,6 +541,12 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `applySimple` ne touche pas au réglage du compte (`realSimple`). Barre « Revenir » en haut. Ce qu'il touche compte pour de vrai.
   Listes en double : `node supabase/functions/aura-parity.test.mjs`. Essai : `supabase/tests/createur.sql` (passé sur PGlite). Appliquée sur le dev et en production le 3 décembre (page `bbd6688`).
 
+## Message aux bêta-testeurs (7 décembre 2026, demande de Dorian ; migration `2027-01-15-noel-message-beta`, PAS encore appliquée ; aucune clé bêta : seuls les bêta-testeurs le voient)
+- Sanctuaire du créateur (`#createur`, « Message aux bêta-testeurs ») : texte de 600 car. au plus, « 📣 Publier », « 👀 Aperçu », « Retirer ». Chaque bêta-testeur (vrai réglage, pas « Voir le site comme… ») voit une fenêtre
+  (`msgOpen`, style de « Nouveautés à tester », avant elle ; « 💬 Répondre » ouvre `#idee`) UNE fois par message (`localStorage` `bmv` = numéro). Un nouveau texte = un nouveau numéro, revu par tous.
+- Base : table fermée `noel_beta_msgs` (jamais effacée, retirer = `retired_at`, un seul actif), `noel_beta_msg_save` (administrateur), `noel_beta_msg` (bêta-testeurs et administrateur ; les autres : `msg` null). Rien sur les listes (règle 1).
+  Migration AVANT la page. Essai : `supabase/tests/message-beta.sql` (écrit, pas encore passé : PGlite absent de cet environnement).
+
 ## Revue UI v2 (3 décembre 2026, revue critique validée par Dorian : « fais le tout » ; `design/proposition-ui-v2.md`)
 - Choix de Dorian : « 🧪 Bêta-testeur » reste ouvert à tous ; effets du créateur ADOUCIS mais gardés (animations plus lentes, moins de particules,
   entrée à 70 % d'opacité, étincelles espacées) ; « Participer » garde son nom ; « + Ajouter un cadeau pour X » et les crayons ✏️ de l'administrateur

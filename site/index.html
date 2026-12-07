@@ -1483,7 +1483,7 @@ function offClear(){ try{ Object.keys(localStorage).filter(k => k.startsWith("of
 // Lectures, et actions qui ne touchent qu'aux cadeaux ou aux messages : noel_faces (photos, prénoms, styles des listes, bêta, mode simple)
 // n'en dépend pas. Toute autre fonction peut le changer : il sera relu au prochain chargement.
 const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_thanks_save", "noel_news", "noel_seen", "noel_trash", "noel_style_likes", "noel_birthday_wishes", "noel_souvenirs",
-  "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
+  "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_beta_msg", "noel_beta_msg_save", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
   "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove"]);
@@ -2114,7 +2114,36 @@ function betaOpen(){
   w.querySelector(".wn-foot .btn").focus({preventScroll:true});
   return true;
 }
-const betaMaybe = () => { const r = route(); if(!betaPending().length || /^(ajouter|modifier|style|famille|code)/.test(r)) return false; setTimeout(betaOpen, 300); return true; };
+/* ---------- Message pour les bêta-testeurs : écrit par l'administrateur dans le sanctuaire (noel_beta_msg_save), montré une fois par message (store « bmv » = dernier numéro vu) ---------- */
+let betaMsg = null, bmsgTxt = null;
+const msgPending = () => !asMode && betaOn && !!home && betaMsg && +store.get("bmv") !== betaMsg.id ? betaMsg : null;
+function msgOpen(m = msgPending(), preview = false){
+  if(!m || document.querySelector(".wn")) return false;
+  if(!preview) store.set("bmv", String(m.id));
+  const w = document.createElement("div");
+  w.className = "wn";
+  w.innerHTML = `<div class="wn-box" role="dialog" aria-modal="true" aria-labelledby="wn-t">
+    <header class="wn-head"><h2 id="wn-t"><span aria-hidden="true">🧪</span> Un mot pour les bêta-testeurs</h2>
+      <button type="button" class="wn-x" data-wn-close aria-label="Fermer">×</button></header>
+    <div class="wn-body"><p style="white-space:pre-line; margin:0">${esc(m.text)}</p></div>
+    <div class="wn-foot">${preview ? "" : `<button type="button" class="btn" data-wn-fb>💬 Répondre</button>`}<button type="button" class="btn${preview ? "" : " ghost"}" data-wn-close>OK</button></div></div>`;
+  const oldOverflow = document.body.style.overflow;
+  const close = fb => {
+    if(!w.isConnected) return;
+    w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
+    if(preview) return;
+    if(fb === true){ ideeTxt = "🧪 Retour sur ton message : "; ideeFrom = route() === "" ? "" : "profil"; return go("idee"); }
+    if(!betaMaybe()){ newsMaybe(); sinceMaybe(); }
+  };
+  const key = e => { if(e.key === "Escape") close(); };
+  w.addEventListener("click", e => { if(e.target.closest("[data-wn-fb]")) return close(true); if(e.target === w || e.target.closest("[data-wn-close]")) close(); });
+  document.addEventListener("keydown", key);
+  document.body.style.overflow = "hidden";
+  document.body.append(w);
+  w.querySelector(".wn-foot .btn").focus({preventScroll:true});
+  return true;
+}
+const betaMaybe = () => { const r = route(); if(msgPending() && !/^(ajouter|modifier|style|famille|code)/.test(r)){ setTimeout(msgOpen, 300); return true; } if(!betaPending().length || /^(ajouter|modifier|style|famille|code)/.test(r)) return false; setTimeout(betaOpen, 300); return true; };
 const newsMaybe = () => { const r = route(); if(wnAny() && !/^(ajouter|modifier|style|famille|code)/.test(r)) setTimeout(() => newsOpen(false), 400); };
 /* ---------- « Depuis ta dernière visite » ----------
    Fenêtre à l'arrivée (choix de Dorian), seulement s'il s'est passé quelque chose : noel_since (migration 2026-12-22-noel-depuis) compte
@@ -4956,6 +4985,12 @@ function createurView(){
     chip("f", k, `<i class="dvbg" data-dvfond="${k}"></i><span>${l}</span>`, cur.f === k)).join("")}</section>` : ""}
   <h2>Pouvoirs en plus</h2>
   <section class="card group">${toggleRow(`data-auraset="h:${cur.h ? "" : "1"}"`, !!cur.h, "😇 Auréole", "Un anneau de lumière flotte au-dessus de ta photo.")}${hasList ? toggleRow(`data-auraset="x:${cur.x ? "" : "1"}"`, !!cur.x, "✨ Poussière d'étoiles", "Sur ta liste, des étincelles suivent le doigt de qui la regarde.") : ""}</section>
+  <h2>Message aux bêta-testeurs</h2>
+  <form class="card" data-form="bmsg">
+    <label>Un mot en fenêtre, vu une fois par chaque bêta-testeur à sa prochaine ouverture<textarea class="field" name="text" rows="4" maxlength="600" placeholder="Ex. : Merci de tester ! Essayez surtout les stickers cette semaine.">${esc(bmsgTxt !== null ? bmsgTxt : betaMsg ? betaMsg.text : "")}</textarea></label>
+    <p class="muted">${betaMsg ? "Un message est en place : le changer le montre de nouveau à tous." : "Aucun message pour l'instant."}</p>
+    <span class="row"><button class="btn">📣 Publier</button><button type="button" class="btn ghost" data-bmsgprev>👀 Aperçu</button>${betaMsg ? `<button type="button" class="btn ghost" data-bmsgoff>Retirer</button>` : ""}</span>
+  </form>
   <h2>Tes outils de créateur</h2>
   <section class="card group"><button type="button" class="prow" data-go="createur/stats"><span class="grow"><b>🛠 Salle des machines</b><small>Qui vient, les idées, le serveur, la base</small></span>${CHEV}</button></section>
   <h2>Voir le site comme…</h2>
@@ -5079,7 +5114,7 @@ async function load(){
   const isList = page === "liste" && l;
   const stats = page === "createur" && a1 === "stats" && h.me.admin;
   const bfP = (page === "beta" || stats) && h.me.admin ? api("noel_features").catch(()=>null) : null;
-  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt] = await Promise.all([
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, bm] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
@@ -5106,6 +5141,8 @@ async function load(){
     // Commentaires sous la liste : un échec n'empêche jamais d'afficher la liste
     isList && feat("commentaires") ? api("noel_comments", {p_list:who}).catch(()=>null) : null,
     feat("frais-port") ? api("noel_ports").catch(()=>null) : null,
+    // Message pour les bêta-testeurs : un échec n'empêche jamais d'afficher la page
+    (!r || (page === "createur" && !a1)) && (betaOn || h.me.admin) ? api("noel_beta_msg").then(x => x.msg || null).catch(()=>undefined) : undefined,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
   if(seen){
@@ -5119,6 +5156,7 @@ async function load(){
   if(!r || page === "liste") asks = ak;
   if(cmts && l && cmts.forList !== l.member.id){ cmtUi.draft = ""; cmtUi.reply = 0; cmtUi.rdraft = ""; cmtUi.del = 0; cmtUi.err = ""; }
   cmts = cm && !cm.error ? {...cm, forList:l.member.id} : null;
+  if(bm !== undefined) betaMsg = bm;
   if(pt && pt.ports){ ports = pt.ports; paidPorts = pt.paid || {}; }
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
@@ -5277,6 +5315,7 @@ app.addEventListener("submit", async e=>{
     return;
   }
   if(kind === "aide"){ aideTxt = v("body"); if(!aideTxt) return; return run(async()=>{ await api("noel_suggest", {p_body:"❓ Aide : " + aideTxt}); aideTxt = ""; f.reset(); }, "C'est envoyé à Dorian ✓"); }
+  if(kind === "bmsg"){ bmsgTxt = v("text"); return run(async()=>{ await api("noel_beta_msg_save", {p_text:bmsgTxt}); bmsgTxt = null; }, bmsgTxt.trim() ? "Message publié 📣" : "Message retiré").then(() => { if(betaMsg) store.set("bmv", String(betaMsg.id)); }); }
   if(kind === "idee"){ ideeTxt = v("body"); return run(async()=>{ await api("noel_suggest", {p_body:ideeTxt}); ideeTxt = ""; f.reset(); }, "Merci, c'est envoyé ✓"); }
   if(kind === "reply") return run(()=>api("noel_suggestion_reply", {p_id:+f.dataset.id, p_reply:v("reply")}), v("reply") ? "Réponse envoyée ✓" : "Réponse effacée");
   if(kind === "code"){
@@ -5369,6 +5408,8 @@ app.addEventListener("click", async e=>{
   if("fichefor" in d){ ficheFor = +d.fichefor; return render(); }
   if("auraset" in d){ const i = d.auraset.indexOf(":"); return auraSet(d.auraset.slice(0, i), d.auraset.slice(i + 1)); }
   if("dvtry" in d) return divine(d.dvtry);
+  if("bmsgprev" in d){ const t = (document.querySelector("[data-form=bmsg] textarea") || {}).value || ""; bmsgTxt = t; return t.trim() ? msgOpen({id:0, text:t.trim()}, true) : toast("Écris d'abord un message"); }
+  if("bmsgoff" in d){ bmsgTxt = ""; return run(()=>api("noel_beta_msg_save", {p_text:""}), "Message retiré").then(() => { bmsgTxt = null; }); }
   if("asmode" in d){ setAs(d.asmode); window.scrollTo(0, 0); return d.asmode ? go("") : go("createur"); }
   if("gestion" in d){ gestion = !gestion; try{ sessionStorage.setItem("gestion", gestion ? "1" : ""); }catch(e){} render(); if(gestion) window.scrollTo(0, 0); return; }
   if("famview" in d){
