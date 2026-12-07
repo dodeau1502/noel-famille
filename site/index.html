@@ -375,6 +375,15 @@
   /* Fond en photo (clé bêta « fond-photo ») : fixe, à la taille d'un téléphone, centré derrière la liste */
   #pagebg > .bgph{position:absolute; top:0; bottom:0; left:50%; width:min(100%,480px); transform:translateX(-50%); background:center/cover no-repeat}
   #pagebg > .bgph::after{content:""; position:absolute; inset:0; background:color-mix(in srgb,var(--veil,#fff) 18%,transparent)}
+  /* Sur une photo, aucune couleur de texte n'est sûre : tout texte posé directement sur le fond reçoit une plaque unie (couleur des cartes, donc
+     lisible en clair comme en sombre). L'ombre portée fait la marge SANS changer la mise en page (les stickers accrochés ne bougent pas).
+     Les titres de section gardent leur largeur : leurs stickers sont placés d'après elle. */
+  :root[data-palphoto] #app :is(.back,.head > div > :not(.dtitle),.devise,.count,.signature,h2,p.muted,p.bravo,p.err,.hint,.listfoot,.askbox,.cmts,.who):not(:is(.card,.gift,.cmts,details) *){
+    --plate:color-mix(in srgb,var(--surface) 92%,transparent); background-color:var(--plate); box-shadow:0 0 0 6px var(--plate); border-radius:10px}
+  :root[data-palphoto] #app .devise{width:fit-content; max-width:100%}
+  :root[data-palphoto] #app .head > div{align-items:flex-start; gap:12px}   /* titre : une plaque par ligne, au plus près du texte (les stickers restent visibles) */
+  :root[data-palphoto] #app .signature{align-self:center; min-width:3rem}
+  :root[data-palphoto] #app :is(.btn.ghost,.donefold > summary){background-color:var(--surface)}
   .bgprev{width:84px; height:150px; border-radius:12px; background:var(--soft) center/cover no-repeat; border:1px solid var(--line)}
   .devise{font-style:italic; color:var(--muted); overflow-wrap:anywhere}
   .mood{align-self:flex-start; background:var(--soft); border-radius:999px; padding:5px 14px; font-weight:600; font-size:.95rem; overflow-wrap:anywhere}
@@ -991,6 +1000,14 @@
   .wn-try{margin-top:8px; padding:6px 0; background:none; border:0; color:var(--main); font:inherit; font-weight:800; cursor:pointer}
   .wn-foot{padding:12px 16px max(16px, env(safe-area-inset-bottom,0px)); border-top:1px solid var(--line); background:var(--bg)}
   .wn-foot .btn{width:100%}
+  .wn-foot .btn + .btn{margin-top:8px}
+  .msgbody{padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:18px}
+  .msgbody p{margin:0; white-space:pre-line; overflow-wrap:anywhere; font-size:1.05rem; line-height:1.45}
+  .msgform{display:flex; flex-direction:column; gap:10px}
+  .msgform p{margin:0}
+  .msgbtns{display:flex; flex-wrap:wrap; gap:8px}
+  .msgbtns .btn{flex:1}
+  .msgrow .grow span{display:block; white-space:pre-line; overflow-wrap:anywhere}
   @keyframes wnFade{from{opacity:0}}
   @keyframes wnUp{from{transform:translateY(100%)}}
   @keyframes wnIn{from{transform:translateY(12px); opacity:0}}
@@ -1486,7 +1503,8 @@ const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_tha
   "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
-  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove"]);
+  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove",
+  "noel_messages", "noel_message_send", "noel_message_remove"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -2114,6 +2132,62 @@ function betaOpen(){
   w.querySelector(".wn-foot .btn").focus({preventScroll:true});
   return true;
 }
+/* ---------- Messages du créateur aux bêta-testeurs (migration 2027-01-15-noel-messages) ----------
+   Écrits dans le sanctuaire (#createur) ; montrés dans une fenêtre, une fois par appareil (store « msgvu »), avant les nouveautés à tester.
+   Pas de clé dans FEATURES : seuls les bêta-testeurs les reçoivent. */
+let msgs = null, msgTxt = "";
+const msgPending = () => !asMode && betaOn && !!home && msgs ? msgs.list.filter(m => !jsonSet("msgvu").has(m.id)) : [];
+const msgSeen = ids => { const v = jsonSet("msgvu"); ids.forEach(i => v.add(i)); store.set("msgvu", JSON.stringify([...v])); };
+const msgDay = at => at ? new Date(at).toLocaleDateString("fr-FR", {day:"numeric", month:"long"}) : "";
+function msgOpen(todo, preview){
+  if(!todo.length || document.querySelector(".wn")) return;
+  const w = document.createElement("div");
+  w.className = "wn";
+  w.innerHTML = `<div class="wn-box" role="dialog" aria-modal="true" aria-labelledby="wn-t">
+    <header class="wn-head"><h2 id="wn-t"><span aria-hidden="true">💌</span> ${todo.length > 1 ? "Messages" : "Un message"} de ${esc(todo[0].by)}</h2>
+      <p>${preview ? "Aperçu : voilà ce que verront les bêta-testeurs." : "Pour les bêta-testeurs"}</p>
+      <button type="button" class="wn-x" data-wn-close aria-label="Fermer">×</button></header>
+    <div class="wn-body">${todo.map(m => `<div class="msgbody">${todo.length > 1 ? `<small class="muted">${esc(msgDay(m.at))}</small>` : ""}<p>${esc(m.body)}</p></div>`).join("")}</div>
+    <div class="wn-foot">${preview ? `<button type="button" class="btn" data-wn-close>Fermer l'aperçu</button>`
+      : `<button type="button" class="btn" data-wn-close>C'est lu 👍</button><button type="button" class="btn ghost" data-wn-fb>💬 Répondre</button>`}</div></div>`;
+  if(!preview) msgSeen(todo.map(m => m.id));
+  const prev = document.activeElement, oldOverflow = document.body.style.overflow;
+  const close = fb => {
+    if(!w.isConnected) return;
+    w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
+    if(preview){ prev && prev.focus && prev.focus(); return; }
+    if(fb === true){ ideeTxt = "💌 Réponse à ton message : "; ideeFrom = route() === "" ? "" : "profil"; return go("idee"); }
+    if(!betaMaybe()){ newsMaybe(); sinceMaybe(); }
+  };
+  const key = e => { if(e.key === "Escape") close(); };
+  w.addEventListener("click", e => { if(e.target.closest("[data-wn-fb]")) return close(true); if(e.target === w || e.target.closest("[data-wn-close]")) close(); });
+  document.addEventListener("keydown", key);
+  document.body.style.overflow = "hidden";
+  document.body.append(w);
+  w.querySelector(".wn-foot .btn").focus({preventScroll:true});
+}
+const msgMaybe = () => { if(!msgPending().length || /^(ajouter|modifier|style|famille|code|createur)/.test(route())) return false; setTimeout(() => msgOpen(msgPending()), 300); return true; };
+// Zone d'écriture du sanctuaire
+function msgSection(){
+  const who = msgs && msgs.testers || [];
+  return `<h2>Message aux bêta-testeurs</h2>
+  ${msgs ? `<form class="card msgform" data-form="betamsg">
+    <label>Ton message<textarea class="field" name="body" rows="4" maxlength="500" required data-msgin placeholder="Écris ce que tu veux…">${esc(msgTxt)}</textarea></label>
+    <p class="muted">${who.length ? "Le verront à leur prochaine visite : " + who.map(esc).join(", ") + "." : "Personne d'autre que toi n'est bêta-testeur pour l'instant."}</p>
+    <div class="msgbtns"><button type="submit" class="btn">💌 Envoyer</button><button type="button" class="btn ghost" data-msgtry>👀 Aperçu</button></div>
+  </form>
+  ${msgs.list.length ? `<section class="card group">${msgs.list.slice().reverse().map(m => `<div class="prow msgrow"><span class="grow"><small>${esc(msgDay(m.at))}</small><span>${esc(m.body)}</span></span><button type="button" class="btn small ghost" data-msgdel="${m.id}">Retirer</button></div>`).join("")}</section>` : ""}`
+  : `<p class="muted">Les messages ne sont pas disponibles pour l'instant (la base n'est peut-être pas à jour).</p>`}`;
+}
+app.addEventListener("input", e => { if(e.target.matches && e.target.matches("[data-msgin]")) msgTxt = e.target.value; });
+app.addEventListener("click", e => {
+  if(e.target.closest("[data-msgtry]")){
+    if(!msgTxt.trim()){ toast("Écris d'abord ton message"); return; }
+    return msgOpen([{id:0, by:home.me.name, body:msgTxt.trim()}], true);
+  }
+  const b = e.target.closest("button[data-msgdel]");
+  if(b && !busy) run(() => api("noel_message_remove", {p_id:+b.dataset.msgdel}), "Message retiré");
+});
 const betaMaybe = () => { const r = route(); if(!betaPending().length || /^(ajouter|modifier|style|famille|code)/.test(r)) return false; setTimeout(betaOpen, 300); return true; };
 const newsMaybe = () => { const r = route(); if(wnAny() && !/^(ajouter|modifier|style|famille|code)/.test(r)) setTimeout(() => newsOpen(false), 400); };
 /* ---------- « Depuis ta dernière visite » ----------
@@ -4845,11 +4919,12 @@ function syncBg(){
   const pal0 = app.querySelector(".pal.styled"), photo = pal0 && feat("fond-photo") && /^[a-f0-9]{24}$/.test(pal0.dataset.bgphoto || "") ? pal0.dataset.bgphoto : "";
   const pal = pal0 && (feat("plein-ecran") || photo) ? pal0 : null, root = document.documentElement;
   let bg = document.getElementById("pagebg");
-  if(!pal){ if(bg) bg.remove(); delete root.dataset.palbg; delete root.dataset.palnight; delete root.dataset.pallight; return; }
+  if(!pal){ if(bg) bg.remove(); delete root.dataset.palbg; delete root.dataset.palphoto; delete root.dataset.palnight; delete root.dataset.pallight; return; }
   if(!bg){ bg = document.createElement("div"); bg.id = "pagebg"; bg.setAttribute("aria-hidden", "true"); document.body.append(bg); }
   const at = ["data-pal", "data-fond", "data-night", "data-grad", "data-dvfond"].map(a => pal.hasAttribute(a) ? ` ${a}="${esc(pal.getAttribute(a))}"` : "").join("");
   const st = pal.getAttribute("style"), html = `<div class="pal styled"${at}${st ? ` style="${esc(st)}"` : ""}></div>` + (photo ? `<div class="bgph" style="background-image:url(/photo/${photo}.jpg)"></div>` : "");
   root.dataset.palbg = "1";
+  if(photo) root.dataset.palphoto = "1"; else delete root.dataset.palphoto;
   // d'abord le réglage nuit / clair de CETTE liste : --bg en dépend (sinon le fond sombre de la liste d'avant reste)
   if(pal.hasAttribute("data-night")) root.dataset.palnight = "1"; else delete root.dataset.palnight;
   if(pal.getAttribute("data-dvfond") === "aube") root.dataset.pallight = "1"; else delete root.dataset.pallight;   // fond clair du créateur
@@ -4857,7 +4932,7 @@ function syncBg(){
   bg.style.background = getComputedStyle(bg.firstChild).getPropertyValue("--bg") || "";
   const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", bg.style.background || "#fff");
 }
-function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; token = ""; facesAt = 0; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
+function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -4956,6 +5031,7 @@ function createurView(){
     chip("f", k, `<i class="dvbg" data-dvfond="${k}"></i><span>${l}</span>`, cur.f === k)).join("")}</section>` : ""}
   <h2>Pouvoirs en plus</h2>
   <section class="card group">${toggleRow(`data-auraset="h:${cur.h ? "" : "1"}"`, !!cur.h, "😇 Auréole", "Un anneau de lumière flotte au-dessus de ta photo.")}${hasList ? toggleRow(`data-auraset="x:${cur.x ? "" : "1"}"`, !!cur.x, "✨ Poussière d'étoiles", "Sur ta liste, des étincelles suivent le doigt de qui la regarde.") : ""}</section>
+  ${msgSection()}
   <h2>Tes outils de créateur</h2>
   <section class="card group"><button type="button" class="prow" data-go="createur/stats"><span class="grow"><b>🛠 Salle des machines</b><small>Qui vient, les idées, le serveur, la base</small></span>${CHEV}</button></section>
   <h2>Voir le site comme…</h2>
@@ -5079,7 +5155,10 @@ async function load(){
   const isList = page === "liste" && l;
   const stats = page === "createur" && a1 === "stats" && h.me.admin;
   const bfP = (page === "beta" || stats) && h.me.admin ? api("noel_features").catch(()=>null) : null;
-  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt] = await Promise.all([
+  // Messages aux bêta-testeurs : sur les écrans de consultation (et le sanctuaire pour l'administrateur)
+  const tester = f && typeof f.beta === "boolean" ? f.beta : betaOn;
+  const wantMsgs = (tester && (!r || ["liste", "offre", "profil"].includes(page))) || (page === "createur" && h.me.admin);
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
@@ -5106,8 +5185,10 @@ async function load(){
     // Commentaires sous la liste : un échec n'empêche jamais d'afficher la liste
     isList && feat("commentaires") ? api("noel_comments", {p_list:who}).catch(()=>null) : null,
     feat("frais-port") ? api("noel_ports").catch(()=>null) : null,
+    wantMsgs ? api("noel_messages").catch(()=>null) : null,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
+  if(wantMsgs) msgs = mg && Array.isArray(mg.list) ? mg : null;
   if(seen){
     if(fresh.owner !== who) fresh = {owner:who, ids:new Set()};
     seen.ids.forEach(id => fresh.ids.add(id));
@@ -5178,7 +5259,7 @@ async function show(){
     }
     if(r === "favori"){ render(); await loadFav().catch(()=>{}); }
     render(); window.scrollTo(0,0);
-    if(!betaMaybe()){ newsMaybe(); sinceMaybe(); } nudgeMaybe();
+    if(!msgMaybe() && !betaMaybe()){ newsMaybe(); sinceMaybe(); } nudgeMaybe();
     if(r.startsWith("ajouter") && draft) loadPool(draft.owner || home.me.id);
   }catch(e){
     if(e.code === "denied") return go("");
@@ -5278,6 +5359,11 @@ app.addEventListener("submit", async e=>{
   }
   if(kind === "aide"){ aideTxt = v("body"); if(!aideTxt) return; return run(async()=>{ await api("noel_suggest", {p_body:"❓ Aide : " + aideTxt}); aideTxt = ""; f.reset(); }, "C'est envoyé à Dorian ✓"); }
   if(kind === "idee"){ ideeTxt = v("body"); return run(async()=>{ await api("noel_suggest", {p_body:ideeTxt}); ideeTxt = ""; f.reset(); }, "Merci, c'est envoyé ✓"); }
+  if(kind === "betamsg"){
+    msgTxt = v("body"); if(!msgTxt) return;
+    // Mon propre message ne me revient pas en fenêtre sur cet appareil
+    return run(async()=>{ const d = await api("noel_message_send", {p_body:msgTxt}); msgSeen([d.id]); msgTxt = ""; f.reset(); }, "Message envoyé aux bêta-testeurs 💌");
+  }
   if(kind === "reply") return run(()=>api("noel_suggestion_reply", {p_id:+f.dataset.id, p_reply:v("reply")}), v("reply") ? "Réponse envoyée ✓" : "Réponse effacée");
   if(kind === "code"){
     if(v("pin") !== v("pin2")){ error = "Les deux nouveaux codes sont différents."; render(); return; }
@@ -5610,7 +5696,7 @@ const typing = () => { const a = document.activeElement; return !!a && app.conta
 function tick(){
   const r = route();
   if(!token || pre || busy || loading || confirming || document.hidden || typing() || !(r === "" || r === "offre" || r.startsWith("liste/"))) return;
-  load().then(()=>{ if(confirming || r !== route() || typing()) return; error = ""; render(); }).catch(e=>{ if(e.code === "session") fail(e); });
+  load().then(()=>{ if(confirming || r !== route() || typing()) return; error = ""; render(); msgMaybe(); }).catch(e=>{ if(e.code === "session") fail(e); });
 }
 setInterval(tick, 20000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) tick(); });

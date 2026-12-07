@@ -450,6 +450,9 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (passé sur PGlite). Migration AVANT la page. `style-parity.test.mjs` échoue déjà avant ce changement (« migration de l'angle … schema.sql » : les migrations `2027-01-01` à `-06` ne sont pas dans `schema.sql`).
 - Fond photo : `#pagebg > .bgph` (calque fixe de 480 px au plus, centré, léger voile de la couleur du fond), posé par `syncBg` d'après `data-bgphoto` du cadre `.pal`. Rendu SEULEMENT avec `feat("fond-photo")`
   (bannière en bas, taille et fond : `coverHtml(st, bottom)`, `palOpen`). Éditeur : plis « Bannière » et « Fond de la liste » (Plus).
+- Lisibilité (7 décembre, demande de Dorian) : sur un fond photo (`data-palphoto` sur `<html>`), tout texte posé directement sur la photo a une plaque
+  unie automatique (CSS près de `.bgph` ; marge en `box-shadow`, sans changer la géométrie ; pour tous, sans réglage ni clé). Nouveau texte hors
+  carte sur une liste : l'ajouter à ce sélecteur. Pas de choix de couleur du texte (inutile sur un motif chargé).
 - Recadrage (`cropAsk(fichier, {title, ratios, max})` dans la page, partagé avec `editeur.js`) : fenêtre où l'on glisse, pince, molette, barre de zoom (dézoom permis : marges blanches) ; rend un JPEG recadré,
   rien n'est envoyé par elle. Utilisé pour la photo de profil, la bannière (format selon la taille), le fond (9:16), les stickers photo ; « ✂️ Recadrer » sur le cadeau, la bannière et le fond
   (`photoBlob` reprend la photo : la nôtre, ou celle d'un magasin via `noel-image`). Souvenirs du livre : pas recadrés. Jamais essayé sur un vrai téléphone (pincer, glisser).
@@ -520,6 +523,15 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - **Toute nouveauté visible par la famille : une clé EN HAUT de `FEATURES`, `feat("clé")` sur CHACUN de ses points d'entrée, et son entrée
   de `NEWS` avec `f:"clé"`.** Une nouveauté qui change la base (migration) est en production pour tous côté serveur : elle ne doit rien
   changer pour ceux qui ne la voient pas. Essai : `supabase/tests/beta.sql`.
+
+## Messages aux bêta-testeurs (7 décembre 2026, demande de Dorian ; migration `2027-01-15-noel-messages`, appliquée sur le dev et en production le 7 décembre)
+- Sanctuaire (`#createur`) → « Message aux bêta-testeurs » (`msgSection`) : texte libre (500 car., retours à la ligne), « 👀 Aperçu », « 💌 Envoyer »,
+  liste des messages avec « Retirer ». Les bêta-testeurs les voient dans une fenêtre (`msgOpen`) avant « Nouveautés à tester », à l'arrivée ou au
+  rafraîchissement : « C'est lu » ou « 💬 Répondre » (`#idee` prérempli). Lu = par appareil (`localStorage` `msgvu`) ; pas d'accusé de lecture.
+  Pas de clé dans `FEATURES` (seuls les bêta-testeurs les reçoivent), pas d'entrée de `NEWS`.
+- Base : table fermée `noel_messages` (jamais effacée : retirer = `removed_at`), `noel_message_send` / `noel_message_remove` (administrateur),
+  `noel_messages` (liste vide pour qui n'est pas bêta-testeur). Essai : `supabase/tests/messages.sql` (passé sur PGlite ; échoue sans la migration).
+  Migration AVANT la page.
 
 ## Profil du créateur (3 décembre 2026, demande de Dorian ; migration `2026-12-28-noel-createur`)
 - L'administrateur seul a un « Sanctuaire du créateur » (`#createur`, `createurView`, Profil → Administration) : aura animée autour de sa photo
