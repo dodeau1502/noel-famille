@@ -462,6 +462,13 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `noel_comment_reply`, `noel_comment_remove`, `noel_comments(p_token, p_list)` (100 derniers, `can_write`, `owner`, `unanswered`, `mine`, `can_remove` ; comptes supprimés exclus).
   Essai : `supabase/tests/commentaires.sql` (passé sur PGlite). Pas encore : notification ni ligne dans « Depuis ta dernière visite ».
 
+## Frais de port (7 décembre 2026, demande de Dorian ; migration `2027-01-13-noel-port` ; clé bêta `frais-port`, NEWS n° 22)
+- Champ facultatif « Frais de port (€) » sous le prix (ajout et modification ; mode simple : seulement s'il y en a déjà). 0 = « livraison gratuite ». Saisi à la main, jamais lu sur le magasin.
+- Affiché à côté du prix sur la carte et dans « J'offre » (`portOf`, `portText`) ; ajouté au total de « J'offre » (pas à une participation ni à un prix payé) et signalé à part sous « Ta liste : … en tout ».
+  Pas montré sur les lignes compactes « Tu offres » / « Déjà pris ».
+- Base : `noel_gifts.ship_cost`, `noel_gift_port(p_token, p_id, p_port)` (appelée après `noel_gift_save`, pas une modification), `noel_ports(p_token)` (listes que je vois et cadeaux que j'offre).
+  `noel_gift_save`, `noel_list`, `noel_home` inchangés. Essai : `supabase/tests/port.sql` (passé sur PGlite).
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans

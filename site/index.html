@@ -1482,7 +1482,7 @@ const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_tha
   "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
-  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove"]);
+  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -1635,6 +1635,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"frais-port", e:"📮", t:"Indiquer les frais de port d'un cadeau"},
   {k:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste, la bannière en bas et sa taille au choix (dans « Décorer » → Plus)"},
   {k:"cadrage", e:"✂️", t:"Recadrer ses photos : déplacer et zoomer (profil, cadeau, bannière, fond, stickers)"},
   {k:"commentaires", e:"💬", t:"Des commentaires en bas d'une liste, avec la réponse du propriétaire"},
@@ -1878,6 +1879,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:22, date:"Décembre 2026", items:[
+    {f:"frais-port", e:"📮", t:"Les frais de port d'un cadeau", d:"En ajoutant ou en modifiant une idée, tu peux noter les frais de port (0 si la livraison est gratuite). Ils s'affichent à côté du prix et comptent dans les totaux.", go:"", o:["📮", "📦", "💶"]},
+  ]},
   {n:21, date:"Décembre 2026", items:[
     {f:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste", d:"Mets une photo derrière ta liste : elle reste fixe, à la taille d'un téléphone. Tu peux aussi mettre la bannière en bas et choisir sa taille. Dans « Décorer », onglet Plus.", go:"style", who:"list", deco:1, o:["🖼️", "📱", "✨"]},
     {f:"cadrage", e:"✂️", t:"Recadre tes photos", d:"Quand tu mets une photo, tu peux la déplacer et zoomer pour choisir la partie qu'on voit.", go:"profil", o:["✂️", "🔍", "📷"]},
@@ -1990,7 +1994,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 21;
+const NEWS_QUIET = 22;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -2315,6 +2319,10 @@ async function sinceMaybe(){
 const sinceLast = () => { try{ return JSON.parse(store.get("off:depuis") || "null"); }catch(e){ return null; } };
 // Site resté ouvert (appli sur l'écran d'accueil) : on refait le point au retour, après une heure
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && sinceAt && Date.now() - sinceAt > 36e5){ sinceAsked = false; sinceMaybe(); } });
+// Frais de port (migration 2027-01-13-noel-port) : {id du cadeau: montant} ; 0 = livraison gratuite
+let ports = {};
+const portOf = id => feat("frais-port") && ports[id] != null ? Number(ports[id]) : null;
+const portText = p => p === 0 ? "livraison gratuite" : "+ " + eur(p) + " de port";
 const amountOf = v => { const raw = String(v).replace(/[€\s]/g, "").replace(",", "."); return raw === "" ? null : Number(raw); };
 const total = shares => shares.reduce((n, x) => n + Number(x.amount), 0);
 const sharesHtml = (shares, price) => `<div class="shares"><b>${eur(total(shares))} réunis${price > 0 ? " sur environ " + eur(price) : ""}</b>${price > 0 ? `<span class="sbar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(total(shares) / price * 100))}%"></i></span>` : ""}
@@ -2645,7 +2653,7 @@ function trackHtml(o){
 function offerView(){
   const all = home.offering, gone = o => o.removed || o.received, live = all.filter(o => !gone(o));
   // Ma part : ma participation, sinon le prix que j'ai payé, sinon le prix indicatif de la liste
-  const mine = o => o.amount != null ? Number(o.amount) : o.paid != null ? Number(o.paid) : o.price != null ? Number(o.price) : null;
+  const mine = o => o.amount != null ? Number(o.amount) : o.paid != null ? Number(o.paid) : o.price != null ? Number(o.price) + (portOf(o.id) || 0) : null;
   const sum = live.reduce((n, o) => n + (mine(o) || 0), 0), unknown = live.filter(o => mine(o) == null).length;
   // À acheter par moi : ce que j'offre seul, et les cadeaux à plusieurs dont je m'occupe de l'achat
   const toBuy = o => o.amount == null || o.buyer;
@@ -2661,7 +2669,7 @@ function offerView(){
       <label class="check"><input type="checkbox" data-settled="${o.id}"${o.settled ? " checked" : ""}> Ma part est réglée</label></div>`;
   };
   const card = o => `<div class="offer${o.bought ? " done" : ""}">
-      <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.multi ? `<p class="muted">${feat("plusieurs-fois") ? "🔁 Peut être offert plusieurs fois : d'autres en offrent peut-être un aussi" : "👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi"}</p>` : ""}${o.price > 0 ? `<p>environ ${eur(o.price)}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
+      <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.multi ? `<p class="muted">${feat("plusieurs-fois") ? "🔁 Peut être offert plusieurs fois : d'autres en offrent peut-être un aussi" : "👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi"}</p>` : ""}${o.price > 0 || portOf(o.id) != null ? `<p>${o.price > 0 ? "environ " + eur(o.price) + " " : ""}${portOf(o.id) != null ? portText(portOf(o.id)) : ""}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
       ${o.removed ? `<p class="gone">Ce cadeau a été retiré de la liste de ${vb(o.ownerName)}.</p>` : o.received ? `<p class="gone">🎁 ${vb(o.ownerName)} a indiqué l'avoir déjà reçu.</p>` : o.changed ? `<div class="was"><p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>${feat("modifie") ? wasHtml(o) : ""}</div>` : ""}
       ${lateOf(o) ? `<p class="late">⏰ Attention : le site annonce ${shipText(o.ship)} de livraison${lateOf(o)[0] != null ? ` (${esc(lateOf(o)[1])} ${lateOf(o)[0] === 0 ? "aujourd'hui" : lateOf(o)[0] === 1 ? "demain" : "dans " + lateOf(o)[0] + " jours"})` : ""}. Pense à le commander.</p>` : ""}
       ${gone(o) ? "" : o.amount != null ? sharesHtml(o.shares, o.price) + together(o) : (feat("suivi") ? stateBox(o) : boughtBox(o)) + paidBox(o)}
@@ -2940,7 +2948,7 @@ function giftHtml(g, mine, st, sel = -2){
       <div class="txt">${dc.tg ? `<span class="tagchip">${esc(dc.tg)}</span>` : ""}${!mine && fresh.ids.has(g.id) ? `<span class="star new">${simpleMode ? "Nouvelle idée" : "● Nouveau"}</span>` : ""}${g.top && !g.taken ? `<span class="star">♥ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
       ${dc.w ? `<span class="hearts" role="img" aria-label="Envie : ${dc.w} sur 3">${"♥".repeat(dc.w)}<i>${"♥".repeat(3 - dc.w)}</i></span>` : ""}
       ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
-      ${g.price > 0 || (url && !simpleMode) || g.store ? `<p class="meta">${g.price > 0 ? `<span class="price">${eur(g.price)}</span>` : ""}${url && !simpleMode ? `<small>${g.store ? esc(g.store) : "Voir le produit"} ↗</small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div>${st ? stkAt(st, "g" + g.id, sel) : ""}</${tag}>
+      ${g.price > 0 || (url && !simpleMode) || g.store || portOf(g.id) != null ? `<p class="meta">${g.price > 0 ? `<span class="price">${eur(g.price)}</span>` : ""}${portOf(g.id) != null ? `<small class="port">${portText(portOf(g.id))}</small>` : ""}${url && !simpleMode ? `<small>${g.store ? esc(g.store) : "Voir le produit"} ↗</small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div>${st ? stkAt(st, "g" + g.id, sel) : ""}</${tag}>
     <div class="acts">${acts}</div>${editBtn}</li>`;
 }
 // « Modifier ce cadeau » de l'administrateur ou du gestionnaire sur la liste d'un autre : un crayon posé sur le coin de la photo, hors du flux,
@@ -3049,8 +3057,9 @@ function sumHtml(mine){
   if(!feat("total")) return "";
   const p = list.gifts.filter(g => g.price > 0), top = p.filter(g => g.top), none = list.gifts.length - p.length;
   if(!p.length) return "";
+  const port = list.gifts.reduce((n, g) => n + (portOf(g.id) || 0), 0);
   const sum = a => a.reduce((n, g) => n + +g.price, 0), r = n => eur(Math.round(n * 100) / 100);
-  return `<p class="listsum"><span><span aria-hidden="true">💶\u00a0</span>${mine ? "Ta liste" : "Sa liste"} : <b>${r(sum(p))}</b> en tout</span>${top.length ? `<span>dont <b>${r(sum(top))}</b> en ★ très envie</span>` : ""}${none ? `<small>${none > 1 ? none + " idées sans prix" : "1 idée sans prix"}</small>` : ""}</p>`;
+  return `<p class="listsum"><span><span aria-hidden="true">💶\u00a0</span>${mine ? "Ta liste" : "Sa liste"} : <b>${r(sum(p))}</b> en tout</span>${port > 0 ? `<span>+ <b>${r(port)}</b> de frais de port</span>` : ""}${top.length ? `<span>dont <b>${r(sum(top))}</b> en ★ très envie</span>` : ""}${none ? `<small>${none > 1 ? none + " idées sans prix" : "1 idée sans prix"}</small>` : ""}</p>`;
 }
 function listView(over, sel){
   // prev : « Ce que voit ma famille ». Les cadeaux y sont tous montrés libres : la personne ne sait rien des réservations, l'aperçu non plus.
@@ -3136,7 +3145,7 @@ const LEG_W = 358;
 let legWant = null, legBusy = false;
 const legHash = t => { let h = 5381; for(let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + t.length.toString(36); };
 const legKey = st => legHash(JSON.stringify([st, list.member.name, list.member.occasion || null, list.member.birth || null,
-  list.gifts.map(g => [g.id, g.title, g.price, g.size, g.color, g.note, g.store, g.url, !!g.image, !!g.occ, g.deco, !!g.top, !!g.used, !!g.multi])]));
+  list.gifts.map(g => [g.id, portOf(g.id), g.title, g.price, g.size, g.color, g.note, g.store, g.url, !!g.image, !!g.occ, g.deco, !!g.top, !!g.used, !!g.multi])]));
 function legView(id, st){
   if(!feat("accroches") || !legacy(st) || !list || list.member.id !== id) return st;
   const k = legKey(st), c = store.get("leg" + id);
@@ -3541,6 +3550,7 @@ function editView(){
       <p class="muted" data-capmsg hidden></p><div data-progress="capture"></div>` : ""}
       ${field("title", "Nom", 120, "Ex. : pull en laine", " required")}
       ${field("price", "Prix à peu près (€)", 12, "Ex. : 25", ' inputmode="decimal"')}
+      ${feat("frais-port") && (!simpleMode || d.port) ? `<label>Frais de port (€) <span class="muted">facultatif</span><input type="text" name="port" inputmode="decimal" maxlength="7" placeholder="Ex. : 4,90 (0 si gratuit)" value="${esc(d.port || "")}"></label>` : ""}
       <label>Lien du produit<input type="url" name="url" maxlength="2000" placeholder="https://…" value="${esc(d.url)}"></label>
       ${occOk(occOf(d.owner || home.me.id)) ? `<div class="when" role="radiogroup" aria-label="Pour quand ?"><b>Pour quand ?</b><div class="seg two">
         <label><input type="radio" name="when" value="0"${d.occ ? "" : " checked"}>${NOEL ? "🎄 Noël" : "Toute l'année"}</label>
@@ -3610,6 +3620,7 @@ function readForm(){
   for(const k of ["title","size","color","note","price","url","image"]) draft[k] = f.elements[k].value;
   draft.top = f.elements.top.checked; if(f.elements.multi) draft.multi = f.elements.multi.checked;   // case absente en mode simple
   if(f.elements.used) draft.used = f.elements.used.checked;
+  if(f.elements.port) draft.port = f.elements.port.value;
   if(f.elements.when) draft.occ = f.elements.when.value === "1";
 }
 const cleanLink = u => u.trim().replace(/^http:/i, "https:");
@@ -4962,7 +4973,7 @@ async function load(){
   const isList = page === "liste" && l;
   const stats = page === "createur" && a1 === "stats" && h.me.admin;
   const bfP = (page === "beta" || stats) && h.me.admin ? api("noel_features").catch(()=>null) : null;
-  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm] = await Promise.all([
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
@@ -4988,6 +4999,7 @@ async function load(){
     isList && !l.mine ? api("noel_seen", {p_member:who}).catch(()=>null) : null,
     // Commentaires sous la liste : un échec n'empêche jamais d'afficher la liste
     isList && feat("commentaires") ? api("noel_comments", {p_list:who}).catch(()=>null) : null,
+    feat("frais-port") ? api("noel_ports").catch(()=>null) : null,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
   if(seen){
@@ -5001,6 +5013,7 @@ async function load(){
   if(!r || page === "liste") asks = ak;
   if(cmts && l && cmts.forList !== l.member.id){ cmtUi.draft = ""; cmtUi.reply = 0; cmtUi.rdraft = ""; cmtUi.del = 0; cmtUi.err = ""; }
   cmts = cm && !cm.error ? {...cm, forList:l.member.id} : null;
+  if(pt && pt.ports) ports = pt.ports;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
   if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); }
@@ -5055,7 +5068,7 @@ async function show(){
     if(r.startsWith("modifier/")){
       const g = list && list.gifts.find(x => x.id === +r.split("/")[1]);
       if(!g) return go("");
-      draft = {step:2, id:g.id, title:g.title, size:g.size || "", color:g.color || "", note:g.note || "", price:priceText(g.price), url:g.url || "", readUrl:g.url || "", image:g.image || "", store:g.store || "", top:g.top, multi:!!g.multi, used:!!g.used, occ:!!g.occ, hint:"", owner:list.member.id, ownerName:list.member.name};
+      draft = {step:2, id:g.id, title:g.title, size:g.size || "", color:g.color || "", note:g.note || "", price:priceText(g.price), port:priceText(portOf(g.id)), url:g.url || "", readUrl:g.url || "", image:g.image || "", store:g.store || "", top:g.top, multi:!!g.multi, used:!!g.used, occ:!!g.occ, hint:"", owner:list.member.id, ownerName:list.member.name};
     }
     if(r === "favori"){ render(); await loadFav().catch(()=>{}); }
     render(); window.scrollTo(0,0);
@@ -5180,6 +5193,8 @@ app.addEventListener("submit", async e=>{
     readForm();
     const d = draft, price = amountOf(d.price), url = cleanLink(d.url), image = d.image.trim();
     if(price !== null && !(price > 0 && price < 100000)){ error = "Écris le prix avec des chiffres, par exemple 25."; render(); return; }
+    const port = d.port === undefined ? undefined : amountOf(d.port);       // undefined : champ jamais montré, on ne touche à rien
+    if(port != null && !(port >= 0 && port < 1000)){ error = "Écris les frais de port avec des chiffres, par exemple 4,90."; render(); return; }
     if(image && !imgUrl(image)){ error = "L'adresse de la photo doit commencer par https://"; render(); return; }
     return run(async()=>{
       const saved = await api("noel_gift_save", {p_id:d.id, p_title:d.title.trim(), p_url:url, p_size:d.size.trim(), p_color:d.color.trim(), p_note:d.note.trim(),
@@ -5188,6 +5203,8 @@ app.addEventListener("submit", async e=>{
         p_used:!!d.used, p_occasion:occOk(occOf(d.owner || home.me.id)) ? !!d.occ : null,
         // Délai de livraison lu sur le magasin (migration 2026-12-26-noel-livraison) ; null : la base garde l'ancien, sauf si le lien a changé
         p_ship_min:shipOk(d.ship) ? d.ship[0] : null, p_ship_max:shipOk(d.ship) ? d.ship[1] : null});
+      const gid = d.id || (saved && saved.id);
+      if(feat("frais-port") && port !== undefined && gid && port !== (d.id ? portOf(d.id) : null)) await api("noel_gift_port", {p_id:gid, p_port:port});
       // Le décor déplié et changé part avec le gros bouton « Enregistrer » (sinon il était perdu sans rien dire)
       const g0 = d.id && ddraft && ddraft.id === d.id && list && list.gifts.find(x => x.id === d.id);
       if(g0 && JSON.stringify(decoOf(ddraft)) !== JSON.stringify(decoOf(cleanDeco(g0.deco)))) await api("noel_gift_deco", {p_id:d.id, p_deco:decoOf(ddraft)});
@@ -5326,8 +5343,10 @@ app.addEventListener("click", async e=>{
   if("restore" in d) return run(()=>api("noel_gift_restore", {p_id:+d.restore}), "Remis dans la liste ✓");
   if("again" in d){                             // une idée déjà reçue, voulue de nouveau : nouveau cadeau, copie de l'ancien
     const g = (list && list.received || []).find(x => x.id === +d.again); if(!g) return;
-    return run(async()=>api("noel_gift_save", {p_id:null, p_title:g.title, p_url:g.url || "", p_size:g.size || "", p_color:g.color || "", p_note:g.note || "",
-      p_image:await keepPhoto(g.image || ""), p_price:g.price, p_store:g.url ? g.store || "" : "", p_top:false, p_owner:list.mine ? null : list.member.id}), "Remis sur la liste ✓");
+    return run(async()=>{ const c = await api("noel_gift_save", {p_id:null, p_title:g.title, p_url:g.url || "", p_size:g.size || "", p_color:g.color || "", p_note:g.note || "",
+      p_image:await keepPhoto(g.image || ""), p_price:g.price, p_store:g.url ? g.store || "" : "", p_top:false, p_owner:list.mine ? null : list.member.id});
+      if(portOf(g.id) != null && c && c.id) await api("noel_gift_port", {p_id:c.id, p_port:portOf(g.id)});
+    }, "Remis sur la liste ✓");
   }
   if("mrestore" in d) return run(()=>api("noel_admin_member_restore", {p_member:+d.mrestore}));
   if("take" in d){
