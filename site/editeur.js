@@ -855,6 +855,12 @@ function canvasHtml(d){
 function toolsHtml(d){
   const cur = d.s[d.sel], kind = cur.k, label = kind === "b" ? "la bulle" : kind === "p" ? "le post-it" : kind === "r" ? "le ruban" : kind === "w" ? "le scotch" : kind === "i" ? "la photo" : kind === "v" ? "le dessin" : "le sticker";
   const btn = (a, text, on = true) => `<button type="button" class="btn small ghost" data-sa="${a}"${on ? "" : " disabled"}>${text}</button>`;
+  // Figé (clé bêta « cadenas ») : ni déplacé, ni tourné, ni enlevé tant qu'on ne l'a pas libéré
+  if(cur.lk) return `<div class="edtools" role="group" aria-label="Le sticker choisi">
+    <p><b>🔒 Figé.</b> Tu ne peux pas le déplacer par erreur.</p>
+    <div class="row"><button type="button" class="btn ghost" data-sa="lock">🔓 Libérer</button><button type="button" class="btn" data-sdone>✓ OK</button></div>
+  </div>`;
+  const lockBtn = feat("cadenas");
   // Avec la molette (clé bêta « molette ») : outils compacts sur deux lignes, pour laisser voir la liste et le sticker qu'on place
   if(feat("molette")){
     const ico = (a, icon, name, on = true, cls = "") => `<button type="button" class="btn small ghost ico${cls}" data-sa="${a}" aria-label="${name}" title="${name}"${on ? "" : " disabled"}>${icon}</button>`;
@@ -862,7 +868,7 @@ function toolsHtml(d){
     ${kind === "b" || kind === "p" ? `<textarea class="field" data-stxt rows="1" aria-label="Texte" placeholder="Texte" maxlength="${kind === "b" ? STK_TXT_B : STK_TXT_P}">${esc(cur.t)}</textarea>` : ""}
     <div class="minirow">${rotHtml(cur.r)}
       <div class="icons">${ico("small", "−", "Plus petit", cur.z > 1)}${ico("big", "+", "Plus grand", cur.z < 3)}${ico("r0", "⬆", "Tout droit", !!cur.r)}
-        ${kind !== "b" && kind !== "p" ? ico("flip", "⇋", "Miroir") : ""}${kind === "p" || kind === "r" || kind === "w" ? ico("col", "🎨", "Couleur") : ""}${ico("del", "🗑", "Enlever", true, " danger")}</div>
+        ${kind !== "b" && kind !== "p" ? ico("flip", "⇋", "Miroir") : ""}${kind === "p" || kind === "r" || kind === "w" ? ico("col", "🎨", "Couleur") : ""}${lockBtn ? ico("lock", "🔒", "Figer ce sticker") : ""}${ico("del", "🗑", "Enlever", true, " danger")}</div>
       <button type="button" class="btn" data-sdone>✓ OK</button></div>
   </div>`;
   }
@@ -871,6 +877,7 @@ function toolsHtml(d){
     ${kind === "b" || kind === "p" ? `<label>Texte<textarea class="field" data-stxt rows="2" maxlength="${kind === "b" ? STK_TXT_B : STK_TXT_P}">${esc(cur.t)}</textarea></label>` : ""}
     <div class="tools">${btn("small", "− Plus petit", cur.z > 1)}${btn("big", "+ Plus grand", cur.z < 3)}${btn("turn", "↻ Pencher")}
       ${kind !== "b" && kind !== "p" ? btn("flip", "⇋ Miroir") : ""}${kind === "p" || kind === "r" || kind === "w" ? btn("col", "🎨 Couleur") : ""}
+      ${lockBtn ? btn("lock", "🔒 Figer") : ""}
       <button type="button" class="btn small danger" data-sa="del">Enlever</button></div>
     <button type="button" class="btn" data-sdone>✓ C'est bon</button>
   </div>`;
@@ -928,13 +935,13 @@ function panelHtml(d, person, mine){
     <p class="muted">Touche-en un : il se pose sur la partie de la liste que tu vois. Tu le glisses ensuite où tu veux.</p>
     ${feat("stickers-plus") ? `<input class="field stkq" type="search" data-stkq value="${esc(d.q || "")}" placeholder="🔎 Chercher : chat, gâteau, foot…" aria-label="Chercher un sticker" enterkeyhint="search" autocomplete="off">` : ""}
     <div data-stkres>${stkResHtml(d)}</div>
-    <label>Texte d'une bulle (${STK_TXT_B} lettres) ou d'un post-it (${STK_TXT_P})<textarea class="field" name="newt" rows="2" maxlength="${STK_TXT_P}" placeholder="Ex. : J'adore les livres et les jeux de société !"></textarea></label>
+    <p class="muted">Pose d'abord la bulle ou le post-it, écris ensuite dedans.</p>
     <div class="row"><button type="button" class="btn small ghost" data-addk="b"${full || nS("b") >= STK_BULLE ? " disabled" : ""}>💬 Bulle</button>
       <button type="button" class="btn small ghost" data-addk="p"${full || nS("p") >= STK_POSTIT ? " disabled" : ""}>📝 Post-it</button>
       <button type="button" class="btn small ghost" data-addk="r"${full ? " disabled" : ""}>🎀 Ruban</button>
       <button type="button" class="btn small ghost" data-addk="w"${full ? " disabled" : ""}>📎 Scotch</button>
       <label class="btn small ghost">🖼️ Ma photo<input type="file" accept="image/*" data-stkphoto hidden${full || nS("i") >= STK_PHOTO ? " disabled" : ""}></label></div>
-    <p class="muted">Bulle : ${STK_TXT_B} caractères. Post-it : ${STK_TXT_P}, trois au plus. Photo : trois au plus.</p>
+    <p class="muted">Bulle : ${STK_TXT_B} caractères. Post-it : ${STK_TXT_P}, trois au plus. Photo : trois au plus. Une bulle ou un post-it sans texte n'est pas enregistré.</p>
     <p class="muted">Les stickers</p><div class="row">${optBtn("sd", 0, "Devant", d.sd)}${optBtn("sd", 1, "Derrière", d.sd)}${optBtn("an", 0, "Immobiles", d.an)}${optBtn("an", 1, "Animés", d.an)}</div>`;
   if(d.tab === "co") return `<h2>Couleur et fond</h2><div class="swatches" role="group" aria-label="Couleur">${Object.entries(PAL).map(([k, [label, hex]]) =>
       `<button type="button" class="sw" style="--sw:${hex}" data-sc="${k}" aria-label="${label}" aria-pressed="${!d.k && (d.c || "sapin") === k}"></button>`).join("")}</div>
@@ -1203,6 +1210,7 @@ function autoScroll(){
 }
 app.addEventListener("pointerdown", e=>{
   const el = e.target.closest("[data-sp]"); if(!el || !sdraft || e.button > 0) return;
+  if(sdraft.s[+el.dataset.sp] && sdraft.s[+el.dataset.sp].lk) return;   // figé : le doigt fait défiler la page ; un simple toucher le choisit (clic)
   e.preventDefault();
   const r0 = el.getBoundingClientRect();
   sdraft.sel = +el.dataset.sp; drag = {el, box:el.closest(".pal"), before:snap(), moved:false, cx:e.clientX, cy:e.clientY, sx:e.clientX, sy:e.clientY, scroll0:scrollY, c0:[r0.left + r0.width / 2, r0.top + r0.height / 2]};
@@ -1222,6 +1230,8 @@ app.addEventListener("pointerup", dragEnd); app.addEventListener("pointercancel"
 // Boutons de l'éditeur, dont « copier l'apparence d'une autre liste » pendant l'édition
 app.addEventListener("click", e=>{
   if(sdraft && e.target.closest && e.target.closest("[data-canvas] [data-sp]")) e.preventDefault();   // un sticker accroché dans la carte : ne pas ouvrir le magasin
+  const lk = sdraft && e.target.closest && e.target.closest("[data-canvas] [data-sp]");
+  if(lk && sdraft.s[+lk.dataset.sp] && sdraft.s[+lk.dataset.sp].lk){ sdraft.sel = +lk.dataset.sp; return render(); }
   if(sdraft && "unhide" in (e.target.closest("button") || {dataset:{}}).dataset){ commit(); const have = new Set(ancEls().map(el => el.dataset.anc));
     sdraft.s.forEach(x => { if(x.a && !have.has(x.a) && sdraft.s.filter(o => o.a === "cv").length < ancMax("cv")) Object.assign(x, {a:"cv", x:20 + Math.round(Math.random() * 60), y:4}); }); return render(); }
   // Toucher la liste ailleurs que sur un sticker : on lâche le sticker choisi
@@ -1243,7 +1253,6 @@ app.addEventListener("click", e=>{
   }
   if(sdraft && ("sc" in d || "sf" in d || "ss" in d || "sv" in d || "sa" in d || "sreset" in d || "opt" in d || "pickf" in d || "theme" in d || "dice" in d || "pack" in d || "addk" in d
       || "clr" in d || "undo" in d || "redo" in d || "savestyle" in d)){
-    const newt = app.querySelector('[name="newt"]');
     if("pack" in d){ sdraft.pack = +d.pack; return render(); }
     if("savestyle" in d) return saveStyle();
     if("undo" in d){ if(HIST.u.length){ HIST.r.push(snap()); restore(HIST.u.pop()); } return render(); }
@@ -1265,10 +1274,9 @@ app.addEventListener("click", e=>{
       render(); return showSel();
     }
     if("addk" in d && sdraft.s.length < STK_MAX){
-      const n = sdraft.s.length, k = d.addk, t = txt(newt && newt.value, k === "b" ? STK_TXT_B : STK_TXT_P);
-      if((k === "b" || k === "p") && !t){ error = "Écris d'abord le texte, en dessous des emojis."; return render(); }
+      const n = sdraft.s.length, k = d.addk;
       if((k === "b" && sdraft.s.filter(x => x.k === "b").length >= STK_BULLE) || (k === "p" && sdraft.s.filter(x => x.k === "p").length >= STK_POSTIT)){ error = k === "b" ? "4 bulles au plus." : "3 post-it au plus."; return render(); }
-      const o = {k, ...spotForNew(n, k), z:2, r:k === "r" || k === "w" ? -20 : 0, fl:0}; if(k === "b" || k === "p") o.t = t; if(k !== "b") o.q = 0;
+      const o = {k, ...spotForNew(n, k), z:2, r:k === "r" || k === "w" ? -20 : 0, fl:0}; if(k === "b" || k === "p") o.t = ""; if(k !== "b") o.q = 0;
       sdraft.s.push(o); sdraft.sel = n; error = "";
       render(); return showSel();
     }
@@ -1281,6 +1289,7 @@ app.addEventListener("click", e=>{
       else if(d.sa === "r0") x.r = 0;
       else if(d.sa === "flip") x.fl = x.fl ? 0 : 1;
       else if(d.sa === "col") x.q = ((x.q || 0) + 1) % 4;
+      else if(d.sa === "lock") x.lk = x.lk ? 0 : 1;
     }
     if("sreset" in d){ const tab = sdraft.tab, keep = Object.fromEntries(FICHE_KEYS.map(k => [k, sdraft[k]])); sdraft = Object.assign(newDraft(sdraft.id, {...EMPTY_STYLE(), ...keep}), {tab}); }   // la fiche de l'accueil (profil) n'est pas touchée
     render();

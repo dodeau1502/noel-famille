@@ -461,6 +461,7 @@
   .pal.edit{position:relative; isolation:isolate; overflow:clip}
   .pal.edit > :not(.sp){pointer-events:none}
   .pal.edit .sp{pointer-events:auto; touch-action:none; cursor:grab}
+  .pal.edit .sp.locked{touch-action:auto; cursor:pointer}
   /* Aimant d'alignement de l'éditeur : fine ligne guide pendant qu'on glisse un sticker */
   .edguide{position:absolute; z-index:5; pointer-events:none; background:var(--gold); opacity:.85}
   .edguide.v{top:0; bottom:0; width:1.5px; left:calc(var(--x) * 1%); transform:translateX(-50%)}
@@ -1635,6 +1636,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"cadenas", e:"🔒", t:"Figer un sticker pour ne plus le déplacer sans faire exprès (dans « Décorer »)"},
   {k:"frais-port", e:"📮", t:"Indiquer les frais de port d'un cadeau, et le port payé dans « J'offre »"},
   {k:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste, la bannière en bas et sa taille au choix (dans « Décorer » → Plus)"},
   {k:"cadrage", e:"✂️", t:"Recadrer ses photos : déplacer et zoomer (profil, cadeau, bannière, fond, stickers)"},
@@ -1719,6 +1721,7 @@ function cleanStyle(s){
     if(!x || typeof x !== "object") return null;
     const k = ["b", "p", "r", "w", "i", "v"].includes(x.k) ? x.k : "e", b = {k, x:clampN(x.x, 0, 100, 50), y:clampN(x.y, 0, STK_YMAX, 50), z:clampN(x.z, 1, 3, 2), r:clampN(x.r, -STK_RMAX, STK_RMAX, 0), fl:x.fl === 1 ? 1 : 0};
     if(ancOk(x.a)) b.a = x.a;
+    if(x.lk === 1) b.lk = 1;                       // figé dans l'éditeur (clé bêta « cadenas »)
     if(k === "e"){ if(!STK_EMOJIS.includes(x.e)) return null; b.e = x.e; }
     if(k === "b" || k === "p"){ b.t = txt(x.t, k === "b" ? STK_TXT_B : STK_TXT_P); if(!b.t) return null; }
     if(k === "p" || k === "r" || k === "w") b.q = clampN(x.q, 0, 3, 0);
@@ -1736,7 +1739,7 @@ function toPayload(st){
   if(st.mu) o.mu = {v:st.mu.v, t:st.mu.t || 0, ...(st.mu.n ? {n:st.mu.n} : {})};
   const keep = st.s.filter(x => !((x.k === "b" || x.k === "p") && !x.t));   // bulle ou post-it vidé : pas enregistré
   if(keep.length) o.s = keep.map(x => {
-    const b = {x:x.x, y:x.y, z:x.z, r:x.r}; if(x.fl) b.fl = 1; if(x.a) b.a = x.a;
+    const b = {x:x.x, y:x.y, z:x.z, r:x.r}; if(x.fl) b.fl = 1; if(x.a) b.a = x.a; if(x.lk) b.lk = 1;
     if(x.k === "e") b.e = x.e; else{ b.k = x.k; if(x.t) b.t = x.t; if(x.k === "p" || x.k === "r" || x.k === "w") b.q = x.q; if(x.k === "i") b.i = x.i; if(x.k === "v") b.v = x.v; }
     return b;
   });
@@ -1807,7 +1810,7 @@ const voeuxHtml = st => st.ca ? `<section class="voeux">${esc(st.ca)}</section>`
 const signatureHtml = st => st.sg ? `<p class="signature" aria-hidden="true">${st.sg}</p>` : "";
 // Un sticker posé : position, taille, inclinaison, miroir ; seul l'aperçu de l'éditeur (sel >= -1) les rend sélectionnables
 function stickerHtml(x, i, sel){
-  const vars = `--x:${x.x}; --y:${x.y}; --z:${x.z}; --r:${x.r}; --fl:${x.fl ? -1 : 1}; --i:${i}`, at = sel > -2 ? ` data-sp="${i}"` : "", on = i === sel ? " sel" : "";
+  const vars = `--x:${x.x}; --y:${x.y}; --z:${x.z}; --r:${x.r}; --fl:${x.fl ? -1 : 1}; --i:${i}`, at = sel > -2 ? ` data-sp="${i}"` : "", on = (i === sel ? " sel" : "") + (x.lk && sel > -2 ? " locked" : "");
   if(x.k === "b") return `<span class="sp bulle${on}" style="${vars}"${at}>${esc(x.t) || "…"}</span>`;
   if(x.k === "p") return `<span class="sp postit q${x.q}${x.t.length > 40 ? " long" : ""}${on}" style="${vars}"${at}>${esc(x.t) || "…"}</span>`;
   if(x.k === "r") return `<span class="sp ruban q${x.q}${on}" style="${vars}"${at} aria-hidden="true"></span>`;
@@ -1881,6 +1884,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:23, date:"Décembre 2026", items:[
+    {f:"cadenas", e:"🔒", t:"Fige tes stickers", d:"Dans « Décorer », touche un sticker puis le cadenas : il ne bouge plus quand tu fais défiler ta liste. « Libérer » le rend mobile.", go:"style", who:"list", deco:1, o:["🔒", "📌", "✨"]},
+  ]},
   {n:22, date:"Décembre 2026", items:[
     {f:"frais-port", e:"📮", t:"Les frais de port d'un cadeau", d:"En ajoutant ou en modifiant une idée, tu peux noter les frais de port (0 si la livraison est gratuite). Ils s'affichent à côté du prix et comptent dans les totaux. Dans « J'offre », tu peux aussi noter le port que tu as payé.", go:"", o:["📮", "📦", "💶"]},
   ]},
@@ -1996,7 +2002,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 22;
+const NEWS_QUIET = 23;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){

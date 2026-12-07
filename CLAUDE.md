@@ -472,6 +472,12 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Base : `noel_gifts.ship_cost`, `noel_gift_port(p_token, p_id, p_port)` (appelée après `noel_gift_save`, pas une modification), `noel_ports(p_token)` (listes que je vois et cadeaux que j'offre).
   `noel_gift_save`, `noel_list`, `noel_home` inchangés. Essai : `supabase/tests/port.sql` (passé sur PGlite).
 
+## Stickers figés, texte après la pose (7 décembre 2026, demande de Dorian ; migration `2027-01-14-noel-cadenas`)
+- Cadenas (clé bêta `cadenas`, NEWS n° 23) : « 🔒 Figer » dans les outils du sticker choisi ; clé `lk` du sticker (`cleanStyle`, `toPayload`, `noel_style_clean`). Figé : ni glissé, ni tourné,
+  ni enlevé ; le doigt fait défiler la page par-dessus ; un toucher le choisit pour « 🔓 Libérer ». Un thème ou « Décore pour moi » remplace quand même les stickers.
+- Bulle et post-it (pour tous) : posés vides (« … »), le texte s'écrit ensuite dans les outils du sticker ; sans texte à l'enregistrement, ils ne sont pas gardés.
+- Essai : `supabase/tests/cadenas.sql` (passé sur PGlite).
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans
