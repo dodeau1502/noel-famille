@@ -1,8 +1,9 @@
 // Serveur d'essai : sert site/ et simule les réponses noel_* (aucune base réelle). Lancer : node design/essai/serve.mjs (port 8801, ou PORT=…)
-// Connexion : la page demande un prénom ; pour entrer directement, dans la console : localStorage.setItem("session","essai"); location.reload()
+// Connexion : prénom (Dorian, Léa, Maman, Marc : code 1234 ; Mamie : premier code ; Papi : code réinitialisé ; « Bloqué »), ou dans la console :
+// localStorage.setItem("session","essai"); location.reload(). Scénarios (rôles, date, erreurs…) : voir « Scénarios » plus bas (GET /_s?…).
 import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import {fileURLToPath} from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, "../../site");
+const ROOT = process.env.SITE ? path.resolve(process.env.SITE) : path.resolve(HERE, "../../site");   // SITE : servir une autre copie de la page (version d'avant)
 const img = c => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><rect width='200' height='200' fill='${c}'/></svg>`);
 let style = {c:"rouge", f:"etoiles", s:[{e:"⭐", x:90, y:5, z:2, r:10}, {e:"🎅", x:10, y:40, z:3, r:-10}, {k:"b", t:"J'adore !", x:70, y:75, z:2, r:0}]};
 const THX = {audio:null, gif:null, n:0};   // « Mon merci » simulé : le son est un silence de 1 s, le GIF une image de 120 px
@@ -101,15 +102,152 @@ const R = {
   _as: a => { AS = a.id; return {ok:true}; },
   _admin: a => { me.admin = !!a.on; return {ok:true}; },
 };
+/* ---------- Scénarios (lot 0 de la refonte v4) ----------
+   GET /_s?who=lea&beta=0&feats=all&date=2026-12-20&err=noel_take:throttled&delay=800&empty=liste
+   remet l'état simulé à zéro et choisit un scénario (GET /_s sans rien = Dorian, comme avant). Tout est simulé : aucune base réelle.
+   who   : dorian (administrateur, gère Jules), lea (membre ordinaire), mamie (mode simple), marc (offre seulement, sans liste),
+           maman (gère la liste de Jules, sans être administratrice)
+   beta  : 1 / 0 (bêta-testeur ; par défaut oui pour Dorian seulement) · feats : all (toutes les nouveautés validées) ou rien
+   date  : AAAA-MM-JJ (date de l'appareil, injectée dans la page) · err : fn:code,fn:code (réponse {error}) · delay : ms par appel
+   empty : liste (ma liste vide), tout (aucun groupe, rien offert) · offer : simple (J'offre réduit) · track : 0 (suivi automatique éteint)
+   Règle 1 respectée par la simulation : sur sa propre liste, noel_list ne renvoie jamais rien sur les réservations. */
+const FEATURE_KEYS = [...fs.readFileSync(path.join(ROOT, "index.html"), "utf8").split("const FEATURES = [")[1].split("];")[0].matchAll(/\{k:"([a-z0-9-]+)"/g)].map(m => m[1]);
+const SC0 = {pris:"1", who:"dorian", beta:"", feats:"", date:"", err:"", delay:"0", empty:"", offer:"", track:"1"};
+let SC = {...SC0};
+const PEOPLE = {
+  1:{id:1, name:"Dorian", login:"dorian", admin:true, hasList:true, birth:[12,2], groups:[1, 2]},
+  2:{id:2, name:"Maman", login:"maman", hasList:true, birth:[1,4], fete:"mere", groups:[1]},
+  3:{id:3, name:"Léa", login:"lea", hasList:true, birth:[12,14], groups:[1, 2]},
+  4:{id:4, name:"Mamie", login:"mamie", hasList:true, birth:[12,8], groups:[1]},
+  5:{id:5, name:"Papi", login:"papi", hasList:true, groups:[2]},
+  6:{id:6, name:"Tonton Marc", login:"marc", hasList:false, groups:[2]},
+  7:{id:7, name:"Jules", login:"jules", hasList:true, child:true, groups:[1], managers:[1, 2]},
+};
+const WHO = {dorian:1, lea:3, mamie:4, marc:6, maman:2};
+const meId = () => WHO[SC.who] || 1;
+const GROUPS = [{id:1, name:"Côté maman"}, {id:2, name:"Côté papa"}];
+const managedBy = id => Object.values(PEOPLE).filter(p => (p.managers || []).includes(id));
+const pic = s => "https://picsum.photos/seed/" + s + "/300";
+const LISTS = {
+  2:[{id:40, title:"Bougie parfumée au figuier", price:24, image:pic("m1"), top:true, url:"https://example.com/bougie", store:"Nature & Découvertes"},
+     {id:41, title:"Livre « L'art du jardin »", price:32, image:pic("m2"), taken:true, by:"Léa"},
+     {id:42, title:"Peignoir doux", price:55, size:"M", color:"Bleu nuit", image:pic("m3"), shares:[{name:"Papi", amount:20}]},
+     {id:43, title:"Carte cadeau librairie", price:30, image:"", multi:true, givers:[{name:"Papi"}]},
+     {id:44, title:"Sécateur de jardin", price:28, image:pic("m5"), taken:true, by:"Tonton Marc"},
+     {id:45, title:"Plaid tout doux", price:30, image:pic("g8"), taken:true, mine:true}],
+  3:[{id:50, title:"Casque de vélo", price:49, image:pic("l1"), size:"S"},
+     {id:51, title:"Puzzle 1000 pièces", price:19, image:pic("l2"), taken:true, by:"Maman"},
+     {id:52, title:"Écharpe", price:20, image:pic("l3"), taken:true, mine:true}],
+  4:[],
+  5:[{id:60, title:"Livre de recettes du Sud-Ouest", price:25, image:pic("p1")},
+     {id:61, title:"Pantoufles", price:35, size:"43", image:"", taken:true, by:"Maman"},
+     {id:62, title:"Radio portable", price:45, image:pic("p3"), url:"https://example.com/radio", store:"Darty"},
+     {id:63, title:"Jeu de cartes", price:12, image:pic("p4")},
+     {id:64, title:"Gants en cuir", price:40, image:pic("p5"), top:true}],
+  7:[{id:70, title:"Draisienne", price:69, image:pic("j1"), taken:true, by:"Mamie"},
+     {id:71, title:"Livre d'images des animaux", price:14, image:pic("j2")},
+     {id:72, title:"Pyjama dinosaure", price:22, size:"4 ans", image:pic("j3")},
+     {id:73, title:"Cubes en bois", price:30, image:"", shares:[{name:"Dorian", amount:15, mine:true}]}],
+};
+const RESERV = ["taken", "by", "mine", "shares", "givers"];
+const own = g => Object.fromEntries(Object.entries(g).filter(([k]) => !RESERV.includes(k)));
+const giftsOf = id => (id === 1 ? gifts : LISTS[id] || []).map(g => ({shares:[], deco:{}, ...g})).map(g => SC.pris === "0" ? {...own(g), shares:[]} : g);   // pris=0 : personne n'a rien pris (contrôle de la règle 1)
+let STY = {};   // styles imposés par POST /_deco {id, style} (contrôle de la géométrie des stickers)
+const ORIG = {noel_list:R.noel_list, noel_faces:R.noel_faces, noel_comments:R.noel_comments, noel_home:R.noel_home, noel_trash:R.noel_trash, noel_reactions:R.noel_reactions, noel_style_likes:R.noel_style_likes};
+const offering = () => {
+  if(SC.empty === "tout") return [];
+  const all = [
+    {id:45, title:"Plaid tout doux", ownerId:2, ownerName:"Maman", price:30, image:pic("g8"), shares:[], bought:true, paid:28, at:"2026-12-01"},
+    {id:43, title:"Carte cadeau librairie", ownerId:2, ownerName:"Maman", price:30, image:"", multi:true, shares:[], bought:false, at:"2026-12-03"},
+    {id:73, title:"Cubes en bois", ownerId:7, ownerName:"Jules", price:30, image:"", amount:15, buyer:true, bought:false,
+      shares:[{name:"Dorian", amount:15, buyer:true, mine:true}, {name:"Léa", amount:15}], at:"2026-12-02"},
+    {id:42, title:"Peignoir doux", ownerId:2, ownerName:"Maman", price:55, image:pic("m3"), amount:20, settled:false,
+      shares:[{name:"Papi", amount:20, buyer:true, bought:true, paid:55}, {name:"Dorian", amount:20, mine:true}], at:"2026-12-04"},
+    {id:62, title:"Radio portable", ownerId:5, ownerName:"Papi", price:45, image:pic("p3"), url:"https://example.com/radio", shares:[], bought:false, ship:[10, 20], at:"2026-12-05",
+      changed:true, was:{price:[39, 45], title:["Radio", "Radio portable"]}},
+    {id:64, title:"Gants en cuir", ownerId:5, ownerName:"Papi", price:40, image:pic("p5"), shares:[], bought:true, at:"2026-11-28"},
+    {id:52, title:"Écharpe", ownerId:3, ownerName:"Léa", price:20, image:pic("l3"), shares:[], bought:false, received:true},
+    {id:63, title:"Jeu de cartes", ownerId:5, ownerName:"Papi", price:12, image:pic("p4"), shares:[], bought:false, removed:true},
+  ];
+  if(SC.offer === "simple") return all.slice(0, 2);
+  if(meId() === 1) return all;
+  if(meId() === 3) return all.filter(o => o.ownerId !== 3).slice(0, 4);
+  if(meId() === 6) return all.filter(o => [2, 5].includes(o.ownerId)).slice(0, 3);
+  return all.filter(o => o.ownerId !== meId()).slice(0, 2);
+};
+const TRACKS = {45:{number:"6A12345678901", status:"Delivered", delivered:"2026-12-06T10:12:00Z", checked:"2026-12-07T09:00:00Z"},
+  64:{number:"LP987654321FR", status:"OutForDelivery", event:"Colis en cours de livraison", place:"Bordeaux", at:"2026-12-08T07:40:00Z", checked:"2026-12-08T08:00:00Z"},
+  73:{state:"todo"}};
+const visible = me => [...new Set(PEOPLE[me].groups.flatMap(g => Object.values(PEOPLE).filter(p => p.id !== me && p.groups.includes(g)).map(p => p.id)))];
+const memberCard = id => { const p = PEOPLE[id], gl = giftsOf(id); const mine = offering().filter(o => o.ownerId === id && !o.removed && !o.received).length;
+  return {id, name:p.name, count:gl.length, offered:mine, free:gl.filter(g => (!g.taken || g.multi) && !g.mine).length, birth:p.birth, fete:p.fete}; };
+Object.assign(R, {
+  noel_home: () => { const id = meId(), p = PEOPLE[id];
+    const me = {id, name:p.name, admin:!!p.admin, hasList:p.hasList, count:SC.empty ? 0 : giftsOf(id).length, birth:p.birth, occasion:id === 1 ? {k:"cremaillere", d:"2026-12-20", t:null} : null};
+    const groups = SC.empty === "tout" ? [] : GROUPS.filter(g => p.groups.includes(g.id)).map(g => ({...g, members:Object.values(PEOPLE).filter(x => x.id !== id && x.groups.includes(g.id) && x.hasList && !managedBy(id).includes(x)).map(x => memberCard(x.id))}));
+    return {me, groups, managed:managedBy(id).map(x => memberCard(x.id)), offering:offering()}; },
+  noel_list: a => { const id = +(a.p_member || meId()), me = meId(), p = PEOPLE[id] || PEOPLE[1];
+    if(id !== me && !visible(me).includes(id) && !managedBy(me).some(x => x.id === id) && !PEOPLE[me].admin) return {error:"denied"};
+    const mine = id === me, manage = managedBy(me).some(x => x.id === id);
+    let gl = SC.empty && mine ? [] : giftsOf(id).filter(g => ![52, 63].includes(g.id));   // 52 déjà reçu, 63 retiré (voir offering)
+    if(!mine && SC.pris !== "0"){   // ce que la personne connectée offre (« J'offre ») se retrouve sur la liste : « Tu offres »
+      const off = Object.fromEntries(offering().filter(o => !o.removed && !o.received).map(o => [o.id, o]));
+      gl = gl.map(g => { const o = off[g.id];
+        if(!o) return g.mine ? {...g, mine:false, by:"Hugo"} : g;
+        if(o.multi) return {...g, givers:[...(g.givers || []), {name:PEOPLE[me].name, mine:true}]};
+        if(o.amount) return {...g, taken:false, shares:o.shares.map(x => ({name:x.name, amount:x.amount, mine:!!x.mine, buyer:!!x.buyer}))};
+        return {...g, taken:true, mine:true, by:""}; }); }
+    if(mine) gl = gl.map(own);                                           // règle 1 : rien sur les réservations de sa propre liste
+    const base = id === 1 ? ORIG.noel_list({p_member:1}) : {received:[]};
+    return {member:{id, name:p.name, birth:p.birth, occasion:id === 1 ? {k:"cremaillere", d:"2026-12-20", t:null} : null}, mine, manage, gifts:gl,
+      received:mine || manage ? (id === 1 ? base.received : id === 7 ? [{id:79, title:"Doudou lapin", image:"", year:2025}] : []) : []}; },
+  noel_faces: () => { const f = ORIG.noel_faces(), id = meId();
+    const beta = SC.beta === "" ? id === 1 && BETA.on : SC.beta === "1";
+    return {...f, styles:{...f.styles, ...STY}, login:PEOPLE[id].login, auras:id === 1 ? f.auras : f.auras, beta, feats:SC.feats === "all" ? [...FEATURE_KEYS, ...BETA.rel.keys()] : [...BETA.rel.keys()],
+      simple:id === 4 ? true : (f.simple ?? false)}; },
+  noel_comments: a => { const r = ORIG.noel_comments(a), mine = +a.p_list === meId() || managedBy(meId()).some(x => x.id === +a.p_list);
+    return {...r, can_write:!mine, owner:mine}; },
+  noel_trash: a => ({gifts:+a.p_member === meId() && !SC.empty ? [{id:90, title:"Mug « Meilleur papa »", image:pic("t1")}] : []}),
+  noel_tracks: () => ({tracks:TRACKS}),
+  noel_track_save: a => { TRACKS[a.p_gift] = {...(TRACKS[a.p_gift] || {}), number:a.p_number, url:a.p_url}; return {ok:true}; },
+  noel_offer_state: a => { TRACKS[a.p_gift] = {...(TRACKS[a.p_gift] || {}), state:a.p_state, stateAt:new Date().toISOString()}; return {ok:true}; },
+  noel_share: a => (calls.push(["share", a]), {ok:true}), noel_buyer: a => (calls.push(["buyer", a]), {ok:true}), noel_settled: a => (calls.push(["settled", a]), {ok:true}),
+  noel_gift_received: a => (calls.push(["recu", a]), {ok:true}), noel_gift_restore: a => (calls.push(["restore", a]), {ok:true}),
+  noel_simple_save: a => (calls.push(["simple", a]), {ok:true}), noel_profile_save: a => (calls.push(["profile", a]), {ok:true}), noel_birthday: a => (calls.push(["bd", a]), {ok:true}),
+  noel_suggest: a => (calls.push(["suggest", a]), {ok:true}), noel_suggestion_done: () => ({ok:true}), noel_change_pin: a => a.p_old === "1234" ? {ok:true} : {error:"denied"},
+  noel_logout: () => ({ok:true}), noel_adopt: () => ({ok:true}), noel_push_save: () => ({ok:true}), noel_push_delete: () => ({ok:true}),
+  // Connexion : « Mamie » n'a jamais choisi de code, « Papi » a un code réinitialisé, les autres ont un code (1234) ; « Bloqué » est bloqué
+  noel_login: a => { const l = String(a.p_login || "").trim().toLowerCase(), p = Object.values(PEOPLE).find(x => x.login === l || x.name.toLowerCase() === l);
+    if(l === "bloqué" || l === "bloque") return {error:"throttled"};
+    if(!p || p.child) return {error:"denied"};
+    if(p.id === 4) return {reset:true, first:true, name:p.name, login:p.login};
+    if(p.id === 5) return {reset:true, first:false, name:p.name, login:p.login};
+    if(!a.p_pin) return {error:"pin"};
+    return a.p_pin === "1234" ? {token:"essai"} : {error:"denied"}; },
+  noel_invite_info: () => ({name:"Mamie", login:"mamie"}), noel_activate: () => ({token:"essai"}), noel_reset_choose: () => ({token:"essai"}),
+  noel_setup: a => a.p_owner_code === "essai" ? {invite:"0123456789abcdef0123456789abcdef"} : {error:"denied"},
+});
 // Maintenance simulée (comme maintenance/nginx.conf : tout en 503 avec la page d'attente) : GET /_maint?on=1, puis /_maint?on=0
 let MAINT = false; const WAIT = path.resolve(HERE, "../../maintenance/index.html");
 http.createServer((req, res) => {
+  if((req.url === "/_s" || req.url.startsWith("/_s?"))){
+    const q = new URL(req.url, "http://x").searchParams; SC = {...SC0};
+    for(const k of Object.keys(SC0)) if(q.has(k)) SC[k] = q.get(k);
+    for(const k of ["CM", "WL", "PRIV", "ASKS", "RX", "MSG", "PT", "PP", "WISHED"]) delete globalThis[k];
+    STY = {};
+    res.setHeader("content-type", "application/json"); return res.end(JSON.stringify(SC));
+  }
+  if(req.url.startsWith("/functions/v1/noel-track")){ res.setHeader("content-type", "application/json"); return res.end(JSON.stringify({on:SC.track !== "0"})); }
+  if(req.url === "/_deco" && req.method === "POST"){ let b = ""; req.on("data", c => b += c); req.on("end", () => { const j = JSON.parse(b); STY[j.id] = j.style; res.end("ok"); }); return; }
+  if(req.url === "/_vide"){ res.setHeader("content-type", "text/plain"); return res.end(""); }   // page vide de même origine (captures.mjs prépare l'appareil)
   if(req.url.startsWith("/_maint")){ MAINT = req.url.includes("on=1"); return res.end("maint " + MAINT); }
   if(MAINT){ res.statusCode = 503; res.setHeader("content-type", "text/html; charset=utf-8"); res.setHeader("retry-after", "30"); return res.end(fs.readFileSync(WAIT)); }
   if(req.method === "POST" && req.url.startsWith("/rest/v1/rpc/")){
     let b = ""; req.on("data", c => b += c); req.on("end", () => {
       const fn = req.url.split("/").pop(), f = R[fn], a = b ? JSON.parse(b) : {};
-      res.setHeader("content-type", "application/json"); res.end(JSON.stringify(f ? f(a) : {ok:true}));
+      const bad = SC.err.split(",").map(x => x.split(":")).find(([k]) => k === fn);
+      const out = bad ? {error:bad[1] || "invalid"} : f ? f(a) : {ok:true};
+      setTimeout(() => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(out)); }, +SC.delay || 0);
     }); return;
   }
   if(req.url.startsWith("/functions/v1/noel-image")){ let b = ""; req.on("data", c => b += c); req.on("end", () => { calls.push(["image", JSON.parse(b).url]); res.setHeader("content-type", "image/png"); res.end(PNG); }); return; }
@@ -140,5 +278,7 @@ http.createServer((req, res) => {
   res.setHeader("cache-control", "no-store"); res.setHeader("referrer-policy", "no-referrer"); if(f.endsWith(".html")) res.setHeader("content-security-policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
   "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; " +
   "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
-  res.end(f.endsWith('.html') ? fs.readFileSync(f, 'utf8').replaceAll('__VAPID_PUBLIC_KEY__', '') : fs.readFileSync(f));
+  // Date simulée (scénario date=AAAA-MM-JJ) : l'horloge de la page avance normalement à partir de ce jour-là, à 10 h
+  const clock = /^\d{4}-\d{2}-\d{2}$/.test(SC.date) ? `<script>(()=>{const D=Date,o=new D("${SC.date}T10:00:00").getTime()-D.now();class F extends D{constructor(...a){a.length?super(...a):super(D.now()+o)}static now(){return D.now()+o}}window.Date=F})()</script>` : "";
+  res.end(f.endsWith('.html') ? fs.readFileSync(f, 'utf8').replaceAll('__VAPID_PUBLIC_KEY__', '').replace("<head>", "<head>" + clock) : fs.readFileSync(f));
 }).listen(+process.env.PORT || 8801);
