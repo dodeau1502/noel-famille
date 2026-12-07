@@ -98,6 +98,11 @@ http.createServer((req, res) => {
     let b = ""; req.on("data", c => b += c); req.on("end", () => { const q = JSON.parse(b).q; calls.push(["music", q]); res.end(JSON.stringify({items:[
       {id:"dQw4w9WgXcQ", title:"Douce nuit (version piano) · " + q, channel:"Chorale du village", thumb:"https://i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg"},
       {id:"a_b-c1234AB", title:"Musique douce pour Noël, une heure", channel:"Ambiance", thumb:""}]})); }); return; }
+  if(req.url.startsWith("/functions/v1/noel-sound")){ let b = ""; req.on("data", c => b += c); req.on("end", () => {   // SON = MP3 local pour l'essai
+    const j = b ? JSON.parse(b) : {};
+    if(j.pick){ res.setHeader("content-type", "audio/mpeg"); return res.end(process.env.SON ? fs.readFileSync(process.env.SON) : Buffer.alloc(0)); }
+    res.setHeader("content-type", "application/json"); res.end(JSON.stringify({items:[{id:"merci.mp3", title:"Merci beaucoup"}, {id:"bravo.mp3", title:"Bravo !"}, {id:"rire.mp3", title:"Rire"}]}));
+  }); return; }
   if(req.url.startsWith("/functions/v1/noel-gif")){
     if(req.method === "GET"){ res.setHeader("content-type", "application/json"); return res.end('{"on":true}'); }
     let b = ""; req.on("data", c => b += c); req.on("end", () => { const j = JSON.parse(b);

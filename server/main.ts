@@ -8,6 +8,7 @@ import { startPush, VAPID_PUBLIC } from "./push.ts";
 import { startTrack, trackOn } from "./track.ts";
 import { handler as music } from "./music.ts";
 import { handler as gifs } from "./gifs.ts";
+import { handler as sounds } from "./sounds.ts";
 import { handler as diag } from "./diag.ts";
 import zlib, { brotliCompressSync, gzipSync } from "node:zlib";
 // Recherche, relecture et radar des prix : retirés le 29 novembre, code supprimé le 2 décembre (historique git).
@@ -289,6 +290,12 @@ Deno.serve({ port: PORT }, async (req, info) => {
     const r = req.method === "POST" ? await capped(req, 2_000) : req;
     if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
     return withSec(await gifs(r));
+  }
+  // Sons de « Mon merci » : recherche et téléchargement par le serveur (myinstants.com) ; la page ne contacte jamais ce site
+  if (p === "/functions/v1/noel-sound") {
+    const r = req.method === "POST" ? await capped(req, 2_000) : req;
+    if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
+    return withSec(await sounds(r));
   }
   // Diagnostics (échecs de la musique, des GIF et des mercis signalés par la page : type fixe, code court, aucune donnée de liste)
   if (p === "/functions/v1/noel-diag") {

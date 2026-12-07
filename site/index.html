@@ -940,7 +940,6 @@
   .gifc:hover,.gifc:focus-visible{border-color:var(--pri)}
   .thxgif{display:block; max-width:100%; max-height:46vh; margin:0 auto; border-radius:16px}
   .thxbig{font-size:4.5rem; line-height:1.4}
-  .fxlib summary{min-height:44px; display:flex; align-items:center; cursor:pointer; font-weight:600}
   .fxgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:8px}
   .fxgrid .btn{justify-content:flex-start; text-align:left; width:100%}
   .fxgrid .btn[aria-pressed="true"]{border-color:var(--main); background:var(--soft)}
@@ -1640,7 +1639,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
-  {k:"sons", e:"🔊", t:"Choisir un effet sonore pour « Mon merci », à la place de sa voix (avec « Mon merci » activé)"},
+  {k:"sons", e:"🔊", t:"Choisir un effet sonore (boutons à sons) pour « Mon merci », à la place de sa voix (avec « Mon merci » activé)"},
   {k:"cadenas", e:"🔒", t:"Figer un sticker pour ne plus le déplacer sans faire exprès (dans « Décorer »)"},
   {k:"frais-port", e:"📮", t:"Indiquer les frais de port d'un cadeau, et le port payé dans « J'offre »"},
   {k:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste, la bannière en bas et sa taille au choix (dans « Décorer » → Plus)"},
@@ -1890,7 +1889,7 @@ function releaseUndo(id){
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
   {n:24, date:"Décembre 2026", items:[
-    {f:"sons", e:"🔊", t:"Un effet sonore pour dire merci", d:"Dans Profil, « Mon merci » : au lieu de ta voix, choisis un son (clochettes, fanfare, applaudissements…). La personne qui prend un cadeau l'entend.", go:"merci", who:"list", o:["🔊", "🔔", "🎺"]},
+    {f:"sons", e:"🔊", t:"Un effet sonore pour dire merci", d:"Dans Profil, « Mon merci » : au lieu de ta voix, cherche un effet sonore (rire, bravo…) ou prends un son de ton téléphone. La personne qui prend un cadeau l'entend.", go:"merci", who:"list", o:["🔊", "🔔", "🎺"]},
   ]},
   {n:23, date:"Décembre 2026", items:[
     {f:"cadenas", e:"🔒", t:"Fige tes stickers", d:"Dans « Décorer », touche un sticker puis le cadenas : il ne bouge plus quand tu fais défiler ta liste. « Libérer » le rend mobile.", go:"style", who:"list", deco:1, o:["🔒", "📌", "✨"]},
@@ -4299,76 +4298,90 @@ function thxAfterPaint(){
   if(a && !a.src) thxBlob(a.dataset.thxplay).then(u => { a.src = u; }).catch(() => { diag("thx-audio", "load"); a.insertAdjacentHTML("afterend", '<p class="muted" role="status">Le son n\'a pas pu être chargé.</p>'); });
 }
 /* ---------- Effets sonores du merci (clé bêta « sons ») ----------
-   Une bibliothèque de sons fabriqués ici, par calcul : aucun fichier, aucun service extérieur, aucun droit d'auteur (Jingle Bells est dans le
-   domaine public). Le son choisi devient un WAV (comme le vocal) rangé par noel_thanks_save : il remplace la voix, rien ne change dans la base. */
-function fxMake(name){
-  const R = 11025, TAU = Math.PI * 2;
-  let seed = 7; const noise = () => (seed = (seed * 16807) % 2147483647) / 1073741823.5 - 1;   // même son à chaque fois
-  const out = new Float32Array(R * 4); let end = 0;
-  // Une note : départ t (s), durée d, fréquence f (nombre ou fonction du temps), volume v, forme w, decay = chute du volume
-  const tone = (t, d, f, v = .4, w = "sin", decay = 4) => {
-    let ph = 0; const a = Math.floor(t * R), n = Math.floor(d * R);
-    for(let i = 0; i < n && a + i < out.length; i++){
-      const s = i / R, hz = typeof f === "function" ? f(s) : f; ph += hz / R;
-      const x = ph % 1, y = w === "square" ? (x < .5 ? .6 : -.6) : w === "saw" ? (2 * x - 1) * .7 : w === "tri" ? 1 - 4 * Math.abs(x - .5) : Math.sin(TAU * x);
-      out[a + i] += y * v * Math.exp(-decay * s) * Math.min(1, s / .006) * Math.min(1, (d - s) / .02);
-    }
-    end = Math.max(end, a + n);
-  };
-  // Un souffle : bruit filtré (k petit = sourd ; high = clair)
-  const hiss = (t, d, v = .4, decay = 8, k = 1, high = false) => {
-    let low = 0; const a = Math.floor(t * R), n = Math.floor(d * R);
-    for(let i = 0; i < n && a + i < out.length; i++){
-      const s = i / R, w = noise(); low += k * (w - low);
-      out[a + i] += (high ? w - low : low) * v * Math.exp(-decay * s) * Math.min(1, s / .003);
-    }
-    end = Math.max(end, a + n);
-  };
-  const bell = (t, f, v = .3, d = 1.2) => { tone(t, d, f, v, "sin", 3.5); tone(t, d, f * 2.76, v * .35, "sin", 6); tone(t, d * .6, f * 5.4, v * .12, "sin", 9); };
-  const brass = (t, d, f, v = .22) => { const at = k => typeof f === "function" ? s => f(s) * k : f * k;   // note fixe ou qui glisse
-    tone(t, d, at(1), v, "saw", 1.2); tone(t, d, at(1.005), v, "saw", 1.2); tone(t, d, at(.5), v * .5, "tri", 1.2); };
-  const jingle = (t, v = .3) => { for(let i = 0; i < 4; i++){ hiss(t + i * .006, .09, v * .8, 35, .35, true); tone(t + i * .004, .12, [3100, 3650, 4200, 4750][i], v * .25, "sin", 28); } };
-  ({
-    clochettes(){ [1047, 1319, 1568, 2093].forEach((f, i) => bell(i * .14, f)); },
-    grelots(){ for(let i = 0; i < 12; i++) jingle(i * .15, i % 2 ? .25 : .42); },
-    jinglebells(){ const E = 659, G = 784, C = 523, D = 587; let t = 0;
-      for(const [f, l] of [[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,3]]){ bell(t, f, .3, l * .19 + .25); jingle(t, .1); t += l * .19; } },
-    magie(){ for(let i = 0; i < 18; i++) bell(i * .06, 880 * Math.pow(2, [0,4,7,12,16,19][i % 6] / 12) * (1 + Math.floor(i / 6) * .25), .13, .5); hiss(.1, 1.2, .06, 2, .3, true); },
-    tada(){ [523, 659, 784].forEach(f => brass(0, .16, f, .12)); [698, 880, 1047].forEach(f => brass(.2, 1, f, .13)); },
-    fanfare(){ [[0,.14,523],[.16,.14,523],[.32,.14,523],[.48,.42,698],[.94,.2,659],[1.16,.8,880]].forEach(([t, d, f]) => brass(t, d, f)); },
-    bravo(){ for(let i = 0; i < 170; i++){ const t = (i * .013 + (noise() + 1) * .03), swell = Math.min(1, t * 2.5, (2.5 - t) * 1.3); if(swell > 0) hiss(t, .035, .5 * swell, 90, .5, true); } },
-    pop(){ tone(0, .12, s => 300 + 2600 * s, .6, "sin", 20); tone(.18, .12, s => 420 + 3200 * s, .6, "sin", 20); },
-    piece(){ tone(0, .08, 988, .35, "square", 2); tone(.08, .5, 1319, .35, "square", 5); },
-    niveau(){ [392, 523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(i * .085, i === 6 ? .5 : .1, f, .3, "square", 2)); },
-    boing(){ tone(0, .8, s => 180 + 220 * s + 90 * Math.sin(TAU * 11 * s) * Math.exp(-3 * s), .55, "tri", 3.2); },
-    bisou(){ hiss(0, .09, .25, 5, .15); tone(.05, .13, s => 500 + 9000 * s * s * 4, .4, "sin", 6); hiss(.18, .05, .7, 60, .6, true); },
-    sifflet(){ tone(0, .45, s => 900 + 2400 * s, .35, "sin", .4); tone(.55, .6, s => 1600 + 800 * Math.sin(Math.PI * Math.min(1, s / .3)) - 900 * s, .35, "sin", .8); },
-    tambour(){ for(let i = 0; i < 34; i++) hiss(i * .038, .06, .18 + i * .012, 45, .45); hiss(1.36, 1, .8, 5, .85, true); tone(1.36, .5, s => 140 - 120 * s, .7, "sin", 8); },
-    artifice(){ [0, .75].forEach((o, j) => { tone(o, .45, s => 500 + 1800 * s, .14, "sin", .5); hiss(o + .47, .9, .85, 4.5, j ? .5 : .25); for(let i = 0; i < 25; i++) hiss(o + .6 + i * .025 + noise() * .01, .02, .3, 150, .8, true); }); },
-    doux(){ [523, 659, 784, 988].forEach((f, i) => tone(i * .12, 1.8, f, .16, "sin", 1.6)); },
-    triste(){ [[0,.3,466],[.34,.3,440],[.68,.3,415],[1.02,.9,392]].forEach(([t, d, f], i) => brass(t, d, i === 3 ? s => f - 14 * Math.max(0, Math.sin(TAU * 5 * s)) : f, .2)); },
-    klaxon(){ [0, .34].forEach(t => { tone(t, .26, 392, .28, "square", .6); tone(t, .26, 494, .28, "square", .6); }); },
-  }[name] || (() => {}))();
-  const data = out.slice(0, Math.min(out.length, end));
-  let peak = 0; for(const x of data) peak = Math.max(peak, Math.abs(x));
-  if(peak) for(let i = 0; i < data.length; i++) data[i] *= .85 / peak;      // tous au même niveau
-  return data;
-}
-const FX = [["clochettes", "🔔", "Clochettes"], ["grelots", "🛷", "Grelots"], ["jinglebells", "🎄", "Jingle Bells"], ["magie", "✨", "Magie"], ["tada", "🎉", "Tada !"], ["fanfare", "🎺", "Fanfare"],
-  ["bravo", "👏", "Bravos"], ["tambour", "🥁", "Roulement"], ["artifice", "🎆", "Feu d'artifice"], ["piece", "🪙", "Pièce"], ["niveau", "🎮", "Niveau gagné"], ["pop", "🫧", "Pop pop"],
-  ["bisou", "😘", "Bisou"], ["boing", "🤸", "Boing"], ["sifflet", "😲", "Sifflet"], ["doux", "💫", "Tout doux"], ["klaxon", "🚗", "Pouet pouet"], ["triste", "🎻", "Oh… (pour rire)"]];
+   De vrais sons de boutons à sons (myinstants.com), cherchés et téléchargés par NOTRE serveur (server/sounds.ts), ou un fichier son du téléphone.
+   Le son choisi est rangé comme le vocal (noel_thanks_save) : il remplace la voix, rien ne change dans la base. */
+const SND_MAX = 480000, SND_URL = () => location.origin + "/functions/v1/noel-sound";
 let fxAudio = null;
-function fxPick(name){
-  const f = FX.find(x => x[0] === name); if(!f) return;
-  const blob = wavOf([fxMake(name)], WAV_HZ), url = URL.createObjectURL(blob);
-  if(fxAudio) fxAudio.pause();
-  thx.rec = {blob, type:"audio/wav", url, fx:f[1] + " " + f[2], k:name}; thx.msg = ""; render();
-  fxAudio = new Audio(url); fxAudio.play().catch(e => diag("thx-audio", "fx " + (e && e.name || "?")));
+// État de la recherche, dans thx (remis à zéro en changeant d'écran avec le reste du merci)
+const sndState = () => thx.s || (thx.s = {open:false, q:"", items:null, busy:false, err:"", load:""});
+async function sndCall(body){
+  return fetch(SND_URL(), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token, ...body}), signal:AbortSignal.timeout(20000)});
 }
-const fxHtml = () => `<details class="fxlib" data-k="fx"${opened.has("fx") ? " open" : ""}><summary>🔊 Ou un effet sonore</summary>
-  <p class="muted">Touche pour écouter. Il remplace ta voix.</p>
-  <div class="fxgrid">${FX.map(([k, e, t]) => `<button type="button" class="btn ghost small" data-fx="${k}" aria-pressed="${!!thx.rec && thx.rec.k === k}"><span aria-hidden="true">${e}</span> ${t}</button>`).join("")}</div></details>`;
-app.addEventListener("click", e => { const b = e.target.closest("button[data-fx]"); if(b && feat("merci") && feat("sons")){ opened.add("fx"); fxPick(b.dataset.fx); } });
+const sndErr = e => e === "throttled" ? "Trop d'essais : réessaie dans un moment." : e === "busy" ? "Le site des sons ne répond pas pour l'instant. Réessaie plus tard." : "Je n'ai pas pu chercher. Réessaie.";
+function sndRes(){
+  const g = sndState();
+  if(g.busy) return '<p class="muted">Je cherche…</p>';
+  if(g.err) return `<p class="err" role="alert">${esc(g.err)}</p>`;
+  if(!g.items) return "";
+  if(!g.items.length) return '<p class="muted">Rien trouvé. Essaie un autre mot.</p>';
+  return `${g.q ? "" : '<p class="muted">En ce moment :</p>'}<div class="fxgrid">${g.items.map(i => `<button type="button" class="btn ghost small" data-snd="${esc(i.id)}" data-t="${esc(i.title)}" aria-pressed="${!!thx.rec && thx.rec.k === i.id}"><span aria-hidden="true">${g.load === i.id ? "⏳" : "▶"}</span> ${esc(i.title)}</button>`).join("")}</div>`;
+}
+const sndRedraw = () => { const e = app.querySelector("[data-sndres]"); if(e) e.innerHTML = sndRes(); };
+async function sndSearch(q){
+  const g = sndState(); g.q = q; g.err = ""; g.busy = true; sndRedraw();
+  try{
+    const r = await sndCall({q}), d = await r.json().catch(() => ({}));
+    if(!r.ok){ diag("snd-search", "http " + r.status + " " + (d.error || "")); g.err = sndErr(d.error); }
+    else g.items = d.items || [];
+  }catch(e){ diag("snd-search", "reseau " + (e && e.name || "")); g.err = sndErr(); }
+  g.busy = false; sndRedraw();
+}
+// Un son prêt à ranger : le MP3 tel quel s'il est court et léger, sinon les 20 premières secondes en WAV
+async function sndPrepare(blob){
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+  try{
+    const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+    const head = new Uint8Array(await blob.slice(0, 3).arrayBuffer());
+    const mp3 = (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+    if(mp3 && blob.size <= SND_MAX && buf.duration <= THX_SEC) return {blob:new Blob([blob], {type:"audio/mpeg"}), type:"audio/mpeg"};
+    const n = Math.min(buf.length, Math.floor(buf.sampleRate * THX_SEC)), mix = new Float32Array(n);
+    for(let c = 0; c < buf.numberOfChannels; c++){ const d = buf.getChannelData(c); for(let i = 0; i < n; i++) mix[i] += d[i] / buf.numberOfChannels; }
+    return {blob:wavOf([mix], buf.sampleRate), type:"audio/wav"};
+  }finally{ ctx.close().catch(() => {}); }
+}
+// À appeler PENDANT le toucher : un iPhone refuse de lire un son arrivé plus tard si le lecteur n'a pas été réveillé par un geste
+function sndUnlock(){
+  if(!fxAudio) fxAudio = new Audio();
+  fxAudio.pause(); fxAudio.src = URL.createObjectURL(wavOf([new Float32Array(600)], WAV_HZ)); fxAudio.play().catch(() => {});
+}
+async function sndUse(source, title, key){
+  const st = thx;
+  const ready = await sndPrepare(source);
+  if(thx !== st) return;                       // écran quitté pendant le chargement
+  const url = URL.createObjectURL(ready.blob);
+  thx.rec = {...ready, url, fx:title, k:key}; thx.msg = ""; sndState().load = ""; render();
+  fxAudio.src = url; fxAudio.play().catch(e => { if(!e || e.name !== "NotAllowedError") diag("thx-audio", "snd " + (e && e.name || "?")); });
+}
+async function sndPick(id, title){
+  const g = sndState(); if(g.load) return;
+  sndUnlock(); g.load = id; g.err = ""; sndRedraw();
+  try{
+    const r = await sndCall({pick:id});
+    if(!r.ok) throw new Error("http " + r.status);
+    await sndUse(await r.blob(), title, id);
+  }catch(e){ diag("snd-pick", String(e && (e.message || e.name) || "?").slice(0, 60)); g.load = ""; g.err = "Ce son n'a pas pu être récupéré. Choisis-en un autre."; sndRedraw(); }
+}
+const fxHtml = () => { const g = sndState();
+  return `${g.open ? `<form data-sndform style="display:flex; flex-direction:column; gap:8px"><input class="field" type="search" data-sndq placeholder="Ex. merci, bravo, rire" maxlength="60" enterkeyhint="search" autocomplete="off" aria-label="Chercher un son" value="${esc(g.q)}" style="width:100%"><button class="btn" type="submit">Chercher</button></form>
+    <div data-sndres aria-live="polite">${sndRes()}</div>
+    <p class="muted" style="font-size:12px; margin:0">Sons de MyInstants, ajoutés par des internautes · touche pour écouter</p>
+    <button type="button" class="btn ghost" data-merci="sndclose">Fermer</button>` : `<button type="button" class="btn ghost" data-merci="sndopen">🔊 Chercher un effet sonore</button>`}
+  <label class="btn ghost thxpick">📁 Un son de mon téléphone<input type="file" accept="audio/*" data-sndfile hidden></label>`; };
+app.addEventListener("submit", e => {
+  const f = e.target.closest("form[data-sndform]"); if(!f) return;
+  e.preventDefault(); const q = f.querySelector("[data-sndq]").value.replace(/\s+/g, " ").trim();
+  if(q.length === 1){ sndState().err = "Écris au moins deux lettres."; return sndRedraw(); }
+  sndSearch(q);
+});
+app.addEventListener("click", e => { const b = e.target.closest("button[data-snd]"); if(b && feat("merci") && feat("sons")) sndPick(b.dataset.snd, b.dataset.t); });
+app.addEventListener("change", e => {
+  const i = e.target.closest("input[data-sndfile]"); if(!i || !feat("merci") || !feat("sons")) return;
+  const f = i.files && i.files[0]; i.value = "";
+  if(!f) return;
+  if(f.size > 8e6){ thx.msg = "Ce fichier est trop lourd : il en faut un de moins de 8 Mo."; return render(); }
+  sndUnlock();
+  sndUse(f, "📁 Mon fichier", "file").catch(() => { thx.msg = "Je n'arrive pas à lire ce fichier. Choisis un MP3."; render(); });
+});
 
 let thxRecorder = null, thxTimer = 0;
 // Le vocal est enregistré en WAV par la page (mono, 11 025 Hz, 16 bits, ~441 Ko pour 20 s) : le MP4 de MediaRecorder sur iPhone ne se relit
@@ -4447,7 +4460,9 @@ app.addEventListener("click", e => {
   if(k === "keep" && thx.rec) return thxSave("audio", thx.rec.blob, thx.rec.type);
   if(k === "audioclear") return thxSave("audio", null);
   if(k === "gifclear") return thxSave("gif", null);
-  if(k === "fxcancel"){ thx.rec = null; return render(); }
+  if(k === "fxcancel"){ thx.rec = null; if(fxAudio) fxAudio.pause(); return render(); }
+  if(k === "sndopen"){ const g = sndState(); g.open = true; thx.msg = ""; render(); if(!g.items && !g.busy) sndSearch(""); return; }
+  if(k === "sndclose"){ sndState().open = false; return render(); }
   if(k === "gifopen"){ thx.g.open = true; thx.msg = ""; render(); const i = app.querySelector("[data-gifq]"); return i && i.focus(); }
   if(k === "gifclose"){ thx.g.open = false; return render(); }
   if(k === "test") return thxShow(thx.mine, "Aperçu : voilà ce que verra celui qui offre.");

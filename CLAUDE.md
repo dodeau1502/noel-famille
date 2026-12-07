@@ -478,10 +478,13 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Bulle et post-it (pour tous) : posés vides (« … »), le texte s'écrit ensuite dans les outils du sticker ; sans texte à l'enregistrement, ils ne sont pas gardés.
 - Essai : `supabase/tests/cadenas.sql` (passé sur PGlite).
 
-## Effets sonores du merci (7 décembre 2026, demande de Dorian ; clé bêta `sons`, NEWS n° 24 ; aucune migration)
-- Dans « Mon merci », « 🔊 Ou un effet sonore » : 18 sons (`FX`) fabriqués par calcul dans la page (`fxMake`, 11 025 Hz), aucun fichier ni service extérieur. Toucher = écouter, « 💚 Garder ce son » :
-  le WAV remplace la voix (`noel_thanks_save` type audio, comme le vocal) ; celui qui offre l'entend de la même façon. Il faut aussi la clé `merci`.
-- Sons jamais écoutés par une personne au moment de leur écriture : à valider à l'oreille avant de valider la clé.
+## Effets sonores du merci (7 décembre 2026, demande de Dorian : de vrais sons « comme sur les sites de boutons » ; clé bêta `sons`, NEWS n° 24 ; aucune migration)
+- Dans « Mon merci » : « 🔊 Chercher un effet sonore » (les sons du moment en France, puis recherche) ou « 📁 Un son de mon téléphone ». Toucher = écouter, « 💚 Garder ce son » : il remplace la voix
+  (`noel_thanks_save` type audio) ; celui qui offre l'entend comme le vocal. MP3 gardé tel quel (≤ 480 Ko et ≤ 20 s), sinon les 20 premières secondes en WAV (`sndPrepare`). Il faut aussi la clé `merci`.
+- Serveur `server/sounds.ts` (`/functions/v1/noel-sound`) : source myinstants.com, SANS API officielle (page de recherche publique lue avec un en-tête honnête ; robots.txt ne l'interdit pas ;
+  aucune condition d'utilisation trouvée). Peut casser si le site change ; s'il refuse, on n'insiste pas (règle 6). La page n'envoie jamais d'adresse. 40 recherches et 80 écoutes par membre et par heure.
+  Sons ajoutés par des internautes (extraits parfois protégés ou grossiers) : usage privé. Essai : `deno test --allow-env --allow-read server/sounds.test.ts`.
+- Une première version avec 18 sons fabriqués par calcul a été REFUSÉE par Dorian (voir commit `ca99a65`).
 
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
