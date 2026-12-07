@@ -486,6 +486,8 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   Sons ajoutés par des internautes (extraits parfois protégés ou grossiers) : usage privé. Essai : `deno test --allow-env --allow-read server/sounds.test.ts`.
 - Une première version avec 18 sons fabriqués par calcul a été REFUSÉE par Dorian (voir commit `ca99a65`).
 
+**7 décembre 2026 : migrations `2027-01-13-noel-port` et `2027-01-14-noel-cadenas` appliquées sur le dev et en production, page `2c6ceeb` en ligne** (frais de port, cadenas, effets sonores ; clés bêta à valider par Dorian).
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans
