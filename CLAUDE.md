@@ -621,6 +621,33 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Corbeille de la liste d'un autre : seulement pour qui gère, ou l'administrateur en « Mode gestion ». « Pour quand ? » : l'occasion par défaut si elle
   est dans 45 jours et avant Noël (`occSoon`). Tuile : l'occasion seulement dans les 45 jours, en court (`occIn`).
 
+## Retours d'action, erreurs, formulaires (7 décembre 2026, revue UX demandée par Dorian ; pour tous, sans clé ; NEWS n° 27 dans l'historique seulement)
+- Bouton touché pendant une action (`run`) : classe `.working` + `aria-busy` (petite roue après 0,25 s, « … » si animations réduites) ; les autres boutons
+  pâlissent à peine. Le dernier bouton touché est noté par `tapped` (clic ou `submitter`, en capture sur `app`).
+- Erreurs : `errHtml()` = encadré `.errbox` (⚠️). `fail()` montre AUSSI l'erreur en bas (`toast(text, null, "err")`, rouge, `role=alert`, 7 s) quand
+  l'encadré est hors de vue ou absent (action touchée en bas d'une longue liste). Messages : 4 s, 8 s avec « Annuler ».
+- Chargement : `.loading` (🎁 « Un instant, j'ouvre les listes… ») ; sans réponse ni copie : « Les listes ne s'ouvrent pas » + Réessayer.
+- `data-autofocus="<clé unique>"` : le champ d'un petit formulaire qui vient de s'ouvrir reçoit le curseur UNE fois (`afKey` dans `paint`), jamais
+  à chaque rafraîchissement (montant de « Participer », `.money` avec le signe €, rappel « X ne le verra pas »).
+- Formulaires : `optLbl("…")` pour un champ facultatif (prix, port, lien) ; « Retirer » du formulaire d'un cadeau dans `.dzone` (séparé
+  d'« Enregistrer », « Il ira dans la corbeille ») ; `scroll-padding-bottom` quand `.savebtn` est collé en bas. États vides : `.emptyl`.
+- Volets (`details.fold`, `.prec`) : flèche dans une pastille. Boutons des cartes : `aria-label` avec le nom du cadeau (« Je l'offre : … »).
+
+## Refonte v3 (7 décembre 2026, revue d'ensemble demandée par Dorian ; pour tous, sans clé ; NEWS n° 27 « Un site plus clair », historique seulement)
+- Une couche commune en fin de feuille de style (« Refonte v3 ») : profondeur douce `--shadow` / `--shadow-hi` sur ce qui se touche (cartes, tuiles,
+  lignes, pastilles ; rien en mode simple), réponse au toucher (`:active`, sauf animations réduites), champs avec un état « en cours de saisie »,
+  liens soulignés fins, volets `details.card` avec le même chevron que `.fold`. **Ne change jamais la géométrie de `.pal` / `.gift`** (bordures,
+  marges, tailles) : les stickers des listes décorées en dépendent.
+- Retour : `backBtn` = pastille en haut à gauche (`.back`, icône `ICONS.back`), même place sur chaque écran secondaire (plus de lien souligné « ← »).
+- Accueil : « Bonjour X » + sapin sur une ligne (`.hello`), pastilles (compte à rebours, en ligne, retour bêta) dessous sur toute la largeur (`.hrow`).
+  Compte à rebours : pastille rouge tendre (`--chip-red`), plus de rouge plein.
+- Entrée (prénom, code, premier code) : `.entry`, `entryHero` (sapin en saison, 🎁 sinon), carte centrée ; « Ensuite, ton code secret à 4 chiffres. »
+- Fiche d'une personne (`#famille/<id>`) : groupes, puis « Qui voit sa liste ? », « Ce que X voit », profil enfant, puis « Réglages » (sa liste + mode simple
+  réunis), occasions, connexion.
+- « J'offre » : « Prix payé » et « Port payé » côte à côte (`.paidrow`, signe € dans le champ comme partout) ; « Rien encore pris pour… » en titre.
+- Ma liste : les réglages du haut (qui, quelle liste, ajouter) resserrés en un bloc sur téléphone.
+- Essai : `design/essai/serve.mjs` simule aussi la gestion (`noel_admin`, `noel_admin_views`).
+
 ## Notifications et sans réseau (2 décembre 2026, choix de Dorian ; migration `2026-12-18-noel-notifications`)
 - Notifications (Web Push, une par appareil) : « 🎁 Léa a ajouté 2 idées » (listes des AUTRES qui partagent un groupe avec moi, pas celles que je
   gère ; 15 min après l'ajout, 6 h au plus entre deux par liste ; plusieurs listes = un message) et « 🎂 Anniversaire de X dans 7 jours » (une fois

@@ -83,11 +83,18 @@
   :focus-visible{outline:3px solid var(--main); outline-offset:2px; border-radius:8px}
   .muted{color:var(--muted); font-size:.95rem}
   .err{color:var(--err); font-weight:600}
+  /* Message d'erreur d'un écran : un encadré qu'on ne rate pas, sans faire peur */
+  .errbox{display:flex; gap:10px; align-items:flex-start; padding:10px 14px; border-radius:12px; border:1.5px solid var(--err); background:color-mix(in srgb,var(--err) 12%,var(--surface)); color:var(--ink); line-height:1.4}
+  .errbox i{font-style:normal; flex:none}
   .offline{display:flex; gap:8px; align-items:flex-start; margin:0 0 14px; padding:10px 12px; border-radius:12px; background:var(--soft); font-size:.95rem; line-height:1.4}
   .card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:12px}
   label{display:flex; flex-direction:column; gap:6px; font-weight:600}
   input[type=text],input[type=password],input[type=url],textarea.field{width:100%; min-height:52px; padding:10px 14px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); font-weight:400}
   input.pin{font-size:1.8rem; letter-spacing:.5em; text-align:center}
+  /* Montant en euros : le signe € est collé au champ */
+  .money{position:relative; display:block}
+  .money input{padding-right:40px}
+  .money i{position:absolute; right:14px; top:50%; translate:0 -50%; font-style:normal; font-weight:700; color:var(--muted); pointer-events:none}
   label.check{flex-direction:row; align-items:center; gap:10px; min-height:44px; cursor:pointer}
   label.check input{width:24px; height:24px; accent-color:var(--main); flex:none}
   .btn{display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:52px; padding:10px 18px; border-radius:14px; border:1.5px solid var(--main); background:var(--main); color:var(--main-ink); font-weight:700; cursor:pointer; text-align:center; text-decoration:none}
@@ -107,6 +114,7 @@
   .person{display:flex; flex-direction:column; align-items:center; gap:4px; width:100%; height:100%; min-height:128px; padding:14px 8px; background:var(--surface); border:1px solid var(--line); border-radius:18px; cursor:pointer}
   .person b{overflow-wrap:anywhere}
   .person span{color:var(--muted); font-size:.85rem}
+  .person .cap{text-wrap:balance; text-align:center}
   .person em{font-style:normal; font-weight:700; font-size:.82rem; color:var(--main)}
   .person em.news{color:var(--gold)}
   .bday{color:var(--gold); font-weight:700; font-size:.9rem}
@@ -232,8 +240,23 @@
   .tabs .badge{position:absolute; top:2px; left:calc(50% + 6px); min-width:20px; padding:0 5px; border-radius:99px; background:var(--main); color:var(--main-ink); font-size:.72rem; line-height:20px}
   .toast{position:fixed; left:16px; right:16px; bottom:calc(92px + env(safe-area-inset-bottom,0px)); z-index:6; max-width:480px; margin:0 auto; padding:12px 16px; border-radius:14px; background:var(--ink); color:var(--bg); font-weight:700; text-align:center; pointer-events:none}
   .toast:empty{display:none}
+  /* Chargement (avant la première réponse) et site injoignable */
+  .loading{display:flex; flex-direction:column; align-items:center; gap:14px; margin:12vh auto 0; max-width:420px; text-align:center}
+  .loading p{color:var(--muted)}
+  .loading h1{font-size:1.8rem}
+  .loading .btn{max-width:320px}
+  .ld{font-size:3rem; line-height:1; animation:ldBob 1.6s ease-in-out infinite}
+  .ld.still{animation:none}
+  @keyframes ldBob{50%{translate:0 -8px; rotate:-6deg}}
   #app.busy button, #app.busy label{cursor:progress}
-  #app.busy .btn{opacity:.6}
+  /* Pendant une action : le bouton touché affiche une petite roue (après un instant, pour ne pas clignoter) ; les autres pâlissent à peine */
+  #app.busy .btn:not(.working){opacity:.7}
+  .working{position:relative}
+  .working::after{content:""; display:inline-block; flex:none; width:1em; height:1em; margin-left:2px; border:2.5px solid currentColor; border-right-color:transparent; border-radius:50%;
+    vertical-align:-.15em; opacity:0; animation:workIn .2s .25s forwards, workSpin .8s linear infinite}
+  @keyframes workIn{to{opacity:.9}}
+  @keyframes workSpin{to{rotate:360deg}}
+  @media (prefers-reduced-motion:reduce){ .working::after{content:"…"; width:auto; height:auto; border:0; opacity:1; animation:none} }
   .sum{background:var(--soft); border-color:var(--gold)}
   .sum b{font:400 2rem/1.1 var(--f-display)}
   .offer.done .line{opacity:.6}
@@ -378,7 +401,7 @@
   /* Sur une photo, aucune couleur de texte n'est sûre : tout texte posé directement sur le fond reçoit une plaque unie (couleur des cartes, donc
      lisible en clair comme en sombre). L'ombre portée fait la marge SANS changer la mise en page (les stickers accrochés ne bougent pas).
      Les titres de section gardent leur largeur : leurs stickers sont placés d'après elle. */
-  :root[data-palphoto] #app :is(.back,.head > div > :not(.dtitle),.devise,.count,.signature,h2,p.muted,p.bravo,p.err,.hint,.listfoot,.askbox,.cmts,.who):not(:is(.card,.gift,.cmts,details) *){
+  :root[data-palphoto] #app :is(.head > div > :not(.dtitle),.devise,.count,.signature,h2,p.muted,p.bravo,p.err,.hint,.listfoot,.askbox,.cmts,.who):not(:is(.card,.gift,.cmts,details) *){
     --plate:color-mix(in srgb,var(--surface) 92%,transparent); background-color:var(--plate); box-shadow:0 0 0 6px var(--plate); border-radius:10px}
   :root[data-palphoto] #app .devise{width:fit-content; max-width:100%}
   :root[data-palphoto] #app .head > div{align-items:flex-start; gap:12px}   /* titre : une plaque par ligne, au plus près du texte (les stickers restent visibles) */
@@ -714,7 +737,7 @@
   .hrow{display:flex; flex-wrap:wrap; align-items:center; gap:8px; max-width:100%}
   .hrow:not(:has(> :not([hidden]))){display:none}
   .hrow > .days,.hrow > .bdnext{align-self:center}
-  .here{position:relative; display:inline-flex; align-items:center; gap:8px; min-height:32px; max-width:100%; padding:3px 13px 3px 10px; border:1.5px solid var(--line); border-radius:999px;
+  .here{position:relative; display:inline-flex; align-items:center; gap:8px; min-height:44px; max-width:100%; padding:3px 13px 3px 10px; border:1.5px solid var(--line); border-radius:999px;
     background:var(--surface); color:var(--ink); font:inherit; font-weight:700; font-size:.92rem; line-height:1.2; cursor:pointer; -webkit-tap-highlight-color:transparent; animation:hereIn .35s ease both}
   .here::after{content:""; position:absolute; inset:-8px -4px}
   .here .hdot{position:relative; flex:none; width:9px; height:9px; border-radius:50%; background:#2fb36a}
@@ -777,8 +800,13 @@
   p.bravo{text-align:center; color:var(--muted)}
   p.bravo b{color:var(--ink)}
   .person .cap.none{opacity:.65; font-weight:500}
-  .person .ok{position:absolute; top:8px; left:8px; min-width:24px; height:24px; padding:0 7px; border-radius:99px; background:#1d6b45; color:#fff; font:800 .78rem/24px var(--f-body)}   /* toujours vert sapin, quelle que soit la couleur de la fiche */
+  .person .ok{position:absolute; top:8px; left:8px; min-width:26px; height:26px; padding:0 8px; border-radius:99px; background:#1d6b45; color:#fff; font:800 .85rem/26px var(--f-body)}   /* toujours vert sapin, quelle que soit la couleur de la fiche */
   .person:active{transform:scale(.98)}
+  /* Liste vide, rien à offrir : un emoji, une phrase, ce qu'on peut faire */
+  .emptyl{align-items:center; text-align:center; gap:6px; padding:24px 18px}
+  .emptyl > span:first-child{font-size:2.2rem; line-height:1}
+  .emptyl > b{font-size:1.1rem}
+  .emptyl > .btn{margin-top:8px}
   .empty{border-style:dashed; flex-direction:row; align-items:center; gap:14px}
   .empty > div{flex:1; min-width:0; display:flex; flex-direction:column; gap:2px}
   .empty .btn{width:auto}
@@ -905,6 +933,9 @@
   .toast{display:flex; align-items:center; justify-content:center; gap:14px}
   .toast span{flex:1; text-align:left}
   .toast span:only-child{text-align:center}
+  .toast i{font-style:normal; flex:none}
+  .toast.bad{background:var(--err); color:var(--bg)}
+  :root[data-theme="light"] .toast.bad{color:#fff}
   .gift.mini .img svg{width:28px; height:28px}
   .toast button{pointer-events:auto; flex:none; min-height:44px; padding:0 12px; border:0; border-radius:10px; background:color-mix(in srgb,var(--bg) 18%,transparent); color:inherit; font-weight:800; text-decoration:underline; cursor:pointer}
   /* Ma fiche sur l'accueil (profil) */
@@ -1074,7 +1105,7 @@
   @supports (background-clip:text) or (-webkit-background-clip:text){
     .dtitle{background:linear-gradient(#16112a,#16112a) padding-box,linear-gradient(90deg,var(--a2),var(--a1),var(--a3),var(--a2)) border-box}
   }
-  .person .dtitle{font-size:.56rem; padding:2px 7px; letter-spacing:.08em}
+  .person .dtitle{font-size:.64rem; padding:2px 7px; letter-spacing:.06em}
   .head .dtitle{margin:4px 0 2px}
   h1.dname{background:linear-gradient(90deg,var(--t1),var(--t2),var(--t1)); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-fill-color:transparent; text-shadow:none !important; animation:dvshine 12s linear infinite}
   @keyframes dvshine{to{background-position:-200% 0}}
@@ -1269,6 +1300,14 @@
   .seg label:has(input:focus-visible){outline:3px solid var(--main)}
   .prec > summary{min-height:44px; display:flex; align-items:center; gap:6px; font-weight:700; cursor:pointer}
   .prec[open]{display:flex; flex-direction:column; gap:12px}
+  /* Le bouton « Enregistrer » collé en bas ne cache jamais le champ où l'on écrit */
+  :root:has(.savebtn){scroll-padding-bottom:96px}
+  .opt{color:var(--muted); font-weight:500; font-size:.85rem}
+  .phacts{display:flex; flex-wrap:wrap; justify-content:center; column-gap:18px}
+  .phacts:not(:has(> :not([hidden]))){display:none}
+  /* Retirer : loin d'« Enregistrer », dans un coin à part */
+  .dzone{display:flex; flex-direction:column; gap:8px; margin-top:14px; padding-top:16px; border-top:1px dashed var(--line)}
+  .dzone > .muted{text-align:center; font-size:.88rem}
   .savebtn{position:sticky; bottom:max(10px,env(safe-area-inset-bottom,0px)); z-index:3; box-shadow:0 6px 18px -6px #0006}
   /* Accessibilité (revue du 3 décembre) : barre du bas plus lisible en mode simple, bordure des champs plus visible, aucune animation si l'appareil le demande */
   :root[data-simple] .tabs button{font-size:.84rem}
@@ -1402,7 +1441,9 @@
   :root[data-simple] h2,:root[data-simple] .sec{font-size:1.05rem; letter-spacing:.03em}
   :root[data-simple] .person.bdtoday::before{content:none}
   /* Ce qui se déplie : un chevron, pour qu'on voie que ça s'ouvre */
-  .prec > summary::after,details.fold > summary::after{content:"▾"; margin-left:auto; flex:none; font-size:1.1rem; color:var(--muted); transform:none; transition:transform .15s}
+  /* Volet qu'on peut ouvrir : une flèche dans une pastille, qu'on voit (et qu'on comprend) du premier coup */
+  .prec > summary::after,details.fold > summary::after{content:"▾"; display:grid; place-items:center; width:30px; height:30px; margin-left:auto; flex:none; border-radius:50%;
+    background:var(--soft); color:var(--main); font-size:1rem; line-height:1; transform:none; transition:transform .15s}
   .prec[open] > summary::after,details.fold[open] > summary::after{transform:rotate(180deg)}
   /* Champ date natif : suit le thème */
   input[type=date]{color-scheme:inherit; min-height:52px; padding:10px 14px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:var(--ink); font:inherit}
@@ -1431,10 +1472,83 @@
   .wn-skip{position:absolute; top:-6px; right:0; min-height:44px; padding:0 4px; color:var(--muted); font-weight:600}
   .decobox{display:flex; flex-direction:column; gap:12px; border-top:1px solid var(--line); padding-top:12px}
   .decobox > details[open]{display:flex; flex-direction:column; gap:12px}
+
+  /* ===== Refonte v3 (7 décembre 2026, revue d'ensemble demandée par Dorian : « simple, cohérent, fini ») =========================
+     Un seul langage pour tout le site, posé ici par-dessus le reste. RIEN ici ne change la géométrie des listes décorées (.pal, .gift,
+     bordures, marges) : les stickers restent exactement à leur place. Ombres, couleurs et retours au toucher seulement, plus :
+     - « Retour » = une pastille en haut à gauche de chaque écran secondaire (backBtn) ;
+     - compte à rebours et anniversaires = pastille rouge tendre (le rouge plein reste au décor et aux erreurs) ;
+     - accueil : bonjour + sapin sur une ligne, pastilles dessous sur toute la largeur ;
+     - écrans d'entrée (prénom, code, premier code) centrés avec une illustration ;
+     - tout ce qui se déplie a le même chevron ; champs avec un vrai état « en cours de saisie ». */
+  :root{--shadow:0 1px 0 #ffffff0b inset,0 12px 26px -18px #000; --shadow-hi:0 18px 40px -18px #000; --chip-red:#ffb4bc}
+  :root[data-theme="light"]{--shadow:0 1px 2px #4a36150f,0 8px 22px -14px #4a361538; --shadow-hi:0 22px 44px -20px #4a361552; --chip-red:#9e1f2b}
+  :root[data-simple]{--shadow:none}
+  :where(.card,.person,.navrow,.occline,.here,.welc-opt,.filters button,.ltabs button:not(.add),.who .seg,.tabs.pc){box-shadow:var(--shadow)}
+  :where(main > .seg, .card .seg){box-shadow:none}
+  /* Retour */
+  .back{display:inline-flex; align-items:center; gap:2px; align-self:flex-start; min-height:44px; max-width:100%; padding:0 16px 0 8px; border-radius:999px; border:1px solid var(--line);
+    background:var(--surface); color:var(--ink); font:700 .95rem/1.15 var(--f-body); text-align:left; cursor:pointer; box-shadow:var(--shadow); -webkit-tap-highlight-color:transparent}
+  .back svg{width:22px; height:22px; flex:none; color:var(--main)}
+  .back span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  @media (hover:hover){ .back:hover{border-color:var(--main)} }
+  /* Au toucher : ce qu'on touche répond (rien si « réduire les animations ») */
+  @media (prefers-reduced-motion:no-preference){
+    .btn,.back,.person,.navrow,.prow,.occline,.filters button,.ltabs button,.tabs button{transition:transform .12s ease, background-color .15s, border-color .15s, box-shadow .15s, filter .15s}
+    .btn:not(:disabled):active,.back:active,.filters button:active,.ltabs button:active,.occline:active,.navrow:active{transform:scale(.97)}
+    .person:active{transform:scale(.98)}
+    .tabs button:active{transform:scale(.94)}
+  }
+  :where(.btn:not(.ghost,.danger,.g)){box-shadow:0 1px 0 #ffffff26 inset,0 8px 16px -12px #000a}
+  /* Liens : soulignés (on les reconnaît), mais fins */
+  .link{text-decoration-thickness:1.5px; text-underline-offset:.22em}
+  /* Champs : un vrai état « je tape ici » */
+  :is(input[type=text],input[type=password],input[type=url],input[type=email],input[type=search],input[type=number],input[type=date],input:not([type]),textarea,select):focus-visible{
+    outline:none; border-color:var(--main); box-shadow:0 0 0 3px color-mix(in srgb,var(--main) 28%,transparent)}
+  ::placeholder{color:color-mix(in srgb,var(--muted) 85%,transparent); opacity:1}
+  /* Accueil : bonjour + sapin, puis les pastilles sur toute la largeur */
+  .hello > div{gap:0}
+  .hello + .hrow{margin-top:-6px}
+  .days{display:inline-flex; align-items:center; min-height:40px; padding:0 14px; border:1px solid color-mix(in srgb,var(--red) 45%,transparent);
+    background:color-mix(in srgb,var(--red) 15%,var(--surface)); color:var(--chip-red); font-weight:700}
+  .hrow .here{min-height:40px}
+  .hrow .betapill{min-height:40px}
+  /* Volets (corbeille, déjà reçus, comptes supprimés…) : même chevron que partout */
+  details.card:not(.fold) > summary{list-style:none; font-weight:700; gap:12px}
+  details.card:not(.fold) > summary::-webkit-details-marker{display:none}
+  details.card:not(.fold) > summary::after{content:"▾"; display:grid; place-items:center; width:30px; height:30px; margin-left:auto; flex:none; border-radius:50%;
+    background:var(--soft); color:var(--main); font-size:1rem; line-height:1; transition:transform .15s}
+  details.card:not(.fold)[open] > summary::after{transform:rotate(180deg)}
+  /* Formulaires : précisions aussi aérées que le reste */
+  .prec[open]{gap:16px}
+  /* « J'offre » : prix et port payés côte à côte */
+  .paidrow{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px}
+  .paidrow label.paid{flex-direction:column; align-items:stretch; gap:4px; font-size:.9rem; font-weight:600}
+  .paidrow label.paid input{width:100%; min-height:48px}
+  .remind .row{gap:8px}
+  /* Messages en bas : posés, lisibles */
+  .toast{border-radius:16px; box-shadow:var(--shadow-hi); line-height:1.35}
+  /* Écrans d'entrée */
+  .entry{display:flex; flex-direction:column; gap:20px; width:100%; max-width:440px; margin:min(5vh,40px) auto 0}
+  .entry-hero{display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center}
+  .entry-hero .scene{display:block; width:128px; height:108px}
+  .entry-ico{font-size:3.4rem; line-height:1}
+  .entry-hero h1{font-size:clamp(2rem,9vw,2.6rem)}
+  .entry .welcome{margin:0; max-width:32ch; color:var(--muted)}
+  .entry > .card{padding:20px; gap:14px; border-radius:22px; box-shadow:var(--shadow-hi)}
+  .entry-foot{margin:0; text-align:center; color:var(--muted); font-size:.92rem}
+  .entry-note{padding:10px 14px; border-radius:12px; background:var(--soft); line-height:1.4}
+  .entry .card > .link{align-self:center}
+  .entry details > summary{justify-content:center; color:var(--main)}
+  .entry details[open] > p{color:var(--muted); text-align:center; line-height:1.45}
+  /* Liste : les réglages du haut (qui, quelle liste, ajouter) forment un seul bloc */
+  @media (max-width:899px){
+    main:is([data-r="liste"],[data-r="privee"]) > :is(.who + .ltabs,.ltabs + .listbar,.who + .listbar,.ltabs + h1){margin-top:-6px}
+  }
 </style>
 </head>
 <body>
-<main id="app"><p class="muted">Chargement…</p></main>
+<main id="app"><div class="loading" role="status"><span class="ld" aria-hidden="true">🎁</span><p>Un instant, j'ouvre les listes…</p></div></main>
 <div class="toast" id="toast" role="status"></div>
 <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
 <script>
@@ -1477,7 +1591,7 @@ const opened = new Set();                          // blocs dépliés, gardés o
 let danger = {key:"", step:0};                     // action sensible en cours de validation
 
 const MSG = {
-  denied:"Action impossible.", throttled:"Trop d'essais. Réessaie dans quelques minutes.",
+  denied:"Ce n'est pas possible. La page n'était peut-être plus à jour : recharge-la et réessaie.", throttled:"Trop d'essais. Réessaie dans quelques minutes.",
   locked:"Trop de codes faux : ce compte est bloqué un moment. Réessaie plus tard. Si c'est long, demande à Dorian de remettre ton code à zéro.",
   used:"Ce lien a déjà servi. Écris ton prénom pour te connecter.",
   taken:"Quelqu'un vient de prendre ce cadeau.", exists:"Ce nom ou cet identifiant existe déjà.",
@@ -1500,7 +1614,7 @@ async function post(path, body, ms = 20000){
   const d = await r.json().catch(()=>null);
   // 502, 503, 504 : le serveur fait une pause (maintenance, mise en ligne) ; la page continue avec sa copie (« Sans réseau »)
   const pause = r.status === 502 || r.status === 503 || r.status === 504;
-  if(!r.ok || !d) throw Object.assign(new Error(pause ? "Le site se met à jour. Réessaie dans une minute." : "Une erreur est survenue. Réessaie dans un instant."), {net:r.status >= 500, pause});
+  if(!r.ok || !d) throw Object.assign(new Error(pause ? "Le site se met à jour. Réessaie dans une minute." : "Ça n'a pas marché. Réessaie dans un instant."), {net:r.status >= 500, pause});
   return d;
 }
 /* ---------- Sans réseau ----------
@@ -1535,7 +1649,7 @@ async function rpc(fn, args){
     return JSON.parse(copy);
   }
   offline = false;
-  if(d.error) throw Object.assign(new Error(MSG[d.error] || "Une erreur est survenue."), {code:d.error});
+  if(d.error) throw Object.assign(new Error(MSG[d.error] || "Ça n'a pas marché. Réessaie dans un instant."), {code:d.error});
   if(cached) store.set(offKey(fn, args), JSON.stringify(d));
   return d;
 }
@@ -1552,7 +1666,7 @@ const eur = n => new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",
 const plural = n => n === 0 ? "liste vide" : n + (n > 1 ? " cadeaux" : " cadeau");
 // Liste des AUTRES seulement (jamais la sienne : règle 1)
 const freeText = n => n === 0 ? "tout est pris" : n > 1 ? n + " encore libres" : "1 encore libre";
-const errHtml = () => error ? `<p class="err" role="alert">${esc(error)}</p>` : "";
+const errHtml = () => error ? `<p class="err errbox" role="alert"><i aria-hidden="true">⚠️</i><span>${esc(error)}</span></p>` : "";
 const GIFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>';
 const picture = (u, cls = "", emoji = "") => `<div class="img ${cls}${!imgUrl(u) && emoji ? " emo" : ""}">${imgUrl(u) ? `<img src="${esc(u)}" alt="" loading="lazy" decoding="async">` : emoji ? `<span aria-hidden="true">${emoji}</span>` : GIFT}</div>`;
 const COLORS = ["#f2a9a9","#9fdcb4","#f6d58a","#a9d3f0","#e9bcd9","#cbe092","#f6c1a0","#a8dfe0"];
@@ -1885,17 +1999,22 @@ const ICONS = {
   home: icon('<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>'),
   list: icon('<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
   plus: icon('<path d="M12 5v14M5 12h14"/>'),
-  gift: icon('<path d="M3 8h18v4H3zM12 8v13M5 12v9h14v-9M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>')
+  gift: icon('<path d="M3 8h18v4H3zM12 8v13M5 12v9h14v-9M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>'),
+  back: icon('<path d="M15 5l-7 7 7 7"/>')
 };
 let toastTimer = null;
 // undo : numéro du cadeau qu'on vient de prendre (« Annuler » le libère), ou une fonction qui défait l'action ;
 // proposé pendant quelques secondes
 let toastUndo = null;
-function toast(text, undo){
+// kind "err" : message d'erreur (rouge, lu tout de suite par les lecteurs d'écran, reste 7 s). Les messages restent assez longtemps
+// pour être lus sans se presser (4 s ; 8 s avec « Annuler »).
+function toast(text, undo, kind){
   const el = document.getElementById("toast");
   toastUndo = typeof undo === "number" ? () => api("noel_release", {p_gift:undo}) : undo || null;
-  el.innerHTML = `<span>${esc(text)}</span>${toastUndo ? `<button type="button" data-undo>Annuler</button>` : ""}`;
-  clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ el.textContent = ""; toastUndo = null; }, toastUndo ? 8000 : 3000);
+  el.classList.toggle("bad", kind === "err");
+  el.setAttribute("role", kind === "err" ? "alert" : "status");
+  el.innerHTML = `${kind === "err" ? `<i aria-hidden="true">⚠️</i>` : ""}<span>${esc(text)}</span>${toastUndo ? `<button type="button" data-undo>Annuler</button>` : ""}`;
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ el.textContent = ""; el.classList.remove("bad"); toastUndo = null; }, kind === "err" ? 7000 : toastUndo ? 8000 : 4000);
 }
 document.getElementById("toast").addEventListener("click", e=>{
   const b = e.target.closest("[data-undo]"), fn = toastUndo; if(!b || !fn) return;
@@ -1925,6 +2044,10 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:27, date:"Décembre 2026", items:[
+    {e:"✨", t:"Un site plus facile", d:"Quand tu touches un bouton, une petite roue montre qu'il travaille. Si quelque chose ne marche pas, le message s'affiche en bas de l'écran, bien visible.", o:["👆", "✅", "🎁"]},
+    {e:"🧭", t:"Un site plus clair", d:"Le bouton pour revenir en arrière est toujours au même endroit, en haut à gauche. Les écrans sont plus aérés et plus faciles à lire.", o:["👈", "✨", "🎄"]},
+  ]},
   {n:26, date:"Décembre 2026", items:[
     {f:"listes", e:"🗂️", t:"Plusieurs listes", d:"En haut de « Ma liste », « + Liste » : Anniversaire, Noël, Mariage… Chez les autres, touche la personne et choisis la liste.", go:"", big:1, o:["🎂", "🎄", "🎁"]},
   ]},
@@ -2052,7 +2175,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 26;
+const NEWS_QUIET = 27;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -2443,36 +2566,40 @@ const total = shares => shares.reduce((n, x) => n + Number(x.amount), 0);
 const sharesHtml = (shares, price) => `<div class="shares"><b>${eur(total(shares))} réunis${price > 0 ? " sur environ " + eur(price) : ""}</b>${price > 0 ? `<span class="sbar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(total(shares) / price * 100))}%"></i></span>` : ""}
   <ul>${shares.map(x => `<li>${x.mine ? "Toi" : vb(x.name)} : ${eur(x.amount)}${x.buyer ? ` <small>· ${x.bought ? "a acheté" : "achète"}</small>` : x.settled ? ` <small>· ✓ réglé</small>` : ""}</li>`).join("")}</ul></div>`;
 const shareForm = (id, current) => `<form class="card" data-form="share" data-id="${id}">
-  <label>Combien veux-tu mettre ? (€)<input type="text" name="amount" inputmode="decimal" maxlength="9" required value="${current != null ? esc(String(current).replace(".", ",")) : ""}"></label>
+  <label>Combien veux-tu mettre ?<span class="money"><input type="text" name="amount" inputmode="decimal" maxlength="9" required placeholder="Ex. : 20" data-autofocus="share${id}" value="${current != null ? esc(String(current).replace(".", ",")) : ""}"><i aria-hidden="true">€</i></span></label>
+  <p class="muted">Ta part s'ajoute à celles des autres. ${list && list.member && !list.mine && !list.manage ? esc(list.member.name) + " ne le verra pas" : "La personne qui reçoit ne le verra pas"} : c'est la surprise.</p>
   <div class="row"><button class="btn">Valider</button><button type="button" class="btn ghost" data-confirm="">Annuler</button></div></form>`;
-const backBtn = (to, label) => `<button type="button" class="link back" data-go="${to}">← ${label}</button>`;
+// Retour : une pastille en haut à gauche de chaque écran secondaire (même place, même forme partout)
+const backBtn = (to, label) => `<button type="button" class="back" data-go="${to}">${ICONS.back}<span>${label}</span></button>`;
 
 /* ---------- Adresses : "" accueil, #liste/3, #offre, #profil, #ajouter, #modifier/12, #famille, #inv=…, #installation ---------- */
 const route = () => location.hash.replace(/^#\/?/, "");
 const go = h => { if(route() === h) show(); else location.hash = h; };
 
 /* ---------- Écrans sans connexion ---------- */
+// Écrans d'entrée (connexion, code, premier code) : centrés, une illustration, une seule chose à faire
+const entryHero = (title, sub = "") => `<div class="entry-hero">${NOEL ? SCENE : `<span class="entry-ico" aria-hidden="true">🎁</span>`}<h1>${title}</h1>${sub ? `<p class="welcome">${sub}</p>` : ""}</div>`;
+const SITE_T = NOEL ? "Listes de Noël" : SITE;
 function loginView(note){
-  return `<h1>${SITE}</h1>
-  <p class="welcome">Bienvenue ! Ici, chacun fait sa liste d'idées de cadeaux, et choisit en secret ce qu'il offre aux autres.</p>
+  return `<section class="entry">${entryHero(SITE_T, "Bienvenue ! Chacun fait sa liste d'idées de cadeaux, et choisit en secret ce qu'il offre aux autres.")}
   <form class="card" data-form="login">
-    ${note ? `<p>${esc(note)}</p>` : ""}
+    ${note ? `<p class="entry-note">${esc(note)}</p>` : ""}
     <label>Ton prénom<input type="text" name="login" autocomplete="username" autocapitalize="words" required maxlength="40" value="${esc(store.get("login"))}"></label>
     ${errHtml()}
     <button class="btn">Continuer</button>
-  </form>`;
+    <p class="entry-foot">Ensuite, ton code secret à 4 chiffres.</p>
+  </form></section>`;
 }
-const pinView = who => `<h1>${SITE}</h1>
+const pinView = who => `<section class="entry">${entryHero(`Bonjour ${esc(who.login)} !`)}
   <form class="card" data-form="pin">
-    <p>Bonjour <b>${esc(who.login)}</b> !</p>
     <input type="text" name="username" autocomplete="username" value="${esc(who.login)}" hidden>
     <label>Ton code à 4 chiffres<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label>
     ${errHtml()}
     <button class="btn">Entrer</button>
     <details data-k="forgot"${opened.has("forgot") ? " open" : ""}><summary>Code oublié ?</summary><p>Demande à Dorian de le réinitialiser. Ensuite, écris ton prénom ici : tu pourras choisir un nouveau code.</p></details>
     <button type="button" class="link" data-go="">Ce n'est pas moi</button>
-  </form>`;
-const activateView = who => `<h1>Bonjour ${esc(who.name)} !</h1>
+  </form></section>`;
+const activateView = who => `<section class="entry">${entryHero(`Bonjour ${esc(who.name)} !`)}
   <form class="card" data-form="activate">
     <p>Choisis ${who.reset && !who.first ? "un nouveau" : "un"} code secret à 4 chiffres. Il te sera demandé pour revenir.</p>
     <input type="text" name="username" autocomplete="username" value="${esc(who.login)}" hidden>
@@ -2481,7 +2608,7 @@ const activateView = who => `<h1>Bonjour ${esc(who.name)} !</h1>
     ${errHtml()}
     <button class="btn">C'est parti</button>
     ${who.reset ? `<button type="button" class="link" data-go="">Ce n'est pas moi</button>` : ""}
-  </form>`;
+  </form></section>`;
 const setupView = () => `<h1>Installation</h1>
   <form class="card" data-form="setup">
     <p>Pour la personne qui gère le site. La première fois, la liste actuelle devient la sienne. Plus tard, sert à retrouver son accès si elle a oublié son code.</p>
@@ -2554,8 +2681,8 @@ const personBtn = (m, kid, demo) => { const st = styleOf(m.id), n = birthIn(m.bi
     : !m.count && !kid ? `<span class="cap none">Pas encore d'idée</span>`
     // Occasion : sur la tuile seulement dans les 45 jours, en court (« 🏡 Crémaillère dans 17 j ») ; plus loin, elle est sur la liste
     : wlSoon(m.id) ? `<span class="cap occ">${esc(wlSoon(m.id))}</span>`
-    : occOk(m.occasion) && occIn(m.occasion) <= 45 ? `<span class="cap occ">${OCC[m.occasion.k][0]} ${esc(OCC[m.occasion.k][1])} ${(k => k <= 0 ? "aujourd'hui" : k === 1 ? "demain" : `dans ${k} j`)(occIn(m.occasion))}</span>`
-    : n != null && n <= 30 ? `<span class="cap bd">🎂 ${simpleMode ? (n === 0 ? "Anniversaire aujourd'hui" : n === 1 ? "Anniversaire demain" : `Anniversaire dans ${n} jours`) : n === 0 ? "Anniv. aujourd'hui" : n === 1 ? "Anniv. demain" : `Anniv. dans ${n} j`}</span>`
+    : occOk(m.occasion) && occIn(m.occasion) <= 45 ? `<span class="cap occ">${OCC[m.occasion.k][0]} ${esc(OCC[m.occasion.k][1])} ${(k => k <= 0 ? "aujourd'hui" : k === 1 ? "demain" : `dans ${k}\u00a0j`)(occIn(m.occasion))}</span>`
+    : n != null && n <= 30 ? `<span class="cap bd">🎂 ${simpleMode ? (n === 0 ? "Anniversaire aujourd'hui" : n === 1 ? "Anniversaire demain" : `Anniversaire dans ${n}\u00a0jours`) : n === 0 ? "Anniv. aujourd'hui" : n === 1 ? "Anniv. demain" : `Anniv. dans ${n}\u00a0j`}</span>`
     : kid ? `<span class="cap">Tu gères sa liste</span>`
     : !m.count ? `<span class="cap none">Pas encore d'idée</span>`
     // Ce qui reste à offrir (free, d'après noel_home) ; ancien serveur sans free : le total
@@ -2675,7 +2802,7 @@ function homeView(){
   // Ma liste a une occasion ouverte (crémaillère, mariage…) : un mot pour y ajouter des idées
   const myOcc = me.hasList !== false && occOk(me.occasion) ? `<button type="button" class="occline" data-go="ajouter"><span class="grow"><b>${esc(occLabel(me.occasion))}</b><small>Ajoute des idées pour l'occasion</small></span><span aria-hidden="true">›</span></button>` : "";
   if(here === null) hereSoon();
-  return `<div class="hello"><div><h1>${hi}</h1><div class="hrow">${top}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div></div>${SCENE}</div>
+  return `<div class="hello"><div><h1>${hi}</h1></div>${SCENE}</div><div class="hrow">${top}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div>
   ${errHtml()}
   ${feteHtml(people)}
   ${myOcc}
@@ -2777,7 +2904,8 @@ function offerView(){
   // À acheter par moi : ce que j'offre seul, et les cadeaux à plusieurs dont je m'occupe de l'achat
   const toBuy = o => o.amount == null || o.buyer;
   const solo = live.filter(toBuy), bought = solo.filter(o => o.bought).length;
-  const paidBox = o => simpleMode ? "" : `<label class="paid">Prix payé <input type="text" inputmode="decimal" maxlength="9" placeholder="facultatif" data-paid="${o.id}" value="${o.paid != null ? esc(priceText(o.paid)) : ""}"> €</label>${feat("frais-port") ? `<label class="paid">Port payé <input type="text" inputmode="decimal" maxlength="7" placeholder="facultatif" data-paidport="${o.id}" value="${esc(priceText(paidPortOf(o.id)))}"> €</label>` : ""}`;
+  // Prix et port payés : deux petits champs côte à côte, le signe € dans le champ (comme partout)
+  const paidBox = o => simpleMode ? "" : `<div class="paidrow"><label class="paid">Prix payé <span class="money"><input type="text" inputmode="decimal" maxlength="9" placeholder="facultatif" data-paid="${o.id}" value="${o.paid != null ? esc(priceText(o.paid)) : ""}"><i aria-hidden="true">€</i></span></label>${feat("frais-port") ? `<label class="paid">Port payé <span class="money"><input type="text" inputmode="decimal" maxlength="7" placeholder="facultatif" data-paidport="${o.id}" value="${esc(priceText(paidPortOf(o.id)))}"><i aria-hidden="true">€</i></span></label>` : ""}</div>`;
   const boughtBox = o => `<label class="check"><input type="checkbox" data-bought="${o.id}"${o.bought ? " checked" : ""}> C'est acheté</label>`;
   // À plusieurs : un seul acheteur ; les autres notent s'ils lui ont remboursé leur part
   const together = o => {
@@ -2805,14 +2933,14 @@ function offerView(){
     // Volet fermé : ce qui a bougé, dit tel quel (reçu et retiré ne sont pas des alertes)
     const alert = nb(o => o.changed && !gone(o), "cadeau modifié", "cadeaux modifiés"), info = [nb(o => o.received && !o.removed, "cadeau déjà reçu", "cadeaux déjà reçus"), nb(o => o.removed, "cadeau retiré", "cadeaux retirés")].filter(Boolean).join(" · ");
     const bits = [on.length > 1 ? on.length + " cadeaux" : on.length ? "1 cadeau" : "", money ? "environ " + eur(money) : "",
-      noPrice ? noPrice + " sans prix" : "", alone.length ? (done === alone.length ? "✓ tout acheté" : `${done} sur ${alone.length} acheté${done > 1 ? "s" : ""}`) : ""].filter(Boolean);
+      noPrice ? noPrice + " sans prix" : "", alone.length ? (done === alone.length ? "✓\u00a0tout\u00a0acheté" : `${done}\u00a0sur\u00a0${alone.length}\u00a0acheté${done > 1 ? "s" : ""}`) : ""].filter(Boolean);
     return `<details class="card fold" data-k="${esc(k)}"${opened.has(k) ? " open" : ""}><summary>${avatar(typeof key === "number" ? key : 0, name, "s")}
       <span class="grow"><b>${vb(name)}</b><small>${bits.join(" · ")}</small>${alert ? `<small class="err">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${feat("suivi") && gifts.some(o => !gone(o) && ["OutForDelivery", "AvailableForPickup"].includes((tracks[o.id] || {}).status)) ? `<small class="late">🚚 Un colis arrive</small>` : ""}</span></summary>
       ${gifts.map(card).join("")}</details>`;
   };
   // Rappel discret en bas : les personnes de mes groupes (et les listes que je gère) qui ont des idées et pour qui je n'ai encore rien pris
   const seen = new Set(), none = [...managed(), ...home.groups.flatMap(g => g.members)].filter(m => !seen.has(m.id) && seen.add(m.id) && m.count > 0 && !m.offered && m.free !== 0);
-  const reminder = none.length ? `<section class="card"><p class="muted">Rien encore pris pour :</p><div class="row">${none.map(m =>
+  const reminder = none.length ? `<section class="card remind"><p><b>Rien encore pris pour…</b></p><div class="row">${none.map(m =>
     `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}${esc(m.name)}</button>`).join("")}</div></section>` : "";
   return `<h1>Ce que j'offre</h1>
   ${errHtml()}
@@ -2820,7 +2948,7 @@ function offerView(){
     ${solo.length ? `<span class="sbar" role="img" aria-label="${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}"><i style="width:${Math.round(bought / solo.length * 100)}%"></i></span>` : ""}
     <p class="muted">Total à peu près : les prix que tu as payés, sinon ceux des listes, et tes participations.${unknown ? ` Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.` : ""}</p></section>` : ""}
   ${all.length ? [...people.filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o))), ...people.filter(k => !all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o)))].map(person).join("")
-    : `<section class="card"><p>Rien pour l'instant. Ouvre la liste de quelqu'un et touche « Je l'offre ».</p><button type="button" class="btn" data-go="">Voir les listes</button></section>`}
+    : `<section class="card emptyl"><span aria-hidden="true">🎁</span><b>Tu n'offres encore rien</b><span class="muted">Ouvre la liste de quelqu'un et touche « Je l'offre » : ce que tu choisis se range ici, avec le total et ce qu'il reste à acheter.</span><button type="button" class="btn" data-go="">Voir les listes</button></section>`}
   ${reminder}`;
 }
 
@@ -3039,25 +3167,27 @@ function giftHtml(g, mine, st, sel = -2){
   const tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
   const unlab = (v, w) => String(v).replace(new RegExp("^\\s*" + w + "\\s*:?\\s*", "i"), "") || String(v);   // « Couleur : rose » lu sur la page → « rose »
   const chips = [g.size ? "Taille : " + unlab(g.size, "taille") : "", g.color ? "Couleur : " + unlab(g.color, "couleur") : "", g.note, g.used && feat("seconde-main") ? "♻️ Seconde main bienvenue" : ""].filter(Boolean);
+  // Nom lu par les lecteurs d'écran : le bouton dit aussi de quel cadeau il s'agit (« Je l'offre : Pull en laine »)
+  const al = t => ` aria-label="${esc(t + " : " + String(g.title || "").slice(0, 80))}"`;
   let acts;
-  if(mine) acts = `<button type="button" class="btn ghost small" data-go="modifier/${g.id}">✏️ Modifier</button>`;
+  if(mine) acts = `<button type="button" class="btn ghost small" data-go="modifier/${g.id}"${al("Modifier")}>✏️ Modifier</button>`;
   else if(g.multi){
     const others = (g.givers || []).filter(x => !x.mine).map(x => x.name);
     const pf = feat("plusieurs-fois"), by = others.map(vb).join(", ") + (g.mine ? " et toi" : "");
     acts = `<p class="muted">${pf ? (others.length ? "🔁 Peut être offert plusieurs fois : déjà offert par " + by : "🔁 Peut être offert plusieurs fois : chacun offre le sien")
         : others.length ? "Offert par " + by : "👥 Plusieurs personnes peuvent l'offrir"}</p>`
       + (g.mine ? `<button type="button" class="btn ghost" data-release="${g.id}">Je ne l'offre plus</button>`
-        : `<button type="button" class="btn" data-take="${g.id}">${others.length ? (pf ? "J'en offre un aussi" : "Je l'offre aussi") : "Je l'offre"}</button>`);
+        : `<button type="button" class="btn" data-take="${g.id}"${al(others.length ? (pf ? "J'en offre un aussi" : "Je l'offre aussi") : "Je l'offre")}>${others.length ? (pf ? "J'en offre un aussi" : "Je l'offre aussi") : "Je l'offre"}</button>`);
   }
   else if(g.mine) acts = `<button type="button" class="btn ghost" data-go="offre">Voir dans J'offre</button><button type="button" class="btn ghost" data-release="${g.id}">Je ne l'offre plus</button>`;
   else if(g.taken) acts = `<p class="state">${g.by ? "Pris par " + vb(g.by) : "Déjà pris"}</p>`;
   else{
     const form = confirming === "s" + g.id;
-    acts = (shares.length ? sharesHtml(shares, g.price) : form ? "" : `<button type="button" class="btn" data-take="${g.id}">Je l'offre</button>`)
+    acts = (shares.length ? sharesHtml(shares, g.price) : form ? "" : `<button type="button" class="btn" data-take="${g.id}"${al("Je l'offre")}>Je l'offre</button>`)
       + (form ? shareForm(g.id, my && my.amount)
         // Mode simple : « Participer » seulement si une participation a déjà commencé (sinon : juste « Je l'offre »)
         : simpleMode && !shares.length ? ""
-        : `<button type="button" class="btn${shares.length && !my ? "" : " ghost"}" data-confirm="s${g.id}" title="Offrir à plusieurs : chacun met un montant">${my ? "Changer mon montant" : shares.length ? "Participer aussi" : "Participer"}</button>`)
+        : `<button type="button" class="btn${shares.length && !my ? "" : " ghost"}" data-confirm="s${g.id}" title="Offrir à plusieurs : chacun met un montant"${al(my ? "Changer mon montant" : shares.length ? "Participer aussi" : "Participer")}>${my ? "Changer mon montant" : shares.length ? "Participer aussi" : "Participer"}</button>`)
       + (my && !form ? `<button type="button" class="link" data-release="${g.id}">Retirer ma participation</button>` : "");
   }
   const byMe = !mine && g.mine;
@@ -3223,7 +3353,7 @@ function listView(over, sel){
   <div inert>${dvPal(st, au)}<div class="cvz" data-anc="cv">${coverHtml(st)}
   <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${st.ti ? esc(st.ti) : "La liste de " + esc(name)}</h1>${auraTitle(au)}${all.length ? `<span class="muted">${plural(all.length)}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}${voeuxHtml(st)}${stkAt(st, "cv")}</div>${postits(st, "cv")}
-  ${all.length ? body : `<p class="card">${esc(name)} n'a pas encore ajouté d'idées.</p>`}
+  ${all.length ? body : `<p class="card emptyl"><span aria-hidden="true">🎁</span><b>${esc(name)} n'a pas encore ajouté d'idées</b><span class="muted">Reviens un peu plus tard !</span></p>`}
   ${coverHtml(st, 1)}${signatureHtml(st)}${stickersHtml(st)}</div></div>`;
   return `${mine || over ? "" : backBtn("", "Les listes")}
   ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
@@ -3240,7 +3370,7 @@ function listView(over, sel){
   <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${title}</h1>${auraTitle(au)}${w ? `<span class="bday">${esc([mine ? "" : "De " + name, wlDays(w)].filter(Boolean).join(" · "))}</span>` : ""}${lg.length ? `<span class="muted">${plural(lg.length)}${!mine && !over && !prev ? ` · <b class="free">${freeText(lg.filter(g => (g.multi || !g.taken) && !g.mine).length)}</b>` : ""}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}
   ${voeuxHtml(st)}${stkAt(st, "cv", ssel)}</div>${postits(st, "cv", ssel)}
-  ${lg.length ? body + (offered.length ? `<section class="offerblock" aria-labelledby="ofh${id}"><h2 class="sec ofh" id="ofh${id}">Tu offres · ${offered.length}</h2><ul class="gifts">${offered.map(g => offerRowHtml(g, st, ssel)).join("")}</ul></section>` : "") + (done.length ? `<details class="donefold" data-k="done${id}"${opened.has("done" + id) ? " open" : ""}><summary><span aria-hidden="true">✓</span><span class="grow">Déjà pris · ${done.length}</span></summary><ul class="gifts">${done.map(g => miniHtml(g, st)).join("")}</ul></details>` : "") : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
+  ${lg.length ? body + (offered.length ? `<section class="offerblock" aria-labelledby="ofh${id}"><h2 class="sec ofh" id="ofh${id}">Tu offres · ${offered.length}</h2><ul class="gifts">${offered.map(g => offerRowHtml(g, st, ssel)).join("")}</ul></section>` : "") + (done.length ? `<details class="donefold" data-k="done${id}"${opened.has("done" + id) ? " open" : ""}><summary><span aria-hidden="true">✓</span><span class="grow">Déjà pris · ${done.length}</span></summary><ul class="gifts">${done.map(g => miniHtml(g, st)).join("")}</ul></details>` : "") : `<p class="card emptyl"><span aria-hidden="true">🎁</span><b>${mine ? "Ta liste est encore vide" : esc(name) + " n'a pas encore ajouté d'idées"}</b><span class="muted">${mine ? "Touche « Ajouter une idée » : un lien de magasin, ou juste un nom, ça suffit." : "Reviens un peu plus tard !"}</span></p>`}
   ${coverHtml(st, 1)}${signatureHtml(st)}
   ${stickersHtml(st, edit ? sel : -2)}
   </div>
@@ -3295,7 +3425,7 @@ function wlSoon(id){
   const w = listsOf(id).filter(x => x.date && occIn({d:x.date}) >= 0 && occIn({d:x.date}) <= 45).sort((a, b) => a.date.localeCompare(b.date))[0];
   if(!w) return "";
   const n = occIn({d:w.date});
-  return `${KINDS[w.kind][0]} ${w.title} ${n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `dans ${n} j`}`;
+  return `${KINDS[w.kind][0]} ${w.title} ${n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `dans ${n}\u00a0j`}`;
 }
 // Créer ou modifier une liste : sur place, sous les onglets
 function wlForm(id){
@@ -3756,6 +3886,8 @@ function whereHtml(d){
   return `<div class="when" role="radiogroup" aria-label="Où la mettre ?"><b>Où la mettre ?</b><div class="seg where">
     ${opt(0, mls.length ? "🎁 Principale" : other() ? "Sa liste" : "Ma liste")}${mls.map(w => opt(w.id, KINDS[w.kind][0] + " " + esc(w.title))).join("")}${pv ? opt("p", "🔒 En privé") : ""}</div></div>`;
 }
+// Libellé d'un champ qu'on peut laisser vide
+const optLbl = t => `<span>${t} <small class="opt">facultatif</small></span>`;
 function editView(){
   const back = backBtn(listBack(), draft.priv ? "Liste privée" : other() ? "Sa liste" : "Ma liste");
   const who = draft.id || draft.pid ? "" : whoSwitch(draft.owner || home.me.id, id => `data-who="${id}"`, "Sur quelle liste ?");
@@ -3772,7 +3904,7 @@ function editView(){
       ${reading ? `<div data-progress="capture"></div>` : `<label class="btn ghost">📷 Choisir une capture d'écran<input type="file" accept="image/*" data-capture hidden></label>`}</section>` : ""}`;
   const d = draft;
   const field = (name, label, max, ph, extra = "") => `<label>${label}<input type="text" name="${name}" maxlength="${max}" placeholder="${ph}" value="${esc(d[name])}"${extra}></label>`;
-  return `${back}<h1>${d.pid ? "Idée privée" : d.id ? "Modifier" : d.priv ? "Nouvelle idée privée" : "Nouveau cadeau"}${other() ? " · " + esc(other()) : ""}</h1>
+  return `${back}<h1>${d.pid ? "Idée privée" : d.id ? "Modifier ce cadeau" : d.priv ? "Nouvelle idée privée" : "Nouveau cadeau"}${other() ? " · " + esc(other()) : ""}</h1>
     ${who}
     ${d.id && list && (list.mine || list.manage) ? (confirming === "recu"
         ? `<div class="card state"><p>${other() ? esc(other()) + " l'a" : "Tu l'as"} déjà reçu ? Il quittera la liste et passera dans « Déjà reçus ».</p><div class="row"><button type="button" class="btn small" data-recu="${d.id}">Oui, déjà reçu</button><button type="button" class="btn ghost small" data-confirm="">Non</button></div></div>`
@@ -3790,13 +3922,13 @@ function editView(){
       <div data-picks>${picksHtml(d)}</div>
       <label data-linkbox${opened.has("photo") ? "" : " hidden"}>Adresse de l'image<input type="url" name="image" maxlength="2000" placeholder="https://…" value="${esc(d.image)}"></label>
       <p class="muted" data-photomsg role="status" hidden></p>
-      ${feat("cadrage") ? `<button type="button" class="link" data-recrop${imgUrl(d.image) ? "" : " hidden"}>✂️ Recadrer la photo</button> ` : ""}<button type="button" class="link" data-nophoto${imgUrl(d.image) ? "" : " hidden"}>Retirer la photo</button>
+      <div class="phacts">${feat("cadrage") ? `<button type="button" class="link" data-recrop${imgUrl(d.image) ? "" : " hidden"}>✂️ Recadrer la photo</button> ` : ""}<button type="button" class="link" data-nophoto${imgUrl(d.image) ? "" : " hidden"}>Retirer la photo</button></div>
       ${captureOn ? `<label class="btn ghost" data-capbox${imgUrl(d.image) ? " hidden" : ""}>📷 Pas de photo ? Ajoute une capture de la page<input type="file" accept="image/*" data-capture2 hidden></label>
       <p class="muted" data-capmsg hidden></p><div data-progress="capture"></div>` : ""}
       ${field("title", "Nom", 120, "Ex. : pull en laine", " required")}
-      ${field("price", "Prix à peu près (€)", 12, "Ex. : 25", ' inputmode="decimal"')}
-      ${feat("frais-port") && (!simpleMode || d.port) ? `<label>Frais de port (€) <span class="muted">facultatif</span><input type="text" name="port" inputmode="decimal" maxlength="7" placeholder="Ex. : 4,90 (0 si gratuit)" value="${esc(d.port || "")}"></label>` : ""}
-      <label>Lien du produit<input type="url" name="url" maxlength="2000" placeholder="https://…" value="${esc(d.url)}"></label>
+      ${field("price", optLbl("Prix à peu près (€)"), 12, "Ex. : 25", ' inputmode="decimal"')}
+      ${feat("frais-port") && (!simpleMode || d.port) ? `<label>${optLbl("Frais de port (€)")}<input type="text" name="port" inputmode="decimal" maxlength="7" placeholder="Ex. : 4,90 (0 si gratuit)" value="${esc(d.port || "")}"></label>` : ""}
+      <label>${optLbl("Lien du produit")}<input type="url" name="url" maxlength="2000" placeholder="https://…" value="${esc(d.url)}"></label>
       ${!d.priv && occOk(occOf(d.owner || home.me.id)) ? `<div class="when" role="radiogroup" aria-label="Pour quand ?"><b>Pour quand ?</b><div class="seg two">
         <label><input type="radio" name="when" value="0"${d.occ ? "" : " checked"}>${NOEL ? "🎄 Noël" : "Toute l'année"}</label>
         <label><input type="radio" name="when" value="1"${d.occ ? " checked" : ""}>${(o => esc(OCC[o.k][0] + " " + occName(o).charAt(0).toUpperCase() + occName(o).slice(1)))(occOf(d.owner || home.me.id))}</label></div></div>` : ""}
@@ -3812,10 +3944,11 @@ function editView(){
       ${simpleMode || d.priv ? "" : decoCard()}
       ${errHtml()}
       <button class="btn savebtn">${d.priv ? "🔒 Garder en privé" : "Enregistrer"}</button>
-      ${d.pid ? (confirming === "priv" ? `<p>Retirer cette idée privée ? Elle restera dans la corbeille.</p><div class="row"><button type="button" class="btn danger" data-premove="${d.pid}" data-v="1">Oui, retirer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
+      ${d.pid || d.id ? `<div class="dzone">` : ""}${d.pid ? (confirming === "priv" ? `<p>Retirer cette idée privée ? Elle restera dans la corbeille.</p><div class="row"><button type="button" class="btn danger" data-premove="${d.pid}" data-v="1">Oui, retirer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
         : `<button type="button" class="btn danger" data-confirm="priv">Retirer</button>`) : ""}
       ${d.id ? (confirming === "gift" ? `<p>Retirer ce cadeau de ${other() ? "la liste de " + esc(other()) : "ta liste"} ? Il restera dans la corbeille.</p><div class="row"><button type="button" class="btn danger" data-delyes="${d.id}">Oui, retirer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
         : `<button type="button" class="btn danger" data-confirm="gift">Retirer de ${other() ? "sa" : "ma"} liste</button>`) : ""}
+      ${d.pid || d.id ? `${confirming === "gift" || confirming === "priv" ? "" : `<p class="muted">${d.pid ? "Elle ira dans la corbeille : tu pourras la remettre." : "Il ira dans la corbeille : tu pourras le remettre."}</p>`}</div>` : ""}
     </form>`;
 }
 /* ---------- Idée proche déjà sur la liste : prévient, ne bloque jamais ---------- */
@@ -4789,8 +4922,9 @@ const lastReply = l => (l || []).reduce((m, x) => x.replied && x.replied > m ? x
 const newReply = () => !!mySuggs && lastReply(mySuggs) > (store.get("rep") || "");
 const dateFr = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || ""); return m ? `${+m[3]} ${MOIS[+m[2] - 1]} ${m[1]}` : ""; };
 const codeView = () => `${backBtn("profil", "Profil")}<h1>Changer mon code</h1>
-  <form class="card" data-form="code">${pinInput("old", "Code actuel")}${pinInput("pin", "Nouveau code")}${pinInput("pin2", "Nouveau code, encore une fois")}
-    ${errHtml()}<button class="btn">Changer</button></form>`;
+  <form class="card" data-form="code"><p class="muted">Ton code a 4 chiffres : choisis-en un facile à retenir pour toi, et garde-le secret.</p>
+    ${pinInput("old", "Code actuel")}${pinInput("pin", "Nouveau code")}${pinInput("pin2", "Nouveau code, encore une fois")}
+    ${errHtml()}<button class="btn">Changer mon code</button></form>`;
 
 /* ---------- Actions sensibles : 3 validations, la dernière en restant appuyé 5 secondes ---------- */
 const HOLD_MS = 5000;
@@ -4933,16 +5067,15 @@ function personView(m){
   <section class="card"><h2>Groupes</h2>
     <div class="pills">${admin.groups.map(g => pill(esc(g.name), `data-adm="group" data-id="${m.id}" value="${g.id}"`, m.groups.includes(g.id))).join("")}</div>
     ${m.groups.length ? "" : `<p class="err">Sans groupe : ne voit personne, et personne ne voit sa liste.</p>`}</section>
-  <section class="card"><h2>Sa liste</h2>
-    <label class="check"><input type="checkbox" data-adm="hasList" data-id="${m.id}"${vw.hasList ? " checked" : ""}> A sa propre liste</label>
-    ${vw.hasList ? "" : `<p class="muted">Sans liste : peut seulement offrir.</p>`}</section>
-  ${child ? "" : `<section class="card"><h2>Affichage</h2>
-    ${feat("simple") ? `<label class="check"><input type="checkbox" data-adm="simple" data-id="${m.id}"${vw.simple ? " checked" : ""}> 👓 Mode simple</label>` : ""}
-    <p class="muted">Gros boutons bien lisibles, sans décorations. ${n} pourra le changer dans son profil.</p></section>`}
-  ${vw.hasList && feat("occasions") && !featsOn.has("listes") ? occasionCard(m, vw) : ""}
   ${vw.hasList ? (viewers.length ? whoSees : "") : ""}
   ${whatSees}
   ${childBox}
+  <section class="card"><h2>Réglages</h2>
+    <label class="check"><input type="checkbox" data-adm="hasList" data-id="${m.id}"${vw.hasList ? " checked" : ""}> A sa propre liste</label>
+    ${vw.hasList ? "" : `<p class="muted">Sans liste : peut seulement offrir.</p>`}
+    ${child ? "" : `${feat("simple") ? `<label class="check"><input type="checkbox" data-adm="simple" data-id="${m.id}"${vw.simple ? " checked" : ""}> 👓 Mode simple</label>` : ""}
+    <p class="muted">Mode simple : gros boutons bien lisibles, sans décorations. ${n} pourra le changer dans son profil.</p>`}</section>
+  ${vw.hasList && feat("occasions") && !featsOn.has("listes") ? occasionCard(m, vw) : ""}
   <section class="card"><h2>Connexion</h2>${access}</section>
   ${m.admin ? "" : dangerBox("mdel:" + m.id, {cls:"link danger-link", label:"Supprimer ce compte", question:`Supprimer le compte de ${n} ?`,
       effect:`${n} ne pourra plus se connecter. Sa liste est gardée et le compte pourra être restauré. Ce que ${n} offrait redevient libre.`, hold:"Maintenir pour supprimer"})}`;
@@ -5061,6 +5194,7 @@ function scrollsOf(root){
 }
 // Dernière position de chaque zone, par écran : retrouvée même si la zone a disparu un moment (outils d'un sticker à la place du tiroir)
 let scrollMem = {}, scrollAt = "";
+let afKey = "";   // champ déjà mis en main par data-autofocus (une seule fois par ouverture, jamais à chaque rafraîchissement)
 function paint(html){
   musicSync();
   if(html === lastHtml) return;
@@ -5068,6 +5202,10 @@ function paint(html){
   if(at !== scrollAt){ scrollMem = {}; scrollAt = at; }
   else for(const [k, el] of Object.entries(scrollsOf(app))) scrollMem[k] = [el.scrollLeft, el.scrollTop];
   lastHtml = html; app.innerHTML = html;
+  // Un petit formulaire qui vient de s'ouvrir (montant d'une participation…) : le curseur y va tout seul
+  const af = app.querySelector("[data-autofocus]");
+  if(af && af.dataset.autofocus !== afKey){ afKey = af.dataset.autofocus; af.focus({preventScroll:true}); af.scrollIntoView({block:"center", behavior:"auto"}); }
+  else if(!af) afKey = "";
   for(const [k, el] of Object.entries(scrollsOf(app))){ const m = scrollMem[k]; if(m){ el.scrollLeft = m[0]; el.scrollTop = m[1]; } }
   syncBg();
   if(legWant) legRun();
@@ -5094,6 +5232,9 @@ function toLogin(note){ if(token && here) herePing(true); here = null; hereClose
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
+  // Le message d'erreur de l'écran est souvent en haut, ou absent : si on ne le voit pas d'où l'on a touché, il s'affiche aussi en bas
+  const el = app.querySelector('.err[role="alert"]'), r = el && el.getBoundingClientRect();
+  if(!r || r.bottom < 0 || r.top > innerHeight - 80) toast(e.message, null, "err");
 }
 let pre = null;   // écran avant connexion : {kind:"activate"|"setup", …}
 function render(){
@@ -5101,7 +5242,8 @@ function render(){
   if(pre) return paint(pre.kind === "setup" ? setupView() : pre.kind === "pin" ? pinView(pre) : activateView(pre));
   if(!token) return paint(loginView());
   const r = route();
-  if(!home) return paint(error ? errHtml() + `<button type="button" class="btn" data-retry>Réessayer</button>` : `<p class="muted">Chargement…</p>`);
+  if(!home) return paint(error ? `<section class="loading"><span class="ld still" aria-hidden="true">📡</span><h1>Les listes ne s'ouvrent pas</h1>${errHtml()}<p class="muted">Tes listes ne sont pas perdues : vérifie la connexion (Wi-Fi ou réseau), puis réessaie.</p><button type="button" class="btn" data-retry>Réessayer</button></section>`
+    : `<div class="loading" role="status"><span class="ld" aria-hidden="true">🎁</span><p>Un instant, j'ouvre les listes…</p></div>`);
   trailOn = false;                          // listView le remet sur la liste du créateur
   if(asMode && !home.me.admin) setAs("");
   app.dataset.r = r.split("/")[0] || "accueil";   // mise en page de l'écran sur ordinateur (CSS main[data-r])
@@ -5444,14 +5586,20 @@ async function show(){
   }
 }
 // Exécute une action puis recharge l'écran
+// Dernier bouton touché (ou bouton d'envoi du formulaire) : pendant une action, c'est lui qui montre qu'il travaille
+let tapped = null;
+app.addEventListener("click", e => { tapped = e.target.closest("button, .btn"); }, true);
+app.addEventListener("submit", e => { tapped = e.submitter || e.target.querySelector("button:not([type=button])"); }, true);
 async function run(fn, done, undo){
   if(busy) return;
   busy = true; error = ""; app.classList.add("busy");
+  const b = tapped && tapped.isConnected && app.contains(tapped) ? tapped : null; tapped = null;
+  if(b){ b.classList.add("working"); b.setAttribute("aria-busy", "true"); }
   try{ await fn(); confirming = ""; if(token && !pre) await load(); render(); if(done) toast(done, undo); }
   catch(e){
     if(e.code === "taken" || e.code === "shared"){ confirming = ""; await load().catch(()=>{}); }
     fail(e);
-  }finally{ busy = false; app.classList.remove("busy"); }
+  }finally{ busy = false; app.classList.remove("busy"); if(b){ b.classList.remove("working"); b.removeAttribute("aria-busy"); } }
 }
 async function signedIn(t){
   token = t; tracks = {}; store.set("session", t); store.del("c"); store.del("is_owner"); offClear(); offline = false;
