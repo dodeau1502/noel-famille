@@ -829,6 +829,17 @@
 
   /* Ma liste : ajouter et décorer sur une ligne ; la surprise en petit */
   .listbar{display:flex; gap:10px}
+  /* Liste privée : interrupteur « Ma liste / Privée », puis les mêmes cartes que la liste */
+  .ltabs{display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding:2px; flex:none}
+  .ltabs::-webkit-scrollbar{display:none}
+  .ltabs button{flex:none; min-height:44px; padding:0 14px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink); font-weight:700; white-space:nowrap; cursor:pointer}
+  .ltabs button[aria-pressed="true"]{background:var(--main); border-color:var(--main); color:var(--main-ink)}
+  .ltabs button.add{border-style:dashed; color:var(--muted)}
+  .seg.where{display:flex; flex-wrap:wrap}
+  .seg.where label{flex:1 1 auto; padding:0 12px}
+  .privacts{flex-direction:row !important; flex-wrap:wrap}
+  .privacts .btn{flex:1 1 auto; width:auto}
+  .privacts p{flex:1 1 100%}
   .listbar svg{width:20px; height:20px}
   .listbar .btn{width:auto}
   .listbar .btn:first-child{flex:1}
@@ -1220,6 +1231,7 @@
   .tri-x{flex:none; width:48px; border-radius:14px; border:1.5px solid var(--line); background:var(--surface); color:var(--muted); font-size:1.1rem; cursor:pointer}
   /* « Depuis ta dernière visite » : une ligne par chose, toute la ligne se touche */
   .wn-rows{gap:8px}
+  .wn-row .grow{display:flex; flex-direction:column; min-width:0}
   .wn-row{display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:8px 12px; background:var(--surface); border:1px solid var(--line); border-radius:16px; color:var(--ink); font:inherit; text-align:left; cursor:pointer}
   .wn-row .wn-ico{width:40px; height:40px; border-radius:12px; font-size:1.35rem}
   .wn-row b{font-size:1rem; line-height:1.25}
@@ -1312,6 +1324,9 @@
     main[data-r="liste"] > .bravo,main[data-r="liste"] > .gestlink,main[data-r="liste"] > .btn.ghost{flex:0 1 auto; align-self:center; margin:0 auto}
     main[data-r="liste"] > details.card,main[data-r="liste"] > .hint,main[data-r="liste"] > .listsum{max-width:760px; margin-left:auto; margin-right:auto}
     main[data-r="liste"] > .tribar{max-width:760px}
+    main[data-r="privee"]{max-width:var(--pcw)}
+    main[data-r="liste"] > .ltabs{flex:1 1 100%}
+    main[data-r="privee"] > .ltabs,main[data-r="privee"] > .who,main[data-r="privee"] > .listbar{width:100%; max-width:420px}
     main[data-r="liste"] > .askbox{flex:1 1 100%}
     main[data-r="liste"] > .rx{flex:1 1 100%; max-width:520px; margin-left:auto; margin-right:auto}
     main[data-r="accueil"] > .askbar{max-width:720px}
@@ -1504,7 +1519,9 @@ const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_tha
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
   "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove",
-  "noel_messages", "noel_message_send", "noel_message_remove"]);
+  "noel_messages", "noel_message_send", "noel_message_remove",
+  "noel_private", "noel_private_save", "noel_private_remove", "noel_private_move",
+  "noel_wishlists", "noel_wishlist_save", "noel_wishlist_remove", "noel_gift_wishlist"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -1657,6 +1674,8 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"listes", e:"🗂️", t:"Plusieurs listes (Anniversaire, Noël…) : on touche une personne et on choisit. Elles remplacent les occasions"},
+  {k:"privee", e:"🔒", t:"Une liste privée : garder ses envies pour soi, puis les passer sur sa liste (en haut de « Ma liste »)"},
   {k:"sons", e:"🔊", t:"Choisir un effet sonore (boutons à sons) pour « Mon merci », à la place de sa voix (avec « Mon merci » activé)"},
   {k:"cadenas", e:"🔒", t:"Figer un sticker pour ne plus le déplacer sans faire exprès (dans « Décorer »)"},
   {k:"frais-port", e:"📮", t:"Indiquer les frais de port d'un cadeau, et le port payé dans « J'offre »"},
@@ -1906,6 +1925,12 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:26, date:"Décembre 2026", items:[
+    {f:"listes", e:"🗂️", t:"Plusieurs listes", d:"En haut de « Ma liste », « + Liste » : Anniversaire, Noël, Mariage… Chez les autres, touche la personne et choisis la liste.", go:"", big:1, o:["🎂", "🎄", "🎁"]},
+  ]},
+  {n:25, date:"Décembre 2026", items:[
+    {f:"privee", e:"🔒", t:"Ta liste privée", d:"En haut de « Ma liste », « Privée » : note tout ce qui te fait envie, personne ne le voit. Quand tu es sûr, « Mettre sur ma liste ».", go:"privee", who:"list", big:1, o:["💭", "🔒", "🎁"]},
+  ]},
   {n:24, date:"Décembre 2026", items:[
     {f:"sons", e:"🔊", t:"Un effet sonore pour dire merci", d:"Dans Profil, « Mon merci » : au lieu de ta voix, cherche un effet sonore (rire, bravo…) ou prends un son de ton téléphone. La personne qui prend un cadeau l'entend.", go:"merci", who:"list", o:["🔊", "🔔", "🎺"]},
   ]},
@@ -2027,7 +2052,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 24;
+const NEWS_QUIET = 26;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -2488,7 +2513,8 @@ const nth = d => d === 1 ? "1er" : d;
 const birthWhen = b => { const n = birthIn(b); return n === 0 ? "aujourd'hui" : n === 1 ? "demain" : n <= 30 ? `dans ${n} jours` : `le ${nth(b[1])} ${MOIS[b[0] - 1]}`; };
 // Occasions spéciales ouvertes par l'administrateur sur une liste (migration 2026-12-25-noel-occasions) : {k, d, t} de noel_home / noel_list
 const OCC = {naissance:["🍼", "Naissance"], cremaillere:["🏡", "Crémaillère"], mariage:["💍", "Mariage"], diplome:["🎓", "Diplôme"], fete:["🎉", "Fête"]};
-const occOk = o => !!(o && feat("occasions") && OCC[o.k] && /^\d{4}-\d{2}-\d{2}$/.test(o.d || ""));
+const occValid = o => !!(o && OCC[o.k] && /^\d{4}-\d{2}-\d{2}$/.test(o.d || ""));
+const occOk = o => feat("occasions") && !feat("listes") && occValid(o);
 const occName = o => o.t || OCC[o.k][1];
 const occIn = o => { const t = new Date(); return Math.round((isoDay(o.d) - new Date(t.getFullYear(), t.getMonth(), t.getDate())) / 864e5); };
 const occLabel = o => `${OCC[o.k][0]} ${occName(o)} ${dayText(o.d)}`;
@@ -2527,6 +2553,7 @@ const personBtn = (m, kid, demo) => { const st = styleOf(m.id), n = birthIn(m.bi
   const cap = news[m.id] ? `<span class="cap new">${simpleMode ? "" : "● "}${news[m.id] > 1 ? news[m.id] + " nouvelles idées" : "1 nouvelle idée"}</span>`
     : !m.count && !kid ? `<span class="cap none">Pas encore d'idée</span>`
     // Occasion : sur la tuile seulement dans les 45 jours, en court (« 🏡 Crémaillère dans 17 j ») ; plus loin, elle est sur la liste
+    : wlSoon(m.id) ? `<span class="cap occ">${esc(wlSoon(m.id))}</span>`
     : occOk(m.occasion) && occIn(m.occasion) <= 45 ? `<span class="cap occ">${OCC[m.occasion.k][0]} ${esc(OCC[m.occasion.k][1])} ${(k => k <= 0 ? "aujourd'hui" : k === 1 ? "demain" : `dans ${k} j`)(occIn(m.occasion))}</span>`
     : n != null && n <= 30 ? `<span class="cap bd">🎂 ${simpleMode ? (n === 0 ? "Anniversaire aujourd'hui" : n === 1 ? "Anniversaire demain" : `Anniversaire dans ${n} jours`) : n === 0 ? "Anniv. aujourd'hui" : n === 1 ? "Anniv. demain" : `Anniv. dans ${n} j`}</span>`
     : kid ? `<span class="cap">Tu gères sa liste</span>`
@@ -2594,19 +2621,21 @@ const occOf = id => id === home.me.id ? home.me.occasion : list && list.member.i
 const shipOk = v => Array.isArray(v) && v.length === 2 && v.every(n => Number.isInteger(n) && n >= 0 && n <= 60) && v[0] <= v[1] ? v : null;
 const shipText = v => v[0] === v[1] ? `environ ${v[0]} jour${v[0] > 1 ? "s" : ""}` : `entre ${v[0]} et ${v[1]} jours`;
 // Prochaine date pour laquelle le cadeau doit être là : Noël, l'anniversaire ou l'occasion de la personne, dans les 60 jours
-function dueOf(ownerId){
+function dueOf(ownerId, giftId){
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
   let x = new Date(today.getFullYear(), 11, 25); if(x < today) x = new Date(today.getFullYear() + 1, 11, 25);
   out.push([Math.round((x - today) / 864e5), "Noël"]);
   const m = [...managed(), ...home.groups.flatMap(g => g.members)].find(p => p.id === ownerId) || {};
   const b = birthIn(m.birth); if(b != null) out.push([b, "son anniversaire"]);
   if(occOk(m.occasion)){ const n = Math.round((isoDay(m.occasion.d) - today) / 864e5); if(n >= 0) out.push([n, occName(m.occasion)]); }
+  const w = feat("listes") && wlById(wlOf(giftId));
+  if(w && w.date){ const n = occIn({d:w.date}); if(n >= 0) out.push([n, w.title]); }
   return out.filter(([n]) => n <= 60).sort((a, b) => a[0] - b[0])[0] || null;
 }
 // Pas encore acheté et la livraison risque d'arriver trop tard (ou pris depuis 10 jours sans date en vue)
 function lateOf(o){
   const v = feat("livraison") && shipOk(o.ship); if(!v || o.bought || o.removed || o.received || (o.amount != null && !o.buyer)) return null;
-  const due = dueOf(o.ownerId);
+  const due = dueOf(o.ownerId, o.id);
   if(due) return due[0] <= v[1] + 3 ? due : null;
   return o.at && (Date.now() - isoDay(o.at)) / 864e5 >= 10 ? [null, ""] : null;
 }
@@ -2981,7 +3010,8 @@ function tabsHtml(){
   // Sans liste à soi, « Sa liste » et « Ajouter » mènent à la première liste gérée
   const noList = me.hasList === false, kid = managed()[0];
   const mineTo = noList ? kid && "liste/" + kid.id : own;
-  const isMine = r === own || managed().some(m => r === "liste/" + m.id);
+  const base = r.split("/").slice(0, 2).join("/");
+  const isMine = base === own || r.split("/")[0] === "privee" || managed().some(m => base === "liste/" + m.id);
   const isBook = r.split("/")[0] === "livre";   // le livre des cadeaux : celui de ma liste (ou d'une liste gérée)
   const here = pc ? (r.startsWith("ajouter") ? r : "·") : r === "offre" ? "offre" : isMine || isBook ? mineTo : ["profil","code","famille","idee","ecran","aide","beta","createur","merci"].includes(r.split("/")[0]) ? "profil" : r === "" || r.startsWith("liste/") ? "" : "·";
   const tab = (to, label, pic, extra = "", cls = "") => `<button type="button"${cls ? ` class="${cls}"` : ""} data-go="${to}"${here === to ? ' aria-current="page"' : ""}${cls === "me" ? ` aria-label="${label}"` : ""}>${pic}<span>${label}</span>${extra}</button>`;
@@ -3143,18 +3173,20 @@ function playEffect(k){ if(k.startsWith("dv-")) return divine(k.slice(3)); k ===
 // depuis le haut, ils doivent tomber au même endroit pour tout le monde.
 // Total de sa liste (6 décembre 2026, demande de Dorian) : somme des prix indiqués, et part des « ★ Très envie ».
 // Sur sa liste ou une liste gérée seulement, hors du cadre décoré. Ne dépend que des idées elles-mêmes, jamais des réservations (règle 1).
-function sumHtml(mine){
+function sumHtml(mine, gl = list.gifts){
   if(!feat("total")) return "";
-  const p = list.gifts.filter(g => g.price > 0), top = p.filter(g => g.top), none = list.gifts.length - p.length;
+  const p = gl.filter(g => g.price > 0), top = p.filter(g => g.top), none = gl.length - p.length;
   if(!p.length) return "";
-  const port = list.gifts.reduce((n, g) => n + (portOf(g.id) || 0), 0);
+  const port = gl.reduce((n, g) => n + (portOf(g.id) || 0), 0);
   const sum = a => a.reduce((n, g) => n + +g.price, 0), r = n => eur(Math.round(n * 100) / 100);
   return `<p class="listsum"><span><span aria-hidden="true">💶\u00a0</span>${mine ? "Ta liste" : "Sa liste"} : <b>${r(sum(p))}</b> en tout</span>${port > 0 ? `<span>+ <b>${r(port)}</b> de frais de port</span>` : ""}${top.length ? `<span>dont <b>${r(sum(top))}</b> en ★ très envie</span>` : ""}${none ? `<small>${none > 1 ? none + " idées sans prix" : "1 idée sans prix"}</small>` : ""}</p>`;
 }
 function listView(over, sel){
   // prev : « Ce que voit ma famille ». Les cadeaux y sont tous montrés libres : la personne ne sait rien des réservations, l'aperçu non plus.
   const prev = famView && (list.mine || list.manage) && sel === undefined;
-  const all = prev ? list.gifts.map(g => ({...g, taken:false, mine:false, by:"", shares:[], givers:[]})) : list.gifts;
+  // Plusieurs listes : seulement les idées de la liste ouverte (l'éditeur montre tout)
+  const cur = over ? 0 : wlCur(), w = wlById(cur), lg = over || !listsOf(list.member.id).length ? list.gifts : list.gifts.filter(g => wlOf(g.id) === cur);
+  const all = prev ? lg.map(g => ({...g, taken:false, mine:false, by:"", shares:[], givers:[]})) : lg;
   const mine = list.mine && !prev, name = list.member.name, manage = !!list.manage && !prev, id = list.member.id, edit = over && sel !== undefined;
   // Liste d'un autre : les cadeaux pris vont tout en bas, sans tri par « Très envie » (qui ne compte que pour ceux encore libres).
   // Jamais sur sa propre liste : l'ordre y trahirait la surprise.
@@ -3184,7 +3216,7 @@ function listView(over, sel){
     : k ? h2(k, "sec", esc(k)) : secs[0] && secs[0].k === OK_ ? h2(k, "sec", "Les autres idées") : "";
   const body = secs.filter(x => x.items.length).map(x => `${head(x.k)}<ul class="gifts">${x.items.map(g => postits(st, "g" + g.id, ssel, "li") + giftHtml(g, mine, st, ssel)).join("")}</ul>`).join("");
   // Avec des stickers (ou dans l'éditeur), le titre est le même pour tous (« La liste de Joh », pas « Ma liste ») : sinon un sticker posé à côté tombe dessus chez les autres
-  const title = st.ti ? esc(st.ti) : mine && !over && !(st.s && st.s.length) ? "Ma liste" : "La liste de " + esc(name);
+  const title = w ? `${KINDS[w.kind][0]} ${esc(w.title)}` : st.ti ? esc(st.ti) : mine && !over && !(st.s && st.s.length) ? "Ma liste" : "La liste de " + esc(name);
   const copy = !over && !mine && home.me.hasList !== false && (st.c || st.k || st.f || st.s.length || st.p || st.fm || st.ds) ? `<button type="button" class="link" data-copy="${id}">🎨 Prendre ce style pour ma liste</button>` : "";
   if(prev && !over) return `<div class="fambar"><span>👀 <b>Ce que voit ta famille</b></span>${st.ou ? `<button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}<button type="button" class="btn small" data-famview>Revenir</button></div>
   <p class="muted famnote">Toi, tu ne vois pas ce qui est pris : surprise !</p>
@@ -3195,19 +3227,20 @@ function listView(over, sel){
   ${coverHtml(st, 1)}${signatureHtml(st)}${stickersHtml(st)}</div></div>`;
   return `${mine || over ? "" : backBtn("", "Les listes")}
   ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
+  ${over ? "" : listTabs(id, cur) + wlForm(id)}
   ${mine && !over ? `<div class="listbar"><button type="button" class="btn" data-go="ajouter">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost small" data-go="style">🎨 Décorer</button>` : ""}</div>` : canStyle ? `<button type="button" class="btn ghost" data-go="style/${id}">🎨 Décorer cette liste</button>` : ""}
   ${manage && !over ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
-  ${over ? "" : triBar()}
+  ${over || cur ? "" : triBar()}
   ${over ? "" : askBar()}
   ${over ? "" : cmtBar()}
   ${!mine && !over && (admOn() || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${over ? "" : errHtml()}
   ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? (feat("accroches") ? "edit" : "edit fixe") : "")}
   <div class="cvz" data-anc="cv">${coverHtml(st)}
-  <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${title}</h1>${auraTitle(au)}${list.gifts.length ? `<span class="muted">${plural(list.gifts.length)}${!mine && !over && !prev ? ` · <b class="free">${freeText(list.gifts.filter(g => (g.multi || !g.taken) && !g.mine).length)}</b>` : ""}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
+  <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${title}</h1>${auraTitle(au)}${w ? `<span class="bday">${esc([mine ? "" : "De " + name, wlDays(w)].filter(Boolean).join(" · "))}</span>` : ""}${lg.length ? `<span class="muted">${plural(lg.length)}${!mine && !over && !prev ? ` · <b class="free">${freeText(lg.filter(g => (g.multi || !g.taken) && !g.mine).length)}</b>` : ""}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}
   ${voeuxHtml(st)}${stkAt(st, "cv", ssel)}</div>${postits(st, "cv", ssel)}
-  ${list.gifts.length ? body + (offered.length ? `<section class="offerblock" aria-labelledby="ofh${id}"><h2 class="sec ofh" id="ofh${id}">Tu offres · ${offered.length}</h2><ul class="gifts">${offered.map(g => offerRowHtml(g, st, ssel)).join("")}</ul></section>` : "") + (done.length ? `<details class="donefold" data-k="done${id}"${opened.has("done" + id) ? " open" : ""}><summary><span aria-hidden="true">✓</span><span class="grow">Déjà pris · ${done.length}</span></summary><ul class="gifts">${done.map(g => miniHtml(g, st)).join("")}</ul></details>` : "") : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
+  ${lg.length ? body + (offered.length ? `<section class="offerblock" aria-labelledby="ofh${id}"><h2 class="sec ofh" id="ofh${id}">Tu offres · ${offered.length}</h2><ul class="gifts">${offered.map(g => offerRowHtml(g, st, ssel)).join("")}</ul></section>` : "") + (done.length ? `<details class="donefold" data-k="done${id}"${opened.has("done" + id) ? " open" : ""}><summary><span aria-hidden="true">✓</span><span class="grow">Déjà pris · ${done.length}</span></summary><ul class="gifts">${done.map(g => miniHtml(g, st)).join("")}</ul></details>` : "") : `<p class="card">${mine ? "Ta liste est vide. Ajoute ta première idée !" : esc(name) + " n'a pas encore ajouté d'idées."}</p>`}
   ${coverHtml(st, 1)}${signatureHtml(st)}
   ${stickersHtml(st, edit ? sel : -2)}
   </div>
@@ -3217,12 +3250,123 @@ function listView(over, sel){
   ${over || prev ? "" : cmtHtml()}
   ${(() => { const g = !mine && !over && !manage && home.me.admin && !simpleMode ? `<button type="button" class="link" data-gestion aria-pressed="${gestion}">🛠️ ${gestion ? "Quitter le mode gestion" : "Mode gestion"}</button>` : "";
     return g || copy ? `<p class="listfoot">${copy}${g}</p>` : ""; })()}
-  ${(mine || manage) && !over ? sumHtml(mine) : ""}
+  ${w && (mine || manage) && !over ? `<p class="listfoot"><button type="button" class="link" data-confirm="wle">✏️ Modifier cette liste</button></p>` : ""}
+  ${(mine || manage) && !over ? sumHtml(mine, lg) : ""}
   ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas ce qui est pris : c'est la surprise\u00a0!</span></p>${simpleMode ? "" : `<p class="listfoot"><button type="button" class="link" data-famview>👀 Voir ma liste comme ma famille</button></p>`}` : ""}
-  ${trash.length && !over && (mine || manage || admOn()) ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>🗑️ Corbeille (${trash.length})</summary>
+  ${trash.length && !over && !cur && (mine || manage || admOn()) ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>🗑️ Corbeille (${trash.length})</summary>
     <p class="muted">Les cadeaux retirés sont gardés ici.</p>
     ${trash.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><button type="button" class="btn ghost small" data-restore="${g.id}">Remettre dans la liste</button></div></div>`).join("")}</details>` : ""}
-  ${receivedHtml(over)}`;
+  ${cur ? "" : receivedHtml(over)}`;
+}
+/* ---------- Liste privée (clé bêta « privee », migration 2027-01-16-noel-privee, 7 décembre 2026, demande de Dorian) ----------
+   Envies et produits gardés pour soi, dans une table à part : la famille et l'administrateur ne les voient pas. La personne seule, ou qui
+   gère la liste d'un enfant. « Mettre sur ma liste » en fait un cadeau ordinaire (noel_private_move). Ajout et modification : le formulaire
+   habituel (draft.priv, draft.pid ; modifier/p<idée>/<personne>). Mode simple : seulement s'il y a déjà des idées privées. */
+let priv = null;   // {owner, ideas, trash}
+const privRoute = id => id === home.me.id ? "privee" : "privee/" + id;
+const canPriv = id => feat("privee") && (id === home.me.id ? home.me.hasList !== false : managed().some(m => m.id === id));
+function listTabs(id, on){
+  const mineLike = id === home.me.id || managed().some(m => m.id === id), mls = listsOf(id);
+  const n = priv && priv.owner === id ? priv.ideas.length : 0;
+  const pv = mineLike && canPriv(id) && (!simpleMode || n || on === "priv"), add = mineLike && feat("listes") && !simpleMode;
+  if(!mls.length && !pv && !add) return "";
+  const tab = (to, label, v) => `<button type="button" data-go="${to}" aria-pressed="${on === v}">${label}</button>`;
+  return `<div class="ltabs" role="group" aria-label="Quelle liste ?">
+    ${tab("liste/" + id, mls.length ? "🎁 Principale" : id === home.me.id ? "Ma liste" : "Sa liste", 0)}
+    ${mls.map(w => tab(`liste/${id}/${w.id}`, `${KINDS[w.kind][0]} ${esc(w.title)}${on !== w.id && wlFresh(w.id) ? " ●" : ""}`, w.id)).join("")}
+    ${pv ? tab(privRoute(id), "🔒 Privée" + (n ? " · " + n : ""), "priv") : ""}
+    ${add ? `<button type="button" class="add" ${on === "priv" ? `data-go="liste/${id}" data-wlnew="1"` : `data-confirm="wl"`}>+ Liste</button>` : ""}</div>`;
+}
+/* ---------- Plusieurs listes (clé bêta « listes », migration 2027-01-17-noel-listes, 7 décembre 2026, demande de Dorian) ----------
+   La liste principale reste ce qu'elle était ; les autres (Anniversaire, Noël…) ne font que ranger des idées (noel_gifts.list_id) : mêmes
+   cartes, mêmes réservations, même surprise. Chacun crée les siennes (et celles d'un enfant qu'il gère). Elles remplacent les occasions.
+   Toucher une personne qui en a plusieurs ouvre un menu. Retirer une liste renvoie ses idées sur la principale. Sans la nouveauté : tout
+   s'affiche sur une seule liste, comme avant. */
+let wl = {lists:[], gifts:{}};   // noel_wishlists
+const KINDS = {anniv:["🎂", "Anniversaire"], noel:["🎄", "Noël"], mariage:["💍", "Mariage"], naissance:["🍼", "Naissance"], cremaillere:["🏡", "Crémaillère"], diplome:["🎓", "Diplôme"], autre:["✨", "Autre"]};
+const listsOf = id => feat("listes") ? wl.lists.filter(w => w.owner === id && KINDS[w.kind]) : [];
+const wlOf = giftId => feat("listes") && wl.gifts[giftId] || 0;
+const wlById = id => id && wl.lists.find(w => w.id === id) || null;
+// Liste ouverte : liste/<personne>/<liste> ; 0 = la principale (ou une liste qui n'existe plus)
+const wlCur = () => { const n = +route().split("/")[2] || 0; return list && listsOf(list.member.id).some(w => w.id === n) ? n : 0; };
+const wlFresh = id => list && !list.mine && list.gifts.some(g => fresh.ids.has(g.id) && wlOf(g.id) === id);
+const wlDays = w => { if(!w.date) return ""; const n = occIn({d:w.date}); return n < 0 ? "" : n === 0 ? "C'est aujourd'hui !" : n === 1 ? "C'est demain" : `Dans ${n} jours`; };
+function wlSoon(id){
+  const w = listsOf(id).filter(x => x.date && occIn({d:x.date}) >= 0 && occIn({d:x.date}) <= 45).sort((a, b) => a.date.localeCompare(b.date))[0];
+  if(!w) return "";
+  const n = occIn({d:w.date});
+  return `${KINDS[w.kind][0]} ${w.title} ${n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `dans ${n} j`}`;
+}
+// Créer ou modifier une liste : sur place, sous les onglets
+function wlForm(id){
+  const w = confirming === "wle" || confirming === "wld" ? wlById(wlCur()) : null;
+  if(confirming !== "wl" && !w) return "";
+  if(confirming === "wld") return `<div class="card"><p>Supprimer la liste « ${esc(w.title)} » ? Ses idées reviennent sur la principale : rien n'est perdu.</p>
+    <div class="row"><button type="button" class="btn danger" data-wldel="${w.id}">Oui, supprimer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div></div>`;
+  const k = w ? w.kind : "anniv";
+  return `<form class="card" data-form="wishlist" data-owner="${id}"${w ? ` data-id="${w.id}"` : ""}>
+    <div class="when" role="radiogroup" aria-label="Quel genre de liste ?"><b>${w ? "Modifier la liste" : "Nouvelle liste"}</b><div class="seg where">${Object.entries(KINDS).map(([v, [e, t]]) =>
+      `<label><input type="radio" name="kind" value="${v}"${v === k ? " checked" : ""}>${e} ${t}</label>`).join("")}</div></div>
+    <label>Nom <span class="muted">facultatif</span><input type="text" name="title" maxlength="30" placeholder="Ex. : Mes 30 ans" value="${w && w.title !== KINDS[w.kind][1] ? esc(w.title) : ""}"></label>
+    <label>Date <span class="muted">facultatif</span><input type="date" name="date" min="2000-01-01" max="2100-12-31" value="${w && w.date ? esc(w.date) : ""}"></label>
+    ${errHtml()}
+    <div class="row"><button class="btn">${w ? "Enregistrer" : "Créer la liste"}</button><button type="button" class="btn ghost" data-confirm="">Annuler</button></div>
+    ${w ? `<button type="button" class="link" data-confirm="wld">Supprimer cette liste</button>` : ""}</form>`;
+}
+// Menu d'une personne qui a plusieurs listes (accueil)
+function wlMenu(id){
+  if(document.querySelector(".wn")) return;
+  const m = [...managed(), ...home.groups.flatMap(g => g.members)].find(p => p.id === id); if(!m) return;
+  const mls = listsOf(id), main = Math.max(0, (m.count || 0) - mls.reduce((n, w) => n + w.n, 0));
+  const row = (to, e, title, sub) => `<button type="button" class="wn-row" data-wn-go="${to}"><span class="wn-ico" aria-hidden="true">${e}</span><span class="grow"><b>${esc(title)}</b><small>${esc(sub)}</small></span><span aria-hidden="true">›</span></button>`;
+  const nb = n => n ? plural(n) : "Pas encore d'idée";
+  const w = document.createElement("div");
+  w.className = "wn";
+  w.innerHTML = `<div class="wn-box" role="dialog" aria-modal="true" aria-labelledby="wn-t">
+    <header class="wn-head"><h2 id="wn-t">Les listes de ${esc(m.name)}</h2><button type="button" class="wn-x" data-wn-close aria-label="Fermer">×</button></header>
+    <div class="wn-body wn-rows">${row("liste/" + id, "🎁", "Liste principale", nb(main))}${mls.map(x => row(`liste/${id}/${x.id}`, KINDS[x.kind][0], x.title, [nb(x.n), wlDays(x)].filter(Boolean).join(" · "))).join("")}</div></div>`;
+  const prev = document.activeElement, oldOverflow = document.body.style.overflow;
+  const close = to => {
+    if(!w.isConnected) return;
+    w.remove(); app.inert = false; document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); window.removeEventListener("hashchange", leave);
+    if(to != null) go(to); else prev && prev.isConnected && prev.focus && prev.focus();
+  };
+  const key = e => { if(e.key === "Escape") close(); }, leave = () => close();
+  w.addEventListener("click", e => {
+    if(e.target === w || e.target.closest("[data-wn-close]")) return close();
+    const b = e.target.closest("[data-wn-go]"); if(b) return close(b.dataset.wnGo);
+  });
+  document.addEventListener("keydown", key); window.addEventListener("hashchange", leave);
+  document.body.style.overflow = "hidden"; app.inert = true;
+  document.body.append(w);
+  w.querySelector("[data-wn-go]").focus({preventScroll:true});
+}
+function privCard(g, mine){
+  const url = webUrl(g.url), tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
+  const chips = [g.size ? "Taille : " + g.size : "", g.color ? "Couleur : " + g.color : "", g.note].filter(Boolean), asking = confirming === "pm" + g.id;
+  return `<li class="gift own"><${tag} class="top"${href}${url ? ' title="Ouvrir la page du produit"' : ""}>
+      ${picture(g.image)}
+      <div class="txt">${g.top ? `<span class="star">♥ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
+      ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
+      ${g.price > 0 || url || g.store ? `<p class="meta">${g.price > 0 ? `<span class="price">${eur(g.price)}</span>` : ""}${url ? `<small>${g.store ? esc(g.store) : "Voir le produit"} ↗</small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div></${tag}>
+    <div class="acts privacts">${asking
+      ? `<p>La famille la verra. La mettre sur ${listsOf(list.member.id).length ? "quelle liste" : (mine ? "ta" : "sa") + " liste"} ?</p>${listsOf(list.member.id).length
+          ? [[0, "🎁 Principale"], ...listsOf(list.member.id).map(w => [w.id, KINDS[w.kind][0] + " " + esc(w.title)])].map(([v, t]) => `<button type="button" class="btn small" data-pmove="${g.id}:${v}">${t}</button>`).join("")
+          : `<button type="button" class="btn small" data-pmove="${g.id}:0">Oui</button>`}<button type="button" class="btn ghost small" data-confirm="">Non</button>`
+      : `<button type="button" class="btn small" data-confirm="pm${g.id}">🎁 Mettre sur ${mine ? "ma" : "sa"} liste</button><button type="button" class="btn ghost small" data-go="modifier/p${g.id}/${list.member.id}">✏️ Modifier</button>`}</div></li>`;
+}
+function privateView(){
+  const id = list.member.id, mine = list.mine, name = list.member.name;
+  const head = `${whoSwitch(id, i => `data-go="${privRoute(i)}"`, "Quelle liste ?")}${listTabs(id, "priv")}
+  <h1>${mine ? "Ma liste privée" : "Privé · " + esc(name)}</h1>
+  <p class="muted">🔒 ${mine ? "Personne d'autre ne la voit. Garde ici tes envies, tu choisiras plus tard." : "Invisible pour la famille : seuls ceux qui gèrent cette liste la voient."}</p>`;
+  if(!priv || priv.owner !== id) return head + `<p class="card">Je n'arrive pas à l'ouvrir. Vérifie ta connexion.</p><button type="button" class="btn" data-retry>Réessayer</button>`;
+  return `${head}
+  <div class="listbar"><button type="button" class="btn" data-go="${mine ? "ajouter" : "ajouter/" + id}">${ICONS.plus}Ajouter une idée privée</button></div>
+  ${errHtml()}
+  ${priv.ideas.length ? `<ul class="gifts">${priv.ideas.map(g => privCard(g, mine)).join("")}</ul>` : `<p class="card">Rien pour l'instant. Un lien, un nom, une photo : note tout ce qui te passe par la tête.</p>`}
+  ${priv.trash.length ? `<details class="card" data-k="ptrash"${opened.has("ptrash") ? " open" : ""}><summary>🗑️ Corbeille (${priv.trash.length})</summary>
+    ${priv.trash.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><button type="button" class="btn ghost small" data-premove="${g.id}" data-v="0">Remettre</button></div></div>`).join("")}</details>` : ""}`;
 }
 /* ---------- Anciens stickers accrochés à l'affichage (3 décembre, choix de Dorian) ----------
    Une liste dont les stickers n'ont pas d'accroche (« a ») gardait l'ancienne mise en page figée (.pal.fixe) tant que son propriétaire n'avait pas
@@ -3602,11 +3746,21 @@ function progStop(){
 /* ---------- Ajouter / modifier ---------- */
 // Liste concernée : la mienne, ou celle d'une personne que l'administrateur remplit
 const other = () => draft.owner && draft.owner !== home.me.id ? draft.ownerName : "";
-const listBack = () => "liste/" + (draft.owner || home.me.id);
+const listBack = () => draft.priv ? privRoute(draft.owner || home.me.id) : "liste/" + (draft.owner || home.me.id) + (draft.lid ? "/" + draft.lid : "");
+// « Où la mettre ? » : la liste principale, une autre liste, et (à l'ajout) en privé
+function whereHtml(d){
+  const o = d.owner || home.me.id, mls = listsOf(o), pv = !d.id && !d.pid && canPriv(o) && (!simpleMode || d.priv);
+  if(d.pid || (!mls.length && !pv)) return "";
+  const cur = d.priv ? "p" : String(mls.some(w => w.id === d.lid) ? d.lid : 0);
+  const opt = (v, t) => `<label><input type="radio" name="where" value="${v}"${cur === String(v) ? " checked" : ""}>${t}</label>`;
+  return `<div class="when" role="radiogroup" aria-label="Où la mettre ?"><b>Où la mettre ?</b><div class="seg where">
+    ${opt(0, mls.length ? "🎁 Principale" : other() ? "Sa liste" : "Ma liste")}${mls.map(w => opt(w.id, KINDS[w.kind][0] + " " + esc(w.title))).join("")}${pv ? opt("p", "🔒 En privé") : ""}</div></div>`;
+}
 function editView(){
-  const who = draft.id ? "" : whoSwitch(draft.owner || home.me.id, id => `data-who="${id}"`, "Sur quelle liste ?");
-  if(draft.step === 1) return `${backBtn(listBack(), other() ? "Sa liste" : "Ma liste")}<h1>Nouveau cadeau${other() ? " pour " + esc(other()) : ""}</h1>
-    ${who}
+  const back = backBtn(listBack(), draft.priv ? "Liste privée" : other() ? "Sa liste" : "Ma liste");
+  const who = draft.id || draft.pid ? "" : whoSwitch(draft.owner || home.me.id, id => `data-who="${id}"`, "Sur quelle liste ?");
+  if(draft.step === 1) return `${back}<h1>${draft.priv ? "Nouvelle idée privée" : "Nouveau cadeau"}${other() ? " pour " + esc(other()) : ""}</h1>
+    ${who}${draft.priv ? `<p class="muted">🔒 Elle ne sera pas sur ${other() ? "sa" : "ta"} liste : la famille ne la verra pas.</p>` : ""}
     <form class="card" data-form="start">
       <label>${other() ? "Quelle est l'idée ?" : "Qu'est-ce qui te ferait plaisir ?"}<input type="text" name="q" required maxlength="2000" placeholder="Colle un lien, ou écris le nom" autocomplete="off" autofocus></label>
       <p class="muted">Astuce : sur le site du magasin, copie l'adresse du produit puis colle-la ici.${PHONE ? "" : ` Encore plus simple : <button type="button" class="link" data-go="favori">le favori « Ma liste de Noël »</button>.`}</p>
@@ -3618,7 +3772,7 @@ function editView(){
       ${reading ? `<div data-progress="capture"></div>` : `<label class="btn ghost">📷 Choisir une capture d'écran<input type="file" accept="image/*" data-capture hidden></label>`}</section>` : ""}`;
   const d = draft;
   const field = (name, label, max, ph, extra = "") => `<label>${label}<input type="text" name="${name}" maxlength="${max}" placeholder="${ph}" value="${esc(d[name])}"${extra}></label>`;
-  return `${backBtn(listBack(), other() ? "Sa liste" : "Ma liste")}<h1>${d.id ? "Modifier" : "Nouveau cadeau"}${other() ? " · " + esc(other()) : ""}</h1>
+  return `${back}<h1>${d.pid ? "Idée privée" : d.id ? "Modifier" : d.priv ? "Nouvelle idée privée" : "Nouveau cadeau"}${other() ? " · " + esc(other()) : ""}</h1>
     ${who}
     ${d.id && list && (list.mine || list.manage) ? (confirming === "recu"
         ? `<div class="card state"><p>${other() ? esc(other()) + " l'a" : "Tu l'as"} déjà reçu ? Il quittera la liste et passera dans « Déjà reçus ».</p><div class="row"><button type="button" class="btn small" data-recu="${d.id}">Oui, déjà reçu</button><button type="button" class="btn ghost small" data-confirm="">Non</button></div></div>`
@@ -3626,6 +3780,7 @@ function editView(){
     <form class="card" data-form="gift">
       <p class="muted" data-hint${d.hint ? "" : " hidden"}>${esc(d.hint)}</p>
       <div data-progress="link"></div>
+      ${whereHtml(d)}
       <div class="phrow">${picture(d.image)}<div class="grow"><p class="muted">${imgUrl(d.image) ? "Autre photo :" : "Ajoute une photo :"}</p>
         <div class="row">
         <label class="btn ghost small">🖼️ Galerie<input type="file" accept="image/*" data-photo hidden></label>
@@ -3642,7 +3797,7 @@ function editView(){
       ${field("price", "Prix à peu près (€)", 12, "Ex. : 25", ' inputmode="decimal"')}
       ${feat("frais-port") && (!simpleMode || d.port) ? `<label>Frais de port (€) <span class="muted">facultatif</span><input type="text" name="port" inputmode="decimal" maxlength="7" placeholder="Ex. : 4,90 (0 si gratuit)" value="${esc(d.port || "")}"></label>` : ""}
       <label>Lien du produit<input type="url" name="url" maxlength="2000" placeholder="https://…" value="${esc(d.url)}"></label>
-      ${occOk(occOf(d.owner || home.me.id)) ? `<div class="when" role="radiogroup" aria-label="Pour quand ?"><b>Pour quand ?</b><div class="seg two">
+      ${!d.priv && occOk(occOf(d.owner || home.me.id)) ? `<div class="when" role="radiogroup" aria-label="Pour quand ?"><b>Pour quand ?</b><div class="seg two">
         <label><input type="radio" name="when" value="0"${d.occ ? "" : " checked"}>${NOEL ? "🎄 Noël" : "Toute l'année"}</label>
         <label><input type="radio" name="when" value="1"${d.occ ? " checked" : ""}>${(o => esc(OCC[o.k][0] + " " + occName(o).charAt(0).toUpperCase() + occName(o).slice(1)))(occOf(d.owner || home.me.id))}</label></div></div>` : ""}
       <details class="prec" data-k="prec"${opened.has("prec") || d.size || d.color || d.note ? " open" : ""}><summary>Précisions <span class="muted">(taille, couleur, autre info)</span></summary>
@@ -3653,10 +3808,12 @@ function editView(){
       ${simpleMode && !d.multi ? "" : `<label class="check"><input type="checkbox" name="multi"${d.multi ? " checked" : ""}> ${feat("plusieurs-fois") ? "🔁 Peut être offert plusieurs fois" : "👥 Plusieurs personnes peuvent offrir cette idée"}</label>
       <p class="muted">${feat("plusieurs-fois") ? "Pour des livres, des chaussettes, des cartes-cadeaux… : chacun peut en offrir un, et l'idée reste sur la liste. Ce n'est pas pour se cotiser." : "Pour un livre, des chaussettes, une carte-cadeau… : chacun peut l'offrir, l'idée reste sur la liste."}</p>`}
       ${(simpleMode || !feat("seconde-main")) && !d.used ? "" : `<label class="check"><input type="checkbox" name="used"${d.used ? " checked" : ""}> ♻️ Seconde main bienvenue</label>`}
-      ${d.id ? "" : `<p class="dup" data-dup role="status"${dupText(d.title, d.url) ? "" : " hidden"}>${esc(dupText(d.title, d.url))}</p>`}
-      ${simpleMode ? "" : decoCard()}
+      ${d.id || d.pid ? "" : `<p class="dup" data-dup role="status"${dupText(d.title, d.url) ? "" : " hidden"}>${esc(dupText(d.title, d.url))}</p>`}
+      ${simpleMode || d.priv ? "" : decoCard()}
       ${errHtml()}
-      <button class="btn savebtn">Enregistrer</button>
+      <button class="btn savebtn">${d.priv ? "🔒 Garder en privé" : "Enregistrer"}</button>
+      ${d.pid ? (confirming === "priv" ? `<p>Retirer cette idée privée ? Elle restera dans la corbeille.</p><div class="row"><button type="button" class="btn danger" data-premove="${d.pid}" data-v="1">Oui, retirer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
+        : `<button type="button" class="btn danger" data-confirm="priv">Retirer</button>`) : ""}
       ${d.id ? (confirming === "gift" ? `<p>Retirer ce cadeau de ${other() ? "la liste de " + esc(other()) : "ta liste"} ? Il restera dans la corbeille.</p><div class="row"><button type="button" class="btn danger" data-delyes="${d.id}">Oui, retirer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
         : `<button type="button" class="btn danger" data-confirm="gift">Retirer de ${other() ? "sa" : "ma"} liste</button>`) : ""}
     </form>`;
@@ -3712,6 +3869,7 @@ function readForm(){
   if(f.elements.used) draft.used = f.elements.used.checked;
   if(f.elements.port) draft.port = f.elements.port.value;
   if(f.elements.when) draft.occ = f.elements.when.value === "1";
+  if(f.elements.where){ const v = f.elements.where.value; draft.priv = v === "p"; if(v !== "p") draft.lid = +v; }
 }
 const cleanLink = u => u.trim().replace(/^http:/i, "https:");
 async function readLink(url){
@@ -4781,7 +4939,7 @@ function personView(m){
   ${child ? "" : `<section class="card"><h2>Affichage</h2>
     ${feat("simple") ? `<label class="check"><input type="checkbox" data-adm="simple" data-id="${m.id}"${vw.simple ? " checked" : ""}> 👓 Mode simple</label>` : ""}
     <p class="muted">Gros boutons bien lisibles, sans décorations. ${n} pourra le changer dans son profil.</p></section>`}
-  ${vw.hasList && feat("occasions") ? occasionCard(m, vw) : ""}
+  ${vw.hasList && feat("occasions") && !featsOn.has("listes") ? occasionCard(m, vw) : ""}
   ${vw.hasList ? (viewers.length ? whoSees : "") : ""}
   ${whatSees}
   ${childBox}
@@ -4792,7 +4950,7 @@ function personView(m){
 
 // Occasions spéciales et fêtes des parents (migration 2026-12-25-noel-occasions) : réglées ici par l'administrateur seul
 function occasionCard(m, vw){
-  const n = esc(m.name), o = vw.occasion, open = o && o.open && occOk(o);
+  const n = esc(m.name), o = vw.occasion, open = o && o.open && occValid(o);
   const par = (v, label) => `<label class="check"><input type="radio" name="parent-${m.id}" data-adm="parent" data-id="${m.id}" value="${v}"${(vw.parent || "") === v ? " checked" : ""}> ${label}</label>`;
   const today = new Date(), iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   return `<section class="card"><h2>Occasions et fêtes</h2>
@@ -5101,6 +5259,7 @@ function screen(r){
   if(r.startsWith("liste/") && list) return tri && tri.id === list.member.id ? triView() : listView();
   if(r.split("/")[0] === "livre" && list && feat("livre")) return bookView();
   if((r.startsWith("ajouter") || r.startsWith("modifier/")) && draft) return editView();
+  if(r.split("/")[0] === "privee" && list && feat("privee") && (list.mine || list.manage)) return privateView();
   if(r.split("/")[0] === "famille" && admin && admin.members) return adminView();
   if(r === "offre") return offerView();
   if(r.split("/")[0] === "style" && sdraft) return styleView();
@@ -5131,14 +5290,14 @@ async function load(){
   const r = route();
   const [page, a1, a2] = r.split("/"), asked = +(page === "modifier" ? a2 : a1);
   // liste/3 · ajouter/3 · modifier/12/3 : le dernier nombre est la personne ; sans lui, c'est moi
-  const wantList = page === "liste" || page === "livre" || page === "modifier" || (page === "ajouter" && a1) || page === "style";
+  const wantList = page === "liste" || page === "privee" || page === "livre" || page === "modifier" || (page === "ajouter" && a1) || page === "style";
   const getList = w => page === "style" ? api("noel_list", {p_member:w}).catch(()=>null) : api("noel_list", {p_member:w});   // style : pour l'aperçu sur la vraie liste
   const guess = asked || (home && home.me.id) || 0;
   const wantFaces = !facesAt || Date.now() - facesAt > 60000;
   loading++;
   try{
   // Les photos de profil ne doivent jamais empêcher d'afficher les listes
-  const [h, f, l0, n, , tk, ak] = await Promise.all([
+  const [h, f, l0, n, , tk, ak, ws] = await Promise.all([
     api("noel_home"),
     wantFaces ? api("noel_faces").catch(()=>null) : null,
     wantList && guess ? getList(guess) : null,
@@ -5149,6 +5308,8 @@ async function load(){
     page === "offre" && feat("suivi") ? Promise.all([api("noel_tracks").then(x => x.tracks).catch(()=>null), checkTrack()]).then(x => x[0]) : null,
     // Demandes d'idées (accueil, listes) : un échec n'empêche jamais d'afficher la page
     (!r || page === "liste") && feat("demande") ? api("noel_idea_asks").catch(()=>null) : null,
+    // Autres listes (onglets, menu, formulaire) : un échec laisse tout sur une seule liste
+    feat("listes") ? api("noel_wishlists").catch(()=>null) : null,
   ]);
   const who = asked || h.me.id;
   const l = !wantList ? null : guess === who ? l0 : await getList(who);
@@ -5158,7 +5319,7 @@ async function load(){
   // Messages aux bêta-testeurs : sur les écrans de consultation (et le sanctuaire pour l'administrateur)
   const tester = f && typeof f.beta === "boolean" ? f.beta : betaOn;
   const wantMsgs = (tester && (!r || ["liste", "offre", "profil"].includes(page))) || (page === "createur" && h.me.admin);
-  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg] = await Promise.all([
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
@@ -5186,6 +5347,9 @@ async function load(){
     isList && feat("commentaires") ? api("noel_comments", {p_list:who}).catch(()=>null) : null,
     feat("frais-port") ? api("noel_ports").catch(()=>null) : null,
     wantMsgs ? api("noel_messages").catch(()=>null) : null,
+    // Liste privée (nombre sur l'interrupteur, écran, modification) : un échec n'empêche jamais d'afficher la liste
+    l && (isList || page === "privee" || (page === "modifier" && /^p\d+$/.test(a1))) && feat("privee") && (l.mine || l.manage)
+      ? api("noel_private", {p_member:who}).catch(()=>null) : null,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
   if(wantMsgs) msgs = mg && Array.isArray(mg.list) ? mg : null;
@@ -5196,10 +5360,12 @@ async function load(){
   }
   if(r !== route()) return;                 // l'écran a changé pendant le chargement
   if(n) news = n.news;
+  if(ws && Array.isArray(ws.lists)) wl = {lists:ws.lists, gifts:ws.gifts || {}};
   if(tk && typeof tk === "object") tracks = tk;
   if(!r || page === "liste") asks = ak;
   if(cmts && l && cmts.forList !== l.member.id){ cmtUi.draft = ""; cmtUi.reply = 0; cmtUi.rdraft = ""; cmtUi.del = 0; cmtUi.err = ""; }
   cmts = cm && !cm.error ? {...cm, forList:l.member.id} : null;
+  priv = pv && Array.isArray(pv.ideas) ? {...pv, owner:who} : null;
   if(pt && pt.ports){ ports = pt.ports; paidPorts = pt.paid || {}; }
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
@@ -5220,8 +5386,11 @@ async function load(){
   }
   }finally{ loading--; }
 }
+let wlOpen = false;   // « + Liste » touché depuis la liste privée : ouvrir le formulaire en arrivant
+let shown = "";    // écran précédent : « Ajouter » depuis la liste privée propose « En privé »
 async function show(){
-  const r = route();
+  const r = route(), fromPriv = shown.split("/")[0] === "privee", fromList = +(shown.match(/^liste\/\d+\/(\d+)$/) || [])[1] || 0;
+  shown = r;
   error = ""; confirming = ""; pname = null; pedit = ""; trkEdit = 0; opened.clear(); danger = {key:"", step:0}; famView = false; tri = null;
   if(!r.startsWith("style")) sdraft = null;
   if(!r.startsWith("modifier/")) ddraft = r.startsWith("ajouter") ? {id:0, ...cleanDeco({})} : null;
@@ -5250,14 +5419,22 @@ async function show(){
   try{
     await Promise.all([load(), cap]);
     if(r.startsWith("ajouter/")) Object.assign(draft, {owner:list.member.id, ownerName:list.member.name});
+    if(r.startsWith("ajouter") && fromPriv && feat("privee")) draft.priv = true;
+    if(r.startsWith("ajouter") && fromList && listsOf(draft.owner || home.me.id).some(w => w.id === fromList)) draft.lid = fromList;
     // Sans liste à soi (favori, adresse « #ajouter ») : la première liste gérée
     if(r === "ajouter" && home.me.hasList === false && managed()[0]) Object.assign(draft, {owner:managed()[0].id, ownerName:managed()[0].name});
-    if(r.startsWith("modifier/")){
+    if(/^modifier\/p\d+\//.test(r)){
+      const g = priv && priv.ideas.find(x => x.id === +r.split("/")[1].slice(1));
+      if(!g) return go("privee");
+      draft = {step:2, id:null, pid:g.id, priv:true, title:g.title, size:g.size || "", color:g.color || "", note:g.note || "", price:priceText(g.price), port:priceText(g.port), url:g.url || "", readUrl:g.url || "", image:g.image || "", store:g.store || "", top:g.top, multi:!!g.multi, used:!!g.used, occ:false, hint:"", owner:list.member.id, ownerName:list.member.name};
+    }
+    else if(r.startsWith("modifier/")){
       const g = list && list.gifts.find(x => x.id === +r.split("/")[1]);
       if(!g) return go("");
-      draft = {step:2, id:g.id, title:g.title, size:g.size || "", color:g.color || "", note:g.note || "", price:priceText(g.price), port:priceText(portOf(g.id)), url:g.url || "", readUrl:g.url || "", image:g.image || "", store:g.store || "", top:g.top, multi:!!g.multi, used:!!g.used, occ:!!g.occ, hint:"", owner:list.member.id, ownerName:list.member.name};
+      draft = {step:2, id:g.id, title:g.title, size:g.size || "", color:g.color || "", note:g.note || "", price:priceText(g.price), port:priceText(portOf(g.id)), url:g.url || "", readUrl:g.url || "", image:g.image || "", store:g.store || "", top:g.top, multi:!!g.multi, used:!!g.used, occ:!!g.occ, lid:wlOf(g.id), hint:"", owner:list.member.id, ownerName:list.member.name};
     }
     if(r === "favori"){ render(); await loadFav().catch(()=>{}); }
+    if(wlOpen && r.startsWith("liste/")){ wlOpen = false; confirming = "wl"; }
     render(); window.scrollTo(0,0);
     if(!msgMaybe() && !betaMaybe()){ newsMaybe(); sinceMaybe(); } nudgeMaybe();
     if(r.startsWith("ajouter") && draft) loadPool(draft.owner || home.me.id);
@@ -5352,8 +5529,8 @@ app.addEventListener("submit", async e=>{
     if(trap && trapSeen !== q){ trapSeen = q; if(box){ box.textContent = trap + " Ou touche encore « Continuer » si c'est bien ça."; box.hidden = false; } return; }
     busy = true; const b = f.querySelector("button"); b.disabled = true;
     if(urlIn(q)){ progStart("link"); }
-    const {owner, ownerName} = draft;
-    try{ await startGift(q); Object.assign(draft, {owner, ownerName}); }finally{ busy = false; progStop(); }
+    const {owner, ownerName, priv:p, lid} = draft;
+    try{ await startGift(q); Object.assign(draft, {owner, ownerName, priv:p, lid}); }finally{ busy = false; progStop(); }
     if(route().startsWith("ajouter")){ lastHtml = ""; render(); }
     return;
   }
@@ -5368,6 +5545,11 @@ app.addEventListener("submit", async e=>{
   if(kind === "code"){
     if(v("pin") !== v("pin2")){ error = "Les deux nouveaux codes sont différents."; render(); return; }
     return run(async()=>{ await api("noel_change_pin", {p_old:v("old"), p_new:v("pin")}); location.hash = "profil"; }, "Code changé ✓");
+  }
+  if(kind === "wishlist"){
+    const k = f.elements.kind.value, title = v("title") || KINDS[k][1], date = f.elements.date.value || null, id = +f.dataset.id || null, owner = +f.dataset.owner;
+    return run(async()=>{ const x = await api("noel_wishlist_save", {p_member:owner, p_id:id, p_kind:k, p_title:title, p_date:date}); if(!id && x.id) location.hash = `liste/${owner}/${x.id}`; },
+      id ? "Liste enregistrée ✓" : "Liste créée ✓");
   }
   if(kind === "share"){
     const amount = amountOf(v("amount"));
@@ -5388,6 +5570,12 @@ app.addEventListener("submit", async e=>{
     const port = d.port === undefined ? undefined : amountOf(d.port);       // undefined : champ jamais montré, on ne touche à rien
     if(port != null && !(port >= 0 && port < 1000)){ error = "Écris les frais de port avec des chiffres, par exemple 4,90."; render(); return; }
     if(image && !imgUrl(image)){ error = "L'adresse de la photo doit commencer par https://"; render(); return; }
+    if(d.priv) return run(async()=>{
+      await api("noel_private_save", {p_member:d.owner || home.me.id, p_id:d.pid || null, p_data:{title:d.title.trim(), url, size:d.size.trim(), color:d.color.trim(), note:d.note.trim(),
+        image:await keepPhoto(image), price, port:port === undefined ? null : port, store:url ? d.store : "", top:d.top, multi:!!d.multi, used:!!d.used,
+        ship_min:shipOk(d.ship) ? d.ship[0] : null, ship_max:shipOk(d.ship) ? d.ship[1] : null}});
+      const back = listBack(); draft = null; location.hash = back;
+    }, "Gardé en privé 🔒");
     return run(async()=>{
       const saved = await api("noel_gift_save", {p_id:d.id, p_title:d.title.trim(), p_url:url, p_size:d.size.trim(), p_color:d.color.trim(), p_note:d.note.trim(),
         p_image:await keepPhoto(image), p_price:price, p_store:url ? d.store : "", p_top:d.top, p_owner:d.owner || null, p_multi:!!d.multi,
@@ -5396,6 +5584,7 @@ app.addEventListener("submit", async e=>{
         // Délai de livraison lu sur le magasin (migration 2026-12-26-noel-livraison) ; null : la base garde l'ancien, sauf si le lien a changé
         p_ship_min:shipOk(d.ship) ? d.ship[0] : null, p_ship_max:shipOk(d.ship) ? d.ship[1] : null});
       const gid = d.id || (saved && saved.id);
+      if(feat("listes") && gid && (d.lid || 0) !== (d.id ? wlOf(d.id) : 0)) await api("noel_gift_wishlist", {p_gift:gid, p_list:d.lid || null});
       if(feat("frais-port") && port !== undefined && gid && port !== (d.id ? portOf(d.id) : null)) await api("noel_gift_port", {p_id:gid, p_port:port});
       // Le décor déplié et changé part avec le gros bouton « Enregistrer » (sinon il était perdu sans rien dire)
       const g0 = d.id && ddraft && ddraft.id === d.id && list && list.gifts.find(x => x.id === d.id);
@@ -5443,7 +5632,15 @@ app.addEventListener("click", async e=>{
   if(e.target.closest("a[data-fav]")){ e.preventDefault(); const m = app.querySelector("[data-favmsg]"); if(m){ m.textContent = "Ne touche pas le bouton : fais-le glisser dans la barre de favoris, ou utilise « Copier le favori »."; m.hidden = false; } return; }
   const t = e.target.closest("button"); if(!t || t.disabled) return;
   const d = t.dataset;
-  if("go" in d){ if(d.go === "idee") ideeFrom = route() === "" ? "" : "profil"; return go(d.go); }
+  if("go" in d){
+    if(d.go === "idee") ideeFrom = route() === "" ? "" : "profil";
+    // Accueil : une personne qui a plusieurs listes ouvre d'abord le menu
+    const who = t.closest(".person") && /^liste\/(\d+)$/.exec(d.go);
+    if(who && listsOf(+who[1]).length) return wlMenu(+who[1]);
+    if(d.wlnew) wlOpen = true;
+    return go(d.go);
+  }
+  if("wldel" in d) return run(async()=>{ await api("noel_wishlist_remove", {p_id:+d.wldel}); location.hash = "liste/" + list.member.id; }, "Liste supprimée : ses idées sont sur la principale");
   if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit) app.querySelector(`[data-trkform="${trkEdit}"] input`)?.focus(); return; }
   if("ostate" in d){ const [id, k] = d.ostate.split(":"); return run(()=>api("noel_offer_state", {p_gift:+id, p_state:k}), "Noté : " + STATES.find(x => x[0] === k)[1].toLowerCase() + " ✓"); }
   if("trkdel" in d) return run(()=>api("noel_track_save", {p_gift:+d.trkdel, p_number:"", p_url:""}), "Suivi retiré");
@@ -5480,7 +5677,7 @@ app.addEventListener("click", async e=>{
     if(busy || reading || !draft) return;       // une lecture en cours remplacerait le choix
     const p = mineOrManaged().find(x => x.id === +d.who); if(!p) return;
     readForm();                                 // ce qui est déjà écrit est gardé
-    Object.assign(draft, {owner:p.id, ownerName:p.name}); error = ""; render(); return loadPool(p.id);
+    Object.assign(draft, {owner:p.id, ownerName:p.name, lid:0}); error = ""; render(); return loadPool(p.id);
   }
   if("retry" in d) return show();
   if("pick" in d) return setPhoto(d.pick);
@@ -5531,6 +5728,15 @@ app.addEventListener("click", async e=>{
     box.hidden ? opened.delete("photo") : opened.add("photo");
     if(!box.hidden) box.querySelector("input").select();
     return;
+  }
+  if("pmove" in d){
+    const [id, to] = d.pmove.split(":").map(Number);
+    return run(async()=>{ const x = await api("noel_private_move", {p_id:id}); if(to && x.id) await api("noel_gift_wishlist", {p_gift:x.id, p_list:to}); }, "C'est sur la liste 🎁");
+  }
+  if("premove" in d){
+    const id = +d.premove, off = d.v === "1";
+    return run(async()=>{ await api("noel_private_remove", {p_id:id, p_removed:off}); if(draft){ const back = listBack(); draft = null; location.hash = back; } },
+      off ? "Retiré (gardé dans la corbeille)" : "Remis ✓");
   }
   if("restore" in d) return run(()=>api("noel_gift_restore", {p_id:+d.restore}), "Remis dans la liste ✓");
   if("again" in d){                             // une idée déjà reçue, voulue de nouveau : nouveau cadeau, copie de l'ancien
@@ -5627,9 +5833,9 @@ app.addEventListener("change", e=>{
     }, "Photo enregistrée ✓");
   }
   if("capture" in i.dataset && i.files && i.files[0]){
-    const file = i.files[0], {owner, ownerName} = draft;
+    const file = i.files[0], {owner, ownerName, priv:p, lid} = draft;
     reading = true; error = ""; lastHtml = ""; render(); progStart("capture");
-    readCapture(file).then(d => { if(!route().startsWith("ajouter")) return; draft = Object.assign(d, {owner, ownerName}); window.scrollTo(0,0); })
+    readCapture(file).then(d => { if(!route().startsWith("ajouter")) return; draft = Object.assign(d, {owner, ownerName, priv:p, lid}); window.scrollTo(0,0); })
       .catch(err => { if(err.code === "session") return fail(err); error = err.message; })
       .finally(() => { reading = false; progStop(); lastHtml = ""; render(); });
     return;
@@ -5664,6 +5870,7 @@ app.addEventListener("change", e=>{
   if(pf){ readPerson(pf); if(i.name === "child"){ error = ""; render(); } return; }
   if("understood" in i.dataset){ i.closest(".danger-zone").querySelector("[data-next]").disabled = !i.checked; return; }
   if(i.closest('form[data-form="gift"]')){
+    if(i.name === "where"){ readForm(); error = ""; render(); return; }   // titre, occasion, décor et bouton changent
     if(i.name === "url") linkChanged();
     if(i.name === "image"){ readForm(); showPhoto(); }
     return;

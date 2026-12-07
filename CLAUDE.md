@@ -491,6 +491,24 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 
 **7 décembre 2026 : migrations `2027-01-13-noel-port` et `2027-01-14-noel-cadenas` appliquées sur le dev et en production, page `2c6ceeb` en ligne** (frais de port, cadenas, effets sonores ; clés bêta à valider par Dorian).
 
+## Liste privée (7 décembre 2026, demande de Dorian ; migration `2027-01-16-noel-privee`, PAS encore appliquée ; clé bêta `privee`, NEWS n° 25)
+- En haut de « Ma liste » (et d'une liste gérée) : interrupteur « Ma liste / 🔒 Privée · N » (`listTabs`) ; écran `#privee`, `#privee/<id>` (`privateView`). Mode simple : seulement s'il y a déjà des idées privées.
+- Le formulaire habituel (lien, capture, photo) avec « Où la mettre ? » (`draft.priv`) ; ouvert depuis la liste privée, « En privé » est déjà choisi. Modification : `#modifier/p<idée>/<personne>`.
+  Pas d'occasion, de section ni de décor tant que l'idée est privée.
+- « 🎁 Mettre sur ma liste » (une confirmation) : `noel_private_move` crée le cadeau par `noel_gift_save` (mêmes contrôles, plafond de 100), une seule fois. Pas de retour d'un cadeau vers la liste privée (pas demandé).
+- Base : table fermée `noel_private_ideas`, À PART de `noel_gifts` (aucun écran, compteur ni notification existant ne peut la montrer), journalisée, jamais effacée (retirer = `removed_at`, corbeille).
+  Accès : la personne ou qui gère sa liste, PAS l'administrateur. Essai : `supabase/tests/privee.sql` (passé sur PGlite ; échoue sans la migration). Migration AVANT la page.
+
+## Plusieurs listes (7 décembre 2026, demande de Dorian ; migration `2027-01-17-noel-listes`, PAS encore appliquée ; clé bêta `listes`, NEWS n° 26)
+- Choix de Dorian : chacun crée ses listes (et celles d'un enfant qu'il gère) ; on les ouvre seulement (pas de fermeture / réouverture) ; elles REMPLACENT les occasions (`occOk` est faux avec la clé ;
+  les idées d'une occasion restent sur la principale ; la carte « occasion » de la gestion disparaît quand `listes` est validée pour tous). Limite : « Chacun une seule liste » plus haut est dépassé.
+- La liste principale = les idées sans `list_id`. Onglets en haut (`listTabs` : Principale, les autres, 🔒 Privée, + Liste) ; adresse `#liste/<personne>/<liste>`. Genres (`KINDS`, EN DOUBLE avec la migration),
+  nom (30 car.) et date facultatifs, 8 au plus. Date : « Dans N jours », tuile de l'accueil (45 jours), alerte de livraison. Accueil : toucher une personne qui a plusieurs listes ouvre un menu (`wlMenu`).
+- « Où la mettre ? » du formulaire (`whereHtml`) ; depuis la liste privée, « Mettre sur ma liste » demande laquelle. « Déjà reçus », corbeille et grand tri : sur la principale. Stickers et style : ceux de la personne.
+  Supprimer une liste (`removed_at`) renvoie ses idées sur la principale.
+- Base : table fermée `noel_wishlists` (journalisée, jamais effacée), colonne `noel_gifts.list_id` ; `noel_wishlists`, `noel_wishlist_save`, `noel_wishlist_remove`, `noel_gift_wishlist`. `noel_list`, `noel_home`, `noel_gift_save`
+  inchangées : sans la clé, tout est sur une seule liste. Réservations et surprise inchangées. Essai : `supabase/tests/listes.sql` (passé sur PGlite ; échoue sans la migration). Pas encore : compteurs, notifications et « Depuis ta dernière visite » par liste.
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans

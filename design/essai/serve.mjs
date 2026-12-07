@@ -54,9 +54,21 @@ const R = {
   noel_souvenir_save: a => (calls.push(["souv", a]), {ok:true}),
   noel_style_likes: a => a.p_member == 1 ? {count:2, names:["Léa", "Papi"]} : {count:1, mine:liked},
   noel_style_like: a => (calls.push(["like", a]), liked = a.p_on, {ok:true}),
-  noel_take: a => (calls.push(["take",a]), {ok:true}), noel_release: a => (calls.push(["release",a]), {ok:true}), noel_bought: a => (calls.push(["bought",a]), {ok:true}), noel_paid: a => (calls.push(["paid",a]), {ok:true}), noel_gift_deco: a => (calls.push(["deco",a]), {ok:true}), noel_gift_save: a => (calls.push(["save",a]), {ok:true, id:a.p_id}),
+  noel_take: a => (calls.push(["take",a]), {ok:true}), noel_release: a => (calls.push(["release",a]), {ok:true}), noel_bought: a => (calls.push(["bought",a]), {ok:true}), noel_paid: a => (calls.push(["paid",a]), {ok:true}), noel_gift_deco: a => (calls.push(["deco",a]), {ok:true}), noel_gift_save: a => { calls.push(["save",a]); let id = a.p_id; if(!id){ id = 500 + gifts.length; gifts.push({id, title:a.p_title, price:a.p_price, url:a.p_url, image:a.p_image, shares:[], deco:{}}); } return {ok:true, id}; },
   noel_list: a => ({member:{id:a.p_member || 1, name:a.p_member == 2 ? "Maman" : "Dorian", birth:[12,2], occasion:{k:"cremaillere", d:"2026-12-20", t:null}}, mine:(a.p_member || 1) == AS, manage:false, gifts,
     received:(a.p_member || 1) == 1 ? [{id:21, title:"Écharpe en laine rouge", image:"https://picsum.photos/seed/g11/300", year:2025}, {id:22, title:"Coffret de thés du monde", image:"", year:2025}, {id:23, title:"Vélo de ville", image:"", given:"2026-05"}] : []}),
+  // Plusieurs listes simulées : Maman (2) en a une, moi aussi
+  noel_wishlists: () => { const W = (globalThis.WL ??= {lists:[{id:11, owner:2, kind:"anniv", title:"Anniversaire", date:"2027-01-04"}, {id:12, owner:1, kind:"mariage", title:"Notre mariage", date:null}], gifts:{2:11, 3:12}});
+    return {lists:W.lists.filter(x => !x.off).map(x => ({...x, n:Object.values(W.gifts).filter(v => v === x.id).length})), gifts:Object.fromEntries(Object.entries(W.gifts).filter(([, v]) => W.lists.some(x => x.id === v && !x.off)))}; },
+  noel_wishlist_save: a => { calls.push(["wlsave", a]); R.noel_wishlists(); let x = globalThis.WL.lists.find(y => y.id === a.p_id); if(!x) globalThis.WL.lists.push(x = {id:100 + globalThis.WL.lists.length, owner:a.p_member}); Object.assign(x, {kind:a.p_kind, title:a.p_title, date:a.p_date}); return {ok:true, id:x.id}; },
+  noel_wishlist_remove: a => { R.noel_wishlists(); globalThis.WL.lists.find(y => y.id === a.p_id).off = true; return {ok:true}; },
+  noel_gift_wishlist: a => { calls.push(["wlgift", a]); R.noel_wishlists(); globalThis.WL.gifts[a.p_gift] = a.p_list || 0; return {ok:true}; },
+  // Liste privée simulée
+  noel_private: () => { const P = (globalThis.PRIV ??= [{id:2, title:"Appareil photo instantané", price:79, url:"https://example.com/p", store:"Fnac", image:"https://picsum.photos/seed/p1/300", top:true}, {id:1, title:"Cours de poterie", note:"Un samedi"}]);
+    return {ideas:P.filter(x => !x.off && !x.moved), trash:P.filter(x => x.off)}; },
+  noel_private_save: a => { calls.push(["psave", a]); R.noel_private(); const x = globalThis.PRIV.find(y => y.id === a.p_id); if(x) Object.assign(x, a.p_data); else globalThis.PRIV.unshift({id:Date.now() % 100000, ...a.p_data}); return {ok:true}; },
+  noel_private_remove: a => { calls.push(["premove", a]); R.noel_private(); globalThis.PRIV.find(y => y.id === a.p_id).off = a.p_removed; return {ok:true}; },
+  noel_private_move: a => { calls.push(["pmove", a]); R.noel_private(); const x = globalThis.PRIV.find(y => y.id === a.p_id); x.moved = true; gifts.push({...x, id:900 + x.id, shares:[], deco:{}}); return {ok:true, id:900 + x.id}; },
   noel_trash: () => ({gifts:[]}), noel_news: () => ({news:{5:2}}), noel_seen: () => ({ids:[]}),
   noel_style_save: a => { calls.push(["style",a]); style = a.p_style; return {ok:true}; },
   noel_photo_add: a => (calls.push(["photo", a.p_data.length]), {ok:true, id:"abcdefabcdefabcdefabcdef"}),
