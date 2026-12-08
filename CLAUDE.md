@@ -446,6 +446,10 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   quand le morceau finit, s'arrête en quittant la liste ou l'onglet caché. Si le navigateur refuse le son sans geste (iPhone surtout), une petite pastille ronde 🎵 en haut à droite
   (`#musbtn`, barres animées quand ça joue) : un toucher COUPE LE SON ou le remet (6 décembre, demande de Dorian : la musique démarre toute seule par défaut ; `musmute` dans `localStorage`, valable sur toutes les listes ; icône 🔇 quand c'est coupé). Si le navigateur refuse le son sans geste (iPhone), elle démarre au tout premier toucher sur la liste (`pointerdown`, une fois par liste), sans rien demander. Profil → « 🎵 Musique sur les listes » (`localStorage` `musoff`)
   la coupe partout. Jamais en mode simple (comme les décors) ; la lecture est AUSSI derrière `feat("musique")` : la famille n'entend rien avant la validation dans `#beta`.
+- Démarrage plus rapide (8 décembre 2026, demande de Dorian : « que ce soit instantané ») : sur l'accueil, s'il y a une liste avec musique, connexion à YouTube
+  et API chargées d'avance (`musWarmUp`) ; toucher, survoler ou viser une tuile `data-go="liste/<id>"` met le morceau en attente (`musPrep`, `cueVideoById`, rien
+  n'est joué). Télécharger les morceaux (yt-dlp) : écarté, contraire aux conditions de YouTube et à la règle 6. Mesuré sur ordinateur, fichiers déjà en cache :
+  0,47 s au lieu de 0,67 s ; le gain doit être plus grand sur téléphone (pas encore mesuré).
 - Lecteur officiel YouTube (IFrame API, `host` = youtube-nocookie.com) dans `#musbox`, invisible (1 px de zone utile, opacité 0). Réserve connue : les règles de YouTube demandent un lecteur
   visible d'au moins 200 × 200 px ; c'est un usage privé en famille, à revoir si Dorian veut être strict (lecteur visible dans la pastille). Certaines vidéos refusent l'intégration
   (erreur 101/150) : l'éditeur le dit (« Cette vidéo ne peut pas être lue ici »), la pastille disparaît. La recherche n'ajoute que des vidéos « intégrables » (`videoEmbeddable`).

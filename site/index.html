@@ -4837,6 +4837,36 @@ function musPlay(mu, fromStart = true, fromGesture = false){
       }catch(e){}
     };
     if(MUS.p){ MUS.ready ? go() : (MUS.pend = go); return; }
+    MUS.pend = go; musMake(mu);
+  });
+}
+// Lecteur préparé à l'avance (8 décembre 2026, demande de Dorian : « que ce soit instantané ») : l'API YouTube est chargée dès l'accueil s'il y a
+// une liste avec musique, et le morceau est mis en attente (cue) dès qu'on touche ou survole la tuile de la liste. À l'ouverture, il ne reste qu'à lancer.
+// Rien n'est joué ni téléchargé du son avant l'ouverture (cueVideoById ne lit pas). Pas de téléchargement des morceaux (règle 6 : conditions de YouTube).
+function musPrep(mu){
+  if(!mu || !YT_ID.test(mu.v) || !feat("musique") || store.get("musoff") === "1" || MUS.playing || MUS.loaded === mu.v) return;
+  musBox();
+  musApi(() => {
+    if(MUS.playing || MUS.loaded === mu.v) return;
+    if(!MUS.p) return musMake(mu);
+    if(!MUS.ready) return;
+    try{ MUS.loaded = mu.v; MUS.p.cueVideoById({videoId:mu.v, startSeconds:mu.t}); }catch(e){}
+  });
+}
+let musWarm = false;
+function musWarmUp(){        // accueil : une liste visible a une musique → on se connecte à YouTube et on charge son API, sans rien lire
+  if(musWarm || !feat("musique") || store.get("musoff") === "1" || simpleMode || !Object.keys(styles).some(id => (styleOf(+id) || {}).mu)) return;
+  musWarm = true;
+  for(const h of ["https://www.youtube-nocookie.com", "https://www.youtube.com", "https://i.ytimg.com"]){ const l = document.createElement("link"); l.rel = "preconnect"; l.href = h; l.crossOrigin = ""; document.head.append(l); }
+  musApi(() => {});
+}
+const musPrepAt = e => {
+  const b = e.target.closest && e.target.closest('[data-go^="liste/"]'); if(!b) return;
+  const id = +b.dataset.go.split("/")[1]; if(id) musPrep((styleOf(id) || {}).mu);
+};
+for(const ev of ["pointerdown", "mouseover", "focusin"]) document.addEventListener(ev, musPrepAt, {capture:true, passive:true});
+function musMake(mu){
+  {
     MUS.loaded = mu.v;
     // Le serveur envoie « Referrer-Policy: no-referrer » ; YouTube refuse alors de lire (erreur 153). L'iframe est donc créée ici, avec son propre réglage.
     const fr = document.createElement("iframe");
@@ -4845,7 +4875,7 @@ function musPlay(mu, fromStart = true, fromGesture = false){
     const old = document.getElementById("musframe"); old.replaceWith(fr);
     MUS.p = new YT.Player("musframe", {
       events:{
-        onReady:() => { MUS.ready = true; if(!MUS_IOS) MUS.p.setVolume(0); if(MUS.pend){ const f = MUS.pend; MUS.pend = null; f(); } else{ MUS.p.playVideo(); musFade(MUS_VOL); } },
+        onReady:() => { MUS.ready = true; if(!MUS_IOS) MUS.p.setVolume(0); if(MUS.pend){ const f = MUS.pend; MUS.pend = null; f(); } },   // préparé sans demande de lecture : il attend
         onStateChange:e => {
           if(e.data === 1 && !MUS.stTimer){ MUS.stTimer = setTimeout(() => { MUS.stTimer = 0; try{ diag("music-state", (MUS_IOS ? "ios" : "web") + " muted " + (MUS.p.isMuted() ? 1 : 0) + " vol " + MUS.p.getVolume() + " state " + MUS.p.getPlayerState()); }catch(x){} }, 4000); }
           if(e.data === 0 && MUS.cur){ try{ MUS.p.seekTo(MUS.cur.t, true); MUS.p.playVideo(); }catch(x){} }   // fin du morceau : on reprend à la seconde choisie
@@ -4853,8 +4883,8 @@ function musPlay(mu, fromStart = true, fromGesture = false){
           if(e.data === 1){ const n = (MUS.p.getVideoData() || {}).title; if(n) MUS.title = n; }
           musUi(); musTick();
         },
-        onError:ev => { diag("music-error", "code " + (ev && ev.data) + " v " + mu.v); MUS.err = "play"; MUS.playing = false; musUi(); musTick(); }}});
-  });
+        onError:ev => { diag("music-error", "code " + (ev && ev.data) + " v " + (MUS.loaded || mu.v)); MUS.err = "play"; MUS.playing = false; musUi(); musTick(); }}});
+  }
 }
 const MUS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function musFade(to){
@@ -4913,7 +4943,7 @@ function musicSync(){
   if(home && token && feat("musique") && store.get("musoff") !== "1" && list && list.member && r.startsWith("liste/") && (list.mine || String(list.member.id) === r.split("/")[1])){
     mu = styleOf(list.member.id).mu; who = list.mine ? "" : list.member.name;
   }
-  if(!mu){ if(MUS.show || MUS.playing){ MUS.show = false; MUS.key = ""; musPause(); musUi(); } return; }
+  if(!mu){ if(MUS.show || MUS.playing){ MUS.show = false; MUS.key = ""; musPause(); musUi(); } if(home && token && r === "") musWarmUp(); return; }
   const key = list.member.id + ":" + mu.v + ":" + mu.t;
   MUS.show = true; MUS.who = who; MUS.cur = mu;
   if(MUS.key !== key){
