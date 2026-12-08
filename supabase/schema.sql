@@ -9152,16 +9152,20 @@ begin
              and p.gift_id is not null and q.gift_id = p.gift_id and p.match in ('auto', 'mine') and q.match in ('auto', 'mine')))
      order by q.id limit 1;
     if s.id is null then
-      -- E-mail de transporteur (numéro, sans commande) : le seul colis en cours du même magasin, sans numéro, des 30 derniers jours
+      -- E-mail de transporteur (numéro, sans commande) : le seul colis en cours du même magasin (ou du même cadeau : le transporteur ne
+      -- nomme pas toujours le magasin), sans numéro, des 30 derniers jours
       select q.* into s from public.noel_parcels q
        where q.member_id = p.member_id and q.id <> p.id and q.merged_into is null and q.created_at > now() - interval '30 days'
-         and public.noel_parcel_shop(p.store) is not null and public.noel_parcel_shop(q.store) = public.noel_parcel_shop(p.store)
+         and ((public.noel_parcel_shop(p.store) is not null and public.noel_parcel_shop(q.store) = public.noel_parcel_shop(p.store))
+           or (p.gift_id is not null and q.gift_id = p.gift_id and p.match in ('auto', 'mine') and q.match in ('auto', 'mine')))
          and public.noel_parcel_live(q) and public.noel_parcel_live(p)
          and ((p.track_number is not null and p.order_ref is null and q.track_number is null)
            or (q.track_number is not null and q.order_ref is null and p.track_number is null))
          and (select count(*) from public.noel_parcels r
                where r.member_id = p.member_id and r.id <> p.id and r.merged_into is null and r.created_at > now() - interval '30 days'
-                 and public.noel_parcel_shop(r.store) = public.noel_parcel_shop(p.store) and public.noel_parcel_live(r)
+                 and ((public.noel_parcel_shop(p.store) is not null and public.noel_parcel_shop(r.store) = public.noel_parcel_shop(p.store))
+                   or (p.gift_id is not null and r.gift_id = p.gift_id and p.match in ('auto', 'mine') and r.match in ('auto', 'mine')))
+                 and public.noel_parcel_live(r)
                  and (case when p.track_number is not null then r.track_number is null else r.track_number is not null and r.order_ref is null end)) = 1
        order by q.id limit 1;
     end if;

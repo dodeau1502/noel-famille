@@ -3,7 +3,7 @@
 do $$ begin if current_database() <> 'noel_essai' then raise exception 'réservé à la copie noel_essai'; end if; end $$;
 begin;
 do $$
-declare g bigint; a bigint; b bigint; ta text; tb text; g1 bigint; g2 bigint; g3 bigint; g4 bigint; r jsonb; p1 bigint; p2 bigint; p3 bigint; p4 bigint;
+declare g bigint; a bigint; b bigint; ta text; tb text; g1 bigint; g2 bigint; g3 bigint; g4 bigint; g5 bigint; r jsonb; p1 bigint; p2 bigint; p3 bigint; p4 bigint;
 begin
   insert into noel_groups(name) values ('Essai fusion') returning id into g;
   insert into noel_members(name, login, pin_hash) values ('Essai FA', 'essaifa', 'x') returning id into a;
@@ -56,7 +56,15 @@ begin
   insert into noel_tracks(gift_id, member_id, number) values (g4, b, 'XX12345678FR') on conflict (gift_id, member_id) do update set number = excluded.number;
   r := noel_parcel_ingest(b, 'gmail', 'd000000000000001', jsonb_build_object('store', 'Platonia', 'number', 'xx 1234 5678 fr', 'status', 'shipped'));
   assert (select gift_id from noel_parcels where id = (r->>'id')::bigint) = g4 and (select match from noel_parcels where id = (r->>'id')::bigint) = 'auto', 'cadeau par le numéro saisi';
-
+  -- Le transporteur ne nomme pas le magasin (Colissimo pour Rituals) : rattaché au seul colis en cours de ce cadeau
+  insert into noel_gifts(title, owner_id, price) values ('Bougie', a, 20) returning id into g5;
+  assert noel_take(tb, g5) ? 'ok', 'prise g5';
+  r := noel_parcel_ingest(b, 'gmail', 'd000000000000002', jsonb_build_object('store', 'Bougies & Co', 'order', '7777777', 'status', 'shipped', 'gift', g5));
+  p1 := (r->>'id')::bigint;
+  insert into noel_tracks(gift_id, member_id, number) values (g5, b, 'ZZ98765432FR') on conflict (gift_id, member_id) do update set number = excluded.number;
+  r := noel_parcel_ingest(b, 'gmail', 'd000000000000003', jsonb_build_object('number', 'ZZ98765432FR', 'status', 'shipped', 'carrier', 'Colissimo', 'eta', to_char(now(), 'YYYY-MM-DD')));
+  assert (r->>'id')::bigint = p1, 'transporteur sans magasin, même cadeau ' || r::text;
+  assert (select track_number from noel_parcels where id = p1) = 'ZZ98765432FR', 'numéro réuni';
   -- Retirer un colis de son cadeau retire son numéro du suivi
   assert noel_parcel_set(tb, p4, 'unlink') ? 'ok', 'unlink';
   assert (select number from noel_tracks where gift_id = g3 and member_id = b) is null, 'numéro retiré du cadeau';
