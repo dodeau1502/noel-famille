@@ -537,6 +537,25 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Base : table fermée `noel_wishlists` (journalisée, jamais effacée), colonne `noel_gifts.list_id` ; `noel_wishlists`, `noel_wishlist_save`, `noel_wishlist_remove`, `noel_gift_wishlist`. `noel_list`, `noel_home`, `noel_gift_save`
   inchangées : sans la clé, tout est sur une seule liste. Réservations et surprise inchangées. Essai : `supabase/tests/listes.sql` (passé sur PGlite ; échoue sans la migration). Pas encore : compteurs, notifications et « Depuis ta dernière visite » par liste.
 
+## Mes colis (8 décembre 2026, demande de Dorian : « que ma mère sache quoi aller chercher et où » ; migration `2027-01-22-noel-colis`, appliquée sur le dev le 8 décembre ; clé bêta `colis`, NEWS n° 30)
+- Dans « J'offre », en haut (`colisHtml`) : la boîte mail se relie une fois, puis les colis arrivent tout seuls. Sections : « À aller chercher » (groupé par lieu,
+  code de retrait, date limite, « Y aller »), « En route », « À ranger » (« C'est pour quel cadeau ? » : suggestions, prendre le cadeau si besoin), « Commandés », « Récupérés ».
+  Boutons « ✓ Récupéré » (toast « Annuler »), « Pas un cadeau ».
+- Relier : Gmail en 2 touchers (OAuth `gmail.readonly`, appli Google non vérifiée « en production », 100 personnes au plus) ; Yahoo, Orange, iCloud, autres : IMAP avec un
+  mot de passe d'application (guide Yahoo dans la page, `IMAP_HOSTS`) ; ou « Coller un e-mail ». 3 boîtes au plus par personne. Secrets chiffrés (AES-GCM, `MAIL_KEY`), jamais renvoyés à la page.
+- Serveur `server/mail.ts` (`/functions/v1/noel-mail`, `startMail` toutes les 10 min de 7 h à 23 h ; première lecture : 45 jours ; 40 e-mails à Gemini par boîte et par tour ;
+  `MAIL_DAY_MAX` 500) ; `server/mail-read.ts` (pur : tri des sujets, texte nettoyé, consigne Gemini, `parseMail` : numéro, code et lien gardés seulement s'ils sont ÉCRITS dans l'e-mail).
+  Notifications (8 h à 22 h) : prêt à retirer, en livraison, livré, souci, colis à ranger. Variables Coolify (par Dorian) : `MAIL_KEY` (32 octets en base64), `GOOGLE_CLIENT_ID`,
+  `GOOGLE_CLIENT_SECRET` (redirection `https://<site>/functions/v1/noel-mail/google`), `GEMINI_API_KEY` ; sans elles, `GET` répond `{gmail:false…}` et la page ne propose pas le moyen.
+  Le serveur a besoin de `--allow-sys=hostname` (bibliothèque `imapflow`, Dockerfile).
+- Règle 1 : un colis n'est vu que par celui qui le reçoit ; jamais rattaché ni proposé pour un cadeau de SA liste ; un colis qui ressemble à un cadeau de sa liste est gardé
+  « ignoré » sans détail (`own`). `noel_usage_deny` refuse aussi `parcel|colis|mail` (`USG_DENY`).
+- Base : tables fermées `noel_mail_links` (jamais effacées, retirer = secret effacé + `removed_at`) et `noel_parcels` (journalisée sur le cadeau). Page : `noel_parcels`, `noel_parcel_set`,
+  `noel_mail_links`, `noel_mail_unlink`. Clé de service seule (jamais relayées) : `noel_mail_link_save`, `noel_mail_due`, `noel_mail_result`, `noel_mail_context`, `noel_parcel_ingest`,
+  `noel_parcel_seen`. Un colis rattaché remplit le suivi (`noel_tracks`) et l'état « Commandé » / « Livré ».
+- Essais : `supabase/tests/colis.sql` (passé sur PGlite ; échoue sans la migration), `deno test --allow-env --allow-read server/mail-read.test.ts`. Jamais essayé avec un vrai Gmail,
+  un vrai Yahoo ni la vraie API Gemini.
+
 ## Usage du site (8 décembre 2026, demande de Dorian : « récupérer le maximum d'informations » ; migration `2027-01-20-noel-usage`, appliquée sur le dev et en production le 8 décembre avec `2027-01-19-noel-theme`, page `ba74187`)
 - Choix de Dorian : par PRÉNOM ; une liste ouverte notée par son TYPE seulement (`liste:moi`, `liste:geree`, `liste:autre`), jamais QUI est regardé ; gardé 1 an ;
   lu dans Salle des machines → « 📊 Usage » (`#createur/usage`, `usageView`, périodes 7 j / 30 j / 3 mois / 1 an). Pas de clé bêta (invisible pour la famille).
@@ -750,7 +769,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (woff2, licence OFL ; les polices décoratives des listes restent chargées chez Google à la demande). `site/manifest.webmanifest` : installation
   sur l'écran d'accueil (`#ecran` : bouton « Ajouter » sur Android, gestes expliqués sur iPhone, où Apple ne permet aucun bouton). `site/editeur.js` : éditeur de style. `site/favori.txt` : favori.
   `site/ucp-agent.json` : profil lu par les boutiques Shopify (doit rester en ligne). `site/gestion.html` : ancienne adresse, redirige.
-- `server/push.ts` : envoi des notifications. `server/track.ts` : suivi de colis (17TRACK). `deno.json` (`nodeModulesDir: none`) : évite qu'un `package.json` d'un dossier parent gêne Deno.
+- `server/push.ts` : envoi des notifications. `server/track.ts` : suivi de colis (17TRACK). `server/mail.ts` : lecture des e-mails de colis. `deno.json` (`nodeModulesDir: none`) : évite qu'un `package.json` d'un dossier parent gêne Deno.
 - `server/main.ts` : serveur Deno (fichiers de `site/`, relais PostgREST, `/functions/v1/noel-link`, `/functions/v1/noel-capture`, `/functions/v1/noel-image`, `/photo/<id>.jpg`,
   `/healthz`). `/functions/v1/noel-refresh` répond « désactivé » tant que la tâche Coolify `price-refresh` existe (à supprimer par Dorian).
 - `supabase/functions/noel-link/`, `noel-capture/`, `shared/` ; `supabase/migrations/` ; `supabase/schema.sql` (état complet : chaque migration y est
@@ -813,7 +832,7 @@ sur les routeurs de `noel-app`, ni de domaine sur la page d'attente.
 - `node supabase/functions/favori.test.mjs`, `node supabase/functions/style-parity.test.mjs`, `node supabase/functions/shared/parse.test.mjs`,
   `node supabase/functions/shared/shopify.test.mjs`, `node supabase/functions/noel-link/guess.test.mjs` (et `page.test.mjs`, `photos.test.mjs`),
   `node supabase/functions/noel-capture/gemini.test.mjs`, `node supabase/functions/aura-parity.test.mjs`
-- `deno test --allow-env --allow-read supabase/functions/noel-link/index.test.ts supabase/functions/noel-link/image.test.ts supabase/functions/noel-capture/index.test.ts server/push.test.ts server/track.test.ts`, `deno check server/main.ts`
+- `deno test --allow-env --allow-read supabase/functions/noel-link/index.test.ts supabase/functions/noel-link/image.test.ts supabase/functions/noel-capture/index.test.ts server/push.test.ts server/track.test.ts server/mail-read.test.ts`, `deno check server/main.ts`
 - Page : servir `site/` avec des réponses `noel_*` simulées (aucune base réelle), contrôler à 390 px en clair et en sombre, sans défilement horizontal
   ni erreur de console ; pour l'éditeur, ouvrir `#style` (il doit charger `editeur.js`) et glisser un sticker.
 

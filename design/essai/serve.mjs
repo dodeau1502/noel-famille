@@ -136,7 +136,7 @@ const R = {
    empty : liste (ma liste vide), tout (aucun groupe, rien offert) · offer : simple (J'offre réduit) · track : 0 (suivi automatique éteint)
    Règle 1 respectée par la simulation : sur sa propre liste, noel_list ne renvoie jamais rien sur les réservations. */
 const FEATURE_KEYS = [...fs.readFileSync(path.join(ROOT, "index.html"), "utf8").split("const FEATURES = [")[1].split("];")[0].matchAll(/\{k:"([a-z0-9-]+)"/g)].map(m => m[1]);
-const SC0 = {pris:"1", who:"dorian", beta:"", feats:"", date:"", err:"", delay:"0", empty:"", offer:"", track:"1"};
+const SC0 = {pris:"1", who:"dorian", beta:"", feats:"", date:"", err:"", delay:"0", empty:"", offer:"", track:"1", mail:"1"};
 let SC = {...SC0};
 const PEOPLE = {
   1:{id:1, name:"Dorian", login:"dorian", admin:true, hasList:true, birth:[12,2], groups:[1, 2]},
@@ -234,6 +234,21 @@ Object.assign(R, {
     return {...r, can_write:!mine, owner:mine}; },
   noel_trash: a => ({gifts:+a.p_member === meId() && !SC.empty ? [{id:90, title:"Mug « Meilleur papa »", image:pic("t1")}] : []}),
   noel_tracks: () => ({tracks:TRACKS}),
+  // Mes colis (2027-01-22-noel-colis) : scénario « mail » = 0 (aucune boîte), sinon une boîte Yahoo et des colis
+  noel_mail_links: () => ({links:SC.mail === "0" ? [] : (globalThis.MLINKS ??= [{id:1, provider:"imap", address:"maman@yahoo.fr", state:"ok", synced:new Date(Date.now() - 180e3).toISOString()}])}),
+  noel_mail_unlink: a => { globalThis.MLINKS = (globalThis.MLINKS || []).filter(l => l.id !== +a.p_id); return {ok:true}; },
+  noel_parcels: () => ({parcels:SC.mail === "0" ? [] : (globalThis.PARCELS ??= [
+    {id:1, gift:62, match:"auto", giftTitle:"Radio portable", for:"Papi", store:"Fnac", mode:"relay", status:"ready", place:"Relais Tabac du Centre", addr:"12 rue de la République, Lyon", code:"4821", until:new Date(Date.now() + 864e5).toISOString().slice(0, 10), carrier:"Mondial Relay", number:"6A1234567890", source:"imap"},
+    {id:2, gift:45, match:"auto", giftTitle:"Plaid tout doux", for:"Maman", store:"Maisons du Monde", mode:"relay", status:"ready", place:"Relais Tabac du Centre", addr:"12 rue de la République, Lyon", code:"7730", until:new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10), source:"imap"},
+    {id:3, match:"ask", store:"Fnac", items:"Casque Sony WH-1000XM5", mode:"store", status:"ready", place:"Fnac Lyon Part-Dieu", order:"F123456", source:"imap", suggest:[{id:31, title:"Casque audio sans fil", for:"Léa", mine:false}]},
+    {id:4, gift:64, match:"auto", giftTitle:"Gants en cuir", for:"Papi", store:"Amazon", mode:"home", status:"shipped", eta:new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), carrier:"Colissimo", number:"6A9999999999", source:"imap"},
+    {id:5, match:"none", store:"Cultura", items:"Puzzle 1000 pièces", status:"ordered", order:"C-778", source:"imap"},
+    {id:6, gift:43, match:"auto", giftTitle:"Carte cadeau librairie", for:"Maman", store:"Decitre", mode:"home", status:"delivered", picked:new Date().toISOString(), source:"imap"},
+  ])}),
+  noel_parcel_set: a => { const p = (globalThis.PARCELS || []).find(x => x.id === +a.p_parcel); calls.push(["parcel", a]);
+    if(p){ if(a.p_action === "picked") p.picked = new Date().toISOString(); if(a.p_action === "unpicked") delete p.picked; if(a.p_action === "ignore") p.match = "ignored";
+      if(a.p_action === "gift"){ const o = offering().find(x => x.id === +a.p_gift); p.match = "mine"; p.gift = +a.p_gift; p.giftTitle = o ? o.title : "Cadeau"; p.for = o ? o.ownerName : "Dorian"; } }
+    return {ok:true}; },
   noel_track_save: a => { TRACKS[a.p_gift] = {...(TRACKS[a.p_gift] || {}), number:a.p_number, url:a.p_url}; return {ok:true}; },
   noel_offer_state: a => { TRACKS[a.p_gift] = {...(TRACKS[a.p_gift] || {}), state:a.p_state, stateAt:new Date().toISOString()}; return {ok:true}; },
   noel_share: a => (calls.push(["share", a]), {ok:true}), noel_buyer: a => (calls.push(["buyer", a]), {ok:true}), noel_settled: a => (calls.push(["settled", a]), {ok:true}),
@@ -258,10 +273,16 @@ http.createServer((req, res) => {
   if((req.url === "/_s" || req.url.startsWith("/_s?"))){
     const q = new URL(req.url, "http://x").searchParams; SC = {...SC0};
     for(const k of Object.keys(SC0)) if(q.has(k)) SC[k] = q.get(k);
-    for(const k of ["CM", "WL", "PRIV", "ASKS", "RX", "MSG", "PT", "PP", "WISHED"]) delete globalThis[k];
+    for(const k of ["CM", "WL", "PRIV", "ASKS", "RX", "MSG", "PT", "PP", "WISHED", "PARCELS", "MLINKS"]) delete globalThis[k];
     STY = {};
     res.setHeader("content-type", "application/json"); return res.end(JSON.stringify(SC));
   }
+  if(req.url.startsWith("/functions/v1/noel-mail")){ res.setHeader("content-type", "application/json");
+    if(req.method === "GET") return res.end(JSON.stringify({gmail:true, imap:true, paste:true}));
+    let b = ""; req.on("data", c => b += c); req.on("end", () => { const j = JSON.parse(b || "{}"); calls.push(["mail", j.action]);
+      if(j.action === "imap" && j.password !== "abcdabcdabcdabcd"){ res.statusCode = 400; return res.end(JSON.stringify({error:"auth"})); }
+      if(j.action === "google") return res.end(JSON.stringify({url:"/#offre"}));
+      res.end(JSON.stringify({ok:true})); }); return; }
   if(req.url.startsWith("/functions/v1/noel-track")){ res.setHeader("content-type", "application/json"); return res.end(JSON.stringify({on:SC.track !== "0"})); }
   if(req.url === "/_deco" && req.method === "POST"){ let b = ""; req.on("data", c => b += c); req.on("end", () => { const j = JSON.parse(b); STY[j.id] = j.style; res.end("ok"); }); return; }
   if(req.url === "/_usage"){ res.setHeader("content-type", "application/json"); return res.end(JSON.stringify(USAGE, null, 1)); }   // usage reçu (2027-01-20-noel-usage)

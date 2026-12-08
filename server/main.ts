@@ -10,6 +10,7 @@ import { handler as music } from "./music.ts";
 import { handler as gifs } from "./gifs.ts";
 import { handler as sounds } from "./sounds.ts";
 import { handler as diag } from "./diag.ts";
+import { handler as mail, startMail } from "./mail.ts";
 import zlib, { brotliCompressSync, gzipSync } from "node:zlib";
 // Recherche, relecture et radar des prix : retirés le 29 novembre, code supprimé le 2 décembre (historique git).
 
@@ -265,9 +266,10 @@ Deno.serve({ port: PORT }, async (req, info) => {
 
   if (p.startsWith("/rest/v1/")) {
     // Seules les fonctions noel_* sont joignables de l'extérieur (les tables sont de toute façon fermées).
-    // noel_job_lease, noel_radar_purge, noel_serp_bump, noel_photo_get, noel_thanks_get, noel_push_due, noel_push_due_on, noel_push_result, noel_track_due et noel_track_result sont réservées à la clé de service
+    // noel_job_lease, noel_radar_purge, noel_serp_bump, noel_photo_get, noel_thanks_get, noel_push_due, noel_push_due_on, noel_push_result, noel_track_due, noel_track_result et celles des colis lus dans les e-mails (noel_mail_link_save, noel_mail_due, noel_mail_result,
+    // noel_mail_context, noel_parcel_ingest, noel_parcel_seen) sont réservées à la clé de service
     // (le serveur interne) : jamais relayées de l'extérieur.
-    if (req.method === "POST" && /^\/rest\/v1\/rpc\/noel_(?!job_lease$|radar_purge$|serp_bump$|photo_get$|thanks_get$|push_due$|push_due_on$|push_result$|track_due$|track_result$)[a-z_]+$/.test(p) && !u.search) return relay(req, info, true);
+    if (req.method === "POST" && /^\/rest\/v1\/rpc\/noel_(?!job_lease$|radar_purge$|serp_bump$|photo_get$|thanks_get$|push_due$|push_due_on$|push_result$|track_due$|track_result$|mail_link_save$|mail_due$|mail_result$|mail_context$|parcel_ingest$|parcel_seen$)[a-z_]+$/.test(p) && !u.search) return relay(req, info, true);
     return text("Interdit", 403);
   }
   if (p === "/functions/v1/noel-link" || p === "/functions/v1/noel-capture") {
@@ -306,6 +308,12 @@ Deno.serve({ port: PORT }, async (req, info) => {
     if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
     return withSec(await diag(r));
   }
+  // Colis lus dans la boîte mail (server/mail.ts) : connexion Gmail ou IMAP, e-mail collé, retour de Google (GET …/google)
+  if (p === "/functions/v1/noel-mail" || p === "/functions/v1/noel-mail/google") {
+    const r = req.method === "POST" ? await capped(req, 40_000) : req;
+    if (!r) return new Response(JSON.stringify({ error: "big" }), { status: 413, headers: { "Content-Type": "application/json", ...SEC } });
+    return withSec(await mail(r));
+  }
   // Suivi de colis automatique : la page demande seulement s'il est en marche (clé 17TRACK posée)
   if (p === "/functions/v1/noel-track") return withSec(new Response(JSON.stringify({ on: trackOn() }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }));
   // La tâche planifiée Coolify « price-refresh » appelle encore cette adresse : on répond sans rien faire.
@@ -332,3 +340,5 @@ Deno.serve({ port: INTERNAL_PORT, hostname: "127.0.0.1" }, (req, info) => {
 startPush(POSTGREST, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
 // --- Suivi de colis (server/track.ts) : toutes les 15 minutes, de 9 h à 21 h, si la clé 17TRACK est posée -----
 startTrack(POSTGREST, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+// --- Colis lus dans la boîte mail (server/mail.ts) : toutes les 10 minutes, de 7 h à 23 h, si MAIL_KEY et GEMINI_API_KEY sont posées -----
+startMail();

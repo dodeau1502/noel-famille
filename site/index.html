@@ -273,6 +273,26 @@
   .trkadd{align-self:flex-start; min-height:44px}
   .ostate button{padding:0 4px; font-size:.9rem}
   .trkform label{display:flex; flex-direction:column; gap:6px; font-weight:600}
+  /* Mes colis (clé bêta « colis ») : ce qu'il faut aller chercher, où ; ce qui arrive ; ce qu'il reste à ranger */
+  .colis{display:flex; flex-direction:column; gap:12px}
+  .colis h2{margin:4px 0 0}
+  .colbox{display:flex; flex-direction:column; gap:10px; overflow-wrap:anywhere}
+  .colbox > p small, .colitem small{display:block; font-weight:400; color:var(--muted)}
+  .colhead{display:flex; align-items:center; gap:4px 12px; flex-wrap:wrap; font-size:var(--t-sm, .9rem)}
+  .colhead .link{min-height:40px}
+  .colplace{border-left:4px solid var(--gold)}
+  .colitem{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 0; border-top:1px solid var(--line)}
+  .colitem:first-of-type{border-top:0}
+  .colitem .grow{flex:1; min-width:170px}
+  .colcode{display:inline-block; font:700 1.15rem/1.2 ui-monospace, Menlo, monospace; letter-spacing:.08em; background:var(--soft); border-radius:8px; padding:2px 8px}
+  .colask{border-left:4px solid var(--main)}
+  .colask .row{flex-wrap:wrap}
+  .colask .row .btn{white-space:normal; max-width:100%; min-width:0; height:auto; min-height:44px; text-align:left; line-height:1.25; padding-block:8px}
+  .colask select{min-height:44px; max-width:100%}
+  .colform label{display:flex; flex-direction:column; gap:6px; font-weight:600}
+  .colform ol{margin:6px 0 0; padding-left:20px} .colform li{margin:4px 0}
+  .colform textarea{min-height:150px}
+  .colfrom{font-size:var(--t-xs, .8rem); color:var(--muted)}
   .gone{color:var(--muted); font-weight:600} small.gone{display:block}
   /* Sur téléphone : photo à gauche, pour voir plusieurs cadeaux d'un coup */
   @media (max-width:759px){
@@ -1853,7 +1873,7 @@ const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_tha
   "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove",
   "noel_messages", "noel_message_send", "noel_message_remove",
   "noel_private", "noel_private_save", "noel_private_remove", "noel_private_move", "noel_private_note", "noel_private_note_save",
-  "noel_wishlists", "noel_wishlist_save", "noel_wishlist_remove", "noel_gift_wishlist"]);
+  "noel_wishlists", "noel_wishlist_save", "noel_wishlist_remove", "noel_gift_wishlist", "noel_parcels", "noel_parcel_set", "noel_mail_links", "noel_mail_unlink"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -2008,6 +2028,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"colis", e:"📬", t:"Mes colis : connecter sa boîte mail (Gmail, Yahoo…) ; « J'offre » dit tout seul quoi aller chercher, où, avec quel code, et ce qui arrive"},
   {k:"brouillon", e:"📝", t:"Un brouillon en haut de la liste privée : noter ses idées en vrac, enregistré tout seul, puis « En faire une idée »"},
   {k:"emballe", e:"🎀", t:"« Emballé » dans « J'offre » : un quatrième bouton après « Livré », les cadeaux emballés passent en bas du volet de la personne"},
   {k:"listes", e:"🗂️", t:"Plusieurs listes (Anniversaire, Noël…) : on touche une personne et on choisit. Elles remplacent les occasions"},
@@ -2068,7 +2089,7 @@ let asMode = (() => { try{ const v = sessionStorage.getItem("as") || ""; return 
    l'administrateur voit les « Pris par X » chez les autres et pourrait deviner le reste par soustraction. USG_DENY (en double avec
    noel_usage_deny de la base) ; sur la liste d'un autre et dans « J'offre », seuls les boutons de USG_SAFE sont notés (pas ceux des cartes,
    des feuilles ni du merci). Les nouveautés ne sont notées qu'au premier dessin d'un écran (pas après une action). */
-const USG_DENY = /(take|release|share|settle|paid|buyer|bought|ostate|offer|track|trk|thx|thank|multi|part|undo|port|claim|merci|recu|received)/;
+const USG_DENY = /(take|release|share|settle|paid|buyer|bought|ostate|offer|track|trk|thx|thank|multi|part|undo|port|claim|merci|recu|received|parcel|colis|mail|pgift)/;
 const USG_NAME = /^[a-z][a-z0-9:_/.-]{0,59}$/;
 // Lectures (et appels automatiques) : pas des gestes de la personne, on ne les note pas
 const USG_READS = new Set([...OFF_READ, "noel_here", "noel_news", "noel_features", "noel_tracks", "noel_ports", "noel_thanks", "noel_thanks_mine",
@@ -2387,6 +2408,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:30, date:"Décembre 2026", items:[
+    {f:"colis", e:"📬", t:"Tes colis, tout seuls", d:"Dans « J'offre », connecte ta boîte mail : le site te dit quoi aller chercher en point relais ou en magasin, avec le code, et ce qui arrive à la maison.", go:"offre", big:1, o:["📍", "🚚", "📦"]},
+  ]},
   {n:29, date:"Décembre 2026", items:[
     {f:"brouillon", e:"📝", t:"Un brouillon pour tes idées", d:"En haut de ta liste privée, écris tes idées en vrac, une par ligne : c'est enregistré tout seul. Touche une ligne pour en faire une vraie idée.", go:"privee", who:"list", o:["💭", "✏️", "🔒"]},
   ]},
@@ -2524,7 +2548,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 29;
+const NEWS_QUIET = 30;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -3268,6 +3292,93 @@ function trackHtml(o){
   return `<div class="trk${st}"><p><b>${esc(head)}</b>${sub ? `<small>${sub}</small>` : ""}${t.number && trackOn && t.checked && t.status !== "Delivered" ? `<small class="muted">Vérifié ${esc(trkWhen(t.checked))} · mis à jour tout seul</small>` : ""}</p>
     <div class="row">${trkLink(t) ? `<a class="btn ghost small" href="${esc(trkLink(t))}" target="_blank" rel="noopener noreferrer">Ouvrir le suivi</a>` : ""}<button type="button" class="link" data-trkedit="${o.id}">Modifier</button><button type="button" class="link" data-trkdel="${o.id}">Retirer</button></div></div>`;
 }
+/* Mes colis (clé bêta « colis », migration 2027-01-22-noel-colis, server/mail.ts ; 8 décembre 2026, demande de Dorian : « le MOINS de choses
+   à faire »). On connecte sa boîte mail une fois (Gmail : « Se connecter avec Google » ; Yahoo, Orange… : mot de passe d'application),
+   ou on colle un e-mail ; le serveur lit seulement les e-mails de commande et de livraison, les range et les rapproche des cadeaux que
+   j'offre. Ici : ce qu'il faut aller chercher (par endroit, avec le code), ce qui arrive, ce qui est commandé, et « C'est pour quel
+   cadeau ? ». Règle 1 : seulement dans « J'offre », jamais rien sur sa propre liste (la base écarte un colis qui en ressemble). */
+let parcels = [], mailLinks = [], mailOn = {}, mailAt = 0, mailP = null, colisForm = "";
+function checkMail(){
+  if(Date.now() - mailAt < 600000) return Promise.resolve();
+  return mailP || (mailP = fetch(location.origin + "/functions/v1/noel-mail", {cache:"no-store", signal:AbortSignal.timeout(10000)})
+    .then(async r => { mailOn = r.ok ? await r.json() : {}; mailAt = Date.now(); })
+    .catch(() => { mailOn = {}; }).finally(() => { mailP = null; }));
+}
+const MAIL_ERR = {auth:"L'adresse ou le mot de passe d'application n'est pas le bon. Vérifie, puis réessaie.", provider:"Cette messagerie n'est pas encore prise en charge. Colle plutôt tes e-mails un par un.",
+  unreachable:"La messagerie ne répond pas. Réessaie dans un instant.", throttled:"Trop d'essais : attends un peu, puis réessaie.", full:"Tu as déjà 3 boîtes connectées.",
+  nothing:"Je n'ai trouvé ni commande ni colis dans ce texte. Colle tout l'e-mail, depuis le début.", busy:"La lecture est très demandée : réessaie dans une minute.",
+  off:"Ce n'est pas encore en marche sur le site.", invalid:"Vérifie ce que tu as écrit, puis réessaie."};
+async function mailCall(body, ms = 45000){
+  let r;
+  try{ r = await fetch(location.origin + "/functions/v1/noel-mail", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token, ...body}), signal:AbortSignal.timeout(ms)}); }
+  catch(e){ throw new Error("Pas de connexion internet. Réessaie."); }
+  const d = await r.json().catch(() => null);
+  if(!r.ok || !d || d.error) throw new Error(MAIL_ERR[d && d.error] || "Ça n'a pas marché. Réessaie dans un instant.");
+  return d;
+}
+// Retour de Google (« Se connecter avec Google ») : /?mail=ok#offre
+const MAIL_BACK = {ok:["📬 Boîte connectée : tes colis arrivent ici d'ici quelques minutes."], cancel:["Connexion annulée.", "err"],
+  scope:["Il faut cocher la case « Afficher vos e-mails » chez Google. Réessaie.", "err"], full:["Tu as déjà 3 boîtes connectées.", "err"], err:["La connexion n'a pas marché. Réessaie.", "err"]};
+{
+  const back = new URLSearchParams(location.search).get("mail");
+  if(back){ history.replaceState(null, "", location.pathname + location.hash); const m = MAIL_BACK[back] || MAIL_BACK.err; setTimeout(() => toast(m[0], null, m[1]), 1500); }
+}
+const dayShort = d => new Date(d + "T12:00:00").toLocaleDateString("fr-FR", {day:"numeric", month:"short"});
+const daysTo = d => Math.round((new Date(d + "T12:00:00") - new Date(new Date().toDateString() + " 12:00")) / 864e5);
+function colisHtml(){
+  const on = mailOn || {}, live = parcels.filter(p => p.match !== "ignored");
+  const name = p => esc(p.giftTitle || p.items || p.store || "Un colis"), forWho = p => p.for ? ` <small>pour ${vb(p.for)}${p.store ? " · " + esc(p.store) : ""}</small>` : p.store ? ` <small>${esc(p.store)}</small>` : "";
+  const open = p => !p.picked && p.status !== "cancelled" && !(p.status === "delivered" && p.mode !== "relay" && p.mode !== "locker" && p.mode !== "store");
+  const toSort = live.filter(p => (p.match === "ask" || p.match === "none") && open(p));
+  const pickups = live.filter(p => p.status === "ready" && open(p)), coming = live.filter(p => ["shipped", "out", "problem"].includes(p.status) && open(p));
+  const ordered = live.filter(p => p.status === "ordered" && open(p)), done = live.filter(p => !open(p) && p.status !== "cancelled");
+  const until = p => { if(!p.until) return ""; const n = daysTo(p.until); return `<small class="${n <= 2 ? "late" : ""}">${n < 0 ? "⚠️ Date limite passée (" + dayShort(p.until) + ")" : n === 0 ? "⏰ À retirer aujourd'hui !" : n === 1 ? "⏰ À retirer avant demain soir" : "À retirer avant le " + dayShort(p.until)}</small>`; };
+  // Boîte : connecter, ou l'état de la connexion
+  const btns = `${on.gmail ? `<button type="button" class="btn" data-colis="gmail">Connecter Gmail</button>` : ""}${on.imap ? `<button type="button" class="btn ghost" data-colis="form:imap">Yahoo, Orange, autre…</button>` : ""}${on.paste ? `<button type="button" class="btn ghost" data-colis="form:paste">Coller un e-mail</button>` : ""}`;
+  let box = "";
+  if(colisForm === "imap") box = `<form class="card colbox colform" data-mailform>
+      <p><b>📬 Connecter ta boîte mail</b></p>
+      <label>Ton adresse e-mail<input name="addr" type="email" autocomplete="email" inputmode="email" maxlength="200" required data-autofocus="mailaddr" placeholder="prenom@yahoo.fr"></label>
+      <details class="prec"><summary>Où trouver le « mot de passe d'application » ?</summary>
+        <p><b>Yahoo</b></p><ol><li>Ouvre <a href="https://login.yahoo.com/account/security" target="_blank" rel="noopener noreferrer">la page Sécurité de ton compte Yahoo</a>.</li>
+        <li>Touche « Générer un mot de passe d'application » (parfois sous « Autres façons de se connecter »).</li><li>Écris « Listes de Noël », puis touche « Générer ».</li><li>Copie le code donné et colle-le ci-dessous.</li></ol>
+        <p><b>Gmail</b> : utilise plutôt le bouton « Connecter Gmail ». <b>iCloud</b> : appleid.apple.com → « Mots de passe pour app ». <b>Orange, Free, SFR</b> : le mot de passe de ta messagerie.</p></details>
+      <label>Mot de passe d'application<input name="pass" type="password" autocomplete="off" maxlength="100" required></label>
+      <p class="muted">🔒 Gardé chiffré sur notre serveur. Le site lit seulement les e-mails de commande et de livraison, et n'en garde aucun. Tu peux le déconnecter quand tu veux.</p>
+      <div class="row"><button class="btn">Connecter</button><button type="button" class="btn ghost" data-colis="form:">Annuler</button></div></form>`;
+  else if(colisForm === "paste") box = `<form class="card colbox colform" data-pasteform>
+      <p><b>📋 Coller un e-mail de commande ou de livraison</b></p>
+      <label>Tout le texte de l'e-mail<textarea name="text" maxlength="30000" required data-autofocus="mailpaste" placeholder="Ouvre l'e-mail, sélectionne tout, copie, puis colle ici"></textarea></label>
+      <div class="row"><button class="btn">Lire l'e-mail</button><button type="button" class="btn ghost" data-colis="form:">Annuler</button></div></form>`;
+  else if(colisForm === "manage") box = `<section class="card colbox"><p><b>📬 Boîtes connectées</b></p>${mailLinks.map(l => `<div class="colitem"><span class="grow"><b>${esc(l.address)}</b><small>${l.provider === "gmail" ? "Gmail" : "Messagerie"} · ${l.state === "revoked" ? "⚠️ accès retiré : reconnecte-la" : l.state === "error" ? "⚠️ lecture impossible pour l'instant" : l.synced ? "vérifiée " + esc(trkWhen(l.synced)) : "première lecture en cours…"}</small></span><button type="button" class="btn ghost small" data-colis="unlink:${l.id}">Déconnecter</button></div>`).join("")}
+      <p class="muted">Ajouter une autre boîte :</p><div class="row">${btns}</div><div class="row"><button type="button" class="btn ghost small" data-colis="form:">Fermer</button></div></section>`;
+  else if(!mailLinks.length) box = btns ? `<section class="card colbox"><p><b>📬 Tes colis, tout seuls</b><small>Connecte ta boîte mail une fois : le site lit seulement les e-mails de commande et de livraison, et te dit quoi aller chercher, où, avec quel code, et ce qui arrive à la maison.</small></p><div class="row">${btns}</div></section>` : "";
+  else { const bad = mailLinks.find(l => l.state !== "ok"), last = mailLinks.map(l => l.synced).filter(Boolean).sort().pop();
+    box = `<div class="colhead"><span class="muted">📬 ${bad ? `<b class="late">⚠️ ${esc(bad.address)} : ${bad.state === "revoked" ? "à reconnecter" : "lecture impossible pour l'instant"}</b>` : last ? "Boîte vérifiée " + esc(trkWhen(last)) + " · tout seul" : "Première lecture en cours…"}</span>
+      <button type="button" class="link" data-colis="sync">Vérifier</button><button type="button" class="link" data-colis="form:manage">Gérer</button></div>`; }
+  // Ce qu'il faut aller chercher : rangé par endroit (une tournée)
+  const places = new Map();
+  for(const p of pickups){ const k = (p.place || p.store || "Point de retrait") + "|" + (p.addr || ""); if(!places.has(k)) places.set(k, []); places.get(k).push(p); }
+  const pick = [...places.values()].map(ps => { const p0 = ps[0], where = p0.place || p0.store || "Point de retrait";
+    const map = p0.addr || p0.place ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent([p0.place, p0.addr].filter(Boolean).join(", ")) : "";
+    return `<section class="card colbox colplace"><p>${p0.mode === "store" ? "🏬" : "📍"} <b>${esc(where)}</b>${p0.addr ? `<small>${esc(p0.addr)}</small>` : ""}</p>
+      ${ps.map(p => `<div class="colitem"><span class="grow"><b>${name(p)}</b>${forWho(p)}${p.code ? `<small>Code de retrait : <span class="colcode">${esc(p.code)}</span></small>` : p.order && p.mode === "store" ? `<small>Commande n° ${esc(p.order)}</small>` : ""}${until(p)}</span><button type="button" class="btn small" data-colis="pick:${p.id}">✓ Récupéré</button></div>`).join("")}
+      ${map ? `<div class="row"><a class="btn ghost small" href="${esc(map)}" target="_blank" rel="noopener noreferrer">🗺️ Y aller</a></div>` : ""}</section>`; }).join("");
+  const line = (p, sub) => `<div class="colitem"><span class="grow"><b>${name(p)}</b>${forWho(p)}${sub ? `<small>${sub}</small>` : ""}</span>${webUrl(p.url) || p.number ? `<a class="btn ghost small" href="${esc(webUrl(p.url) || "https://t.17track.net/fr#nums=" + encodeURIComponent(p.number))}" target="_blank" rel="noopener noreferrer">Suivi</a>` : ""}</div>`;
+  const how = p => p.mode === "relay" ? "en point relais" : p.mode === "locker" ? "en consigne" : p.mode === "store" ? "en magasin" : "à la maison";
+  const comingHtml = coming.length ? `<section class="card colbox"><p><b>🚚 En route · ${coming.length}</b></p>${coming.map(p => line(p,
+      p.status === "problem" ? "⚠️ Souci de livraison : regarde le suivi" : p.status === "out" ? "Livré aujourd'hui " + how(p) : "Arrive " + how(p) + (p.eta ? " vers le " + dayShort(p.eta) : "") + (p.carrier ? " · " + esc(p.carrier) : ""))).join("")}</section>` : "";
+  const orderedHtml = ordered.length ? `<details class="card fold" data-k="colord"${opened.has("colord") ? " open" : ""}><summary><span class="grow"><b>⏳ Commandés, pas encore partis · ${ordered.length}</b></span></summary>${ordered.map(p => line(p, p.order ? "Commande n° " + esc(p.order) : "")).join("")}</details>` : "";
+  const doneHtml = done.length ? `<details class="card fold" data-k="coldone"${opened.has("coldone") ? " open" : ""}><summary><span class="grow"><b>✅ Récupérés ou livrés · ${done.length}</b></span></summary>${done.map(p => `<div class="colitem"><span class="grow"><b>${name(p)}</b>${forWho(p)}</span>${p.picked && p.mode !== "home" ? `<button type="button" class="link" data-colis="unpick:${p.id}">Pas encore récupéré</button>` : ""}</div>`).join("")}</details>` : "";
+  // « C'est pour quel cadeau ? » : les cadeaux que j'offre, et les idées des listes qui ressemblent (« Je l'offre » + rangé d'un toucher)
+  const mineGifts = home.offering.filter(o => !o.removed && !o.received && (o.amount == null || o.buyer));
+  const askHtml = toSort.length ? `<h2>À ranger</h2>${toSort.map(p => `<section class="card colbox colask"><p>📦 <b>${name(p)}</b>${p.store && p.items ? `<small>${esc(p.store)}</small>` : ""}<small>C'est pour quel cadeau ?</small></p>
+      <div class="row">${(p.suggest || []).map(g => `<button type="button" class="btn small" data-colis="gift:${p.id}:${g.id}:${g.mine ? 0 : 1}">${g.mine ? "" : "Je l'offre : "}${esc(g.title)} · ${vb(g.for)}</button>`).join("")}</div>
+      ${mineGifts.length ? `<select data-pgift="${p.id}" aria-label="Choisir le cadeau"><option value="">${(p.suggest || []).length ? "Un autre cadeau que j'offre…" : "Choisir parmi ce que j'offre…"}</option>${mineGifts.map(o => `<option value="${o.id}">${esc(o.title)} (${esc(o.ownerName)})</option>`).join("")}</select>` : ""}
+      <div class="row"><button type="button" class="link" data-colis="ign:${p.id}">Ce n'est pas un cadeau</button></div></section>`).join("")}` : "";
+  if(!box && !live.length) return "";
+  return `<section class="colis">${box}${pick ? `<h2>À aller chercher · ${pickups.length}</h2>${pick}` : ""}${comingHtml}${askHtml}${orderedHtml}${doneHtml}</section>`;
+}
 function offerView(){
   const all = home.offering, gone = o => o.removed || o.received, live = all.filter(o => !gone(o));
   // Ma part : ma participation, sinon le prix que j'ai payé, sinon le prix indicatif de la liste
@@ -3337,6 +3448,7 @@ function offerView(){
       return `<button type="button" data-ofilt="${i}" aria-pressed="${ofilt === i}">${esc(l)}${n ? ` · ${n}` : ""}</button>`; }).join("")}</div>` : "";
   return `<h1>J'offre</h1>
   ${errHtml()}
+  ${feat("colis") ? colisHtml() : ""}
   ${live.length ? `<section class="card sum osum"><p class="otop"><b>≈ ${eur(Math.round(sum))}</b><span class="ocount">${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}</span></p>
     ${solo.length ? `<span class="sbar" role="img" aria-label="${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}"><i style="width:${Math.round(bought / solo.length * 100)}%"></i></span>` : ""}
     ${solo.length ? `<p class="olegend">${bought === solo.length ? (feat("suivi") ? "✓ Tout est commandé" : "✓ Tout est acheté") : `${bought} sur ${solo.length} ${feat("suivi") ? "commandé" : "acheté"}${bought > 1 ? "s" : ""}`}${wraps.length ? ` · 🎀\u00a0${wraps.length}\u00a0emballé${wraps.length > 1 ? "s" : ""}` : ""}${live.length > solo.length ? ` · ${live.length - solo.length} participation${live.length - solo.length > 1 ? "s" : ""}` : ""}</p>` : ""}
@@ -6188,7 +6300,7 @@ async function load(){
   loading++;
   try{
   // Les photos de profil ne doivent jamais empêcher d'afficher les listes
-  const [h, f, l0, n, , tk, ak, ws] = await Promise.all([
+  const [h, f, l0, n, , tk, ak, ws, cl] = await Promise.all([
     api("noel_home"),
     wantFaces ? api("noel_faces").catch(()=>null) : null,
     wantList && guess ? getList(guess) : null,
@@ -6201,6 +6313,8 @@ async function load(){
     (!r || page === "liste") && feat("demande") ? api("noel_idea_asks").catch(()=>null) : null,
     // Autres listes (onglets, menu, formulaire) : un échec laisse tout sur une seule liste
     feat("listes") ? api("noel_wishlists").catch(()=>null) : null,
+    // Mes colis (« J'offre ») : un échec n'empêche jamais d'afficher la page
+    page === "offre" && feat("colis") ? Promise.all([api("noel_parcels").catch(()=>null), api("noel_mail_links").catch(()=>null), checkMail()]) : null,
   ]);
   const who = asked || h.me.id;
   const l = !wantList ? null : guess === who ? l0 : await getList(who);
@@ -6255,6 +6369,7 @@ async function load(){
   if(n) news = n.news;
   if(ws && Array.isArray(ws.lists)) wl = {lists:ws.lists, gifts:ws.gifts || {}};
   if(tk && typeof tk === "object") tracks = tk;
+  if(cl){ if(cl[0] && Array.isArray(cl[0].parcels)) parcels = cl[0].parcels; if(cl[1] && Array.isArray(cl[1].links)) mailLinks = cl[1].links; }
   if(!r || page === "liste") asks = ak;
   if(cmts && l && cmts.forList !== l.member.id){ cmtUi.draft = ""; cmtUi.reply = 0; cmtUi.rdraft = ""; cmtUi.del = 0; cmtUi.err = ""; }
   cmts = cm && !cm.error ? {...cm, forList:l.member.id} : null;
@@ -6377,6 +6492,15 @@ app.addEventListener("submit", async e=>{
   e.preventDefault();
   const f = e.target, kind = f.dataset.form, v = n => f.elements.namedItem(n).value.trim();
   if(busy) return;
+  // Mes colis : connecter une boîte (IMAP, mot de passe d'application), ou lire un e-mail collé
+  if("mailform" in f.dataset){
+    const addr = v("addr"), pass = f.elements.namedItem("pass").value;
+    return run(async()=>{ await mailCall({action:"imap", address:addr, password:pass}); colisForm = ""; }, "📬 Boîte connectée : tes colis arrivent ici d'ici quelques minutes.");
+  }
+  if("pasteform" in f.dataset){
+    const text = f.elements.namedItem("text").value;
+    return run(async()=>{ await mailCall({action:"paste", text}, 90000); colisForm = ""; }, "📦 E-mail lu : le colis est rangé");
+  }
   // Suivi d'un colis (« J'offre ») : lien ou numéro
   if("trkform" in f.dataset){
     const x = trackParse(v("trk"));
@@ -6550,6 +6674,17 @@ app.addEventListener("click", async e=>{
   if("ofilt" in d){ ofilt = +d.ofilt; return render(); }
   if("ostate" in d){ const [id, k] = d.ostate.split(":"); return run(()=>api("noel_offer_state", {p_gift:+id, p_state:k}), "Noté : " + STATES.find(x => x[0] === k)[1].toLowerCase() + " ✓"); }
   if("trkdel" in d) return run(()=>api("noel_track_save", {p_gift:+d.trkdel, p_number:"", p_url:""}), "Suivi retiré");
+  if("colis" in d){
+    const [k, a, b2, c] = d.colis.split(":");
+    if(k === "form"){ colisForm = a || ""; error = ""; return render(); }
+    if(k === "gmail") return run(async()=>{ const r = await mailCall({action:"google"}); location.href = r.url; });
+    if(k === "sync") return run(async()=>{ await mailCall({action:"sync"}); await new Promise(ok => setTimeout(ok, 6000)); }, "Boîte vérifiée ✓");
+    if(k === "unlink") return run(async()=>{ await mailCall({action:"unlink", id:+a}); colisForm = ""; }, "Boîte déconnectée : le site ne la lit plus");
+    if(k === "pick") return run(()=>api("noel_parcel_set", {p_parcel:+a, p_action:"picked"}), "Récupéré ✓", ()=>api("noel_parcel_set", {p_parcel:+a, p_action:"unpicked"}));
+    if(k === "unpick") return run(()=>api("noel_parcel_set", {p_parcel:+a, p_action:"unpicked"}), "Remis à aller chercher");
+    if(k === "ign") return run(()=>api("noel_parcel_set", {p_parcel:+a, p_action:"ignore"}), "Mis de côté");
+    if(k === "gift") return run(async()=>{ if(c === "1") await api("noel_take", {p_gift:+b2}); await api("noel_parcel_set", {p_parcel:+a, p_action:"gift", p_gift:+b2}); }, c === "1" ? "Noté : tu l'offres, et ce colis est rangé ✓" : "Colis rangé ✓");
+  }
   if("news" in d) return newsOpen(true);
   if("since" in d){ const rec = sinceLast(); return rec && sinceOpen(rec); }
   if("install" in d) return install();
@@ -6764,6 +6899,7 @@ app.addEventListener("input", e=>{
 });
 app.addEventListener("change", e=>{
   const i = e.target;
+  if("pgift" in i.dataset && i.value) return run(()=>api("noel_parcel_set", {p_parcel:+i.dataset.pgift, p_action:"gift", p_gift:+i.value}), "Colis rangé ✓");
   if("souvpic" in i.dataset){ const o = app.querySelector("[data-souvname]"); if(o) o.textContent = i.files && i.files[0] ? "Photo choisie : " + i.files[0].name : ""; return; }
   if("face" in i.dataset && i.files && i.files[0]){
     let file = i.files[0]; i.value = "";
