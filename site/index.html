@@ -1647,7 +1647,7 @@
   @media (max-width:439px){.ostate.four{grid-template-columns:1fr 1fr}}
   .opill.s3{background:color-mix(in srgb,var(--gold) 30%,var(--surface)); color:var(--ink)}
   .opill.s3::before{content:"🎀"; margin-right:3px}
-  .ofor{display:block; color:var(--muted); font-size:var(--t-xs); font-weight:600}
+
   .ostate button{white-space:nowrap; padding:0 8px; font-size:var(--t-s)}
   .ostate button[aria-pressed="true"]::before{margin-right:3px}
   .opill.s1{background:color-mix(in srgb,var(--blue) 18%,var(--surface)); color:color-mix(in srgb,var(--blue) 85%,var(--ink))}
@@ -1969,7 +1969,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
-  {k:"emballe", e:"🎀", t:"« Emballé » dans « J'offre » : un quatrième bouton après « Livré », et les cadeaux emballés rangés à part en bas"},
+  {k:"emballe", e:"🎀", t:"« Emballé » dans « J'offre » : un quatrième bouton après « Livré », les cadeaux emballés passent en bas du volet de la personne"},
   {k:"listes", e:"🗂️", t:"Plusieurs listes (Anniversaire, Noël…) : on touche une personne et on choisit. Elles remplacent les occasions"},
   {k:"privee", e:"🔒", t:"Une liste privée : garder ses envies pour soi, puis les passer sur sa liste (en haut de « Ma liste »)"},
   {k:"sons", e:"🔊", t:"Choisir un effet sonore (boutons à sons) pour « Mon merci », à la place de sa voix (avec « Mon merci » activé)"},
@@ -2230,7 +2230,7 @@ function releaseUndo(id){
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
   {n:28, date:"Décembre 2026", items:[
-    {f:"emballe", e:"🎀", t:"Emballé", d:"Dans « J'offre », touche « Emballé » quand le cadeau est prêt : il se range en bas, avec les autres cadeaux emballés.", go:"offre", o:["🎁", "✂️", "🎄"]},
+    {f:"emballe", e:"🎀", t:"Emballé", d:"Dans « J'offre », touche « Emballé » quand le cadeau est prêt : il descend en bas des cadeaux de la personne.", go:"offre", o:["🎁", "✂️", "🎄"]},
   ]},
   {n:27, date:"Décembre 2026", items:[
     {e:"✨", t:"Un site plus facile", d:"Quand tu touches un bouton, une petite roue montre qu'il travaille. Si quelque chose ne marche pas, le message s'affiche en bas de l'écran, bien visible.", o:["👆", "✅", "🎁"]},
@@ -3144,12 +3144,12 @@ function offerView(){
   };
   const flags = o => gone(o) ? "" : [o.changed ? `<span class="oflag err">⚠️ Modifié</span>` : "", lateOf(o) ? `<span class="oflag late">⏰ Bientôt</span>` : "",
     feat("suivi") && ["OutForDelivery", "AvailableForPickup"].includes((tracks[o.id] || {}).status) ? `<span class="oflag">🚚 Arrive</span>` : ""].join("");
-  const item = (o, who) => { const k = "og" + o.id, m = mine(o);
-    return `<details class="ogift${o.bought ? " done" : ""}${gone(o) ? " isgone" : ""}" data-k="${k}"${simpleMode || opened.has(k) ? " open" : ""}><summary>${picture(o.image, "thumb")}<span class="grow"><b>${esc(o.title)}</b>${who ? `<small class="ofor">Pour ${vb(o.ownerName)}</small>` : ""}<span class="ometa">${pill(o)}${flags(o)}</span></span>${m != null && !gone(o) ? `<span class="oamt">${eur(m)}</span>` : ""}</summary>${card(o)}</details>`; };
-  // Emballés (clé « emballe ») : rangés à part, en bas, dans leur propre partie ; ils ne sont plus dans le volet de la personne
+  const item = o => { const k = "og" + o.id, m = mine(o);
+    return `<details class="ogift${o.bought ? " done" : ""}${gone(o) ? " isgone" : ""}" data-k="${k}"${simpleMode || opened.has(k) ? " open" : ""}><summary>${picture(o.image, "thumb")}<span class="grow"><b>${esc(o.title)}</b><span class="ometa">${pill(o)}${flags(o)}</span></span>${m != null && !gone(o) ? `<span class="oamt">${eur(m)}</span>` : ""}</summary>${card(o)}</details>`; };
+  // Emballés (clé « emballe ») : restent dans le volet de la personne, rangés en bas (choix de Dorian : pas de partie à part)
   const wrapped = o => feat("suivi") && feat("emballe") && !gone(o) && toBuy(o) && stateOf(o) === 3, wraps = all.filter(wrapped);
   // Filtre : tout, ou un état (ce que j'achète moi-même)
-  const fOk = o => !wrapped(o) && (ofilt < 0 || (!gone(o) && toBuy(o) && stateOf(o) === ofilt));
+  const fOk = o => ofilt < 0 || (!gone(o) && toBuy(o) && stateOf(o) === ofilt);
   // Un volet par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
   const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))].filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && fOk(o)));
   const fewOpen = people.length <= 3 || ofilt >= 0;
@@ -3164,16 +3164,13 @@ function offerView(){
     const bits = [on.length > 1 ? on.length + " cadeaux" : on.length ? "1 cadeau" : "", money ? "≈\u00a0" + eur(Math.round(money)) : "", noPrice ? noPrice + " sans prix" : ""].filter(Boolean);
     const stateLine = alone.length ? (done === alone.length ? `✓ Tout ${w}` : `${done} sur ${alone.length} ${w}${done > 1 ? "s" : ""}`) : "";
     return `<details class="card fold operson" data-k="${esc(k)}"${opened.has(k) || (fewOpen && !shut.has(k)) ? " open" : ""}><summary>${avatar(typeof key === "number" ? key : 0, name, "s")}
-      <span class="grow"><b>${vb(name)}</b>${bits.length ? `<small>${bits.join(" · ")}</small>` : ""}${stateLine ? `<small class="${done === alone.length ? "ok" : ""}">${stateLine}${nw ? ` · 🎀 ${nw} emballé${nw > 1 ? "s" : ""}` : ""}</small>` : ""}${alert ? `<small class="err">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${feat("suivi") && gifts.some(o => !gone(o) && ["OutForDelivery", "AvailableForPickup"].includes((tracks[o.id] || {}).status)) ? `<small class="late">🚚 Un colis arrive</small>` : ""}</span></summary>
-      <div class="olist">${gifts.filter(fOk).map(item).join("")}</div></details>`;
+      <span class="grow"><b>${vb(name)}</b>${bits.length ? `<small>${bits.join(" · ")}</small>` : ""}${stateLine ? `<small class="${done === alone.length ? "ok" : ""}">${stateLine}${nw ? ` · 🎀\u00a0${nw}\u00a0emballé${nw > 1 ? "s" : ""}` : ""}</small>` : ""}${alert ? `<small class="err">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${feat("suivi") && gifts.some(o => !gone(o) && ["OutForDelivery", "AvailableForPickup"].includes((tracks[o.id] || {}).status)) ? `<small class="late">🚚 Un colis arrive</small>` : ""}</span></summary>
+      <div class="olist">${[...gifts.filter(o => fOk(o) && !wrapped(o)), ...gifts.filter(o => fOk(o) && wrapped(o))].map(item).join("")}</div></details>`;
   };
   // Rappel discret en bas : les personnes de mes groupes (et les listes que je gère) qui ont des idées et pour qui je n'ai encore rien pris
   const seen = new Set(), none = [...managed(), ...home.groups.flatMap(g => g.members)].filter(m => !seen.has(m.id) && seen.add(m.id) && m.count > 0 && !m.offered && m.free !== 0);
   const reminder = none.length ? `<section class="card remind"><p><b>Rien encore pris pour…</b></p><div class="row">${none.map(m =>
     `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}${esc(m.name)}</button>`).join("")}</div></section>` : "";
-  const wrapBox = wraps.length && ofilt < 0 ? `<details class="card fold owrap" data-k="owrap"${opened.has("owrap") ? " open" : ""}><summary><span class="pico" aria-hidden="true">🎀</span>
-      <span class="grow"><b>Emballés · ${wraps.length}</b><small>Prêts à mettre sous le sapin</small></span></summary>
-      <div class="olist">${wraps.map(o => item(o, true)).join("")}</div></details>` : "";
   const filt = feat("suivi") && solo.length > 1 && !simpleMode ? `<div class="filters ofilt" role="group" aria-label="Afficher">${[[-1, "Tout"], ...[0, 1, 2].map(i => [i, STATES[i][1]])].map(([i, l]) => {
       const n = i < 0 ? 0 : solo.filter(o => stateOf(o) === i).length; if(i >= 0 && !n && ofilt !== i) return "";
       return `<button type="button" data-ofilt="${i}" aria-pressed="${ofilt === i}">${esc(l)}${n ? ` · ${n}` : ""}</button>`; }).join("")}</div>` : "";
@@ -3181,13 +3178,12 @@ function offerView(){
   ${errHtml()}
   ${live.length ? `<section class="card sum osum"><p class="otop"><b>≈ ${eur(Math.round(sum))}</b><span class="ocount">${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}</span></p>
     ${solo.length ? `<span class="sbar" role="img" aria-label="${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}"><i style="width:${Math.round(bought / solo.length * 100)}%"></i></span>` : ""}
-    ${solo.length ? `<p class="olegend">${bought === solo.length ? (feat("suivi") ? "✓ Tout est commandé" : "✓ Tout est acheté") : `${bought} sur ${solo.length} ${feat("suivi") ? "commandé" : "acheté"}${bought > 1 ? "s" : ""}`}${wraps.length ? ` · 🎀 ${wraps.length} emballé${wraps.length > 1 ? "s" : ""}` : ""}${live.length > solo.length ? ` · ${live.length - solo.length} participation${live.length - solo.length > 1 ? "s" : ""}` : ""}</p>` : ""}
+    ${solo.length ? `<p class="olegend">${bought === solo.length ? (feat("suivi") ? "✓ Tout est commandé" : "✓ Tout est acheté") : `${bought} sur ${solo.length} ${feat("suivi") ? "commandé" : "acheté"}${bought > 1 ? "s" : ""}`}${wraps.length ? ` · 🎀\u00a0${wraps.length}\u00a0emballé${wraps.length > 1 ? "s" : ""}` : ""}${live.length > solo.length ? ` · ${live.length - solo.length} participation${live.length - solo.length > 1 ? "s" : ""}` : ""}</p>` : ""}
     ${unknown ? `<p class="muted">Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.</p>` : ""}</section>` : ""}
   ${filt}
   ${ofilt >= 0 && !people.length ? `<p class="card emptyl"><span aria-hidden="true">✓</span><b>Rien ici</b><span class="muted">Aucun cadeau « ${esc(STATES[ofilt][1].toLowerCase())} » pour l'instant.</span></p>` : ""}
   ${all.length ? [...people.filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o))), ...people.filter(k => !all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o)))].map(person).join("")
     : `<section class="card emptyl"><span aria-hidden="true">🎁</span><b>Tu n'offres encore rien</b><span class="muted">Ouvre la liste de quelqu'un et touche « Je l'offre » : ce que tu choisis se range ici, avec le total et ce qu'il reste à acheter.</span><button type="button" class="btn" data-go="">Voir les listes</button></section>`}
-  ${wrapBox}
   ${reminder}`;
 }
 
