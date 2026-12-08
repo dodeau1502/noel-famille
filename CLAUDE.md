@@ -531,7 +531,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Base : table fermée `noel_wishlists` (journalisée, jamais effacée), colonne `noel_gifts.list_id` ; `noel_wishlists`, `noel_wishlist_save`, `noel_wishlist_remove`, `noel_gift_wishlist`. `noel_list`, `noel_home`, `noel_gift_save`
   inchangées : sans la clé, tout est sur une seule liste. Réservations et surprise inchangées. Essai : `supabase/tests/listes.sql` (passé sur PGlite ; échoue sans la migration). Pas encore : compteurs, notifications et « Depuis ta dernière visite » par liste.
 
-## Usage du site (8 décembre 2026, demande de Dorian : « récupérer le maximum d'informations » ; migration `2027-01-20-noel-usage`, PAS encore appliquée)
+## Usage du site (8 décembre 2026, demande de Dorian : « récupérer le maximum d'informations » ; migration `2027-01-20-noel-usage`, appliquée sur le dev et en production le 8 décembre avec `2027-01-19-noel-theme`, page `ba74187`)
 - Choix de Dorian : par PRÉNOM ; une liste ouverte notée par son TYPE seulement (`liste:moi`, `liste:geree`, `liste:autre`), jamais QUI est regardé ; gardé 1 an ;
   lu dans Salle des machines → « 📊 Usage » (`#createur/usage`, `usageView`, périodes 7 j / 30 j / 3 mois / 1 an). Pas de clé bêta (invisible pour la famille).
 - Page (bloc « Usage du site » juste avant `feat`) : `usgStart` (visite : téléphone / tablette / ordinateur, système, navigateur, icône de l'écran d'accueil ou navigateur,
