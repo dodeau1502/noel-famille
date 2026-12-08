@@ -27,6 +27,7 @@ services:
       - DEV_TOOLBAR_SRC=${DEV_TOOLBAR_SRC:-}
       - DEV_TOOLBAR_TOKEN=${DEV_TOOLBAR_TOKEN:-}
       - DEV_BASIC_AUTH=${DEV_BASIC_AUTH:-}
+      - DEV_OPEN=${DEV_OPEN:-}
       - APP_COMMIT=${SOURCE_COMMIT:-}
     depends_on:
       - postgrest-dev

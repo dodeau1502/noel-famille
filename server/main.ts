@@ -40,8 +40,11 @@ const BASIC_EXPECTED = /^[\x20-\x7e]+:[\x20-\x7e]+$/.test(Deno.env.get("DEV_BASI
 async function sha256(s: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 }
+// DEV_OPEN=1 (8 décembre 2026, demande de Dorian, qui n'avait plus les identifiants) : pas d'authentification basique sur le dev,
+// seule l'entrée du site (prénom ou identifiant, puis code) protège. Variable non secrète, posée dans Coolify.
+const DEV_OPEN = Deno.env.get("DEV_OPEN") === "1";
 async function devAccessDenied(req: Request): Promise<Response | null> {
-  if (APP_ENV !== "dev") return null;
+  if (APP_ENV !== "dev" || DEV_OPEN) return null;
   const deny = (status: number, msg: string) =>
     new Response(msg, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "WWW-Authenticate": 'Basic realm="dev", charset="UTF-8"', "X-Robots-Tag": "noindex, nofollow", ...SEC } });
   if (!BASIC_EXPECTED) return deny(503, "Dev : identifiants non configurés (DEV_BASIC_AUTH), accès fermé");
