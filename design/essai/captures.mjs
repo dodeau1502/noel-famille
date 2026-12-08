@@ -41,6 +41,8 @@ both("liste-autre-decoree.dorian", {route:"liste/2"});
 both("liste-autre-simple.dorian", {route:"liste/5"});
 both("liste-geree.dorian", {route:"liste/7"});
 both("joffre.dorian", {route:"offre", act:`document.querySelectorAll("details.fold").forEach(d => d.open = true)`});
+phone("joffre-deplie.dorian", {route:"offre", act:`document.querySelectorAll("details.fold, details.ogift").forEach(d => d.open = true)`});
+phone("joffre-filtre.dorian", {route:"offre", act:`click('[data-ofilt="0"]')`});
 both("profil.dorian", {route:"profil"});
 both("ajouter-1.dorian", {route:"ajouter"});
 both("ajouter-2.dorian", {route:"ajouter", act:`fill("q","Pull en laine vert"); await wait(900)`});

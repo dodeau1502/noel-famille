@@ -1423,6 +1423,7 @@
     main[data-r="offre"]::after{content:none}
     main[data-r="offre"] > h1{grid-column:1 / -1; grid-row:2}
     main[data-r="offre"] > .sum{grid-column:1; grid-row:3 / span 60; position:sticky; top:110px}
+    main[data-r="offre"] > .ofilt{flex-wrap:wrap; overflow:visible}
     main[data-r="offre"] > .tabs{margin:0}
 
     /* Profil : deux colonnes de rubriques */
@@ -1567,6 +1568,28 @@
   .paidrow label.paid{flex-direction:column; align-items:stretch; gap:4px; font-size:.9rem; font-weight:600}
   .paidrow label.paid input{width:100%; min-height:48px}
   .remind .row{gap:8px}
+  /* J'offre, refonte v4 : une ligne par cadeau, dépliée au toucher */
+  .olist{display:flex; flex-direction:column}
+  .ogift{border-top:1px solid var(--line)}
+  .ogift > summary{display:flex; align-items:center; gap:12px; min-height:64px; padding:10px 0; cursor:pointer; list-style:none}
+  .ogift > summary::-webkit-details-marker{display:none}
+  .ogift > summary::after{content:"›"; flex:none; width:28px; text-align:center; font-size:1.4rem; color:var(--muted); transition:transform .2s}
+  .ogift[open] > summary::after{transform:rotate(90deg)}
+  .ogift > summary .grow{display:flex; flex-direction:column; gap:4px; min-width:0}
+  .ogift > summary b{overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2}
+  .ometa{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+  .opill,.oflag{display:inline-flex; align-items:center; min-height:24px; padding:0 9px; border-radius:999px; font-size:.82rem; font-weight:700; background:var(--soft); color:var(--ink); white-space:nowrap}
+  .opill.s0{background:color-mix(in srgb,var(--err) 13%,var(--surface)); color:color-mix(in srgb,var(--err) 80%,var(--ink))}
+  .opill.s1{background:color-mix(in srgb,var(--gold) 26%,var(--surface))}
+  .opill.s2{background:color-mix(in srgb,var(--main) 18%,var(--surface)); color:var(--main)}
+  .opill.gone{background:transparent; border:1px dashed var(--line); color:var(--muted)}
+  .oflag{background:transparent; padding:0 2px}
+  .oflag.err{color:var(--err)}
+  .oamt{flex:none; font-weight:700; white-space:nowrap}
+  .ogift.isgone > summary{opacity:.75}
+  .ogift > .offer{border-top:0; padding:0 0 14px}
+  .oinfo:empty{display:none}
+  .ofilt{margin:0}
   /* Messages en bas : posés, lisibles */
   .toast{border-radius:16px; box-shadow:var(--shadow-hi); line-height:1.35}
   /* Écrans d'entrée */
@@ -1628,6 +1651,7 @@ let draft = null;                                  // cadeau en cours d'ajout ou
 let news = {};                                     // idées ajoutées depuis ma dernière ouverture, par personne
 let fresh = {owner:0, ids:new Set()};              // celles de la liste ouverte, marquées « Nouveau » jusqu'au retour à l'accueil
 let confirming = "", error = "", busy = false, lastHtml = "";
+const shut = new Set();                             // volets ouverts par défaut que la personne a refermés (J'offre)
 const opened = new Set();                          // blocs dépliés, gardés ouverts quand l'écran est redessiné
 let danger = {key:"", step:0};                     // action sensible en cours de validation
 
@@ -2927,6 +2951,7 @@ function trkWhen(iso){
 // À commander (0), Commandé (1), Livré (2) : le choix fait à la main, sauf si le transporteur a annoncé la livraison après ce choix ;
 // sans choix : livré si le transporteur l'a dit, commandé si « C'est acheté » est coché ou s'il y a un suivi
 const STATES = [["todo", "À commander"], ["ordered", "Commandé"], ["delivered", "Livré"]];
+let ofilt = -1;   // J'offre : -1 tout, sinon un état (0 à commander, 1 commandé, 2 livré)
 function stateOf(o){
   const t = tracks[o.id] || {}, man = STATES.findIndex(([k]) => k === t.state);
   if(man >= 0 && !(t.delivered && t.stateAt && new Date(t.delivered) > new Date(t.stateAt))) return man;
@@ -2977,15 +3002,30 @@ function offerView(){
       <label class="check"><input type="checkbox" data-settled="${o.id}"${o.settled ? " checked" : ""}> Ma part est réglée</label></div>`;
   };
   const card = o => `<div class="offer${o.bought ? " done" : ""}">
-      <div class="line">${picture(o.image, "thumb")}<div><p><b>${esc(o.title)}</b></p>${o.multi ? `<p class="muted">${feat("plusieurs-fois") ? "🔁 Peut être offert plusieurs fois : d'autres en offrent peut-être un aussi" : "👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi"}</p>` : ""}${o.price > 0 || portOf(o.id) != null ? `<p>${o.price > 0 ? "environ " + eur(o.price) + " " : ""}${portOf(o.id) != null ? portText(portOf(o.id)) : ""}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div></div>
+      <div class="oinfo">${o.multi ? `<p class="muted">${feat("plusieurs-fois") ? "🔁 Peut être offert plusieurs fois : d'autres en offrent peut-être un aussi" : "👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi"}</p>` : ""}${o.price > 0 || portOf(o.id) != null ? `<p>${o.price > 0 ? "environ " + eur(o.price) + " " : ""}${portOf(o.id) != null ? portText(portOf(o.id)) : ""}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div>
       ${o.removed ? `<p class="gone">Ce cadeau a été retiré de la liste de ${vb(o.ownerName)}.</p>` : o.received ? `<p class="gone">🎁 ${vb(o.ownerName)} a indiqué l'avoir déjà reçu.</p>` : o.changed ? `<div class="was"><p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>${feat("modifie") ? wasHtml(o) : ""}</div>` : ""}
       ${lateOf(o) ? `<p class="late">⏰ Attention : le site annonce ${shipText(o.ship)} de livraison${lateOf(o)[0] != null ? ` (${esc(lateOf(o)[1])} ${lateOf(o)[0] === 0 ? "aujourd'hui" : lateOf(o)[0] === 1 ? "demain" : "dans " + lateOf(o)[0] + " jours"})` : ""}. Pense à le commander.</p>` : ""}
       ${gone(o) ? "" : o.amount != null ? sharesHtml(o.shares, o.price) + together(o) : (feat("suivi") ? stateBox(o) : boughtBox(o)) + paidBox(o)}
       ${feat("suivi") && !gone(o) ? trackHtml(o) : ""}
       <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${gone(o) ? "Retirer de ma liste" : o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
     </div>`;
-  // Un volet fermé par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
-  const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))];
+  /* Refonte v4 : une ligne compacte par cadeau (photo, nom, état, alertes, montant) ; la toucher déplie tous ses réglages, inchangés.
+     Mode simple : tout reste déplié. */
+  const pill = o => {
+    if(gone(o)) return `<span class="opill gone">${o.removed ? "Retiré de sa liste" : "Déjà reçu"}</span>`;
+    if(o.amount != null && !o.buyer) return `<span class="opill">${o.settled ? "Part réglée" : "Ma participation"}</span>`;
+    if(!feat("suivi")) return `<span class="opill${o.bought ? " s2" : " s0"}">${o.bought ? "Acheté" : "À acheter"}</span>`;
+    const i = stateOf(o); return `<span class="opill s${i}">${STATES[i][1]}</span>`;
+  };
+  const flags = o => gone(o) ? "" : [o.changed ? `<span class="oflag err">⚠️ Modifié</span>` : "", lateOf(o) ? `<span class="oflag late">⏰ Bientôt</span>` : "",
+    feat("suivi") && ["OutForDelivery", "AvailableForPickup"].includes((tracks[o.id] || {}).status) ? `<span class="oflag">🚚 Arrive</span>` : ""].join("");
+  const item = o => { const k = "og" + o.id, m = mine(o);
+    return `<details class="ogift${o.bought ? " done" : ""}${gone(o) ? " isgone" : ""}" data-k="${k}"${simpleMode || opened.has(k) ? " open" : ""}><summary>${picture(o.image, "thumb")}<span class="grow"><b>${esc(o.title)}</b><span class="ometa">${pill(o)}${flags(o)}</span></span>${m != null && !gone(o) ? `<span class="oamt">${eur(m)}</span>` : ""}</summary>${card(o)}</details>`; };
+  // Filtre : tout, ou un état (ce que j'achète moi-même)
+  const fOk = o => ofilt < 0 || (!gone(o) && toBuy(o) && stateOf(o) === ofilt);
+  // Un volet par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
+  const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))].filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && fOk(o)));
+  const fewOpen = people.length <= 3 || ofilt >= 0;
   const person = key => {
     const gifts = all.filter(o => (o.ownerId ?? o.ownerName) === key), on = gifts.filter(o => !gone(o)), name = gifts[0].ownerName;
     const money = on.reduce((n, o) => n + (mine(o) || 0), 0), noPrice = on.filter(o => mine(o) == null).length;
@@ -2995,19 +3035,24 @@ function offerView(){
     const alert = nb(o => o.changed && !gone(o), "cadeau modifié", "cadeaux modifiés"), info = [nb(o => o.received && !o.removed, "cadeau déjà reçu", "cadeaux déjà reçus"), nb(o => o.removed, "cadeau retiré", "cadeaux retirés")].filter(Boolean).join(" · ");
     const bits = [on.length > 1 ? on.length + " cadeaux" : on.length ? "1 cadeau" : "", money ? "environ " + eur(money) : "",
       noPrice ? noPrice + " sans prix" : "", alone.length ? (done === alone.length ? "✓\u00a0tout\u00a0acheté" : `${done}\u00a0sur\u00a0${alone.length}\u00a0acheté${done > 1 ? "s" : ""}`) : ""].filter(Boolean);
-    return `<details class="card fold" data-k="${esc(k)}"${opened.has(k) ? " open" : ""}><summary>${avatar(typeof key === "number" ? key : 0, name, "s")}
+    return `<details class="card fold operson" data-k="${esc(k)}"${opened.has(k) || (fewOpen && !shut.has(k)) ? " open" : ""}><summary>${avatar(typeof key === "number" ? key : 0, name, "s")}
       <span class="grow"><b>${vb(name)}</b><small>${bits.join(" · ")}</small>${alert ? `<small class="err">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${feat("suivi") && gifts.some(o => !gone(o) && ["OutForDelivery", "AvailableForPickup"].includes((tracks[o.id] || {}).status)) ? `<small class="late">🚚 Un colis arrive</small>` : ""}</span></summary>
-      ${gifts.map(card).join("")}</details>`;
+      <div class="olist">${gifts.filter(fOk).map(item).join("")}</div></details>`;
   };
   // Rappel discret en bas : les personnes de mes groupes (et les listes que je gère) qui ont des idées et pour qui je n'ai encore rien pris
   const seen = new Set(), none = [...managed(), ...home.groups.flatMap(g => g.members)].filter(m => !seen.has(m.id) && seen.add(m.id) && m.count > 0 && !m.offered && m.free !== 0);
   const reminder = none.length ? `<section class="card remind"><p><b>Rien encore pris pour…</b></p><div class="row">${none.map(m =>
     `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}${esc(m.name)}</button>`).join("")}</div></section>` : "";
-  return `<h1>Ce que j'offre</h1>
+  const filt = feat("suivi") && solo.length > 1 && !simpleMode ? `<div class="filters ofilt" role="group" aria-label="Afficher">${[[-1, "Tout"], ...[0, 1, 2].map(i => [i, STATES[i][1]])].map(([i, l]) => {
+      const n = i < 0 ? 0 : solo.filter(o => stateOf(o) === i).length; if(i >= 0 && !n && ofilt !== i) return "";
+      return `<button type="button" data-ofilt="${i}" aria-pressed="${ofilt === i}">${esc(l)}${n ? ` · ${n}` : ""}</button>`; }).join("")}</div>` : "";
+  return `<h1>J'offre</h1>
   ${errHtml()}
   ${live.length ? `<section class="card sum"><p><b>${eur(sum)}</b></p><p>${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}${solo.length ? feat("suivi") ? ` · <span class="nw">${[0, 1, 2].map(i => [solo.filter(o => stateOf(o) === i).length, ["à commander", "commandé", "livré"][i]]).filter(([n]) => n).map(([n, w]) => n + " " + w + (n > 1 && i0(w) ? "s" : "")).join(" · ")}</span>` : ` · <span class="nw">${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}</span>` : ""}</p>
     ${solo.length ? `<span class="sbar" role="img" aria-label="${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}"><i style="width:${Math.round(bought / solo.length * 100)}%"></i></span>` : ""}
     <p class="muted">Total à peu près : les prix que tu as payés, sinon ceux des listes, et tes participations.${unknown ? ` Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.` : ""}</p></section>` : ""}
+  ${filt}
+  ${ofilt >= 0 && !people.length ? `<p class="card emptyl"><span aria-hidden="true">✓</span><b>Rien ici</b><span class="muted">Aucun cadeau « ${esc(STATES[ofilt][1].toLowerCase())} » pour l'instant.</span></p>` : ""}
   ${all.length ? [...people.filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o))), ...people.filter(k => !all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o)))].map(person).join("")
     : `<section class="card emptyl"><span aria-hidden="true">🎁</span><b>Tu n'offres encore rien</b><span class="muted">Ouvre la liste de quelqu'un et touche « Je l'offre » : ce que tu choisis se range ici, avec le total et ce qu'il reste à acheter.</span><button type="button" class="btn" data-go="">Voir les listes</button></section>`}
   ${reminder}`;
@@ -5931,6 +5976,7 @@ app.addEventListener("click", async e=>{
   }
   if("wldel" in d) return run(async()=>{ await api("noel_wishlist_remove", {p_id:+d.wldel}); location.hash = "liste/" + list.member.id; }, "Liste supprimée : ses idées sont sur la principale");
   if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit) app.querySelector(`[data-trkform="${trkEdit}"] input`)?.focus(); return; }
+  if("ofilt" in d){ ofilt = +d.ofilt; return render(); }
   if("ostate" in d){ const [id, k] = d.ostate.split(":"); return run(()=>api("noel_offer_state", {p_gift:+id, p_state:k}), "Noté : " + STATES.find(x => x[0] === k)[1].toLowerCase() + " ✓"); }
   if("trkdel" in d) return run(()=>api("noel_track_save", {p_gift:+d.trkdel, p_number:"", p_url:""}), "Suivi retiré");
   if("news" in d) return newsOpen(true);
@@ -6109,6 +6155,7 @@ app.addEventListener("click", async e=>{
 app.addEventListener("toggle", e=>{
   const k = e.target.dataset && e.target.dataset.k; if(!k || !e.target.isConnected) return;
   e.target.open ? opened.add(k) : opened.delete(k);
+  e.target.open ? shut.delete(k) : shut.add(k);
 }, true);
 app.addEventListener("input", e=>{
   if(e.target.closest('form[data-form="profile"]')) pname = e.target.value;
