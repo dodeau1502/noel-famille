@@ -453,6 +453,11 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Lisibilité (7 décembre, demande de Dorian) : sur un fond photo (`data-palphoto` sur `<html>`), tout texte posé directement sur la photo a une plaque
   unie automatique (CSS près de `.bgph` ; marge en `box-shadow`, sans changer la géométrie ; pour tous, sans réglage ni clé). Nouveau texte hors
   carte sur une liste : l'ajouter à ce sélecteur. Pas de choix de couleur du texte (inutile sur un motif chargé).
+- Système « beau sur n'importe quel fond » (8 décembre, demande de Dorian sur la liste d'Emma : plaques vert foncé sur une photo claire) : la photo décide
+  du clair ou du sombre. `phToneOf(id)` mesure la luminance moyenne (32 × 32 points, seuil 0,22), gardée sur l'appareil (`pht<id>`) ; tant que la photo est
+  à l'écran, `phTone` force le thème de la page (`applyTheme`), donc les couleurs claires ou sombres de la liste, des boutons et de la barre. Plaques en verre
+  dépoli de la couleur des cartes (86 %, flou, ombre douce, coins de 14 px) ; titre, nombre et anniversaire = UN seul bloc (`.head > div`, au plus près du texte).
+  Couleur libre (`k`) lisible sur le thème de la photo (`readableLight`). Sans effet sur la géométrie. Banc : photos de test locales (hors git) dans `design/essai/photos/<id>.jpg`, captures `fond-photo-*`.
 - Recadrage (`cropAsk(fichier, {title, ratios, max})` dans la page, partagé avec `editeur.js`) : fenêtre où l'on glisse, pince, molette, barre de zoom (dézoom permis : marges blanches) ; rend un JPEG recadré,
   rien n'est envoyé par elle. Utilisé pour la photo de profil, la bannière (format selon la taille), le fond (9:16), les stickers photo ; « ✂️ Recadrer » sur le cadeau, la bannière et le fond
   (`photoBlob` reprend la photo : la nôtre, ou celle d'un magasin via `noel-image`). Souvenirs du livre : pas recadrés. Jamais essayé sur un vrai téléphone (pincer, glisser).

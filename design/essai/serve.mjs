@@ -273,6 +273,8 @@ http.createServer((req, res) => {
       calls.push(["gif", j.q]); res.setHeader("content-type", "application/json");
       const t = "data:image/gif;base64," + GIF1.toString("base64");
       res.end(JSON.stringify({items:["merci1","bravo2","coeur3","fete4","wow5aa"].map((id, i) => ({id, title:"GIF " + j.q + " " + i, thumb:t}))})); }); return; }
+  { const m = req.url.match(/^\/photo\/([a-f0-9]{24})\.jpg$/); if(m){ const f = path.join(path.dirname(new URL(import.meta.url).pathname), "photos", m[1] + ".jpg");
+    if(fs.existsSync(f)){ res.setHeader("content-type", "image/jpeg"); return res.end(fs.readFileSync(f)); } res.statusCode = 404; return res.end(); } }
   if(req.url.startsWith("/functions/")){ res.setHeader("content-type", "application/json"); return res.end('{"on":false}'); }
   let p = decodeURIComponent(req.url.split("?")[0]); if(p === "/") p = "/index.html";
   const f = path.join(ROOT, p);

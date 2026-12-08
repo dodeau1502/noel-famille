@@ -38,6 +38,9 @@ add("entree-prenom.pc.clair", {out:true, w:"pc"});
 both("accueil.dorian", {});
 both("ma-liste.dorian", {route:"liste/1"});
 both("liste-autre-decoree.dorian", {route:"liste/2"});
+// Fond en photo (claire, puis sombre) : le thème suit la photo, plaques en verre dépoli (8 décembre 2026)
+for(const [n, id] of [["claire", "aaaaaaaaaaaaaaaaaaaaaaaa"], ["sombre", "bbbbbbbbbbbbbbbbbbbbbbbb"]])
+  both("fond-photo-" + n + ".dorian", {route:"liste/2", act:`await fetch("/_deco", {method:"POST", body:JSON.stringify({id:2, style:{c:"rose", p:"elegante", fm:"etiquette", sp:"guirlande", h:"Festive 🎄🎅", m:"Merci la famille", cd:{l:"Mon anniversaire", d:"2027-08-08"}, bg:"${id}", cs:"m", s:[{k:"e", e:"🍓", x:92, y:2, z:2, r:0}]}})}); facesAt = 0; await load(); await wait(1500); render(); await wait(600)`});
 both("liste-autre-simple.dorian", {route:"liste/5"});
 both("liste-geree.dorian", {route:"liste/7"});
 both("joffre.dorian", {route:"offre", act:`document.querySelectorAll("details.fold").forEach(d => d.open = true)`});

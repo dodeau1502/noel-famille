@@ -402,10 +402,15 @@
   /* Sur une photo, aucune couleur de texte n'est sûre : tout texte posé directement sur le fond reçoit une plaque unie (couleur des cartes, donc
      lisible en clair comme en sombre). L'ombre portée fait la marge SANS changer la mise en page (les stickers accrochés ne bougent pas).
      Les titres de section gardent leur largeur : leurs stickers sont placés d'après elle. */
-  :root[data-palphoto] #app :is(.head > div > :not(.dtitle),.devise,.count,.signature,h2,p.muted,p.bravo,p.err,.hint,.listfoot,.askbox,.cmts,.who):not(:is(.card,.gift,.cmts,details) *){
-    --plate:color-mix(in srgb,var(--surface) 92%,transparent); background-color:var(--plate); box-shadow:0 0 0 6px var(--plate); border-radius:10px}
+  /* Système (8 décembre 2026, « beau sur n'importe quel fond ») : la photo décide du clair ou du sombre (`phTone`, mesurée une fois par photo :
+     le thème de la page suit la photo tant qu'elle est affichée), et chaque plaque est un verre dépoli de cette couleur, aux coins ronds, avec
+     une ombre douce. Le titre, le nombre et l'anniversaire forment UN seul bloc (plus de plaques empilées). */
+  :root[data-palphoto] #app :is(.head > div,.devise,.count,.mood,.signature,h2,p.muted,p.bravo,p.err,.hint,.listfoot,.askbox,.cmts,.who):not(:is(.card,.gift,.cmts,details) *):not(.head > div *){
+    --plate:color-mix(in srgb,var(--surface) 86%,transparent); background-color:var(--plate); box-shadow:0 0 0 7px var(--plate),0 10px 24px -14px #0008;
+    -webkit-backdrop-filter:blur(10px) saturate(1.3); backdrop-filter:blur(10px) saturate(1.3); border-radius:14px}
+  :root[data-palphoto] #app .mood{--plate:color-mix(in srgb,var(--soft) 82%,transparent); border-radius:999px; box-shadow:0 10px 24px -14px #0008}
   :root[data-palphoto] #app .devise{width:fit-content; max-width:100%}
-  :root[data-palphoto] #app .head > div{align-items:flex-start; gap:12px}   /* titre : une plaque par ligne, au plus près du texte (les stickers restent visibles) */
+  :root[data-palphoto] #app .head > div{align-items:flex-start; gap:4px; flex:0 1 auto}   /* au plus près du texte : les stickers à côté restent visibles */
   :root[data-palphoto] #app .signature{align-self:center; min-width:3rem}
   :root[data-palphoto] #app :is(.btn.ghost,.donefold > summary){background-color:var(--surface)}
   .bgprev{width:84px; height:150px; border-radius:12px; background:var(--soft) center/cover no-repeat; border:1px solid var(--line)}
@@ -2103,6 +2108,7 @@ const NIGHT = f => f === "espace" || f === "neon";
 const lumOf = hex => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
 const contrast = (a, b) => { const x = lumOf(a), y = lumOf(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
 const mixHex = (a, b, t) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+function readableLight(hex){ for(let i = 0; i < 24 && contrast(hex, "#f8f4ec") < 4.5; i++) hex = mixHex(hex, "#000000", .1); return hex; }
 function readableMain(hex, alwaysDark = false){
   const dark = alwaysDark || document.documentElement.dataset.theme !== "light", bg = dark ? "#102019" : "#f8f4ec";
   for(let i = 0; i < 24 && contrast(hex, bg) < 4.5; i++) hex = mixHex(hex, dark ? "#ffffff" : "#000000", .1);
@@ -2122,7 +2128,8 @@ function palOpen(st, extra = "", extraCls = ""){
   const at = [st.c && !st.k ? `data-pal="${st.c}"` : "", st.f ? `data-fond="${st.f}"` : "", st.p ? `data-font="${st.p}"` : "", st.fm ? `data-card="${st.fm}"` : "",
     st.ds ? `data-grid="${st.ds}"` : "", st.sp ? `data-sep="${st.sp}"` : "", st.d ? "data-grad" : "", NIGHT(st.f) ? "data-night" : "", st.bg && feat("fond-photo") ? `data-bgphoto="${esc(st.bg)}"` : ""].filter(Boolean);
   const v = [];
-  if(st.k){ const m = readableMain(st.k, NIGHT(st.f)); v.push(`--main:${m}`, `--main-ink:${lumOf(m) > .4 ? "#101010" : "#ffffff"}`, `--soft:color-mix(in srgb, ${m} 22%, var(--surface))`); }
+  const tone = st.bg && feat("fond-photo") && /^[a-f0-9]{24}$/.test(st.bg) ? store.get("pht" + st.bg) : "";
+  if(st.k){ const m = tone === "light" ? readableLight(st.k) : readableMain(st.k, tone === "dark" || (!tone && NIGHT(st.f))); v.push(`--main:${m}`, `--main-ink:${lumOf(m) > .4 ? "#101010" : "#ffffff"}`, `--soft:color-mix(in srgb, ${m} 22%, var(--surface))`); }
   if(st.d) v.push(`--d:${st.d}`);
   return `<div class="pal${cls ? " " + cls : ""}"${at.length ? " " + at.join(" ") : ""}${v.length ? ` style="${v.join(";")}"` : ""}${extra ? " " + extra : ""}>`;
 }
@@ -3171,7 +3178,7 @@ function offerView(){
 // Fond : comme l'appareil (« auto », par défaut sur un nouvel appareil : choix de Dorian, refonte v4), clair, ou sombre. Un choix fait est gardé.
 const themeMode = () => ["light", "dark", "auto"].includes(store.get("theme")) ? store.get("theme") : "auto";
 function applyTheme(){
-  const m = themeMode(), light = m === "light" || (m === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
+  const m = themeMode(), light = phTone ? phTone === "light" : m === "light" || (m === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
   light ? document.documentElement.dataset.theme = "light" : document.documentElement.dataset.theme = "dark";
   barColor();
 }
@@ -5543,11 +5550,34 @@ function paint(html){
   syncBg();
   if(legWant) legRun();
 }
+// Photo de fond : claire ou sombre ? Mesurée une fois (32 × 32 points, luminance moyenne), gardée sur l'appareil (`pht<id>`). Tant que la photo
+// est à l'écran, le thème de la page la suit (`phTone`, `applyTheme`) : texte sombre sur photo claire, clair sur photo sombre, quel que soit le téléphone.
+let phTone = "";
+const phMeasuring = new Set();
+function phToneOf(id){
+  const k = "pht" + id, v = store.get(k);
+  if(v === "light" || v === "dark") return v;
+  if(!phMeasuring.has(id)){
+    phMeasuring.add(id);
+    const img = new Image();
+    img.onload = () => { try{
+      const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d", {willReadFrequently:true}); x.drawImage(img, 0, 0, 32, 32);
+      const d = x.getImageData(0, 0, 32, 32).data; let L = 0;
+      for(let i = 0; i < d.length; i += 4) L += lumOf("#" + [d[i], d[i + 1], d[i + 2]].map(n => n.toString(16).padStart(2, "0")).join(""));
+      store.set(k, L / 1024 > .22 ? "light" : "dark");
+      if(!typing() && route().split("/")[0] !== "style") render(); else syncBg();
+    }catch(e){} };
+    img.src = "/photo/" + id + ".jpg";
+  }
+  return "";
+}
 // Fond de page = thème de la liste décorée affichée (première .pal.styled de l'écran, fond du créateur compris) ; rien sinon
 function syncBg(){
   const pal0 = app.querySelector(".pal.styled"), photo = pal0 && feat("fond-photo") && /^[a-f0-9]{24}$/.test(pal0.dataset.bgphoto || "") ? pal0.dataset.bgphoto : "";
   const pal = pal0 && (feat("plein-ecran") || photo) ? pal0 : null, root = document.documentElement;
   let bg = document.getElementById("pagebg");
+  const tone = photo ? phToneOf(photo) : "";
+  if(tone !== phTone){ phTone = tone; applyTheme(); }
   if(!pal){ if(bg) bg.remove(); delete root.dataset.palbg; delete root.dataset.palphoto; delete root.dataset.palnight; delete root.dataset.pallight; return; }
   if(!bg){ bg = document.createElement("div"); bg.id = "pagebg"; bg.setAttribute("aria-hidden", "true"); document.body.append(bg); }
   const at = ["data-pal", "data-fond", "data-night", "data-grad", "data-dvfond"].map(a => pal.hasAttribute(a) ? ` ${a}="${esc(pal.getAttribute(a))}"` : "").join("");
@@ -5555,11 +5585,11 @@ function syncBg(){
   root.dataset.palbg = "1";
   if(photo) root.dataset.palphoto = "1"; else delete root.dataset.palphoto;
   // d'abord le réglage nuit / clair de CETTE liste : --bg en dépend (sinon le fond sombre de la liste d'avant reste)
-  if(pal.hasAttribute("data-night")) root.dataset.palnight = "1"; else delete root.dataset.palnight;
+  if(pal.hasAttribute("data-night") && !photo) root.dataset.palnight = "1"; else delete root.dataset.palnight;   // sur une photo, c'est la photo qui décide
   if(pal.getAttribute("data-dvfond") === "aube") root.dataset.pallight = "1"; else delete root.dataset.pallight;   // fond clair du créateur
   if(bg.innerHTML !== html) bg.innerHTML = html;
   bg.style.background = getComputedStyle(bg.firstChild).getPropertyValue("--bg") || "";
-  const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", bg.style.background || "#fff");
+  const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", phTone === "dark" ? "#000" : phTone === "light" ? "#fff" : bg.style.background || "#fff");
 }
 function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
