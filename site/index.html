@@ -1658,6 +1658,8 @@
   .capbtn .ico{font-size:1.6rem; flex:none}
   .capbtn .grow{display:flex; flex-direction:column; gap:2px}
   @media (min-width:900px){ .phrow.gtop > .img{width:140px; height:140px} }
+  /* Profil, refonte v4 : prénom sous la photo ; groupes courts */
+  .me-name{display:block; text-align:center; font:600 var(--t-xl)/1.2 var(--f-display); margin-top:-4px}
 </style>
 </head>
 <body>
@@ -3168,12 +3170,18 @@ function profileView(){
       <select class="field" name="month" aria-label="Mois"><option value="">Mois</option>${MOIS.map((x, i) => `<option value="${i + 1}"${p.birth && p.birth[0] === i + 1 ? " selected" : ""}>${x}</option>`).join("")}</select></div>
       <p class="muted">Facultatif : la famille sera prévenue un mois avant.</p>
       ${actions("Enregistrer", p.birth ? `<button type="button" class="link" data-nobirth="${p.id}">Effacer</button>` : "")}</form>`;
+  const row = (attrs, title, sub) => `<button type="button" class="prow" ${attrs}><span class="grow"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span>${CHEV}</button>`;
+  const ownList = me.hasList !== false, fiche = !simpleMode && (ownList || managed().length);
+  const look = [fiche ? row('data-go="profil/fiche"', "🪪 Ma fiche sur l'accueil", "Couleur, emoji et cadre de ta tuile") : "",
+    ...(feat("merci") ? mineOrManaged().map(m => row(`data-go="${m.id === me.id ? "merci" : "merci/" + m.id}"`, "🎙️ Mon merci" + (m.id === me.id ? "" : " : " + esc(m.name)), m.id === me.id ? "Ta voix et un GIF, pour ceux qui t'offrent un cadeau" : "Pour sa liste")) : []),
+    !simpleMode && ownList ? row('data-go="style"', "🎨 Décorer ma liste", "Thèmes, stickers, couleurs") : ""].join("");
+  const warn = [pushRow(), standalone() || !feat("ecran") ? "" : row("data-install", "📲 Sur l'écran d'accueil", "Ouvre le site d'un seul geste, comme une appli")].join("");
   return `<h1>Mon profil</h1>
   ${errHtml()}
-  <section class="me-head">${avatar(me.id, me.name, "xl")}
+  <section class="me-head">${avatar(me.id, me.name, "xl")}<b class="me-name">${esc(me.name)}</b>
     <div class="row" style="justify-content:center"><label class="btn small ghost">📷 ${has ? "Changer ma photo" : "Mettre une photo"}<input type="file" accept="image/*" data-face hidden></label>
     ${has ? `<button type="button" class="link" data-noface>Retirer</button>` : ""}</div></section>
-  <h2>Moi</h2>
+  <h2>Mon compte</h2>
   <section class="card group">
     ${pedit !== "name" ? vrow("name", "Mon prénom, vu par la famille", esc(me.name))
       : `<form class="vform" data-form="profile">
@@ -3181,10 +3189,9 @@ function profileView(){
       ${myLogin ? `<p class="muted">Pour te connecter, ton identifiant reste <b>${esc(myLogin)}</b>.</p>` : ""}
       ${actions("Enregistrer")}</form>`}
     ${[{id:me.id, name:me.name, birth:me.birth}, ...managed()].map(birth).join("")}
-    ${feat("merci") ? mineOrManaged().map(m => `<button type="button" class="prow" data-go="${m.id === me.id ? "merci" : "merci/" + m.id}"><span class="grow"><b>🎙️ Mon merci${m.id === me.id ? "" : " : " + esc(m.name)}</b><small>${m.id === me.id ? "Ta voix et un GIF, pour ceux qui t'offrent un cadeau" : "Pour sa liste"}</small></span>${CHEV}</button>`).join("") : ""}
     <button type="button" class="prow" data-go="code"><span class="grow"><b>Changer mon code</b><small>Ton code secret à 4 chiffres</small></span>${CHEV}</button>
   </section>
-  ${simpleMode ? "" : ficheHtml()}
+  ${look ? `<h2>Ma liste vue par la famille</h2><section class="card group">${look}</section>` : ""}
   <h2>Affichage</h2>
   <section class="card group">
     ${feat("simple") ? toggleRow("data-simple", simpleMode, "👓 Mode simple", "Gros boutons bien lisibles, sans décorations : juste lire les listes et offrir. Sur tous tes appareils.") : ""}
@@ -3194,10 +3201,23 @@ function profileView(){
     ${feat("musique") && !simpleMode ? toggleRow("data-mus", store.get("musoff") !== "1", "🎵 Musique sur les listes", "Une musique douce quand une liste en a une") : ""}
     ${simpleMode ? "" : toggleRow("data-plain", plainOthers(), "Listes des autres sans décor", "Cache les couleurs et stickers qu'ils ont choisis")}
   </section>
-  <h2>Le site</h2>
-  <section class="card group">${feat("aide") ? `<button type="button" class="prow" data-go="aide"><span class="grow"><b>❓ Besoin d'aide ?</b><small>Les réponses aux questions courantes</small></span>${CHEV}</button>` : ""}<button type="button" class="prow" data-news><span class="grow"><b>✨ Quoi de neuf ?</b><small>Les dernières nouveautés du site</small></span>${CHEV}</button>${feat("depuis") && sinceLast() ? `<button type="button" class="prow" data-since><span class="grow"><b>👋 Depuis ta dernière visite</b><small>Relire le dernier résumé</small></span>${CHEV}</button>` : ""}<button type="button" class="prow" data-go="idee"><span class="grow"><b>💡 Une suggestion pour le site</b><small>${me.admin ? "Lire celles de la famille" : newReply() ? "<b class=\"new\">● Dorian t'a répondu</b>" : "Une idée, un souci ? Écris-le à Dorian"}</small></span>${CHEV}</button>${pushRow()}${simpleMode && !betaOn ? "" : toggleRow("data-beta", betaOn, "🧪 Bêta-testeur", "Essaie les nouveautés avant tout le monde. S'il y a un souci, dis-le à Dorian.")}${standalone() || !feat("ecran") ? "" : `<button type="button" class="prow" data-install><span class="grow"><b>📲 Sur l'écran d'accueil</b><small>Ouvre le site d'un seul geste, comme une appli</small></span>${CHEV}</button>`}</section>
-  ${me.admin ? `<h2>Administration</h2><section class="card group"><button type="button" class="prow" data-go="famille"><span class="grow"><b>Gérer la famille</b><small>Personnes, groupes, codes oubliés</small></span>${CHEV}</button><button type="button" class="prow" data-go="beta"><span class="grow"><b>🧪 Nouveautés en test</b><small>Les valider pour toute la famille</small></span>${CHEV}</button>${feat("createur") ? `<button type="button" class="prow dvprow" data-go="createur"><span class="grow"><b>✨ Le sanctuaire du créateur</b><small>Ton aura, ton titre, ton entrée : rien que pour toi</small></span>${CHEV}</button>` : ""}</section>` : ""}
+  ${warn ? `<h2>Être prévenu</h2><section class="card group">${warn}</section>` : ""}
+  <h2>Aide et nouveautés</h2>
+  <section class="card group">${feat("aide") ? row('data-go="aide"', "❓ Besoin d'aide ?", "Les réponses aux questions courantes") : ""}${row("data-news", "✨ Quoi de neuf ?", "Les dernières nouveautés du site")}${feat("depuis") && sinceLast() ? row("data-since", "👋 Depuis ta dernière visite", "Relire le dernier résumé") : ""}${row('data-go="idee"', "💡 Une suggestion pour le site", me.admin ? "Écrire une idée" : newReply() ? "<b class=\"new\">● Dorian t'a répondu</b>" : "Une idée, un souci ? Écris-le à Dorian")}${simpleMode && !betaOn ? "" : toggleRow("data-beta", betaOn, "🧪 Bêta-testeur", "Essaie les nouveautés avant tout le monde. S'il y a un souci, dis-le à Dorian.")}</section>
+  ${me.admin ? `<h2>Administration</h2><section class="card group">${row('data-go="gerer"', "🛠️ Gestion de la famille", "Personnes, groupes, suggestions, nouveautés en test")}</section>` : ""}
   <button type="button" class="btn ghost" data-logout>Se déconnecter</button>`;
+}
+// Ma fiche sur l'accueil : sa propre page (elle faisait l'essentiel de la hauteur du profil)
+const ficheView = () => `${backBtn("profil", "Profil")}<h1>Ma fiche sur l'accueil</h1>${ficheHtml().replace(/^<h2>[^<]*<\/h2>/, "")}`;
+// Espace « Gestion » de l'administrateur : tout ce qui sert à gérer la famille et le site, au même endroit
+function gestionView(){
+  const row = (to, title, sub, cls = "") => `<button type="button" class="prow${cls}" data-go="${to}"><span class="grow"><b>${title}</b><small>${sub}</small></span>${CHEV}</button>`;
+  const inTest = FEATURES.filter(f => !featsOn.has(f.k)).length;
+  return `${backBtn("profil", "Profil")}<h1>Gestion</h1>
+  <h2>La famille</h2>
+  <section class="card group">${row("famille", "👥 Personnes", "Comptes, invitations, codes oubliés, listes gérées")}${row("famille/ajouter", "➕ Ajouter une personne", "Un compte avec code, ou un profil enfant")}${row("famille/groupes", "🏷️ Groupes", "Qui voit les listes de qui")}</section>
+  <h2>Le site</h2>
+  <section class="card group">${row("idee", "💡 Suggestions de la famille", "Les lire, y répondre")}${row("beta", "🧪 Nouveautés en test", inTest ? inTest + " en test, à valider pour toute la famille" : "Tout est validé")}${feat("createur") ? row("createur", "✨ Le sanctuaire du créateur", "Ton aura, la salle des machines, messages aux bêta-testeurs", " dvprow") : ""}</section>`;
 }
 
 /* ---------- Le site sur l'écran d'accueil (#ecran) ----------
@@ -3296,7 +3316,7 @@ function tabsHtml(){
   const base = r.split("/").slice(0, 2).join("/");
   const isMine = base === own || r.split("/")[0] === "privee" || managed().some(m => base === "liste/" + m.id);
   const isBook = r.split("/")[0] === "livre";   // le livre des cadeaux : celui de ma liste (ou d'une liste gérée)
-  const here = pc ? (r.startsWith("ajouter") ? r : "·") : r === "offre" ? "offre" : isMine || isBook ? mineTo : ["profil","code","famille","idee","ecran","aide","beta","createur","merci"].includes(r.split("/")[0]) ? "profil" : r === "" || r.startsWith("liste/") ? "" : "·";
+  const here = pc ? (r.startsWith("ajouter") ? r : "·") : r === "offre" ? "offre" : isMine || isBook ? mineTo : ["profil","code","famille","idee","ecran","aide","beta","createur","merci","gerer"].includes(r.split("/")[0]) ? "profil" : r === "" || r.startsWith("liste/") ? "" : "·";
   const tab = (to, label, pic, extra = "", cls = "") => `<button type="button"${cls ? ` class="${cls}"` : ""} data-go="${to}"${here === to ? ' aria-current="page"' : ""}${cls === "me" ? ` aria-label="${label}"` : ""}>${pic}<span>${label}</span>${extra}</button>`;
   // Pastille de « J'offre » : ce qu'il me reste à acheter (ce que j'offre seul, ou dont je m'occupe de l'achat, pas encore coché « acheté »)
   const n = home.offering.filter(o => !o.removed && !o.received && (o.amount == null || o.buyer) && !o.bought).length;
@@ -4639,7 +4659,7 @@ function betaView(){
   const said = x => !nk.has(x.k) ? "" : rel["n-" + x.k] ? `<small>📣 Dans « Quoi de neuf ? » · <button type="button" class="link" data-fnews="${esc(x.k)}" data-v="0">Retirer</button></small>`
     : `<button type="button" class="btn small ghost" data-fnews="${esc(x.k)}" data-v="1">📣 Mettre dans « Quoi de neuf ? »</button>`;
   const row = (x, btn) => `<div class="prow"><span class="grow"><b>${esc(x.e)} ${esc(x.t)}</b>${rel[x.k] ? `<small>Pour tout le monde depuis le ${esc(new Date(rel[x.k]).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}))}</small>${said(x)}` : ""}</span>${btn}</div>`;
-  return `${backBtn("profil", "Profil")}<h1>🧪 Nouveautés en test</h1>
+  return `${backBtn(home.me.admin ? "gerer" : "profil", home.me.admin ? "Gestion" : "Profil")}<h1>🧪 Nouveautés en test</h1>
   ${errHtml()}
   <p class="muted">Les bêta-testeurs voient tout ce qui est en test. Quand tu valides une nouveauté, toute la famille l'a, sans rien annoncer. Tu choisis ensuite quand la mettre dans « Quoi de neuf ? » (📣) : elle s'affiche à la prochaine ouverture du site.</p>
   <p>${testers.length ? `Bêta-testeurs : <b>${esc(andList(testers))}</b>` : "Personne n'est bêta-testeur pour l'instant (interrupteur « 🧪 Bêta-testeur » du profil)."}</p>
@@ -5257,7 +5277,7 @@ function familyView(){
     const st = statusOf(m), extra = (viewOf(m.id).hasList ? "" : " · sans liste") + (hidden ? ` · cachée à ${hidden > 2 ? hidden + " personnes" : hid.map(i => esc(nameOf(i))).join(" et ")}` : "");
     return navRow("famille/" + m.id, avatar(m.id, m.name, "s"), esc(m.name), st.text + extra, st.todo);
   }).join("");
-  return `${backBtn("profil", "Profil")}<h1>La famille</h1>
+  return `${backBtn("gerer", "Gestion")}<h1>La famille</h1>
   ${errHtml()}
   <button type="button" class="btn" data-go="famille/ajouter">+ Ajouter une personne</button>
   <section class="card invite"><b>Inviter quelqu'un</b><p>Envoie-lui l'adresse <b>${esc(location.host)}</b> : il écrit son prénom, puis choisit son code.</p>
@@ -5554,7 +5574,7 @@ let auraPend = null, auraTimer = 0;
 function createurView(){
   const me = home.me, cur = auraOf(me.id) || {a:"", t:"", e:"", h:0, x:0}, hasList = me.hasList !== false;
   const chip = (k, v, label, on, extra = "") => `<button type="button" class="dvchip" data-auraset="${k}:${v}" aria-pressed="${on}"${extra}>${label}</button>`;
-  return `${backBtn("profil", "Profil")}
+  return `${backBtn("gerer", "Gestion")}
   <section class="dvhero" data-aura="${cur.a || "or"}">
     <div class="dvstars" aria-hidden="true"></div>
     ${avatar(me.id, me.name, "xl")}
@@ -5651,6 +5671,8 @@ function screen(r){
   if(r === "offre") return offerView();
   if(r.split("/")[0] === "style" && sdraft) return styleView();
   if(r === "profil") return profileView();
+  if(r === "profil/fiche" && !simpleMode) return ficheView();
+  if(r === "gerer" && home.me.admin) return gestionView();
   if(r === "code") return codeView();
   if(r === "idee") return ideeView();
   if(r === "aide" && feat("aide")) return aideView();

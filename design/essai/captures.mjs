@@ -44,6 +44,8 @@ both("joffre.dorian", {route:"offre", act:`document.querySelectorAll("details.fo
 phone("joffre-deplie.dorian", {route:"offre", act:`document.querySelectorAll("details.fold, details.ogift").forEach(d => d.open = true)`});
 phone("joffre-filtre.dorian", {route:"offre", act:`click('[data-ofilt="0"]')`});
 both("profil.dorian", {route:"profil"});
+phone("profil-fiche.dorian", {route:"profil/fiche"});
+both("gestion.dorian", {route:"gerer"});
 both("ajouter-1.dorian", {route:"ajouter"});
 both("ajouter-2.dorian", {route:"ajouter", act:`fill("q","Pull en laine vert"); await wait(900)`});
 phone("ajouter-lien.dorian", {route:"ajouter", act:`fill("q","https://www.exemple.fr/casque-audio"); await wait(3500)`});
