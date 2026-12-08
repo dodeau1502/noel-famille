@@ -633,6 +633,22 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   d'« Enregistrer », « Il ira dans la corbeille ») ; `scroll-padding-bottom` quand `.savebtn` est collé en bas. États vides : `.emptyl`.
 - Volets (`details.fold`, `.prec`) : flèche dans une pastille. Boutons des cartes : `aria-label` avec le nom du cadeau (« Je l'offre : … »).
 
+## Refonte v4 (8 décembre 2026, choix de Dorian ; branche `refonte-v4`, SUR LE DEV SEULEMENT, page `c49f384`, à valider par Dorian avant la production ; sans clé bêta)
+- Choix : couleurs « Auto » par défaut (un choix déjà fait est gardé) ; « Profil » garde son nom ; sur SA liste, toucher une carte n'ouvre jamais le magasin
+  (« ✏️ Modifier » + « Voir le produit ↗ » à part, même texte que l'ancien lien pour ne pas déplacer les stickers) ; rien en production avant validation.
+- Lot 1 : une seule fenêtre à l'arrivée (message bêta > « Depuis » si j'offre > Quoi de neuf > nouveautés à tester : `arriveMaybe`) ; bloc « Pour toi » de l'accueil
+  (`ptLines`, 2 lignes, ✕ = store `ptx`). Lot 2 : menu ⋯ (`moreBtn`, `moreOpen`, feuille commune `sheet()`) avec « Voir comme ma famille », mode gestion, déjà reçus, corbeille ;
+  « Participer » en feuille (`partOpen`) ; carte « Pour X » (`forBox`). Lot 3 : « J'offre » en lignes compactes (`details.ogift`), filtre par état (`ofilt`).
+  Lot 4 : fondations hors `.pal` (échelle `--t-xs` … `--t-3xl`, `--r-s/m/l`, `--h-btn` 48 / 56 en mode simple, `--blue` pour « Commandé »). Lot 5 : « Ajouter » / « Modifier »
+  (photo + nom + prix en tête `.gtop`, lien en pastille `[data-urlpill]` / « Changer », « ★ très envie » `label.check.star`, « Plus de détails » = `.prec`, lecture dès
+  qu'on colle un lien `[data-qpaste]`). Lot 6 : Profil en groupes, fiche de l'accueil sur `#profil/fiche` (`ficheView`), espace administrateur `#gerer` (`gestionView` ;
+  PAS `#gestion` : l'ancienne adresse est effacée au démarrage). Lot 7 : code en 4 cases (`.pinbox`, vrai champ invisible posé dessus, `pinSync`, champ suivant ou envoi
+  au 4e chiffre), formes grisées au chargement (`.skel`), éditeur en 6 onglets (Photos `ph`, Ambiance `am` ; cartes et police sous Couleurs, « S'inspirer » et
+  « Tout effacer » sous Thèmes).
+- Banc d'essai : `design/essai/controles.mjs` (géométrie des listes décorées comparée à `geometrie-ref.json`, 216 cas, et règle 1 ; `--regle1` seul), `captures.mjs`
+  (captures avant/après dans `design/captures/v4/`, hors git), `serve.mjs` (lecture de lien simulée).
+- Pas fait : états en couleur et fiche d'une personne de la gestion, ajout d'une personne en 3 étapes, aperçu à gauche sur ordinateur pour « Ajouter ».
+
 ## Refonte v3 (7 décembre 2026, revue d'ensemble demandée par Dorian ; pour tous, sans clé ; NEWS n° 27 « Un site plus clair », historique seulement)
 - Une couche commune en fin de feuille de style (« Refonte v3 ») : profondeur douce `--shadow` / `--shadow-hi` sur ce qui se touche (cartes, tuiles,
   lignes, pastilles ; rien en mode simple), réponse au toucher (`:active`, sauf animations réduites), champs avec un état « en cours de saisie »,
