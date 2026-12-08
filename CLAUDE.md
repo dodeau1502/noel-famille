@@ -363,6 +363,12 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   17TRACK « livré » coche `bought`. Page (`stateOf`) : le choix manuel, sauf si la livraison annoncée par le transporteur est plus récente ; sinon
   livré (transporteur), commandé (`bought` ou suivi), à commander. Bilan du haut : « 1 à commander · 3 commandés · 2 livrés ». Retirer le suivi garde
   l'état choisi. Changements d'état non journalisés. Essai : `supabase/tests/etats.sql` (passé sur PGlite avec `suivi`, `offre`, `multi`, `annee`).
+- « Emballé » (8 décembre 2026, demande de Dorian : « ajoute une partie emballé » ; migration `2027-01-18-noel-emballe`, PAS encore appliquée ; clé bêta `emballe`,
+  NEWS n° 28) : quatrième bouton après « Livré » (`noel_tracks.state` = `wrapped`, coche `bought` comme « Commandé » ; `nStates()`, `.ostate.four`, 2 × 2 sur
+  téléphone). Une livraison annoncée par le transporteur ne remplace jamais « Emballé » (`stateOf`). Les cadeaux emballés quittent le volet de la personne
+  (« · 🎀 N emballés » sous son nom) et vont dans la partie « 🎀 Emballés · N » en bas de « J'offre » (`wrapBox`, « Pour X » sur chaque ligne), cachée
+  quand un filtre d'état est choisi ; bilan du haut : « · 🎀 N emballés ». Sans la clé, un « Emballé » déjà posé s'affiche « Livré ».
+  Essai : `supabase/tests/emballe.sql` (passé sur PGlite avec `etats` et `suivi` ; échoue sans la migration). Migration AVANT la page.
 
 ## Réactions sous une liste (6 décembre 2026, demande de Dorian ; migration `2027-01-06-noel-reactions`, appliquée sur le dev et en production le 6 décembre, page `b0f1b8e` ; clé bêta `reactions`, NEWS n° 17)
 - Remplace le seul « 🤍 Bravo pour la déco ! » (sans la clé : l'ancien bouton) par six réactions 💚 😍 🎉 👏 😂 🔥, chacune avec son compteur EN DESSOUS (`rxHtml`, `.rx`) :
