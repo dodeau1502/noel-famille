@@ -19,6 +19,11 @@ services:
       - VAPID_SUBJECT=${VAPID_SUBJECT:-}
       # Suivi de colis (server/track.ts) : clé 17TRACK posée par Dorian dans Coolify ; vide = suivi automatique désactivé.
       - TRACK17_API_KEY=${TRACK17_API_KEY:-}
+      # Mes colis (server/mail.ts) : posées par Dorian dans Coolify ; vides = Gmail / IMAP désactivés.
+      - MAIL_KEY=${MAIL_KEY:-}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      - MAIL_DAY_MAX=${MAIL_DAY_MAX:-500}
       # Capture d'écran → cadeau (2 décembre). Clé Gemini posée par Dorian dans Coolify (vide = fonction coupée), projet AVEC facturation
       # (en accès gratuit, Google peut utiliser les captures, et la recherche Google n'y est pas disponible).
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
