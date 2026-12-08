@@ -48,7 +48,7 @@ export async function start({port = 8890, dbg = 9333} = {}){
     await evaluate(`localStorage.clear(); sessionStorage.clear(); Object.entries(${JSON.stringify(st)}).forEach(([k, v]) => localStorage.setItem(k, v)); true`);
     errors.length = 0;
     await nav(BASE + "/#" + route);
-    if(ready) for(let i = 0; i < 60; i++){ if(await evaluate(`!!document.querySelector("#app") && !document.querySelector("#app .loading") && document.querySelector("#app").children.length > 0`).catch(() => false)) break; await sleep(150); }
+    if(ready) for(let i = 0; i < 60; i++){ if(await evaluate(`!!document.querySelector("#app") && !document.querySelector("#app .loading, #app .skel") && document.querySelector("#app").children.length > 0`).catch(() => false)) break; await sleep(150); }
     await sleep(settle);
   }
   const closeWindows = () => evaluate(`document.querySelectorAll(".wn").forEach(w => w.remove()); document.getElementById("app").inert = false; document.body.style.overflow = ""; true`);

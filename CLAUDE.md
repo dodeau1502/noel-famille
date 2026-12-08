@@ -647,7 +647,12 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   « Tout effacer » sous Thèmes).
 - Banc d'essai : `design/essai/controles.mjs` (géométrie des listes décorées comparée à `geometrie-ref.json`, 216 cas, et règle 1 ; `--regle1` seul), `captures.mjs`
   (captures avant/après dans `design/captures/v4/`, hors git), `serve.mjs` (lecture de lien simulée).
-- Pas fait : états en couleur et fiche d'une personne de la gestion, ajout d'une personne en 3 étapes, aperçu à gauche sur ordinateur pour « Ajouter ».
+- Finitions (8 décembre, d'après des captures iPhone de Dorian, « option A ») : fond sombre vert sapin (`--bg:#102019`, `--surface:#182d24`, `theme-color` et manifeste) ;
+  « J'offre » : bilan `.osum` (≈ total, nombre, barre, « X sur Y commandés »), une ligne d'état par personne ; « Ajouter » étape 1 avec la barre du bas, sans retour ;
+  pastilles d'emoji `.pico` (`picoOf`) dans les lignes du profil et de la gestion, textes courts ; photo de profil derrière « Changer ma photo » ; flocon doré dessiné
+  devant les `h2` en saison ; guirlande seulement sur l'accueil et l'entrée ; un seul chevron « › » pour tous les volets. États de la gestion en pastilles (`statusOf`, `.stpill`).
+  Le merci joue aussi à la première participation. `schema.sql` : `notify pgrst` manquant ajouté (`style-parity.test.mjs` repasse).
+- Pas fait : ajout d'une personne en 3 étapes, aperçu à gauche sur ordinateur pour « Ajouter ».
 
 ## Refonte v3 (7 décembre 2026, revue d'ensemble demandée par Dorian ; pour tous, sans clé ; NEWS n° 27 « Un site plus clair », historique seulement)
 - Une couche commune en fin de feuille de style (« Refonte v3 ») : profondeur douce `--shadow` / `--shadow-hi` sur ce qui se touche (cartes, tuiles,

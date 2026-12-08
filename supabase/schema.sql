@@ -6521,6 +6521,8 @@ begin
   return o;
 end $$;
 
+notify pgrst, 'reload schema';
+
 -- ===== Migration 2027-01-02-noel-suivi (appliquée en production le 5 décembre 2026, page 4644a4f ; pas sur le dev) =====
 -- Suivi de colis dans « J'offre » (5 décembre 2026, demande de Dorian : « la version automatique directement »).
 -- À appliquer après 2027-01-01-noel-angle, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc. Dev d'abord.
