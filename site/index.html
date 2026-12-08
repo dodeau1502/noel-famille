@@ -872,6 +872,30 @@
   .listbar svg{width:20px; height:20px}
   .listbar .btn{width:auto}
   .listbar .btn:first-child{flex:1}
+  .listbar .btn{white-space:nowrap; padding-left:14px; padding-right:14px}
+  .listbar .btn.ghost.small{flex:none; padding:0 12px}
+  /* Refonte v4 : ⋯, carte « Pour X », feuille « Participer » */
+  .scrbar{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .btn.more{flex:none; width:48px; min-width:48px; padding:0; min-height:48px}
+  .btn.more svg{width:24px; height:24px}
+  .listbar .btn.more:first-child{flex:none}
+  .mline{margin:0}
+  .forbox{display:flex; flex-direction:column; gap:0; padding:6px 16px}
+  .forbox > h2.sec{margin:10px 0 4px}
+  .forpart{padding:12px 0}
+  .forpart + .forpart{border-top:1px solid var(--line)}
+  .forpart > :first-child{margin-top:0}
+  .forpart > :last-child{margin-bottom:0}
+  .forpart .cmts{margin:0}
+  .forpart .cmts > h2.sec{margin-top:0}
+  .forpart .askbox{margin:0}
+  .forpart .rx{margin:0 auto}
+  .wn.sheet .wn-body{display:flex; flex-direction:column; gap:14px}
+  .partform{display:flex; flex-direction:column; gap:12px}
+  .partform .btn{width:100%}
+  .gift .acts > a.seeprod{text-decoration:none}
+  /* Sur SA liste : le nom du magasin est un petit lien (même texte, même largeur qu'avant : les stickers ne bougent pas) */
+  .gift .top a.storelink{color:inherit; font:inherit; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px}
   .listsum{display:flex; flex-direction:column; gap:2px; align-items:center; text-align:center; color:var(--muted); font-size:.9rem; margin:14px 0 2px; padding-top:12px; border-top:1px dashed var(--line, rgba(127,127,127,.3))}
   .listsum b{font-weight:700; white-space:nowrap}
   .listsum small{font-size:.8rem}
@@ -1372,6 +1396,8 @@
     main[data-r="liste"] > .back{flex:0 0 auto}
     main[data-r="liste"] > .who{flex:0 1 380px}
     main[data-r="liste"] > .listbar{flex:0 0 auto}
+    main[data-r="liste"] > .listbar .btn.more{flex:none; padding:0}
+    main[data-r="liste"] > .forbox{max-width:760px; margin-left:auto; margin-right:auto}
     main[data-r="liste"] > .listbar .btn:first-child{flex:none; padding:0 22px}
     main[data-r="liste"] > .minibar{flex:0 1 auto; margin-left:auto; flex-wrap:nowrap}
     main[data-r="liste"] > .minibar .btn{flex:none; min-height:44px}
@@ -2015,7 +2041,8 @@ const ICONS = {
   list: icon('<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
   plus: icon('<path d="M12 5v14M5 12h14"/>'),
   gift: icon('<path d="M3 8h18v4H3zM12 8v13M5 12v9h14v-9M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>'),
-  back: icon('<path d="M15 5l-7 7 7 7"/>')
+  back: icon('<path d="M15 5l-7 7 7 7"/>'),
+  more: icon('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.2"/>')
 };
 let toastTimer = null;
 // undo : numéro du cadeau qu'on vient de prendre (« Annuler » le libère), ou une fonction qui défait l'action ;
@@ -3198,13 +3225,15 @@ function giftHtml(g, mine, st, sel = -2){
   const dc = cleanDeco(g.deco);
   const editBtn = mine || famView || !admOn() ? "" : admEdit(g);
   const url = webUrl(g.url), shares = mine ? [] : g.shares, my = shares.find(x => x.mine), taken = !mine && g.taken && !g.mine;
-  const tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
+  // Sur SA liste, la carte n'est plus un lien (choix de Dorian, refonte v4) : « Modifier » et « Voir le produit » sont deux boutons à part
+  const link = url && !mine, tag = link ? "a" : "div", href = link ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
   const unlab = (v, w) => String(v).replace(new RegExp("^\\s*" + w + "\\s*:?\\s*", "i"), "") || String(v);   // « Couleur : rose » lu sur la page → « rose »
   const chips = [g.size ? "Taille : " + unlab(g.size, "taille") : "", g.color ? "Couleur : " + unlab(g.color, "couleur") : "", g.note, g.used && feat("seconde-main") ? "♻️ Seconde main bienvenue" : ""].filter(Boolean);
   // Nom lu par les lecteurs d'écran : le bouton dit aussi de quel cadeau il s'agit (« Je l'offre : Pull en laine »)
   const al = t => ` aria-label="${esc(t + " : " + String(g.title || "").slice(0, 80))}"`;
   let acts;
-  if(mine) acts = `<button type="button" class="btn ghost small" data-go="modifier/${g.id}"${al("Modifier")}>✏️ Modifier</button>`;
+  if(mine) acts = `<button type="button" class="btn ghost small" data-go="modifier/${g.id}"${al("Modifier")}>✏️ Modifier</button>`
+    + (url ? `<a class="btn ghost small seeprod" href="${esc(url)}" target="_blank" rel="noopener noreferrer"${al("Voir le produit")}>Voir le produit ↗</a>` : "");
   else if(g.multi){
     const others = (g.givers || []).filter(x => !x.mine).map(x => x.name);
     const pf = feat("plusieurs-fois"), by = others.map(vb).join(", ") + (g.mine ? " et toi" : "");
@@ -3216,23 +3245,23 @@ function giftHtml(g, mine, st, sel = -2){
   else if(g.mine) acts = `<button type="button" class="btn ghost" data-go="offre">Voir dans J'offre</button><button type="button" class="btn ghost" data-release="${g.id}">Je ne l'offre plus</button>`;
   else if(g.taken) acts = `<p class="state">${g.by ? "Pris par " + vb(g.by) : "Déjà pris"}</p>`;
   else{
-    const form = confirming === "s" + g.id;
+    const form = false;   // « Participer » s'ouvre dans une feuille (partOpen) : la carte ne change plus de hauteur
     acts = (shares.length ? sharesHtml(shares, g.price) : form ? "" : `<button type="button" class="btn" data-take="${g.id}"${al("Je l'offre")}>Je l'offre</button>`)
       + (form ? shareForm(g.id, my && my.amount)
         // Mode simple : « Participer » seulement si une participation a déjà commencé (sinon : juste « Je l'offre »)
         : simpleMode && !shares.length ? ""
-        : `<button type="button" class="btn${shares.length && !my ? "" : " ghost"}" data-confirm="s${g.id}" title="Offrir à plusieurs : chacun met un montant"${al(my ? "Changer mon montant" : shares.length ? "Participer aussi" : "Participer")}>${my ? "Changer mon montant" : shares.length ? "Participer aussi" : "Participer"}</button>`)
+        : `<button type="button" class="btn${shares.length && !my ? "" : " ghost"}" data-part="${g.id}" aria-haspopup="dialog" title="Offrir à plusieurs : chacun met un montant"${al(my ? "Changer mon montant" : shares.length ? "Participer aussi" : "Participer")}>${my ? "Changer mon montant" : shares.length ? "Participer aussi" : "Participer"}</button>`)
       + (my && !form ? `<button type="button" class="link" data-release="${g.id}">Retirer ma participation</button>` : "");
   }
   const byMe = !mine && g.mine;
   // Mode simple : un vrai bouton pour ouvrir le magasin (toucher la photo ou le titre ne se devine pas)
-  if(simpleMode && url) acts += `<a class="btn ghost see" href="${esc(url)}" target="_blank" rel="noopener noreferrer">🔗 Voir l'article${g.store ? " sur " + esc(g.store) : ""}</a>`;
-  return `<li class="gift${mine ? " own" : ""}${taken ? " taken" : byMe ? " byme" : ""}${dc.bg ? " big" : ""}"${dc.hc ? ` style="--hc:${PAL[dc.hc][1]};--hci:${lumOf(PAL[dc.hc][1]) > .5 ? "#101010" : "#fff"}"` : ""}>${byMe ? `<p class="ribbon">✓ C'est toi qui l'offres</p>` : ""}<${tag} class="top" data-anc="g${g.id}"${href}${url ? ' title="Ouvrir la page du produit"' : ""}>
+  if(simpleMode && url && !mine) acts += `<a class="btn ghost see" href="${esc(url)}" target="_blank" rel="noopener noreferrer">🔗 Voir l'article${g.store ? " sur " + esc(g.store) : ""}</a>`;
+  return `<li class="gift${mine ? " own" : ""}${taken ? " taken" : byMe ? " byme" : ""}${dc.bg ? " big" : ""}"${dc.hc ? ` style="--hc:${PAL[dc.hc][1]};--hci:${lumOf(PAL[dc.hc][1]) > .5 ? "#101010" : "#fff"}"` : ""}>${byMe ? `<p class="ribbon">✓ C'est toi qui l'offres</p>` : ""}<${tag} class="top" data-anc="g${g.id}"${href}${link ? ' title="Ouvrir la page du produit"' : ""}>
       ${picture(g.image, "", dc.em)}
       <div class="txt">${dc.tg ? `<span class="tagchip">${esc(dc.tg)}</span>` : ""}${!mine && fresh.ids.has(g.id) ? `<span class="star new">${simpleMode ? "Nouvelle idée" : "● Nouveau"}</span>` : ""}${g.top && !g.taken ? `<span class="star">♥ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
       ${dc.w ? `<span class="hearts" role="img" aria-label="Envie : ${dc.w} sur 3">${"♥".repeat(dc.w)}<i>${"♥".repeat(3 - dc.w)}</i></span>` : ""}
       ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
-      ${g.price > 0 || (url && !simpleMode) || g.store || portOf(g.id) != null ? `<p class="meta">${g.price > 0 ? `<span class="price">${eur(g.price)}</span>` : ""}${portOf(g.id) != null ? `<small class="port">${portText(portOf(g.id))}</small>` : ""}${url && !simpleMode ? `<small>${g.store ? esc(g.store) : "Voir le produit"} ↗</small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div>${st ? stkAt(st, "g" + g.id, sel) : ""}</${tag}>
+      ${g.price > 0 || (url && !simpleMode) || g.store || portOf(g.id) != null ? `<p class="meta">${g.price > 0 ? `<span class="price">${eur(g.price)}</span>` : ""}${portOf(g.id) != null ? `<small class="port">${portText(portOf(g.id))}</small>` : ""}${url && !simpleMode ? (mine ? `<small><a class="storelink" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${g.store ? esc(g.store) : "Voir le produit"} ↗</a></small>` : `<small>${g.store ? esc(g.store) : "Voir le produit"} ↗</small>`) : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div>${st ? stkAt(st, "g" + g.id, sel) : ""}</${tag}>
     <div class="acts">${acts}</div>${editBtn}</li>`;
 }
 // « Modifier ce cadeau » de l'administrateur ou du gestionnaire sur la liste d'un autre : un crayon posé sur le coin de la photo, hors du flux,
@@ -3381,7 +3410,6 @@ function listView(over, sel){
   const body = secs.filter(x => x.items.length).map(x => `${head(x.k)}<ul class="gifts">${x.items.map(g => postits(st, "g" + g.id, ssel, "li") + giftHtml(g, mine, st, ssel)).join("")}</ul>`).join("");
   // Avec des stickers (ou dans l'éditeur), le titre est le même pour tous (« La liste de Joh », pas « Ma liste ») : sinon un sticker posé à côté tombe dessus chez les autres
   const title = w ? `${KINDS[w.kind][0]} ${esc(w.title)}` : st.ti ? esc(st.ti) : mine && !over && !(st.s && st.s.length) ? "Ma liste" : "La liste de " + esc(name);
-  const copy = !over && !mine && home.me.hasList !== false && (st.c || st.k || st.f || st.s.length || st.p || st.fm || st.ds) ? `<button type="button" class="link" data-copy="${id}">🎨 Prendre ce style pour ma liste</button>` : "";
   if(prev && !over) return `<div class="fambar"><span>👀 <b>Ce que voit ta famille</b></span>${st.ou ? `<button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}<button type="button" class="btn small" data-famview>Revenir</button></div>
   <p class="muted famnote">Toi, tu ne vois pas ce qui est pris : surprise !</p>
   <div inert>${dvPal(st, au)}<div class="cvz" data-anc="cv">${coverHtml(st)}
@@ -3389,15 +3417,14 @@ function listView(over, sel){
   ${decorHtml(st)}${voeuxHtml(st)}${stkAt(st, "cv")}</div>${postits(st, "cv")}
   ${all.length ? body : `<p class="card emptyl"><span aria-hidden="true">🎁</span><b>${esc(name)} n'a pas encore ajouté d'idées</b><span class="muted">Reviens un peu plus tard !</span></p>`}
   ${coverHtml(st, 1)}${signatureHtml(st)}${stickersHtml(st)}</div></div>`;
-  return `${mine || over ? "" : backBtn("", "Les listes")}
+  const more = over ? "" : moreBtn();
+  return `${mine || over ? "" : manage ? backBtn("", "Les listes") : `<div class="scrbar">${backBtn("", "Les listes")}${more}</div>`}
   ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
   ${over ? "" : listTabs(id, cur) + wlForm(id)}
-  ${mine && !over ? `<div class="listbar"><button type="button" class="btn" data-go="ajouter">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost small" data-go="style">🎨 Décorer</button>` : ""}</div>` : canStyle ? `<button type="button" class="btn ghost" data-go="style/${id}">🎨 Décorer cette liste</button>` : ""}
-  ${manage && !over ? `<p class="muted">Tu gères cette liste : ajoute ses idées, et vois qui offre quoi.</p>` : ""}
-  ${over || cur ? "" : triBar()}
-  ${over ? "" : askBar()}
-  ${over ? "" : cmtBar()}
-  ${!mine && !over && (admOn() || manage) ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
+  ${(mine || manage) && !over ? `<div class="listbar"><button type="button" class="btn" data-go="${mine ? "ajouter" : "ajouter/" + id}">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost small" data-go="${mine ? "style" : "style/" + id}">🎨 Décorer</button>` : ""}${more}</div>` : ""}
+  ${manage && !over ? `<p class="muted mline">Tu gères la liste de ${esc(name)} : tu vois qui offre quoi.</p>` : ""}
+  ${over ? "" : cmtBar() || askBar() || (cur ? "" : triBar())}
+  ${!mine && !manage && !over && admOn() ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${over ? "" : errHtml()}
   ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? (feat("accroches") ? "edit" : "edit fixe") : "")}
   <div class="cvz" data-anc="cv">${coverHtml(st)}
@@ -3408,16 +3435,10 @@ function listView(over, sel){
   ${coverHtml(st, 1)}${signatureHtml(st)}
   ${stickersHtml(st, edit ? sel : -2)}
   </div>
-  ${over ? "" : wishHtml(mine, manage)}
-  ${over ? "" : likeHtml(st, mine || manage)}
-  ${over ? "" : askHtml()}
-  ${over || prev ? "" : cmtHtml()}
-  ${(() => { const g = !mine && !over && !manage && home.me.admin && !simpleMode ? `<button type="button" class="link" data-gestion aria-pressed="${gestion}">🛠️ ${gestion ? "Quitter le mode gestion" : "Mode gestion"}</button>` : "";
-    return g || copy ? `<p class="listfoot">${copy}${g}</p>` : ""; })()}
-  ${w && (mine || manage) && !over ? `<p class="listfoot"><button type="button" class="link" data-confirm="wle">✏️ Modifier cette liste</button></p>` : ""}
   ${(mine || manage) && !over ? sumHtml(mine, lg) : ""}
-  ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas ce qui est pris : c'est la surprise\u00a0!</span></p>${simpleMode ? "" : `<p class="listfoot"><button type="button" class="link" data-famview>👀 Voir ma liste comme ma famille</button></p>`}` : ""}
-  ${trash.length && !over && !cur && (mine || manage || admOn()) ? `<details class="card" data-k="trash"${opened.has("trash") ? " open" : ""}><summary>🗑️ Corbeille (${trash.length})</summary>
+  ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas ce qui est pris : c'est la surprise\u00a0!</span></p>` : ""}
+  ${over ? "" : forBox([wishHtml(mine, manage), likeHtml(st, mine || manage), askHtml(), prev ? "" : cmtHtml()], mine ? "Ta famille et ta liste" : "Pour " + esc(name))}
+  ${trash.length && !over && !cur && (mine || manage || admOn()) && opened.has("trash") ? `<details class="card" data-k="trash" open><summary>🗑️ Corbeille (${trash.length})</summary>
     <p class="muted">Les cadeaux retirés sont gardés ici.</p>
     ${trash.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><button type="button" class="btn ghost small" data-restore="${g.id}">Remettre dans la liste</button></div></div>`).join("")}</details>` : ""}
   ${cur ? "" : receivedHtml(over)}`;
@@ -3505,19 +3526,107 @@ function wlMenu(id){
   document.body.append(w);
   w.querySelector("[data-wn-go]").focus({preventScroll:true});
 }
+/* ---------- Refonte v4 : feuille commune, menu ⋯, carte « Pour X », « Participer » en feuille ----------
+   La feuille monte du bas sur téléphone et devient une boîte centrée sur ordinateur (styles .wn). Elle est accrochée au body : le
+   rafraîchissement (tick, render) ne la détruit pas, et la page derrière est inerte. title et sub sont déjà échappés par l'appelant. */
+function sheet({title, sub = "", body, foot = "", focus = "", onAct, onSubmit}){
+  if(document.querySelector(".wn")) return null;
+  const w = document.createElement("div");
+  w.className = "wn sheet";
+  w.innerHTML = `<div class="wn-box" role="dialog" aria-modal="true" aria-labelledby="wn-t">
+    <header class="wn-head"><h2 id="wn-t">${title}</h2>${sub ? `<p>${sub}</p>` : ""}<button type="button" class="wn-x" data-wn-close aria-label="Fermer">×</button></header>
+    <div class="wn-body">${body}</div>${foot ? `<div class="wn-foot">${foot}</div>` : ""}</div>`;
+  const prev = document.activeElement, oldOverflow = document.body.style.overflow;
+  const close = to => {
+    if(!w.isConnected) return;
+    w.remove(); app.inert = false; document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); window.removeEventListener("hashchange", leave);
+    if(to != null) go(to); else if(prev && prev.isConnected && prev.focus) prev.focus({preventScroll:true});
+  };
+  const key = e => { if(e.key === "Escape") close(); }, leave = () => close();
+  w.addEventListener("click", e => {
+    if(e.target === w || e.target.closest("[data-wn-close]")) return close();
+    const b = e.target.closest("[data-wn-go]"); if(b) return close(b.dataset.wnGo);
+    const a = e.target.closest("[data-wn-act]"); if(a && onAct){ close(); onAct(a.dataset.wnAct); }
+  });
+  if(onSubmit) w.addEventListener("submit", e => { e.preventDefault(); onSubmit(e.target, close); });
+  document.addEventListener("keydown", key); window.addEventListener("hashchange", leave);
+  document.body.style.overflow = "hidden"; app.inert = true;
+  document.body.append(w);
+  const f = (focus && w.querySelector(focus)) || w.querySelector(".wn-body button, .wn-body a, .wn-x");
+  if(f) f.focus({preventScroll:true});
+  return close;
+}
+// Menu ⋯ d'une liste : les actions secondaires, qui encombraient le bas de l'écran. Rien sur les réservations (règle 1).
+function moreItems(){
+  if(!list || !list.member || famView) return [];
+  const id = list.member.id, own = list.mine, manage = !!list.manage, cur = wlCur(), st = styleOf(id), rc = (list.received || []).length, it = [];
+  const r = (act, e, t, s = "") => ({act, e, t, s});
+  if(own && !simpleMode) it.push(r("famview", "👀", "Voir ma liste comme ma famille", "Sans rien de ce qui est pris : c'est la surprise"));
+  if((own || manage) && feat("livre") && rc) it.push({go:"livre" + (own ? "" : "/" + id), e:"📖", t:"Le livre des cadeaux", s:own ? "Ce qu'on t'a offert, en album" : "Ce qu'on lui a offert, en album"});
+  if((own || manage) && rc && !cur) it.push(r("reveal:recus", "🎁", `Déjà reçus (${rc})`, "Les remettre sur la liste, ou les revoir"));
+  if((own || manage) && wlById(cur)) it.push(r("wle", "✏️", "Modifier cette liste", "Son nom, sa date, ou la supprimer"));
+  if(!own && home.me.hasList !== false && (st.c || st.k || st.f || (st.s || []).length || st.p || st.fm || st.ds)) it.push(r("copy", "🎨", "Prendre ce style pour ma liste", "Tu pourras le changer ensuite"));
+  if(!own && !manage && home.me.admin && !simpleMode) it.push(r("gestion", "🛠️", gestion ? "Quitter le mode gestion" : "Mode gestion", "Ajouter ou modifier les cadeaux de " + list.member.name));
+  if(trash.length && !cur && (own || manage || admOn())) it.push(r("reveal:trash", "🗑️", `Corbeille (${trash.length})`, "Les idées retirées, à remettre si besoin"));
+  return it;
+}
+const moreBtn = () => moreItems().length ? `<button type="button" class="btn ghost more" data-more aria-haspopup="dialog" aria-label="Plus d'actions" title="Plus d'actions">${ICONS.more}</button>` : "";
+function moreOpen(){
+  const it = moreItems(); if(!it.length) return;
+  const row = x => `<button type="button" class="wn-row" ${x.go ? `data-wn-go="${esc(x.go)}"` : `data-wn-act="${esc(x.act)}"`}><span class="wn-ico" aria-hidden="true">${x.e}</span><span class="grow"><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ""}</span><span aria-hidden="true">›</span></button>`;
+  sheet({title:list.mine ? "Ma liste" : "La liste de " + esc(list.member.name), body:`<div class="wn-rows">${it.map(row).join("")}</div>`, onAct:moreAct});
+}
+function moreAct(a){
+  if(a === "famview") return famToggle();
+  if(a === "gestion") return gestionToggle();
+  if(a === "copy"){ copyFrom = list.member.id; return go("style"); }
+  if(a === "wle"){ confirming = "wle"; error = ""; render(); return window.scrollTo({top:0, behavior:"smooth"}); }
+  if(a.startsWith("reveal:")){
+    const k = a.slice(7); opened.add(k); render();
+    const el = app.querySelector(`[data-k="${k}"]`); if(el){ el.open = true; el.scrollIntoView({behavior:"smooth", block:"start"}); const s = el.querySelector("summary"); s && s.focus({preventScroll:true}); }
+  }
+}
+function famToggle(){
+  famView = !famView; render(); window.scrollTo(0, 0);
+  const st = sdraft ? draftStyle(sdraft) : styleOf(list.member.id);
+  if(famView && st.ou) setTimeout(() => playOpening(st.ou, st), 250);
+}
+function gestionToggle(){ gestion = !gestion; try{ sessionStorage.setItem("gestion", gestion ? "1" : ""); }catch(e){} render(); if(gestion) window.scrollTo(0, 0); }
+// Sous le cadre : vœux, réactions, demande d'idées et commentaires réunis dans UNE carte (au lieu de quatre blocs séparés).
+// Rien dedans ne parle d'un cadeau (règle 1). Vide : rien du tout.
+function forBox(parts, title){
+  const p = parts.filter(x => x && x.trim()); if(!p.length) return "";
+  return `<section class="card forbox" aria-label="${title}"><h2 class="sec">${title}</h2>${p.map(x => `<div class="forpart">${x}</div>`).join("")}</section>`;
+}
+// « Participer » : une feuille au lieu d'un formulaire dans la carte (la carte, et donc les stickers, ne bougent plus)
+function partOpen(id){
+  const g = list && list.gifts.find(x => x.id === id); if(!g) return;
+  const shares = g.shares || [], my = shares.find(x => x.mine), who = list.member && !list.mine && !list.manage ? esc(list.member.name) + " ne le verra pas" : "La personne qui reçoit ne le verra pas";
+  sheet({title:my ? "Changer ma part" : "Participer à plusieurs", sub:esc(g.title),
+    body:`${shares.length ? sharesHtml(shares, g.price) : `<p class="muted">Personne n'a encore participé. Chacun met le montant qu'il veut${g.price > 0 ? ` : le cadeau coûte environ ${eur(g.price)}` : ""}.</p>`}
+      <form class="partform" novalidate><label>Combien veux-tu mettre ?<span class="money"><input type="text" name="amount" inputmode="decimal" maxlength="9" required placeholder="Ex. : 20" autocomplete="off" value="${my ? esc(String(my.amount).replace(".", ",")) : ""}"><i aria-hidden="true">€</i></span></label>
+      <p class="muted">Ta part s'ajoute à celles des autres. ${who} : c'est la surprise.</p><p class="errbox" role="alert" hidden></p>
+      <button class="btn">${my ? "Changer ma part" : "Valider ma part"}</button></form>`,
+    focus:"input",
+    onSubmit:(f, close) => {
+      const amount = amountOf(f.elements.amount.value), err = f.querySelector(".errbox");
+      if(!(amount >= 1 && amount < 100000)){ err.textContent = "⚠️ Écris un montant en chiffres, par exemple 20."; err.hidden = false; return f.elements.amount.focus(); }
+      close(); run(()=>api("noel_share", {p_gift:id, p_amount:amount}), "Participation notée ✓");
+    }});
+}
 function privCard(g, mine){
-  const url = webUrl(g.url), tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
+  const url = webUrl(g.url);
   const chips = [g.size ? "Taille : " + g.size : "", g.color ? "Couleur : " + g.color : "", g.note].filter(Boolean), asking = confirming === "pm" + g.id;
-  return `<li class="gift own"><${tag} class="top"${href}${url ? ' title="Ouvrir la page du produit"' : ""}>
+  return `<li class="gift own"><div class="top">
       ${picture(g.image)}
       <div class="txt">${g.top ? `<span class="star">♥ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
       ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
-      ${g.price > 0 || url || g.store ? `<p class="meta">${g.price > 0 ? `<span class="price">${eur(g.price)}</span>` : ""}${url ? `<small>${g.store ? esc(g.store) : "Voir le produit"} ↗</small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div></${tag}>
+      ${g.price > 0 || url || g.store ? `<p class="meta">${g.price > 0 ? `<span class="price">${eur(g.price)}</span>` : ""}${url ? `<small><a class="storelink" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${g.store ? esc(g.store) : "Voir le produit"} ↗</a></small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div></div>
     <div class="acts privacts">${asking
       ? `<p>La famille la verra. La mettre sur ${listsOf(list.member.id).length ? "quelle liste" : (mine ? "ta" : "sa") + " liste"} ?</p>${listsOf(list.member.id).length
           ? [[0, "🎁 Principale"], ...listsOf(list.member.id).map(w => [w.id, KINDS[w.kind][0] + " " + esc(w.title)])].map(([v, t]) => `<button type="button" class="btn small" data-pmove="${g.id}:${v}">${t}</button>`).join("")
           : `<button type="button" class="btn small" data-pmove="${g.id}:0">Oui</button>`}<button type="button" class="btn ghost small" data-confirm="">Non</button>`
-      : `<button type="button" class="btn small" data-confirm="pm${g.id}">🎁 Mettre sur ${mine ? "ma" : "sa"} liste</button><button type="button" class="btn ghost small" data-go="modifier/p${g.id}/${list.member.id}">✏️ Modifier</button>`}</div></li>`;
+      : `<button type="button" class="btn small" data-confirm="pm${g.id}">🎁 Mettre sur ${mine ? "ma" : "sa"} liste</button><button type="button" class="btn ghost small" data-go="modifier/p${g.id}/${list.member.id}">✏️ Modifier</button>${url ? `<a class="btn ghost small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Voir le produit ↗</a>` : ""}`}</div></li>`;
 }
 function privateView(){
   const id = list.member.id, mine = list.mine, name = list.member.name;
@@ -5833,13 +5942,10 @@ app.addEventListener("click", async e=>{
   if("auraset" in d){ const i = d.auraset.indexOf(":"); return auraSet(d.auraset.slice(0, i), d.auraset.slice(i + 1)); }
   if("dvtry" in d) return divine(d.dvtry);
   if("asmode" in d){ setAs(d.asmode); window.scrollTo(0, 0); return d.asmode ? go("") : go("createur"); }
-  if("gestion" in d){ gestion = !gestion; try{ sessionStorage.setItem("gestion", gestion ? "1" : ""); }catch(e){} render(); if(gestion) window.scrollTo(0, 0); return; }
-  if("famview" in d){
-    famView = !famView; render(); window.scrollTo(0, 0);
-    const st = sdraft ? draftStyle(sdraft) : styleOf(list.member.id);
-    if(famView && st.ou) setTimeout(() => playOpening(st.ou, st), 250);
-    return;
-  }
+  if("gestion" in d) return gestionToggle();
+  if("famview" in d) return famToggle();
+  if("more" in d) return moreOpen();
+  if("part" in d) return partOpen(+d.part);
   if("occclose" in d) return run(()=>api("noel_admin_occasion", {p_member:+d.occclose, p_kind:null, p_date:null, p_title:null}), "Occasion fermée");
   if("tri" in d){
     const k = d.tri, y = String(new Date().getFullYear());

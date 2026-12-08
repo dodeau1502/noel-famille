@@ -130,7 +130,7 @@ async function shoot(s){
   const [w, h] = W[s.w];
   await C.open({sc:s.sc, route:s.route, w:s.w, theme:s.theme, out:s.out, gate:s.gate, ls:s.ls, ready:!s.noready, settle:s.wait || 1200});
   if(s.maint){ await fetch(C.BASE + "/_maint?on=1"); await evaluate(`(async()=>{ location.hash = "offre"; await new Promise(r => setTimeout(r, 1500)); })()`); }
-  if(!s.keep) await C.closeWindows();
+  if(!s.keep || s.act) await C.closeWindows();   // fenêtres d'arrivée fermées ; keep garde celles que l'action ouvre
   if(s.act) await evaluate(`(async()=>{ ${HELPERS} ${s.act}; await wait(900); })()`).catch(e => errors.push("action : " + e.message));
   if(!s.keep && s.act) await evaluate(`document.querySelectorAll(".wn.nudge").forEach(w => w.remove()); true`);
   await evaluate("window.scrollTo(0, 0); document.activeElement && document.activeElement.blur && document.activeElement.blur(); true");

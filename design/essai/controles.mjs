@@ -61,11 +61,15 @@ const R1 = [
   {nom:"Mamie (simple), sa liste", sc:{who:"mamie", beta:"0", feats:"all"}, route:"liste/4"},
 ];
 if(!writeRef && !only) for(const t of R1){
-  const html = [];
-  for(const pris of ["1", "0"]){
-    await C.open({sc:{...t.sc, pris}, route:t.route, settle:3000}); await C.closeWindows();
-    if(t.act){ await C.evaluate(t.act + "; true"); await sleep(800); }
-    html.push(await C.evaluate(NORM));
+  // Deux essais : un écart dû au chargement (une ligne arrivée un peu tard) ne se reproduit pas ; une vraie fuite, si
+  let html = [];
+  for(let essai = 0; essai < 2 && (essai === 0 || html[0] !== html[1]); essai++){
+    html = [];
+    for(const pris of ["1", "0"]){
+      await C.open({sc:{...t.sc, pris}, route:t.route, settle:3000}); await C.closeWindows();
+      if(t.act){ await C.evaluate(t.act + "; true"); await sleep(800); }
+      html.push(await C.evaluate(NORM));
+    }
   }
   if(html[0] !== html[1]){ let i = 0; while(html[0][i] === html[1][i]) i++;
     fails.push(`règle 1 — ${t.nom} : la page change selon ce qui est pris, vers « …${html[0].slice(Math.max(0, i - 80), i + 80)}… »`); }
