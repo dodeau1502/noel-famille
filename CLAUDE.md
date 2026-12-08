@@ -434,6 +434,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   du serveur (Coolify). Jamais de donnée de liste ni de réservation (règle 1). Pas de table, pas d'écran : à ajouter si Dorian veut les lire dans la page.
 - Vocal en WAV (migration `2027-01-10-noel-merci-wav`, 6 décembre : « on n'entend que la première seconde » sur iPhone, le MP4 de `MediaRecorder` ne se relit pas en entier) : la page enregistre elle-même (`thxStart`, `wavOf` : AudioContext + ScriptProcessor,
   mono, 11 025 Hz, 16 bits, ~441 Ko pour 20 s, `audio/wav`) ; la base accepte `audio/wav` (RIFF…WAVE) jusqu'à 480 Ko. `MediaRecorder` reste en repli seulement. Les vocaux MP4/WebM déjà enregistrés restent permis.
+- Merci avec du son (vocal ou effet sonore) : la musique de la liste se met en pause pendant la fenêtre du merci et reprend à sa fermeture (`musHold`, 8 décembre 2026, demande de Dorian).
 - Musique : jamais de volume 0 au départ (le lecteur restait muet) ; `unMute()` toujours ; sur iPhone le volume du lecteur est ignoré (`MUS_IOS`). Diagnostic `music-state` 4 s après le départ (muet ? volume ?).
 - iPhone : la musique peut démarrer en sourdine sans geste ; le premier toucher rend le son (`musUnmute`), la pastille affiche 🔇 en attendant. Le GIF du merci cassé n'efface plus la carte (`document` « error »).
 
@@ -536,6 +537,17 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   Supprimer une liste (`removed_at`) renvoie ses idées sur la principale.
 - Base : table fermée `noel_wishlists` (journalisée, jamais effacée), colonne `noel_gifts.list_id` ; `noel_wishlists`, `noel_wishlist_save`, `noel_wishlist_remove`, `noel_gift_wishlist`. `noel_list`, `noel_home`, `noel_gift_save`
   inchangées : sans la clé, tout est sur une seule liste. Réservations et surprise inchangées. Essai : `supabase/tests/listes.sql` (passé sur PGlite ; échoue sans la migration). Pas encore : compteurs, notifications et « Depuis ta dernière visite » par liste.
+
+## Le prix a changé ? (8 décembre 2026, demande de Dorian ; choix de Dorian : le PROPRIÉTAIRE valide, ANONYME ; migration `2027-01-23-noel-prix`, PAS encore appliquée ; clé bêta `prix`, NEWS n° 31)
+- Sur la liste d'un autre : menu ⋯ → « 💶 Un prix a changé ? » (`ptipPick` : tous les cadeaux de la liste, puis `ptipOpen`) ; dans « J'offre », bouton « 💶 Le prix a changé ? » sous chaque
+  cadeau (« Prix indiqué : 39 € » une fois envoyé ; « Retirer ma suggestion »). Rien dans les cartes (géométrie des stickers inchangée).
+- La personne (et qui gère sa liste) : ligne « 💶 Un prix à vérifier » au-dessus de sa liste (`ptipBar`, après `cmtBar`) et dans « Pour toi » ; fenêtre `ptipAnswerOpen` : « 45 € → 39,90 € (2 personnes
+  l'ont signalé) », « Mettre à jour » / « Non ». Jamais de prénom. Mettre à jour ne compte pas comme une modification (`changed_at`), comme un prix changé dans le formulaire.
+- Règle 1 : proposé pour TOUS les cadeaux (libres, pris, offerts par moi), même réponse de la base. Limite acceptée : une suggestion montre que quelqu'un s'est intéressé à CE cadeau.
+  `noel_usage_deny` et `USG_DENY` refusent `price_tip` / `ptip`.
+- Base : tables fermées `noel_price_tips` (cadeau × personne, jamais effacée, retirer = `price` null, non journalisée) et `noel_price_tip_seen` (dernière réponse par cadeau). En cours = après la dernière
+  réponse, moins de 60 jours, cadeau ni retiré ni reçu, prix différent du prix actuel. `noel_price_tip(p_token, p_gift, p_price)` (20 par heure), `noel_price_tips(p_token)` (`lists`, `mine`),
+  `noel_price_tip_answer(p_token, p_gift, p_price)` (null = « Non »). Essai : `supabase/tests/prix.sql` (passé sur PGlite ; échoue sans la migration). Migration AVANT la page.
 
 ## Mes colis (8 décembre 2026, demande de Dorian : « que ma mère sache quoi aller chercher et où » ; migration `2027-01-22-noel-colis`, appliquée sur le dev le 8 décembre ; clé bêta `colis`, NEWS n° 30)
 - Dans « J'offre », en haut (`colisHtml`) : la boîte mail se relie une fois, puis les colis arrivent tout seuls. Sections : « À aller chercher » (groupé par lieu,

@@ -50,6 +50,10 @@ const R = {
   // Demander plus d'idées : 2 demandes sur ma liste, 1 sur celle de Jules ; j'ai déjà demandé à Léa (3)
   noel_idea_asks: () => (globalThis.ASKS ??= {lists:[{id:1, n:2}, {id:7, n:1}], asked:[3]}),
   noel_ask_ideas: a => { const x = R.noel_idea_asks(); x.asked = x.asked.filter(i => i != a.p_member); if(a.p_on) x.asked.push(+a.p_member); calls.push(["ask", a]); return {ok:true}; },
+  // « Le prix a changé ? » : Dorian (1) a une suggestion sur sa liste ; les autres en envoient
+  noel_price_tips: () => (globalThis.PTIPS ??= {lists:[{gift:101, owner:1, title:"Casque audio", image:null, old:45, price:39.9, n:2, at:"2026-12-08T10:00:00Z"}], mine:{}}),
+  noel_price_tip: a => { const x = R.noel_price_tips(); if(a.p_price == null) delete x.mine[a.p_gift]; else x.mine[a.p_gift] = a.p_price; calls.push(["ptip", a]); return {ok:true}; },
+  noel_price_tip_answer: a => { const x = R.noel_price_tips(); x.lists = x.lists.filter(t => t.gift != a.p_gift); calls.push(["ptipans", a]); return {ok:true}; },
   noel_idea_asks_seen: a => { const x = R.noel_idea_asks(); x.lists = x.lists.filter(l => l.id != a.p_member); return {ok:true}; },
   // Réactions sous une liste : la mienne (1) montre les nombres et les prénoms ; les autres, les nombres et mes choix
   noel_comments: a => ({can_write:true, owner:globalThis.CMOWN??false, unanswered:(globalThis.CM??[]).filter(x=>!x.reply).length || 1, list: (globalThis.CM ??= [{id:2, by:{id:3, name:"Léa"}, at:"2026-12-05T10:00:00Z", body:"Super liste, bravo !", mine:false, reply:"Merci Léa 💚", reply_at:"2026-12-05T12:00:00Z", reply_by:"Dorian", can_remove:true}, {id:1, by:{id:5, name:"Papi"}, at:"2026-12-04T10:00:00Z", body:"Tu veux toujours le casque ?", mine:false, reply:null, reply_at:null, reply_by:null, can_remove:true}]).slice()}),
