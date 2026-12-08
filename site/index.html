@@ -1609,6 +1609,39 @@
   @media (max-width:899px){
     main:is([data-r="liste"],[data-r="privee"]) > :is(.who + .ltabs,.ltabs + .listbar,.who + .listbar,.ltabs + h1){margin-top:-6px}
   }
+  /* ===== Refonte v4, lot 4 : fondations (8 décembre 2026) ==========================================================================
+     Une échelle de 7 tailles, 4 sortes de boutons, 3 rayons, un bleu pour « Commandé ». Tout est HORS des listes décorées
+     (:not(.pal *)) : rien ne bouge dans .pal, .cvz, .head, .sec, .gift (les stickers en dépendent). */
+  :root{--t-xs:.8125rem; --t-s:.9375rem; --t-m:1.0625rem; --t-l:1.25rem; --t-xl:1.5rem; --t-2xl:1.875rem; --t-3xl:2.5rem;
+    --r-s:10px; --r-m:16px; --r-l:24px; --blue:#7cc0ff; --h-btn:48px}
+  :root[data-theme="light"]{--blue:#1f5fa8}
+  :root[data-simple]{--h-btn:56px}
+  /* Tailles : légende 13, petit 15, texte 17, intertitre 20, 24, titre d'écran 30, 40 */
+  :is(.muted,small,.cap,.badge,.betapill,.here):not(.pal *){font-size:var(--t-s)}
+  :is(.badge,.opill,.oflag,.dtitle):not(.pal *){font-size:var(--t-xs)}
+  h2:not(.pal *){font-size:var(--t-xs)}
+  h3:not(.pal *){font-size:var(--t-l)}
+  main > h1:not(.dname){font-size:var(--t-2xl); line-height:1.15}
+  .hello h1{font-size:var(--t-xl)}
+  .entry-hero h1{font-size:var(--t-3xl)}
+  .wn-head h2,.wn-head h1{font-size:var(--t-l)}
+  /* Boutons : principal (vert plein), secondaire (contour), discret (.link, souligné), danger (contour rouge) */
+  .btn:not(.pal *){min-height:var(--h-btn); border-radius:var(--r-m); font-size:var(--t-m)}
+  .btn.small:not(.pal *){min-height:44px; border-radius:var(--r-s); font-size:var(--t-s)}
+  :root[data-simple] .btn.small:not(.pal *){min-height:52px}
+  .btn.danger:not(.pal *){background:transparent; color:var(--err); border-color:color-mix(in srgb,var(--err) 70%,transparent)}
+  .link:not(.pal *){font-size:var(--t-m)}
+  /* Rayons : petit 10 (champs, pastilles carrées), moyen 16 (boutons, lignes), grand 24 (cartes, fenêtres) */
+  .card:not(.pal *, .pal){border-radius:var(--r-l)}
+  :is(input[type=text],input[type=password],input[type=url],input[type=email],input[type=number],input[type=date],textarea.field,select):not(.pal *){border-radius:var(--r-s)}
+  /* Chiffres alignés (montants, totaux) */
+  :is(.oamt,.money,.ometa,.sbar,.forbox,.paidrow,.tot):not(.pal *){font-variant-numeric:tabular-nums}
+  /* « Commandé » en bleu (à commander : rouge tendre, livré : vert) */
+  /* États d'un cadeau offert : chaque bouton tient sur une ligne (la colonne choisie prend la place qu'il lui faut) */
+  .ostate{grid-template-columns:auto auto auto}
+  .ostate button{white-space:nowrap; padding:0 8px; font-size:var(--t-s)}
+  .ostate button[aria-pressed="true"]::before{margin-right:3px}
+  .opill.s1{background:color-mix(in srgb,var(--blue) 18%,var(--surface)); color:color-mix(in srgb,var(--blue) 85%,var(--ink))}
 </style>
 </head>
 <body>
