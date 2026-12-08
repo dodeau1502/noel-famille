@@ -520,6 +520,12 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - « 🎁 Mettre sur ma liste » (une confirmation) : `noel_private_move` crée le cadeau par `noel_gift_save` (mêmes contrôles, plafond de 100), une seule fois. Pas de retour d'un cadeau vers la liste privée (pas demandé).
 - Base : table fermée `noel_private_ideas`, À PART de `noel_gifts` (aucun écran, compteur ni notification existant ne peut la montrer), journalisée, jamais effacée (retirer = `removed_at`, corbeille).
   Accès : la personne ou qui gère sa liste, PAS l'administrateur. Essai : `supabase/tests/privee.sql` (passé sur PGlite ; échoue sans la migration). Migration AVANT la page.
+- Brouillon (8 décembre 2026, demande de Dorian ; migration `2027-01-21-noel-brouillon` ; clé bêta `brouillon`, NEWS n° 29) : en HAUT de la liste privée, un texte libre
+  (`pnHtml`, `pnote`) pour noter des idées en vrac, une par ligne. Enregistré tout seul 1,2 s après la dernière frappe, en quittant le champ, l'écran ou l'onglet (`pnFlush`),
+  « ✓ Enregistré » ; jamais de `render` pendant la frappe (état et lignes mis à jour sur place). Chaque ligne : « ➕ » ouvre l'ajout privé prérempli avec le nom (`noteSeed`, `fromPage`).
+  Base : table fermée `noel_private_notes` (une ligne par liste, journalisée, jamais effacée : le texte vide reste une ligne ; 5 000 caractères ; 600 enregistrements par heure),
+  `noel_private_note(p_token, p_member)`, `noel_private_note_save(p_token, p_member, p_text)` (même texte : rien ne change). Même accès que les idées privées (`noel_private_ok` :
+  pas l'administrateur). Deux gestionnaires qui écrivent en même temps : le dernier gagne. Essai : `supabase/tests/brouillon.sql` (passé sur PGlite ; échoue sans la migration).
 
 ## Plusieurs listes (7 décembre 2026, demande de Dorian ; migration `2027-01-17-noel-listes`, appliquée sur le dev le 7 décembre (page `9e42131`), en production le 8 décembre ; clé bêta `listes`, NEWS n° 26)
 - Choix de Dorian : chacun crée ses listes (et celles d'un enfant qu'il gère) ; on les ouvre seulement (pas de fermeture / réouverture) ; elles REMPLACENT les occasions (`occOk` est faux avec la clé ;

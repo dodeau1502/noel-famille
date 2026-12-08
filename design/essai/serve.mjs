@@ -94,6 +94,8 @@ const R = {
   noel_private: () => { const P = (globalThis.PRIV ??= [{id:2, title:"Appareil photo instantané", price:79, url:"https://example.com/p", store:"Fnac", image:"https://picsum.photos/seed/p1/300", top:true}, {id:1, title:"Cours de poterie", note:"Un samedi"}]);
     return {ideas:P.filter(x => !x.off && !x.moved), trash:P.filter(x => x.off)}; },
   noel_private_save: a => { calls.push(["psave", a]); R.noel_private(); const x = globalThis.PRIV.find(y => y.id === a.p_id); if(x) Object.assign(x, a.p_data); else globalThis.PRIV.unshift({id:Date.now() % 100000, ...a.p_data}); return {ok:true}; },
+  noel_private_note: () => ({ok:true, text:globalThis.PNOTE ?? "Station d'accueil / Cloneur hors-ligne pour disques durs et SSD SATA 2,5\"/3,5\" (ex. Sabrent / UGREEN) (~25 € à 38 €)\n\nRuban LED adressable haute densité COB (ex. Govee Neon Rope / COB Strip) (~30 € à 49 €)\n\nBouton poussoir sans fil domotique"}),
+  noel_private_note_save: a => { calls.push(["pnote", a]); if(typeof a.p_text !== "string" || a.p_text.length > 5000) return {error:"invalid"}; globalThis.PNOTE = a.p_text; return {ok:true}; },
   noel_private_remove: a => { calls.push(["premove", a]); R.noel_private(); globalThis.PRIV.find(y => y.id === a.p_id).off = a.p_removed; return {ok:true}; },
   noel_private_move: a => { calls.push(["pmove", a]); R.noel_private(); const x = globalThis.PRIV.find(y => y.id === a.p_id); x.moved = true; gifts.push({...x, id:900 + x.id, shares:[], deco:{}}); return {ok:true, id:900 + x.id}; },
   noel_trash: () => ({gifts:[]}), noel_news: () => ({news:{5:2}}), noel_seen: () => ({ids:[]}),

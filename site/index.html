@@ -873,6 +873,17 @@
   .privacts{flex-direction:row !important; flex-wrap:wrap}
   .privacts .btn{flex:1 1 auto; width:auto}
   .privacts p{flex:1 1 100%}
+  /* Brouillon de la liste privée (clé bêta « brouillon ») */
+  .pnote{display:flex; flex-direction:column; gap:8px}
+  .pnote .pnhead{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+  .pnote .pnhead small{color:var(--muted); font-size:var(--t-xs, 13px); white-space:nowrap}
+  .pnote textarea{width:100%; min-height:8.5em; max-height:60vh; resize:vertical; field-sizing:content; line-height:1.45; font:inherit}
+  .pnlines{display:flex; flex-direction:column; gap:6px}
+  .pnlines > p{margin:4px 0 0}
+  .pnote .pnsmall{font-size:13px; margin:0}
+  .pnline{display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:6px 12px; border-radius:var(--r-m, 12px); border:1.5px dashed var(--line); background:transparent; color:var(--ink); text-align:left; font:inherit; cursor:pointer}
+  .pnline span:last-child{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .pnline b{color:var(--main); flex:none; font-size:13px}
   .listbar svg{width:20px; height:20px}
   .listbar .btn{width:auto}
   .listbar .btn:first-child{flex:1}
@@ -1828,7 +1839,7 @@ const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_tha
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
   "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove",
   "noel_messages", "noel_message_send", "noel_message_remove",
-  "noel_private", "noel_private_save", "noel_private_remove", "noel_private_move",
+  "noel_private", "noel_private_save", "noel_private_remove", "noel_private_move", "noel_private_note", "noel_private_note_save",
   "noel_wishlists", "noel_wishlist_save", "noel_wishlist_remove", "noel_gift_wishlist"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
@@ -1984,6 +1995,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"brouillon", e:"📝", t:"Un brouillon en haut de la liste privée : noter ses idées en vrac, enregistré tout seul, puis « En faire une idée »"},
   {k:"emballe", e:"🎀", t:"« Emballé » dans « J'offre » : un quatrième bouton après « Livré », les cadeaux emballés passent en bas du volet de la personne"},
   {k:"listes", e:"🗂️", t:"Plusieurs listes (Anniversaire, Noël…) : on touche une personne et on choisit. Elles remplacent les occasions"},
   {k:"privee", e:"🔒", t:"Une liste privée : garder ses envies pour soi, puis les passer sur sa liste (en haut de « Ma liste »)"},
@@ -2048,7 +2060,7 @@ const USG_NAME = /^[a-z][a-z0-9:_/.-]{0,59}$/;
 // Lectures (et appels automatiques) : pas des gestes de la personne, on ne les note pas
 const USG_READS = new Set([...OFF_READ, "noel_here", "noel_news", "noel_features", "noel_tracks", "noel_ports", "noel_thanks", "noel_thanks_mine",
   "noel_souvenirs", "noel_style_likes", "noel_birthday_wishes", "noel_reactions", "noel_comments", "noel_messages", "noel_idea_asks", "noel_wishlists",
-  "noel_private", "noel_trash", "noel_my_suggestions", "noel_suggestions", "noel_admin", "noel_admin_views", "noel_admin_stats", "noel_since",
+  "noel_private", "noel_private_note", "noel_private_note_save", "noel_trash", "noel_my_suggestions", "noel_suggestions", "noel_admin", "noel_admin_views", "noel_admin_stats", "noel_since",
   "noel_since_done", "noel_seen", "noel_usage_send", "noel_usage_stats"]);
 const USG_SAFE = new Set(["go", "more", "here", "like", "rxv", "ask", "wish", "cm", "retry", "lien", "news", "since", "hg"]);
 const USG_SKIPKEYS = new Set(["autofocus", "id", "v", "t", "n", "k", "i"]);
@@ -2362,6 +2374,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:29, date:"Décembre 2026", items:[
+    {f:"brouillon", e:"📝", t:"Un brouillon pour tes idées", d:"En haut de ta liste privée, écris tes idées en vrac, une par ligne : c'est enregistré tout seul. Touche une ligne pour en faire une vraie idée.", go:"privee", who:"list", o:["💭", "✏️", "🔒"]},
+  ]},
   {n:28, date:"Décembre 2026", items:[
     {f:"emballe", e:"🎀", t:"Emballé", d:"Dans « J'offre », touche « Emballé » quand le cadeau est prêt : il descend en bas des cadeaux de la personne.", go:"offre", o:["🎁", "✂️", "🎄"]},
   ]},
@@ -2496,7 +2511,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 28;
+const NEWS_QUIET = 29;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -3973,6 +3988,51 @@ function privCard(g, mine){
           : `<button type="button" class="btn small" data-pmove="${g.id}:0">Oui</button>`}<button type="button" class="btn ghost small" data-confirm="">Non</button>`
       : `<button type="button" class="btn small" data-confirm="pm${g.id}">🎁 Mettre sur ${mine ? "ma" : "sa"} liste</button><button type="button" class="btn ghost small" data-go="modifier/p${g.id}/${list.member.id}">✏️ Modifier</button>${url ? `<a class="btn ghost small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Voir le produit ↗</a>` : ""}`}</div></li>`;
 }
+/* ---------- Brouillon de la liste privée (clé bêta « brouillon », migration 2027-01-21-noel-brouillon, 8 décembre 2026, demande de Dorian) ----------
+   En haut de la liste privée : un texte libre pour noter ses idées en vrac, sans formulaire. Enregistré tout seul 1,2 s après la dernière frappe
+   (et en quittant l'écran ou l'onglet), petit « ✓ Enregistré ». Jamais de render pendant la frappe : seuls l'état et les lignes sont mis à jour
+   sur place. Chaque ligne donne « ➕ En faire une idée » : le formulaire d'ajout privé, prérempli avec le nom (noteSeed). Même accès que la
+   liste privée (la personne ou qui gère sa liste, pas l'administrateur). */
+let pnote = null, noteSeed = "";   // {owner, text, saved, dirty, sending, err, timer}
+const PN_WAIT = 1200, PN_MAX = 5000;
+const pnLinesOf = t => String(t || "").split(/\n/).map(x => x.replace(/^\s*(?:[-•*·▪◦]|\d+[.)])\s+/, "").replace(/\s+/g, " ").trim()).filter(x => x.length > 1).slice(0, 40);
+const pnLabel = () => !pnote ? "" : pnote.err ? "⚠️ " + pnote.err : pnote.dirty || pnote.sending ? "Enregistrement…" : pnote.saved ? "✓ Enregistré" : "";
+const pnLinesHtml = () => { const L = pnLinesOf(pnote && pnote.text); return L.length ? `<p class="muted pnsmall">Toucher une ligne pour en faire une idée :</p>${L.map((x, i) => `<button type="button" class="pnline" data-pnidea="${i}" aria-label="En faire une idée : ${esc(x)}"><b aria-hidden="true">➕</b><span>${esc(x)}</span></button>`).join("")}` : ""; };
+function pnHtml(id, mine){
+  if(!feat("brouillon") || !pnote || pnote.owner !== id) return "";
+  return `<section class="card pnote" aria-labelledby="pn-t"><div class="pnhead"><label id="pn-t" for="pnote"><b>📝 Brouillon</b></label><small data-pnstate aria-live="polite">${esc(pnLabel())}</small></div>
+    <textarea id="pnote" data-pnote rows="6" maxlength="${PN_MAX}" placeholder="Note tes idées en vrac, une par ligne. C'est enregistré tout seul." aria-describedby="pn-h">${esc(pnote.text)}</textarea>
+    <p class="muted pnsmall" id="pn-h">🔒 ${mine ? "Rien que pour toi. Une idée par ligne." : "Une idée par ligne."}</p>
+    <div class="pnlines" data-pnlines>${pnLinesHtml()}</div></section>`;
+}
+function pnSync(lines){
+  const st = app.querySelector("[data-pnstate]"); if(st) st.textContent = pnLabel();
+  if(lines){ const b = app.querySelector("[data-pnlines]"); if(b) b.innerHTML = pnLinesHtml(); }
+}
+async function pnFlush(){
+  const p = pnote; if(!p || !p.dirty || p.sending) return;
+  clearTimeout(p.timer);
+  const text = p.text; p.sending = true; p.dirty = false; pnSync();
+  try{ await api("noel_private_note_save", {p_member:p.owner, p_text:text}); p.saved = true; p.err = ""; }
+  catch(e){
+    p.dirty = true; p.err = e.code === "throttled" ? "Trop d'enregistrements, je réessaie dans un moment" : "Pas encore enregistré, je réessaie…";
+    if(e.code === "session"){ p.sending = false; return fail(e); }
+    p.timer = setTimeout(pnFlush, e.code === "throttled" ? 60000 : 5000);
+  }
+  p.sending = false;
+  if(p.dirty && !p.err) pnFlush();
+  if(pnote === p) pnSync();
+}
+app.addEventListener("input", e => {
+  const t = e.target; if(!t.matches || !t.matches("[data-pnote]") || !pnote) return;
+  pnote.text = t.value.slice(0, PN_MAX); pnote.dirty = true; pnote.saved = false; pnote.err = "";
+  clearTimeout(pnote.timer); pnote.timer = setTimeout(pnFlush, PN_WAIT);
+  pnSync(true);
+});
+app.addEventListener("focusout", e => { if(e.target.matches && e.target.matches("[data-pnote]")) pnFlush(); });
+window.addEventListener("hashchange", () => pnFlush());
+document.addEventListener("visibilitychange", () => { if(document.hidden) pnFlush(); });
+window.addEventListener("pagehide", () => pnFlush());
 function privateView(){
   const id = list.member.id, mine = list.mine, name = list.member.name;
   const head = `${whoSwitch(id, i => `data-go="${privRoute(i)}"`, "Quelle liste ?")}${listTabs(id, "priv")}
@@ -3980,6 +4040,7 @@ function privateView(){
   <p class="muted">🔒 ${mine ? "Personne d'autre ne la voit. Garde ici tes envies, tu choisiras plus tard." : "Invisible pour la famille : seuls ceux qui gèrent cette liste la voient."}</p>`;
   if(!priv || priv.owner !== id) return head + `<p class="card">Je n'arrive pas à l'ouvrir. Vérifie ta connexion.</p><button type="button" class="btn" data-retry>Réessayer</button>`;
   return `${head}
+  ${pnHtml(id, mine)}
   <div class="listbar"><button type="button" class="btn" data-go="${mine ? "ajouter" : "ajouter/" + id}">${ICONS.plus}Ajouter une idée privée</button></div>
   ${errHtml()}
   ${priv.ideas.length ? `<ul class="gifts">${priv.ideas.map(g => privCard(g, mine)).join("")}</ul>` : `<p class="card">Rien pour l'instant. Un lien, un nom, une photo : note tout ce qui te passe par la tête.</p>`}
@@ -6123,7 +6184,7 @@ async function load(){
   // Messages aux bêta-testeurs : sur les écrans de consultation (et le sanctuaire pour l'administrateur)
   const tester = f && typeof f.beta === "boolean" ? f.beta : betaOn;
   const wantMsgs = (tester && (!r || ["liste", "offre", "profil"].includes(page))) || (page === "createur" && h.me.admin);
-  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv] = await Promise.all([
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv, pn] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
@@ -6154,6 +6215,8 @@ async function load(){
     // Liste privée (nombre sur l'interrupteur, écran, modification) : un échec n'empêche jamais d'afficher la liste
     l && (isList || page === "privee" || (page === "modifier" && /^p\d+$/.test(a1))) && feat("privee") && (l.mine || l.manage)
       ? api("noel_private", {p_member:who}).catch(()=>null) : null,
+    // Brouillon de la liste privée : seulement sur son écran
+    l && page === "privee" && feat("privee") && feat("brouillon") && (l.mine || l.manage) ? api("noel_private_note", {p_member:who}).catch(()=>null) : null,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
   if(wantMsgs) msgs = mg && Array.isArray(mg.list) ? mg : null;
@@ -6170,6 +6233,9 @@ async function load(){
   if(cmts && l && cmts.forList !== l.member.id){ cmtUi.draft = ""; cmtUi.reply = 0; cmtUi.rdraft = ""; cmtUi.del = 0; cmtUi.err = ""; }
   cmts = cm && !cm.error ? {...cm, forList:l.member.id} : null;
   priv = pv && Array.isArray(pv.ideas) ? {...pv, owner:who} : null;
+  // Brouillon : une frappe pas encore envoyée n'est jamais écrasée par la relecture
+  if(pn && pn.ok && !(pnote && pnote.owner === who && (pnote.dirty || pnote.sending))) pnote = {owner:who, text:String(pn.text || ""), saved:false, dirty:false, sending:false, err:""};
+  else if(page === "privee" && !pn && !(pnote && pnote.owner === who)) pnote = null;
   if(pt && pt.ports){ ports = pt.ports; paidPorts = pt.paid || {}; }
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
@@ -6220,6 +6286,9 @@ async function show(){
   if(r === "ajouter"){ const p = session.get(); session.del(); draft = p ? fromPage(p) : {step:1}; }
   else if(r.startsWith("ajouter")) draft = {step:1};
   else if(!r.startsWith("modifier/")) draft = null;
+  // « En faire une idée » du brouillon : le formulaire, prérempli avec le nom
+  if(noteSeed && r.startsWith("ajouter")) draft = Object.assign(fromPage({t:noteSeed}), {hint:"Pris dans ton brouillon : complète si besoin (prix, lien, photo), puis enregistre."});
+  noteSeed = "";
   try{
     await Promise.all([load(), cap]);
     if(r.startsWith("ajouter/")) Object.assign(draft, {owner:list.member.id, ownerName:list.member.name});
@@ -6553,6 +6622,11 @@ app.addEventListener("click", async e=>{
     box.hidden ? opened.delete("photo") : opened.add("photo");
     if(!box.hidden) box.querySelector("input").select();
     return;
+  }
+  if("pnidea" in d){
+    const x = pnLinesOf(pnote && pnote.text)[+d.pnidea]; if(!x || !list) return;
+    noteSeed = x; pnFlush();
+    return go(list.mine ? "ajouter" : "ajouter/" + list.member.id);
   }
   if("pmove" in d){
     const [id, to] = d.pmove.split(":").map(Number);
