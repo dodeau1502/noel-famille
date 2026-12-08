@@ -8471,7 +8471,7 @@ grant execute on function public.noel_usage_send(text,text,jsonb), public.noel_u
 
 notify pgrst, 'reload schema';
 
--- ===== Migration 2027-01-21-noel-brouillon (pas encore appliquée) =====
+-- ===== Migration 2027-01-21-noel-brouillon (appliquée sur le dev et en production le 8 décembre 2026) =====
 -- Brouillon de la liste privée (8 décembre 2026, demande de Dorian) : en haut de la liste privée, une zone de texte libre pour noter des idées
 -- en vrac, sans formulaire. Enregistrée toute seule pendant la frappe.
 -- À appliquer après 2027-01-20-noel-usage, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc. Dev d'abord.
