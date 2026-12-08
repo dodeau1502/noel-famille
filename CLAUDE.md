@@ -566,13 +566,13 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `noel_mail_links`, `noel_mail_unlink`. Clé de service seule (jamais relayées) : `noel_mail_link_save`, `noel_mail_due`, `noel_mail_result`, `noel_mail_context`, `noel_parcel_ingest`,
   `noel_parcel_seen`. Un colis rattaché remplit le suivi (`noel_tracks`) et l'état « Commandé » / « Livré ».
 - Essais : `supabase/tests/colis.sql` (passé sur PGlite ; échoue sans la migration), `deno test --allow-env --allow-read server/mail-read.test.ts`. Jamais essayé avec un vrai Gmail,
+  un vrai Yahoo ni la vraie API Gemini.
 - Revue du 8 décembre (migration `2027-01-24-noel-colis-fusion`, appliquée sur le dev le 8 décembre) : e-mails sans version texte (Colissimo) lus depuis leur HTML
   (`htmlText`, `bodyText` : avant, Gemini recevait un texte vide) ; numéro « #9L37… » gardé sans le « # » ; doublons regroupés (`noel_parcel_dedupe` : même numéro,
   même commande en chiffres, même magasin et même cadeau, e-mail de transporteur sur le seul colis en cours du magasin ; `merged_into`, jamais effacé ; un choix de la
   personne l'emporte) ; numéro = au moins « expédié » ; cadeau trouvé par un numéro collé à la main ; retirer un colis d'un cadeau retire son numéro ; e-mail pas compris
   retenté une fois (`noel_mail_skips`, 3 derniers jours relus). Page (`pView`) : « Livré » / « Emballé » choisi à la main ferme le colis ; « en livraison » depuis 36 h
   sans nouvel e-mail = livré. Essai : `supabase/tests/colis-fusion.sql` (passé sur une copie du dev).
-  un vrai Yahoo ni la vraie API Gemini.
 
 ## Usage du site (8 décembre 2026, demande de Dorian : « récupérer le maximum d'informations » ; migration `2027-01-20-noel-usage`, appliquée sur le dev et en production le 8 décembre avec `2027-01-19-noel-theme`, page `ba74187`)
 - Choix de Dorian : par PRÉNOM ; une liste ouverte notée par son TYPE seulement (`liste:moi`, `liste:geree`, `liste:autre`), jamais QUI est regardé ; gardé 1 an ;
