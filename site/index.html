@@ -398,17 +398,16 @@
   .cover.cbot{margin-top:6px}
   /* Fond en photo (clé bêta « fond-photo ») : fixe, à la taille d'un téléphone, centré derrière la liste */
   #pagebg > .bgph{position:absolute; top:0; bottom:0; left:50%; width:min(100%,480px); transform:translateX(-50%); background:center/cover no-repeat}
-  #pagebg > .bgph::after{content:""; position:absolute; inset:0; background:color-mix(in srgb,var(--veil,#fff) 18%,transparent)}
+  #pagebg > .bgph::after{content:""; position:absolute; inset:0; background:color-mix(in srgb,var(--veil,#fff) var(--veila,18%),transparent)}
   /* Sur une photo, aucune couleur de texte n'est sûre : tout texte posé directement sur le fond reçoit une plaque unie (couleur des cartes, donc
      lisible en clair comme en sombre). L'ombre portée fait la marge SANS changer la mise en page (les stickers accrochés ne bougent pas).
      Les titres de section gardent leur largeur : leurs stickers sont placés d'après elle. */
-  /* Système (8 décembre 2026, « beau sur n'importe quel fond ») : la photo décide du clair ou du sombre (`phTone`, mesurée une fois par photo :
-     le thème de la page suit la photo tant qu'elle est affichée). Pas de plaques (« les gros blocs, c'est pas terrible ») : le texte posé sur la
-     photo a un halo doux de la couleur des cartes, qui le détache de n'importe quel motif sans rien cacher. Les pastilles déjà rondes (humeur)
-     gardent leur forme, en verre dépoli. Aucune géométrie changée. */
-  :root[data-palphoto] #app :is(.head > div,.devise,.count,.signature,h2,p.muted,p.bravo,p.err,.hint,.listfoot,.askbox,.who):not(:is(.card,.gift,.cmts,details) *){
-    --halo:var(--surface); text-shadow:0 0 1px var(--halo),0 0 3px var(--halo),0 0 6px var(--halo),0 0 12px var(--halo),0 0 18px color-mix(in srgb,var(--halo) 70%,transparent)}
-  :root[data-palphoto] #app .head > div :is(h1,span,b){text-shadow:inherit}
+  /* Système (8 décembre 2026, « beau sur n'importe quel fond », « LA meilleure option ») : rien n'est posé sur les textes (plaques puis halo refusés).
+     La photo décide du clair ou du sombre (`phTone`), et `phLegible` calcule d'après la photo le voile (`--veila`) et la couleur de la liste (`--phmain`)
+     qui garantissent le contraste ; le texte gris passe en couleur d'encre. Aucune géométrie changée. */
+  :root[data-palphoto] #app :is(.head > div,.devise,.count,.signature,h2,p.muted,p.bravo,.hint,.listfoot,.askbox,.who):not(:is(.card,.gift,.cmts,details) *){
+    --muted:var(--ink)}
+  :root[data-palphoto] #app .pal.styled :is(h1:not(.dname),.ptitle,.sec,.count,.head .bday){color:var(--phmain,var(--main))}
   :root[data-palphoto] #app .mood{background:color-mix(in srgb,var(--soft) 80%,transparent); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); box-shadow:0 6px 16px -10px #0007}
   :root[data-palphoto] #app .devise{width:fit-content; max-width:100%}
   :root[data-palphoto] #app .signature{align-self:center; min-width:3rem}
@@ -5556,20 +5555,42 @@ let phTone = "";
 const phMeasuring = new Set();
 function phToneOf(id){
   const k = "pht" + id, v = store.get(k);
-  if(v === "light" || v === "dark") return v;
+  if((v === "light" || v === "dark") && store.get("phs" + id)) return v;
   if(!phMeasuring.has(id)){
     phMeasuring.add(id);
     const img = new Image();
     img.onload = () => { try{
       const c = document.createElement("canvas"); c.width = c.height = 32; const x = c.getContext("2d", {willReadFrequently:true}); x.drawImage(img, 0, 0, 32, 32);
-      const d = x.getImageData(0, 0, 32, 32).data; let L = 0;
-      for(let i = 0; i < d.length; i += 4) L += lumOf("#" + [d[i], d[i + 1], d[i + 2]].map(n => n.toString(16).padStart(2, "0")).join(""));
-      store.set(k, L / 1024 > .22 ? "light" : "dark");
-      if(!typing() && route().split("/")[0] !== "style") render(); else syncBg();
+      const d = x.getImageData(0, 0, 32, 32).data, Ls = [];
+      for(let i = 0; i < d.length; i += 4) Ls.push(lumOf("#" + [d[i], d[i + 1], d[i + 2]].map(n => n.toString(16).padStart(2, "0")).join("")));
+      Ls.sort((a, b) => a - b);
+      const avg = Ls.reduce((a, b) => a + b, 0) / Ls.length, q = f => Ls[Math.floor(f * (Ls.length - 1))];
+      store.set("phs" + id, q(.1).toFixed(3) + "," + q(.9).toFixed(3));
+      store.set(k, avg > .22 ? "light" : "dark");
+      syncBg();   // pas de render : le même écran ne serait pas redessiné (paint ignore un HTML identique)
     }catch(e){} };
     img.src = "/photo/" + id + ".jpg";
   }
   return "";
+}
+// Lisibilité garantie par le calcul, sans rien poser sur les textes (8 décembre 2026, « LA meilleure option ») : d'après les 10 % de points les plus
+// sombres (photo claire) ou les 10 % les plus clairs (photo sombre), on pose JUSTE ce qu'il faut de voile (blanc ou noir) pour que le texte courant ait
+// un contraste d'au moins 4,5 partout, et la couleur de la liste est foncée (ou éclaircie) juste assez pour 3:1 (titres, textes gras) sur le pire point.
+// Le texte gris passe en couleur d'encre. Rien ne change sur les cartes (fond uni) ; la photo garde ses couleurs, un peu adoucie.
+function phLegible(ph, id){
+  const [p10, p90] = (store.get("phs" + id) || "0.3,0.7").split(",").map(Number), light = phTone === "light";
+  // le voile se mélange en sRGB (color-mix) : calcul dans cet espace, pas en luminance
+  const enc = v => v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055, s10 = enc(p10), s90 = enc(p90);
+  const a = light ? Math.min(.75, Math.max(.12, (enc(.30) - s10) / (1 - s10))) : Math.min(.8, Math.max(.2, 1 - enc(.10) / Math.max(s90, .01)));
+  ph.style.setProperty("--veila", Math.round(a * 100) + "%");
+  const worst = light ? s10 + a * (1 - s10) : s90 * (1 - a), n = Math.round(255 * Math.min(1, Math.max(0, worst)));
+  const bgW = "#" + n.toString(16).padStart(2, "0").repeat(3);
+  for(const pal of app.querySelectorAll(".pal.styled")){
+    if(!pal.dataset.phm) pal.dataset.phm = getComputedStyle(pal).getPropertyValue("--main").trim();
+    let m = pal.dataset.phm; if(!/^#[0-9a-f]{6}$/i.test(m)) continue;
+    for(let i = 0; i < 20 && contrast(m, bgW) < 3; i++) m = mixHex(m, light ? "#000000" : "#ffffff", .1);
+    pal.style.setProperty("--phmain", m);
+  }
 }
 // Fond de page = thème de la liste décorée affichée (première .pal.styled de l'écran, fond du créateur compris) ; rien sinon
 function syncBg(){
@@ -5590,6 +5611,7 @@ function syncBg(){
   if(bg.innerHTML !== html) bg.innerHTML = html;
   bg.style.background = getComputedStyle(bg.firstChild).getPropertyValue("--bg") || "";
   const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", phTone === "dark" ? "#000" : phTone === "light" ? "#fff" : bg.style.background || "#fff");
+  if(ph && phTone) phLegible(ph, photo);
 }
 function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
