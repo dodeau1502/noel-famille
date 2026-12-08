@@ -24,7 +24,10 @@ export async function start({port = 8890, dbg = 9333} = {}){
     if(m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description?.split("\n")[0] || m.params.exceptionDetails.text);
     if(m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push(m.params.args.map(a => a.value ?? a.description).join(" ").slice(0, 200));
   });
-  const send = (method, params = {}) => new Promise((ok, ko) => { const id = ++seq; pending.set(id, [ok, ko]); ws.send(JSON.stringify({id, method, params})); });
+  // Délai maximal : une commande restée sans réponse (Chrome qui décroche) échoue au lieu de bloquer tout l'essai
+  const send = (method, params = {}) => new Promise((ok, ko) => { const id = ++seq;
+    const t = setTimeout(() => { if(pending.has(id)){ pending.delete(id); ko(new Error("Chrome ne répond pas : " + method)); } }, 30000);
+    pending.set(id, [v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); ko(e); }]); ws.send(JSON.stringify({id, method, params})); });
   await send("Page.enable"); await send("Runtime.enable"); await send("Network.enable"); await send("Network.setBypassServiceWorker", {bypass:true});
   for(let i = 0; i < 50; i++){ try{ await fetch(BASE + "/_vide"); break; }catch(e){ await sleep(100); } }
   const evaluate = async expr => { const r = await send("Runtime.evaluate", {expression:expr, awaitPromise:true, returnByValue:true});

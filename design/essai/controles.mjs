@@ -7,13 +7,14 @@
 // node design/essai/controles.mjs         → compare à la référence et vérifie la règle 1 ; code de sortie 1 en cas d'écart
 import fs from "node:fs"; import path from "node:path"; import {start, HERE, sleep} from "./chrome.mjs";
 const REF = path.join(HERE, "geometrie-ref.json"), TOL = 0.5, ANC_MAX = {cv:4};
+const r1only = process.argv.includes("--regle1");   // seulement la règle de la surprise (rapide)
 const writeRef = process.argv.includes("--ref"), only = process.argv.find(a => a.startsWith("--seul="))?.slice(7);
 const C = await start({port:8891, dbg:9334});
 const fails = [];
 
 /* ---------- 1. Géométrie ---------- */
-await C.open({route:"style", settle:2500});
-const THEMES = JSON.parse(await C.evaluate("JSON.stringify(THEMES)"));
+if(!r1only) await C.open({route:"style", settle:2500});
+const THEMES = r1only ? {} : JSON.parse(await C.evaluate("JSON.stringify(THEMES)"));
 const MESURE = `(() => { const pal = document.querySelector(".pal.styled") || document.querySelector(".pal"); if(!pal) return null; const P = pal.getBoundingClientRect();
   const r = e => { const b = e.getBoundingClientRect(); return [b.left - P.left, b.top - P.top, b.width, b.height].map(v => Math.round(v * 10) / 10); };
   return {pal:[P.width, P.height].map(v => Math.round(v * 10) / 10), anc:[...pal.querySelectorAll("[data-anc]")].map(e => [e.dataset.anc, ...r(e)]),
@@ -25,12 +26,12 @@ const cas = [];
 for(const [t, st] of Object.entries(THEMES)) cas.push({nom:t, st});
 cas.push({nom:"banc-1", st:{c:"rouge", f:"etoiles", s:[{e:"⭐", x:90, y:5, z:2, r:10}, {e:"🎅", x:10, y:40, z:3, r:-10}, {k:"b", t:"J'adore !", x:70, y:75, z:2, r:0}]}});
 cas.push({nom:"banc-avec-texte", st:{c:"vert", f:"flocons", ti:"Ma super liste", m:"Merci à tous, je vous aime fort !", ca:1, cd:1, s:[{e:"🎄", x:8, y:3, z:2, r:0}, {k:"p", t:"Pas de chaussettes svp", x:80, y:30, z:2, r:5}]}});
-async function measure(L, w, st){
-  await C.open({styles:{[L.id]:st}, route:L.route, w, settle:1800}); await C.closeWindows(); await sleep(300);
-  return C.evaluate(MESURE);
+async function measure(L, w, st, essai = 1){
+  try{ await C.open({styles:{[L.id]:st}, route:L.route, w, settle:1800}); await C.closeWindows(); await sleep(300); return await C.evaluate(MESURE); }
+  catch(e){ if(essai < 3){ await sleep(1000); return measure(L, w, st, essai + 1); } throw e; }   // Chrome qui décroche : on recommence
 }
 const res = {};
-for(const L of LISTES) for(const w of ["tel", "pc"]) for(const c of cas){
+if(!r1only) for(const L of LISTES) for(const w of ["tel", "pc"]) for(const c of cas){
   if(only && !c.nom.includes(only)) continue;
   const k1 = `${L.nom}|${w}|${c.nom}|anciens`; res[k1] = await measure(L, w, c.st);
   // Variante accrochée : chaque sticker reçoit une accroche présente dans la page (couverture, sections, cartes), au plus 2 par accroche (4 sur la couverture)
@@ -62,7 +63,7 @@ const R1 = [
 if(!writeRef && !only) for(const t of R1){
   const html = [];
   for(const pris of ["1", "0"]){
-    await C.open({sc:{...t.sc, pris}, route:t.route, settle:1500}); await C.closeWindows();
+    await C.open({sc:{...t.sc, pris}, route:t.route, settle:3000}); await C.closeWindows();
     if(t.act){ await C.evaluate(t.act + "; true"); await sleep(800); }
     html.push(await C.evaluate(NORM));
   }
@@ -73,7 +74,7 @@ if(!writeRef && !only) for(const t of R1){
 // Témoin : sur la liste gérée (Jules, gérée par Dorian), ce qui est pris DOIT se voir (sinon le contrôle ne prouverait rien)
 if(!writeRef && !only){
   const h = [];
-  for(const pris of ["1", "0"]){ await C.open({sc:{who:"dorian", pris}, route:"liste/7", settle:1500}); h.push(await C.evaluate(NORM)); }
+  for(const pris of ["1", "0"]){ await C.open({sc:{who:"dorian", pris}, route:"liste/7", settle:3000}); h.push(await C.evaluate(NORM)); }
   if(h[0] === h[1]) fails.push("témoin : la liste gérée de Jules ne change pas selon ce qui est pris (le banc ne simule plus les prises)");
 }
 console.log("");

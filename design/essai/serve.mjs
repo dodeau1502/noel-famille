@@ -83,7 +83,7 @@ const R = {
   noel_suggestions: () => ({suggestions:[{id:1, name:"Léa", body:"Pouvoir trier par prix ?", at:"2026-12-01", done:false, reply:null}, {id:2, name:"Papi", body:"Le texte est trop petit", at:"2026-11-30", done:true, reply:"Profil → Texte agrandi !"}]}),
   noel_my_suggestions: () => ({suggestions:[{id:3, body:"Une idée de moi", at:"2026-12-02", reply:"Merci, c'est noté !", replied:"2026-12-02T10:00:00"}, {id:4, body:"Autre idée", at:"2026-11-28", reply:null, replied:null}]}),
   noel_suggestion_reply: a => (calls.push(["reply", a]), {ok:true}),
-  noel_since: () => ({now:new Date().toISOString(), since:new Date(Date.now() - 2*864e5).toISOString(),
+  noel_since: () => ({now:new Date().toISOString(), since:new Date(Math.floor(Date.now() / 864e5) * 864e5 - 2*864e5).toISOString(),   // date fixe sur la journée : la page doit être comparable d'un passage à l'autre
     people:[{id:7, name:"Jules", kid:true, ideas:0, taken:1, by:["Mamie"]}, {id:3, name:"Léa", kid:false, ideas:3, taken:0, by:[]}, {id:5, name:"Papi", kid:false, ideas:1, taken:2, by:["Léa", "Tonton Marc"]}],
     offers:[{id:5, title:"Plaid tout doux", ownerId:2, ownerName:"Maman", kind:"changed"}],
     likes:[{id:1, name:"Dorian", mine:true, names:["Léa", "Papi"]}], replies:1}),

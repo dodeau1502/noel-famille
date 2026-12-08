@@ -2,6 +2,7 @@
 <html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||(t!=="dark"&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.dataset.theme="light"}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -1259,6 +1260,20 @@
   .askbox small{color:var(--muted); font-size:.85rem}
   .askbox.sent{display:block; margin:14px 0 0; color:var(--muted)}
   .askbox.sent .link{min-height:44px}
+  /* « Pour toi » (accueil, refonte v4) : lignes identiques, icône, phrase, ›, et ✕ quand on peut l'écarter */
+  .pt{display:flex; flex-direction:column; gap:8px}
+  .pt .ptrow b{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden}
+  .pt .ptrow small{display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:1; overflow:hidden}
+  :root[data-simple] .pt .ptrow :is(b,small){-webkit-line-clamp:3}
+  .pt > .group{padding:0}
+  .pt .group > .ptrow{display:flex; align-items:stretch; padding:0}
+  .ptrow > .prow{flex:1; min-width:0; min-height:62px; padding:10px 8px 10px 14px}
+  .ptrow .grow{gap:1px}
+  .ptrow .grow small{color:var(--muted); font-size:.9rem; line-height:1.3}
+  .pti{flex:none; display:grid; place-items:center; width:40px; height:40px; border-radius:12px; background:var(--soft); font-size:1.25rem; line-height:1}
+  .ptx{flex:none; width:48px; border:0; border-left:1px solid var(--line); background:none; color:var(--muted); font:inherit; font-size:1rem; cursor:pointer}
+  .ptmore{align-self:flex-start; min-height:44px}
+  :root[data-simple] .ptrow .grow b{font-size:1.08rem}
   .tri-x{flex:none; width:48px; border-radius:14px; border:1.5px solid var(--line); background:var(--surface); color:var(--muted); font-size:1.1rem; cursor:pointer}
   /* « Depuis ta dernière visite » : une ligne par chose, toute la ligne se touche */
   .wn-rows{gap:8px}
@@ -1347,7 +1362,7 @@
     main[data-r="accueil"] .hello h1{font-size:2.5rem}
     main[data-r="accueil"] .scene{width:128px; height:108px}
     main[data-r="accueil"] .people{grid-template-columns:repeat(auto-fill,minmax(176px,1fr)); gap:14px}
-    main[data-r="accueil"] > .card,main[data-r="accueil"] > .occline{max-width:720px}
+    main[data-r="accueil"] > .card,main[data-r="accueil"] > .occline,main[data-r="accueil"] > .pt{max-width:720px}
     main[data-r="accueil"] .helplink{text-align:left}
 
     /* Une liste : grille de cartes sur toute la largeur ; en-tête de « Ma liste » sur une ligne */
@@ -2228,7 +2243,7 @@ function newsOpen(all){
     wnSeen();
     w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
     if(party) burst();
-    if(to != null) go(to === "liste/me" ? "liste/" + home.me.id : to); else { prev && prev.focus && prev.focus(); if(!all) setTimeout(sinceMaybe, 500); }
+    if(to != null) go(to === "liste/me" ? "liste/" + home.me.id : to); else { prev && prev.focus && prev.focus(); if(!all) ptRefresh(); }
   };
   const key = e => { if(e.key === "Escape") close(); if(track && e.key === "ArrowRight") goSlide(Math.min(slides - 1, at() + 1)); if(track && e.key === "ArrowLeft") goSlide(Math.max(0, at() - 1)); };
   if(track) track.addEventListener("scroll", () => {
@@ -2270,7 +2285,7 @@ function betaOpen(){
     if(!w.isConnected) return;
     w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
     if(fb === true){ ideeTxt = "🧪 Retour sur " + todo.slice(0, 3).map(f => "« " + f.t.replace(/ \(.*$/, "") + " »").join(", ") + " : "; ideeFrom = route() === "" ? "" : "profil"; return go("idee"); }
-    newsMaybe(); sinceMaybe();
+    ptRefresh();
   };
   const key = e => { if(e.key === "Escape") close(); };
   w.addEventListener("click", e => { if(e.target.closest("[data-wn-fb]")) return close(true); if(e.target === w || e.target.closest("[data-wn-close]")) close(); });
@@ -2305,7 +2320,7 @@ function msgOpen(todo, preview){
     w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key);
     if(preview){ prev && prev.focus && prev.focus(); return; }
     if(fb === true){ ideeTxt = "💌 Réponse à ton message : "; ideeFrom = route() === "" ? "" : "profil"; return go("idee"); }
-    if(!betaMaybe()){ newsMaybe(); sinceMaybe(); }
+    ptRefresh();
   };
   const key = e => { if(e.key === "Escape") close(); };
   w.addEventListener("click", e => { if(e.target.closest("[data-wn-fb]")) return close(true); if(e.target === w || e.target.closest("[data-wn-close]")) close(); });
@@ -2314,7 +2329,6 @@ function msgOpen(todo, preview){
   document.body.append(w);
   w.querySelector(".wn-foot .btn").focus({preventScroll:true});
 }
-const msgMaybe = () => { if(!msgPending().length || /^(ajouter|modifier|style|famille|code|createur)/.test(route())) return false; setTimeout(() => msgOpen(msgPending()), 300); return true; };
 // Zone d'écriture du sanctuaire
 function msgSection(){
   const who = msgs && msgs.testers || [];
@@ -2336,8 +2350,6 @@ app.addEventListener("click", e => {
   const b = e.target.closest("button[data-msgdel]");
   if(b && !busy) run(() => api("noel_message_remove", {p_id:+b.dataset.msgdel}), "Message retiré");
 });
-const betaMaybe = () => { const r = route(); if(!betaPending().length || /^(ajouter|modifier|style|famille|code)/.test(r)) return false; setTimeout(betaOpen, 300); return true; };
-const newsMaybe = () => { const r = route(); if(wnAny() && !/^(ajouter|modifier|style|famille|code)/.test(r)) setTimeout(() => newsOpen(false), 400); };
 /* ---------- « Depuis ta dernière visite » ----------
    Fenêtre à l'arrivée (choix de Dorian), seulement s'il s'est passé quelque chose : noel_since (migration 2026-12-22-noel-depuis) compte
    PAR LISTE les idées ajoutées et les cadeaux pris sur les listes des AUTRES, jamais rien sur les réservations de sa propre liste (règle 1).
@@ -2345,12 +2357,12 @@ const newsMaybe = () => { const r = route(); if(wnAny() && !/^(ajouter|modifier|
    Après « Quoi de neuf ? » s'il est montré ; jamais pendant une saisie ni dans l'éditeur. La dernière est gardée (store « off:depuis »,
    effacée à la connexion et à la déconnexion) pour la relire depuis le profil. Anniversaires : d'après noel_home, quand le « J − 7 »
    est passé depuis la dernière visite. */
-let sinceAsked = false, sinceAt = 0;
+let sinceAt = 0;
 const andNames = a => a.length <= 1 ? vb(a[0] || "") : a.length <= 3 ? a.slice(0, -1).map(vb).join(", ") + " et " + vb(a[a.length - 1])
   : a.slice(0, 2).map(vb).join(", ") + ` et ${a.length - 2} autres`;
 function sinceItems(d){
   const it = [], since = new Date(d.since);
-  for(const o of d.offers || []) it.push({e:o.kind === "removed" ? "🗑️" : o.kind === "received" ? "📦" : "✏️", t:esc(o.title),
+  for(const o of d.offers || []) it.push({k:"offer", e:o.kind === "removed" ? "🗑️" : o.kind === "received" ? "📦" : "✏️", t:esc(o.title),
     d:`${vb(o.ownerName)} ${o.kind === "removed" ? "l'a retiré de sa liste" : o.kind === "received" ? "l'a déjà reçu" : "l'a modifié"}. Tu l'offres : regarde ce qui a changé.`, go:"offre", b:"Voir « J'offre » →"});
   for(const p of d.people || []){
     if(!p.ideas) continue;       // les cadeaux pris par les autres ne sont plus annoncés (6 décembre, demande de Dorian) : seulement les nouvelles idées
@@ -2379,7 +2391,8 @@ function sinceWhen(iso){
 }
 // items : textes déjà échappés (sinceItems)
 function sinceOpen(rec){
-  if(!home || document.querySelector(".wn")) return;
+  if(!home || !rec || document.querySelector(".wn")) return;
+  if(rec.fresh){ rec = {...rec, fresh:false}; store.set("off:depuis", JSON.stringify(rec)); }
   const w = document.createElement("div");
   w.className = "wn";
   w.innerHTML = `<div class="wn-box" role="dialog" aria-modal="true" aria-labelledby="wn-t">
@@ -2537,25 +2550,43 @@ function welcomeOpen(){
   document.body.append(w);
   w.querySelector("[data-wn-next]").focus({preventScroll:true});
 }
-const sinceOk = () => home && !offline && !typing() && !document.querySelector(".wn") && !/^(ajouter|modifier|style|famille|code|createur|beta)/.test(route());
-async function sinceMaybe(){
-  // « Quoi de neuf ? » d'abord : sa fermeture rappelle sinceMaybe
-  if(!feat("depuis") || sinceAsked || !token || !sinceOk() || wnAny()) return;
-  sinceAsked = true; sinceAt = Date.now();
+/* ---------- Arrivée (refonte v4) : AU PLUS une fenêtre ----------
+   À l'arrivée (et au retour sur un site resté ouvert, après une heure), une seule fenêtre au plus, par priorité : message de Dorian aux
+   bêta-testeurs, « Depuis ta dernière visite » s'il touche à ce que j'offre (modifié, retiré, déjà reçu), « Quoi de neuf ? », « Nouveautés à tester ».
+   Le reste attend dans « Pour toi » sur l'accueil (ptLines), à ouvrir quand on veut. La bienvenue (toute première connexion) passe avant tout.
+   Jamais pendant une saisie, dans l'éditeur, la gestion, ni sans réseau. */
+let arrived = false;
+const arriveOk = () => !!home && !pre && !offline && !typing() && !document.querySelector(".wn") && !/^(ajouter|modifier|style|famille|code|createur|beta)/.test(route());
+// noel_since : la première fois, note la date et ne renvoie rien ; ensuite le résumé, gardé (« off:depuis ») pour « Pour toi » et le profil
+async function sinceFetch(){
+  if(!feat("depuis") || !token || offline) return null;
+  sinceAt = Date.now();
   let d;
-  try{ d = await api("noel_since"); }catch(e){ sinceAsked = false; return; }
-  if(!d.since) return;                                  // première fois : la date est notée, rien d'ancien
-  const items = sinceItems(d);
-  if(items.length && !sinceOk()){ sinceAsked = false; return; }   // l'écran a changé : on montrera plus tard
+  try{ d = await api("noel_since"); }catch(e){ return null; }
+  if(!d.since) return null;
   api("noel_since_done", {p_at:d.now}).catch(()=>{});
-  if(!items.length) return;
-  const rec = {since:d.since, items};
+  const items = sinceItems(d);
+  if(!items.length) return null;
+  const rec = {since:d.since, items, fresh:true};      // fresh : pas encore ouvert (ligne de « Pour toi »)
   store.set("off:depuis", JSON.stringify(rec));
-  setTimeout(() => sinceOpen(rec), 300);
+  return rec;
 }
+async function arriveMaybe(){
+  if(arrived || !token || !arriveOk()) return;
+  arrived = true;
+  const rec = await sinceFetch();
+  if(!arriveOk()) return ptRefresh();                  // l'écran a changé : tout reste dans « Pour toi »
+  if(msgPending().length) return setTimeout(() => msgOpen(msgPending()), 300);
+  if(rec && rec.items.some(it => it.k === "offer")) return setTimeout(() => sinceOpen(rec), 300);
+  if(wnAny()) return setTimeout(() => newsOpen(false), 400);
+  if(betaPending().length) return setTimeout(betaOpen, 300);
+  ptRefresh();
+}
+// Une fenêtre fermée (ou un résumé arrivé) : l'accueil remet « Pour toi » à jour, sauf pendant une saisie
+const ptRefresh = () => { if(home && route() === "" && !typing() && !document.querySelector(".wn")) render(); };
 const sinceLast = () => { try{ return JSON.parse(store.get("off:depuis") || "null"); }catch(e){ return null; } };
 // Site resté ouvert (appli sur l'écran d'accueil) : on refait le point au retour, après une heure
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && sinceAt && Date.now() - sinceAt > 36e5){ sinceAsked = false; sinceMaybe(); } });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && sinceAt && Date.now() - sinceAt > 36e5){ arrived = false; arriveMaybe(); } });
 // Frais de port (migration 2027-01-13-noel-port) : {id du cadeau: montant} ; 0 = livraison gratuite
 let ports = {}, paidPorts = {};                    // port du cadeau ; port que J'AI payé (J'offre)
 const portOf = id => feat("frais-port") && ports[id] != null ? Number(ports[id]) : null;
@@ -2661,16 +2692,17 @@ function feteDay(kind, y){
   if(d.getTime() === p.getTime()) d.setDate(d.getDate() + 7);
   return d;
 }
-// Petit bandeau deux semaines avant (jusqu'au jour même), vers la liste de chaque maman ou papa de la famille (jamais à soi-même)
-function feteHtml(people){
-  if(!feat("fetes-parents")) return "";
+// Fête des mères / des pères : deux semaines avant (jusqu'au jour même), une ligne de « Pour toi » vers la liste de chaque maman ou papa
+// de la famille (jamais à soi-même)
+function feteLines(people){
+  if(!feat("fetes-parents")) return [];
   const now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return [["mere", "🌷", "Fête des mères"], ["pere", "👔", "Fête des pères"]].map(([k, e, t]) => {
+  return [["mere", "🌷", "Fête des mères"], ["pere", "👔", "Fête des pères"]].flatMap(([k, e, t]) => {
     const d = feteDay(k, today.getFullYear()), n = Math.round((d - today) / 864e5), who = people.filter(m => m.fete === k && m.id !== home.me.id);
-    if(n < 0 || n > 14 || !who.length) return "";
-    return `<section class="card fetebar"><p>${e} <b>${t}</b> ${n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `dimanche ${nth(d.getDate())} ${MOIS[d.getMonth()]}`}</p>
-      <div class="row">${who.map(m => `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}La liste de ${esc(m.name)}</button>`).join("")}</div></section>`;
-  }).join("");
+    if(n < 0 || n > 14) return [];
+    const when = n === 0 ? "aujourd'hui" : n === 1 ? "demain" : `dimanche ${nth(d.getDate())} ${MOIS[d.getMonth()]}`;
+    return who.map(m => ({e, t:`${t} ${when}`, d:`Voir la liste de ${esc(m.name)}`, go:"liste/" + m.id}));
+  });
 }
 const birthText = b => { const n = birthIn(b); return n == null || n > 30 ? "" : n === 0 ? "🎂 C'est son anniversaire aujourd'hui\u00a0!" : n === 1 ? "🎂 Anniversaire demain" : `🎂 Anniversaire dans ${n} jours`; };
 // Tuile d'une personne : photo, prénom, et UNE seule indication (nouveautés, sinon anniversaire proche, sinon nombre d'idées)
@@ -2689,17 +2721,50 @@ const personBtn = (m, kid, demo) => { const st = styleOf(m.id), n = birthIn(m.bi
     : m.free == null ? `<span class="cap">${m.count > 1 ? m.count + " idées" : "1 idée"}</span>`
     : m.free ? `<span class="cap">${m.free > 1 ? m.free + " idées restantes" : "1 idée restante"}</span>` : `<span class="cap none">Tout est déjà pris</span>`;
   return `<li><button type="button" class="person${n === 0 && feat("anniv") ? " bdtoday" : ""}${au && au.a ? " legend" : ""}"${au && au.a ? ` data-aura="${au.a}"` : ""}${col}${demo ? ` tabindex="-1"` : ` data-go="liste/${m.id}"`}>${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${m.offered && !simpleMode ? `<small class="ok" title="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}" aria-label="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}">✓ ${m.offered}</small>` : ""}${avatar(m.id, m.name)}<b>${vb(m.name)}</b>${auraTitle(au)}${cap}${m.offered && simpleMode ? `<span class="cap gives">✓ Tu lui offres déjà ${m.offered > 1 ? m.offered + " cadeaux" : "un cadeau"}</span>` : ""}</button></li>` };
-// Sur l'accueil, seulement la photo de profil. Les notifications et l'écran d'accueil du téléphone sont proposés plus tard, après
-// une première action réussie (nudgeMaybe), pas dès l'arrivée.
-function tip(){
-  const me = home.me;
-  if(!faces[me.id] && !store.get("tipPhoto")) return `<section class="card"><p><b>Ajoute ta photo</b> pour que la famille te reconnaisse.</p><div class="row"><button type="button" class="btn" data-go="profil">Mettre ma photo</button><button type="button" class="btn ghost" data-tip="tipPhoto">Plus tard</button></div></section>`;
-  return "";
+/* « Pour toi » (accueil, refonte v4) : ce qui attendait dans des fenêtres et des bandeaux, en lignes identiques (icône, phrase, ›, et ✕ quand
+   on peut l'écarter), au plus 3, par priorité. Une ligne écartée ne revient pas sur cet appareil (store « ptx », ou sa clé d'avant : tipPhoto,
+   tipPush, tip ; les demandes d'idées gardent noel_idea_asks_seen). Règle 1 : rien sur les réservations de SA liste. On n'y trouve que ce que
+   j'offre, les messages et nouveautés, les demandes d'idées (un nombre, sans qui), l'occasion, les fêtes et les conseils. */
+let ptAll = false;
+function ptLines(people){
+  const me = home.me, L = [], off = (home.offering || []).filter(o => !o.removed && !o.received), gone = jsonSet("ptx");
+  const chg = off.filter(o => o.changed);
+  if(chg.length) L.push({k:"chg:" + chg.map(o => o.id).join("."), e:"⚠️", go:"offre", d:"Regarde ce qui a changé avant d'acheter.",
+    t:chg.length > 1 ? `${chg.length} cadeaux que tu offres ont changé` : `${vb(chg[0].ownerName)} a changé « ${esc(chg[0].title)} »`});
+  const late = off.filter(o => lateOf(o));
+  if(late.length) L.push({k:"late:" + late.map(o => o.id).join("."), e:"⏰", go:"offre", d:"La livraison peut prendre du temps.",
+    t:late.length > 1 ? `${late.length} cadeaux à commander bientôt` : `« ${esc(late[0].title)} » : à commander bientôt`});
+  const m = msgPending();
+  if(m.length) L.push({e:"💌", act:"msg", t:m.length > 1 ? `${m.length} messages de ${esc(m[0].by)}` : `Un message de ${esc(m[0].by)}`, d:"Pour les bêta-testeurs"});
+  const s = feat("depuis") && sinceLast();
+  if(s && s.fresh) L.push({k:"since:" + s.since, e:"👋", act:"since", t:"Depuis ta dernière visite", d:s.items.length > 1 ? `${s.items.length} nouvelles` : "1 nouvelle"});
+  if(wnAny()) L.push({e:"✨", act:"news", t:"Quoi de neuf ?", d:"Des nouveautés sur le site"});
+  const b = betaPending();
+  if(b.length) L.push({e:"🧪", act:"beta", t:b.length > 1 ? `${b.length} nouveautés à tester` : "Une nouveauté à tester", d:esc(b[0].t)});
+  if(feat("demande") && asks) for(const l of asks.lists || []){
+    const kid = l.id !== me.id && managed().find(x => x.id === l.id); if(l.id !== me.id && !kid) continue;
+    L.push({e:"🙏", go:kid ? "ajouter/" + kid.id : "ajouter", x:`data-askseen="${l.id}"`, t:kid ? `Plus d'idées pour ${esc(kid.name)}` : "La famille aimerait plus d'idées",
+      d:`${l.n > 1 ? l.n + " demandes" : "1 demande"}, sans dire qui`});
+  }
+  if(me.hasList !== false && occOk(me.occasion)) L.push({e:OCC[me.occasion.k][0], go:"ajouter", t:esc(occLabel(me.occasion)), d:"Ajoute des idées pour l'occasion"});
+  L.push(...feteLines(people));
+  if(me.hasList !== false && !me.count) L.push({e:"🎁", go:"ajouter", t:"Ta liste est vide", d:"Ajoute une première idée de cadeau."});
+  if(!faces[me.id] && !store.get("tipPhoto")) L.push({e:"📷", go:"profil", x:'data-tip="tipPhoto"', t:"Ajoute ta photo", d:"Pour que la famille te reconnaisse."});
+  const n = store.get("nudgeOk") && nudgeWhat();
+  if(n) L.push({e:n.e, act:n.act, x:`data-tip="${n.k}"`, t:esc(n.t), d:esc(n.d)});
+  return L.filter(l => !l.k || !gone.has(l.k));
+}
+function ptHtml(people){
+  const L = ptLines(people); if(!L.length) return "";
+  const shown = ptAll ? L : L.slice(0, 2);   // deux au plus : les listes de la famille restent dans le premier écran
+  const row = l => `<div class="ptrow"><button type="button" class="prow" ${l.go != null ? `data-go="${esc(l.go)}"` : `data-pt="${l.act}"`}><span class="pti" aria-hidden="true">${l.e}</span>
+    <span class="grow"><b>${l.t}</b>${l.d ? `<small>${l.d}</small>` : ""}</span>${CHEV}</button>${l.k ? `<button type="button" class="ptx" data-ptx="${esc(l.k)}" aria-label="Masquer">✕</button>` : l.x ? `<button type="button" class="ptx" ${l.x} aria-label="Masquer">✕</button>` : ""}</div>`;
+  return `<section class="pt" aria-labelledby="pt-t"><h2 id="pt-t">Pour toi</h2><div class="card group">${shown.map(row).join("")}</div>
+    ${L.length > shown.length ? `<button type="button" class="link ptmore" data-ptall>Voir ${L.length - shown.length > 1 ? "les " + (L.length - shown.length) + " autres" : "l'autre"}</button>` : ""}</section>`;
 }
 /* Proposer les notifications, puis l'icône sur l'écran d'accueil, au bon moment : après une première action réussie (ouvrir la liste de
-   quelqu'un, ou revenir sur sa liste après avoir ajouté une idée). Une seule proposition à la fois, au plus une tous les 3 jours ;
-   « Non merci » ne la repropose plus (tipPush, tip), « Plus tard » (ou fermer) la repropose dans 3 jours. Jamais pendant une saisie,
-   dans l'éditeur, sans réseau, ni par-dessus une autre fenêtre. */
+   quelqu'un, ou revenir sur sa liste après avoir ajouté une idée). Depuis la refonte v4, c'est une ligne de « Pour toi » (plus de fenêtre) :
+   une seule proposition à la fois ; ✕ = « Non merci », elle ne revient plus sur cet appareil (tipPush, tip). */
 function nudgeWhat(){
   if(feat("notifs") && pushState === "off" && !store.get("tipPush")) return {k:"tipPush", e:"🔔", t:"Tu veux être prévenu quand la famille ajoute des idées ?",
     d:"Une petite notification sur ce téléphone, et une semaine avant les anniversaires.", yes:"Oui, préviens-moi", act:"push"};
@@ -2712,32 +2777,7 @@ function nudgeMaybe(){
   if(!home || offline || page !== "liste" || pre) return;
   // Sa propre liste : seulement une fois qu'elle a au moins une idée (après le premier ajout)
   if(+id === home.me.id && !home.me.count) return;
-  if(Date.now() - (+store.get("nudgeAt") || 0) < 3 * 864e5 || !nudgeWhat()) return;
-  setTimeout(() => {
-    const n = nudgeWhat();
-    if(!n || route() !== r || typing() || document.querySelector(".wn")) return;
-    store.set("nudgeAt", String(Date.now()));
-    const w = document.createElement("div");
-    w.className = "wn nudge";
-    w.innerHTML = `<div class="wn-box" role="dialog" aria-modal="true" aria-labelledby="nd-t">
-      <header class="wn-head"><h2 id="nd-t"><span aria-hidden="true">${n.e}</span> ${esc(n.t)}</h2><p>${esc(n.d)}</p>
-        <button type="button" class="wn-x" data-nd="later" aria-label="Fermer">×</button></header>
-      <div class="wn-foot nudge-foot"><button type="button" class="btn" data-nd="yes">${esc(n.yes)}</button>
-        <div class="row"><button type="button" class="btn ghost" data-nd="later">Plus tard</button><button type="button" class="btn ghost" data-nd="no">Non merci</button></div></div></div>`;
-    const oldOverflow = document.body.style.overflow;
-    const close = () => { w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); };
-    const key = e => { if(e.key === "Escape") close(); };
-    w.addEventListener("click", e => {
-      const b = e.target.closest("[data-nd]"); if(e.target !== w && !b) return;
-      const k = b ? b.dataset.nd : "later"; close();
-      if(k === "no") store.set(n.k, "1");
-      if(k === "yes") n.act === "push" ? pushOn() : install();
-    });
-    document.addEventListener("keydown", key);
-    document.body.style.overflow = "hidden";
-    document.body.append(w);
-    w.querySelector(".nudge-foot .btn").focus({preventScroll:true});
-  }, 2500);
+  if(nudgeWhat()) store.set("nudgeOk", "1");       // le bon moment est passé : la proposition attend dans « Pour toi »
 }
 // Les listes que je gère (enfants), et le choix « pour qui » : ma liste d'abord, puis les leurs
 const managed = () => home.managed || [];
@@ -2799,19 +2839,13 @@ function homeView(){
   const next = NOEL || !feat("anniv-proches") ? [] : people.filter(m => birthIn(m.birth) != null).sort((a, b) => birthIn(a.birth) - birthIn(b.birth)).slice(0, 2);
   const top = next.length ? `<div class="bdnext">${next.map(m => `<button type="button" class="days bd" data-go="liste/${m.id}">🎂 ${esc(m.name)} · ${birthWhen(m.birth)}</button>`).join("")}</div>`
     : days() && !xmas ? `<span class="days">${days()}</span>` : "";
-  // Ma liste a une occasion ouverte (crémaillère, mariage…) : un mot pour y ajouter des idées
-  const myOcc = me.hasList !== false && occOk(me.occasion) ? `<button type="button" class="occline" data-go="ajouter"><span class="grow"><b>${esc(occLabel(me.occasion))}</b><small>Ajoute des idées pour l'occasion</small></span><span aria-hidden="true">›</span></button>` : "";
   if(here === null) hereSoon();
   return `<div class="hello"><div><h1>${hi}</h1></div>${SCENE}</div><div class="hrow">${top}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div>
   ${errHtml()}
-  ${feteHtml(people)}
-  ${myOcc}
-  ${askHome()}
-  ${me.hasList === false ? `<p class="muted">Ici, tu choisis ce que tu offres sur les listes des autres.</p>`
-    : me.count ? "" : `<section class="card empty"><div><b>Ta liste est vide</b><span class="muted">Ajoute une idée de cadeau.</span></div><button type="button" class="btn small" data-go="ajouter">Ajouter une idée</button></section>`}
+  ${ptHtml(people)}
+  ${me.hasList === false ? `<p class="muted">Ici, tu choisis ce que tu offres sur les listes des autres.</p>` : ""}
   ${filters}
   ${tiles.length ? `<h2>${kids.length && !others.length ? "Les listes que tu gères" : "Les listes de la famille"}</h2><ul class="people">${tiles.join("")}</ul>` : `<p class="muted">Les listes des autres apparaîtront ici.</p>`}
-  ${tip()}
   ${feat("aide") ? `<p class="helplink"><button type="button" class="link" data-go="aide">❓ Besoin d'aide ?</button></p>` : ""}`;
 }
 
@@ -2953,8 +2987,8 @@ function offerView(){
 }
 
 /* ---------- Mon profil ---------- */
-// Fond : sombre (par défaut), clair, ou comme l'appareil (« auto »)
-const themeMode = () => ["light", "dark", "auto"].includes(store.get("theme")) ? store.get("theme") : "dark";
+// Fond : comme l'appareil (« auto », par défaut sur un nouvel appareil : choix de Dorian, refonte v4), clair, ou sombre. Un choix fait est gardé.
+const themeMode = () => ["light", "dark", "auto"].includes(store.get("theme")) ? store.get("theme") : "auto";
 function applyTheme(){
   const m = themeMode(), light = m === "light" || (m === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
   light ? document.documentElement.dataset.theme = "light" : document.documentElement.dataset.theme = "dark";
@@ -3575,8 +3609,6 @@ function askLine(id, mine, name){
   return `<div class="tribar askbar"><button type="button" class="occline" data-go="${mine ? "ajouter" : "ajouter/" + id}"><span class="grow"><b>🙏 ${mine ? "Encore des idées ?" : "Plus d'idées pour " + esc(name)}</b><small>${n > 1 ? n + " demandes" : "1 demande"}, sans dire qui</small></span><span aria-hidden="true">›</span></button>
     <button type="button" class="tri-x" data-askseen="${id}" aria-label="C'est noté : masquer" title="C'est noté">✕</button></div>`;
 }
-// Accueil : ma liste, puis les listes que je gère
-const askHome = () => !feat("demande") || !asks ? "" : (asks.lists || []).map(l => l.id === home.me.id ? askLine(l.id, true) : (m => m ? askLine(m.id, false, m.name) : "")(managed().find(m => m.id === l.id))).join("");
 // Ma liste (ou une liste gérée) : au-dessus du cadre décoré
 const askBar = () => feat("demande") && !famView && (list.mine || list.manage) ? askLine(list.member.id, list.mine, list.member.name) : "";
 // Liste d'un autre : sous le cadre décoré (rien qui dépende de qui regarde dans .pal)
@@ -5228,7 +5260,7 @@ function syncBg(){
   bg.style.background = getComputedStyle(bg.firstChild).getPropertyValue("--bg") || "";
   const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", bg.style.background || "#fff");
 }
-function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; sinceAsked = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
+function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -5578,7 +5610,7 @@ async function show(){
     if(r === "favori"){ render(); await loadFav().catch(()=>{}); }
     if(wlOpen && r.startsWith("liste/")){ wlOpen = false; confirming = "wl"; }
     render(); window.scrollTo(0,0);
-    if(!msgMaybe() && !betaMaybe()){ newsMaybe(); sinceMaybe(); } nudgeMaybe();
+    arriveMaybe(); nudgeMaybe();
     if(r.startsWith("ajouter") && draft) loadPool(draft.owner || home.me.id);
   }catch(e){
     if(e.code === "denied") return go("");
@@ -5663,7 +5695,7 @@ app.addEventListener("submit", async e=>{
       const d = pre.reset ? await rpc("noel_reset_choose", {p_login:pre.login, p_pin:v("pin")}) : await rpc("noel_activate", {p_invite:pre.token, p_pin:v("pin")});
       // Toute première connexion (pas un code oublié) : 3 écrans de bienvenue, puis le choix simple / décoré
       const first = !pre.reset || pre.first;
-      store.set("login", pre.login); await signedIn(d.token);
+      store.set("login", pre.login); if(first) arrived = true; await signedIn(d.token);
       if(first) setTimeout(welcomeOpen, 300);
     });
   }
@@ -5846,6 +5878,18 @@ app.addEventListener("click", async e=>{
   if("recu" in d) return run(async()=>{ await api("noel_gift_received", {p_id:+d.recu}); const back = listBack(); draft = null; location.hash = back; }, "C'est noté : il est dans « Déjà reçus »");
   if("confirm" in d){ readForm(); confirming = d.confirm; error = ""; return render(); }
   if("tip" in d){ store.set(d.tip, "1"); return render(); }
+  if("ptx" in d){ const v = jsonSet("ptx"); v.add(d.ptx); store.set("ptx", JSON.stringify([...v].slice(-60))); return render(); }
+  if("ptall" in d){ ptAll = true; return render(); }
+  if("pt" in d){
+    const k = d.pt;
+    if(k === "msg") return msgOpen(msgPending());
+    if(k === "since") return sinceOpen(sinceLast());
+    if(k === "news") return newsOpen(false);
+    if(k === "beta") return betaOpen();
+    if(k === "push"){ store.set("tipPush", "1"); return pushOn(); }
+    if(k === "install"){ store.set("tip", "1"); return install(); }
+    return;
+  }
   if("aideCall" in d) return run(()=>api("noel_suggest", {p_body:"🙋 J'ai besoin d'aide sur le site. Peux-tu m'appeler ?"}), "C'est envoyé : Dorian va te contacter ✓");
   if("simple" in d){ const on = !simpleMode; return run(async()=>{ await api("noel_simple_save", {p_on:on}); setSimple(on); }, on ? "Mode simple activé ✓" : "Mode simple désactivé"); }
   if("mus" in d){ store.get("musoff") === "1" ? store.del("musoff") : store.set("musoff", "1"); MUS.key = ""; return render(); }
@@ -6051,7 +6095,7 @@ const typing = () => { const a = document.activeElement; return !!a && app.conta
 function tick(){
   const r = route();
   if(!token || pre || busy || loading || confirming || document.hidden || typing() || !(r === "" || r === "offre" || r.startsWith("liste/"))) return;
-  load().then(()=>{ if(confirming || r !== route() || typing()) return; error = ""; render(); msgMaybe(); }).catch(e=>{ if(e.code === "session") fail(e); });
+  load().then(()=>{ if(confirming || r !== route() || typing()) return; error = ""; render(); }).catch(e=>{ if(e.code === "session") fail(e); });
 }
 setInterval(tick, 20000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) tick(); });
