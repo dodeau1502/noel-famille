@@ -1361,6 +1361,14 @@
   .tri-x{flex:none; width:48px; border-radius:14px; border:1.5px solid var(--line); background:var(--surface); color:var(--muted); font-size:1.1rem; cursor:pointer}
   /* « Depuis ta dernière visite » : une ligne par chose, toute la ligne se touche */
   .wn-rows{gap:8px}
+  /* « Prix à vérifier » : une ligne par cadeau, ancien → nouveau prix, deux boutons */
+  .ptipr{display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--line)}
+  .ptipr:first-child{border-top:0; padding-top:0}
+  .ptipr .thumb{width:56px; height:56px}
+  .ptipr p{margin:4px 0 8px}
+  .ptipr s{color:var(--muted)}
+  .ptipr .row{display:flex; gap:8px; flex-wrap:wrap}
+  .wn-row .thumb{width:44px; height:44px; border-radius:10px}
   .wn-row .grow{display:flex; flex-direction:column; min-width:0}
   .wn-row{display:flex; align-items:center; gap:12px; width:100%; min-height:60px; padding:8px 12px; background:var(--surface); border:1px solid var(--line); border-radius:16px; color:var(--ink); font:inherit; text-align:left; cursor:pointer}
   .wn-row .wn-ico{width:40px; height:40px; border-radius:12px; font-size:1.35rem}
@@ -1782,6 +1790,32 @@
   .ocount{color:var(--muted); font-weight:600}
   .operson small.ok{color:var(--main); font-weight:700}
   .olegend{margin:0; font-weight:700; color:var(--muted); font-size:var(--t-s)}
+  /* J'offre v2 : couleur par état (à commander, commandé, livré, emballé) */
+  .s0{--sc:color-mix(in srgb,var(--err) 80%,var(--surface))} .s1{--sc:var(--blue)} .s2{--sc:var(--main)} .s3{--sc:var(--gold)}
+  .ostack{display:flex; gap:3px; height:10px; margin:12px 0 6px; border-radius:99px; overflow:hidden}
+  .ostack i{display:block; min-width:8px; background:var(--sc)}
+  .ostack.mini{height:6px; margin:8px 0 6px; gap:2px; max-width:240px}
+  .ochips{display:flex; flex-wrap:wrap; gap:2px 14px; margin:0}
+  .ochip{display:inline-flex; align-items:center; gap:6px; font-size:var(--t-s); font-weight:700; color:var(--ink); white-space:nowrap}
+  .ochip i{width:9px; height:9px; border-radius:50%; background:var(--sc,var(--muted)); flex:none}
+  .ohead{display:flex; align-items:baseline; justify-content:space-between; gap:10px}
+  .operson.v2 .ohead .oamt{font:600 var(--t-l)/1.2 var(--f-display)}
+  .operson.v2 > summary .grow{display:flex; flex-direction:column; gap:2px; min-width:0}
+  .operson.v2 > summary{align-items:flex-start} .operson.v2 > summary .ava{margin-top:2px}
+  .operson .ochips > .ochip{display:inline-flex; width:auto}
+  .ochips{column-gap:12px}
+  .osum.v2 .olegend.ok{color:var(--main)}
+  .ostats{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:10px}
+  .ostats.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ostat{display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-height:68px; padding:10px 12px; border-radius:var(--r-m); border:1.5px solid var(--line);
+    background:color-mix(in srgb,var(--sc) 7%,var(--surface)); color:var(--ink); font:inherit; text-align:left; cursor:pointer}
+  .osum .ostat b{font:600 var(--t-2xl)/1 var(--f-display); color:var(--ink)}
+  .ostat span{display:flex; align-items:center; gap:6px; font-size:var(--t-s); font-weight:700; color:var(--muted)}
+  .ostat span::before{content:""; width:9px; height:9px; border-radius:50%; background:var(--sc); flex:none}
+  .ostat[aria-pressed="true"]{border-color:var(--sc); background:color-mix(in srgb,var(--sc) 20%,var(--surface))}
+  .ostat[aria-pressed="true"] span{color:var(--ink)}
+  .ostat:disabled{opacity:.45; cursor:default}
+  @media (hover:hover){ .ostat:not(:disabled):hover{border-color:var(--sc)} }
 </style>
 </head>
 <body>
@@ -1870,7 +1904,7 @@ const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_tha
   "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
-  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove",
+  "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_price_tips", "noel_price_tip", "noel_price_tip_answer", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove",
   "noel_messages", "noel_message_send", "noel_message_remove",
   "noel_private", "noel_private_save", "noel_private_remove", "noel_private_move", "noel_private_note", "noel_private_note_save",
   "noel_wishlists", "noel_wishlist_save", "noel_wishlist_remove", "noel_gift_wishlist", "noel_parcels", "noel_parcel_set", "noel_mail_links", "noel_mail_unlink"]);
@@ -2028,6 +2062,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"prix", e:"💶", t:"« Le prix a changé ? » : indiquer le nouveau prix d'un cadeau (menu ⋯ d'une liste, « J'offre ») ; la personne valide, sans savoir qui"},
   {k:"colis", e:"📬", t:"Mes colis : connecter sa boîte mail (Gmail, Yahoo…) ; « J'offre » dit tout seul quoi aller chercher, où, avec quel code, et ce qui arrive"},
   {k:"brouillon", e:"📝", t:"Un brouillon en haut de la liste privée : noter ses idées en vrac, enregistré tout seul, puis « En faire une idée »"},
   {k:"emballe", e:"🎀", t:"« Emballé » dans « J'offre » : un quatrième bouton après « Livré », les cadeaux emballés passent en bas du volet de la personne"},
@@ -2089,7 +2124,7 @@ let asMode = (() => { try{ const v = sessionStorage.getItem("as") || ""; return 
    l'administrateur voit les « Pris par X » chez les autres et pourrait deviner le reste par soustraction. USG_DENY (en double avec
    noel_usage_deny de la base) ; sur la liste d'un autre et dans « J'offre », seuls les boutons de USG_SAFE sont notés (pas ceux des cartes,
    des feuilles ni du merci). Les nouveautés ne sont notées qu'au premier dessin d'un écran (pas après une action). */
-const USG_DENY = /(take|release|share|settle|paid|buyer|bought|ostate|offer|track|trk|thx|thank|multi|part|undo|port|claim|merci|recu|received|parcel|colis|mail|pgift)/;
+const USG_DENY = /(take|release|share|settle|paid|buyer|bought|ostate|offer|track|trk|thx|thank|multi|part|undo|port|claim|merci|recu|received|parcel|colis|mail|pgift|price_tip|ptip)/;
 const USG_NAME = /^[a-z][a-z0-9:_/.-]{0,59}$/;
 // Lectures (et appels automatiques) : pas des gestes de la personne, on ne les note pas
 const USG_READS = new Set([...OFF_READ, "noel_here", "noel_news", "noel_features", "noel_tracks", "noel_ports", "noel_thanks", "noel_thanks_mine",
@@ -2408,6 +2443,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:31, date:"Décembre 2026", items:[
+    {f:"prix", e:"💶", t:"Un prix a changé ?", d:"Sur la liste de quelqu'un (menu ⋯) ou dans « J'offre », indique le nouveau prix d'un cadeau. La personne choisit de le garder, sans savoir que c'est toi.", go:"", o:["🏷️", "€", "🤫"]},
+  ]},
   {n:30, date:"Décembre 2026", items:[
     {f:"colis", e:"📬", t:"Tes colis, tout seuls", d:"Dans « J'offre », connecte ta boîte mail : le site te dit quoi aller chercher en point relais ou en magasin, avec le code, et ce qui arrive à la maison.", go:"offre", big:1, o:["📍", "🚚", "📦"]},
   ]},
@@ -2548,7 +2586,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 30;
+const NEWS_QUIET = 31;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -3104,6 +3142,11 @@ function ptLines(people){
     L.push({e:"🙏", go:kid ? "ajouter/" + kid.id : "ajouter", x:`data-askseen="${l.id}"`, t:kid ? `Plus d'idées pour ${esc(kid.name)}` : "La famille aimerait plus d'idées",
       d:`${l.n > 1 ? l.n + " demandes" : "1 demande"}, sans dire qui`});
   }
+  if(feat("prix") && ptips) for(const id of [...new Set((ptips.lists || []).map(t => t.owner))]){
+    const kid = id !== me.id && managed().find(x => x.id === id); if(id !== me.id && !kid) continue;
+    const n = ptipFor(id).length;
+    L.push({e:"💶", act:"ptip:" + id, t:kid ? `Prix à vérifier sur la liste de ${esc(kid.name)}` : n > 1 ? `${n} prix à vérifier` : "Un prix à vérifier", d:"La famille indique un nouveau prix, sans dire qui"});
+  }
   if(me.hasList !== false && occOk(me.occasion)) L.push({e:OCC[me.occasion.k][0], go:"ajouter", t:esc(occLabel(me.occasion)), d:"Ajoute des idées pour l'occasion"});
   L.push(...feteLines(people));
   if(me.hasList !== false && !me.count) L.push({e:"🎁", go:"ajouter", t:"Ta liste est vide", d:"Ajoute une première idée de cadeau."});
@@ -3268,6 +3311,11 @@ function stateOf(o){
   return t.delivered ? 2 : o.bought || t.number || t.url ? 1 : 0;
 }
 const i0 = w => w !== "à commander";
+// Détail par état (ce que j'achète moi-même), dans l'ordre du chemin : à commander → commandé → livré → emballé
+const SLAB = [["à commander", "à commander"], ["commandé", "commandés"], ["livré", "livrés"], ["emballé", "emballés"]];
+const countStates = list => { const c = STATES.slice(0, nStates()).map(() => 0); list.forEach(o => c[stateOf(o)]++); return c; };
+const stackBar = (c, cls = "") => c.some(Boolean) ? `<span class="ostack${cls ? " " + cls : ""}" aria-hidden="true">${c.map((n, i) => n ? `<i class="s${i}" style="flex:${n}"></i>` : "").join("")}</span>` : "";
+const stateChips = (c, extra = "") => `<span class="ochips">${c.map((n, i) => n ? `<span class="ochip s${i}"><i aria-hidden="true"></i>${n} ${SLAB[i][n > 1 ? 1 : 0]}</span>` : "").join("")}${extra}</span>`;
 const stateBox = o => `<div class="seg ostate${nStates() > 3 ? " four" : ""}" role="group" aria-label="Où en est ce cadeau">${STATES.slice(0, nStates()).map(([k, label], i) =>
   `<button type="button" data-ostate="${o.id}:${k}" aria-pressed="${stateOf(o) === i}">${label}</button>`).join("")}</div>`;
 const trkLink = t => webUrl(t.url) || (t.number ? "https://t.17track.net/fr#nums=" + encodeURIComponent(t.number) : "");
@@ -3379,6 +3427,16 @@ function colisHtml(){
   if(!box && !live.length) return "";
   return `<section class="colis">${box}${pick ? `<h2>À aller chercher · ${pickups.length}</h2>${pick}` : ""}${comingHtml}${askHtml}${orderedHtml}${doneHtml}</section>`;
 }
+// Bilan du haut (8 décembre, demande de Dorian : « le détail précis ») : total, barre empilée par état, une tuile par état qui filtre
+function osumV2(sum, live, solo, unknown){
+  const c = countStates(solo), n = c.length, parts = live.length - solo.length, all = solo.length;
+  const legend = !all ? "" : c[0] ? `Encore ${c[0]} à commander` : c[1] ? `✓ Tout est commandé · ${c[1]} en route` : n > 3 && c[3] === all ? "🎄 Tout est emballé, prêt pour le sapin" : "✓ Tout est arrivé";
+  return `<section class="card sum osum v2"><p class="otop"><b>≈ ${eur(Math.round(sum))}</b><span class="ocount">${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}${parts ? ` · ${parts} participation${parts > 1 ? "s" : ""}` : ""}</span></p>
+    ${stackBar(c)}${legend ? `<p class="olegend${c[0] ? "" : " ok"}">${legend}</p>` : ""}
+    ${all > 1 ? `<div class="ostats n${n}" role="group" aria-label="Afficher seulement">${c.map((k, i) => `<button type="button" class="ostat s${i}" data-ofilt="${ofilt === i ? -1 : i}" aria-pressed="${ofilt === i}"${!k && ofilt !== i ? " disabled" : ""}><b>${k}</b><span>${esc(STATES[i][1])}</span></button>`).join("")}</div>
+    ${ofilt >= 0 ? `<button type="button" class="link" data-ofilt="-1">Tout afficher</button>` : ""}` : ""}
+    ${unknown ? `<p class="muted">Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.</p>` : ""}</section>`;
+}
 function offerView(){
   const all = home.offering, gone = o => o.removed || o.received, live = all.filter(o => !gone(o));
   // Ma part : ma participation, sinon le prix que j'ai payé, sinon le prix indicatif de la liste
@@ -3404,7 +3462,7 @@ function offerView(){
       ${lateOf(o) ? `<p class="late">⏰ Attention : le site annonce ${shipText(o.ship)} de livraison${lateOf(o)[0] != null ? ` (${esc(lateOf(o)[1])} ${lateOf(o)[0] === 0 ? "aujourd'hui" : lateOf(o)[0] === 1 ? "demain" : "dans " + lateOf(o)[0] + " jours"})` : ""}. Pense à le commander.</p>` : ""}
       ${gone(o) ? "" : o.amount != null ? sharesHtml(o.shares, o.price) + together(o) : (feat("suivi") ? stateBox(o) : boughtBox(o)) + paidBox(o)}
       ${feat("suivi") && !gone(o) ? trackHtml(o) : ""}
-      <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${gone(o) ? "Retirer de ma liste" : o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
+      <div class="row">${webUrl(o.url) ? `<a class="btn ghost small" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Voir le produit</a>` : ""}${feat("prix") && !gone(o) ? `<button type="button" class="btn ghost small" data-ptip="${o.id}">${ptipMine(o.id) != null ? "💶 Prix indiqué : " + eur(ptipMine(o.id)) : "💶 Le prix a changé ?"}</button>` : ""}<button type="button" class="btn ghost small" data-release="${o.id}">${gone(o) ? "Retirer de ma liste" : o.amount != null ? "Retirer ma participation" : "Je ne l'offre plus"}</button></div>
     </div>`;
   /* Refonte v4 : une ligne compacte par cadeau (photo, nom, état, alertes, montant) ; la toucher déplie tous ses réglages, inchangés.
      Mode simple : tout reste déplié. */
@@ -3425,6 +3483,7 @@ function offerView(){
   // Un volet par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
   const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))].filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && fOk(o)));
   const fewOpen = people.length <= 3 || ofilt >= 0;
+  const personTail = (gifts, alert, info) => `${alert ? `<small class="err">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${feat("suivi") && gifts.some(o => !gone(o) && ["OutForDelivery", "AvailableForPickup"].includes((tracks[o.id] || {}).status)) ? `<small class="late">🚚 Un colis arrive</small>` : ""}`;
   const person = key => {
     const gifts = all.filter(o => (o.ownerId ?? o.ownerName) === key), on = gifts.filter(o => !gone(o)), name = gifts[0].ownerName;
     const money = on.reduce((n, o) => n + (mine(o) || 0), 0), noPrice = on.filter(o => mine(o) == null).length;
@@ -3433,23 +3492,33 @@ function offerView(){
     // Volet fermé : ce qui a bougé, dit tel quel (reçu et retiré ne sont pas des alertes)
     const alert = nb(o => o.changed && !gone(o), "cadeau modifié", "cadeaux modifiés"), info = [nb(o => o.received && !o.removed, "cadeau déjà reçu", "cadeaux déjà reçus"), nb(o => o.removed, "cadeau retiré", "cadeaux retirés")].filter(Boolean).join(" · ");
     const w = feat("suivi") ? "commandé" : "acheté";
+    const parts = on.length - alone.length;
+    if(feat("suivi")){
+      // Détail précis par état (demande de Dorian, 8 décembre) : barre empilée + « 1 livré · 2 commandés · 1 à commander »
+      const c = countStates(alone), bits = [on.length > 1 ? on.length + " cadeaux" : on.length ? "1 cadeau" : "", noPrice ? noPrice + " sans prix" : ""].filter(Boolean);
+      const partChip = parts ? `<span class="ochip"><i aria-hidden="true"></i>${parts} participation${parts > 1 ? "s" : ""}</span>` : "";
+      return `<details class="card fold operson v2" data-k="${esc(k)}"${opened.has(k) || (fewOpen && !shut.has(k)) ? " open" : ""}><summary>${avatar(typeof key === "number" ? key : 0, name, "s")}
+      <span class="grow"><span class="ohead"><b>${vb(name)}</b>${money ? `<span class="oamt">≈\u00a0${eur(Math.round(money))}</span>` : ""}</span>${bits.length ? `<small>${bits.join(" · ")}</small>` : ""}${stackBar(c, "mini")}${stateChips(c, partChip)}`
+        + personTail(gifts, alert, info) + `</span></summary>
+      <div class="olist">${[...gifts.filter(o => fOk(o) && !wrapped(o)), ...gifts.filter(o => fOk(o) && wrapped(o))].map(item).join("")}</div></details>`;
+    }
     const bits = [on.length > 1 ? on.length + " cadeaux" : on.length ? "1 cadeau" : "", money ? "≈\u00a0" + eur(Math.round(money)) : "", noPrice ? noPrice + " sans prix" : ""].filter(Boolean);
     const stateLine = alone.length ? (done === alone.length ? `✓ Tout ${w}` : `${done} sur ${alone.length} ${w}${done > 1 ? "s" : ""}`) : "";
     return `<details class="card fold operson" data-k="${esc(k)}"${opened.has(k) || (fewOpen && !shut.has(k)) ? " open" : ""}><summary>${avatar(typeof key === "number" ? key : 0, name, "s")}
-      <span class="grow"><b>${vb(name)}</b>${bits.length ? `<small>${bits.join(" · ")}</small>` : ""}${stateLine ? `<small class="${done === alone.length ? "ok" : ""}">${stateLine}${nw ? ` · 🎀\u00a0${nw}\u00a0emballé${nw > 1 ? "s" : ""}` : ""}</small>` : ""}${alert ? `<small class="err">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${feat("suivi") && gifts.some(o => !gone(o) && ["OutForDelivery", "AvailableForPickup"].includes((tracks[o.id] || {}).status)) ? `<small class="late">🚚 Un colis arrive</small>` : ""}</span></summary>
+      <span class="grow"><b>${vb(name)}</b>${bits.length ? `<small>${bits.join(" · ")}</small>` : ""}${stateLine ? `<small class="${done === alone.length ? "ok" : ""}">${stateLine}${nw ? ` · 🎀\u00a0${nw}\u00a0emballé${nw > 1 ? "s" : ""}` : ""}</small>` : ""}${personTail(gifts, alert, info)}</span></summary>
       <div class="olist">${[...gifts.filter(o => fOk(o) && !wrapped(o)), ...gifts.filter(o => fOk(o) && wrapped(o))].map(item).join("")}</div></details>`;
   };
   // Rappel discret en bas : les personnes de mes groupes (et les listes que je gère) qui ont des idées et pour qui je n'ai encore rien pris
   const seen = new Set(), none = [...managed(), ...home.groups.flatMap(g => g.members)].filter(m => !seen.has(m.id) && seen.add(m.id) && m.count > 0 && !m.offered && m.free !== 0);
   const reminder = none.length ? `<section class="card remind"><p><b>Rien encore pris pour…</b></p><div class="row">${none.map(m =>
     `<button type="button" class="btn ghost small" data-go="liste/${m.id}">${avatar(m.id, m.name, "xs")}${esc(m.name)}</button>`).join("")}</div></section>` : "";
-  const filt = feat("suivi") && solo.length > 1 && !simpleMode ? `<div class="filters ofilt" role="group" aria-label="Afficher">${[[-1, "Tout"], ...[0, 1, 2].map(i => [i, STATES[i][1]])].map(([i, l]) => {
+  const filt = false && feat("suivi") && solo.length > 1 && !simpleMode ? `<div class="filters ofilt" role="group" aria-label="Afficher">${[[-1, "Tout"], ...[0, 1, 2].map(i => [i, STATES[i][1]])].map(([i, l]) => {
       const n = i < 0 ? 0 : solo.filter(o => stateOf(o) === i).length; if(i >= 0 && !n && ofilt !== i) return "";
       return `<button type="button" data-ofilt="${i}" aria-pressed="${ofilt === i}">${esc(l)}${n ? ` · ${n}` : ""}</button>`; }).join("")}</div>` : "";
   return `<h1>J'offre</h1>
   ${errHtml()}
   ${feat("colis") ? colisHtml() : ""}
-  ${live.length ? `<section class="card sum osum"><p class="otop"><b>≈ ${eur(Math.round(sum))}</b><span class="ocount">${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}</span></p>
+  ${live.length && feat("suivi") ? osumV2(sum, live, solo, unknown) : live.length ? `<section class="card sum osum"><p class="otop"><b>≈ ${eur(Math.round(sum))}</b><span class="ocount">${live.length > 1 ? live.length + " cadeaux" : "1 cadeau"}</span></p>
     ${solo.length ? `<span class="sbar" role="img" aria-label="${bought} sur ${solo.length} acheté${bought > 1 ? "s" : ""}"><i style="width:${Math.round(bought / solo.length * 100)}%"></i></span>` : ""}
     ${solo.length ? `<p class="olegend">${bought === solo.length ? (feat("suivi") ? "✓ Tout est commandé" : "✓ Tout est acheté") : `${bought} sur ${solo.length} ${feat("suivi") ? "commandé" : "acheté"}${bought > 1 ? "s" : ""}`}${wraps.length ? ` · 🎀\u00a0${wraps.length}\u00a0emballé${wraps.length > 1 ? "s" : ""}` : ""}${live.length > solo.length ? ` · ${live.length - solo.length} participation${live.length - solo.length > 1 ? "s" : ""}` : ""}</p>` : ""}
     ${unknown ? `<p class="muted">Sans compter ${unknown > 1 ? unknown + " cadeaux" : "1 cadeau"} sans prix.</p>` : ""}</section>` : ""}
@@ -3905,7 +3974,7 @@ function listView(over, sel){
   ${over ? "" : listTabs(id, cur) + wlForm(id)}
   ${(mine || manage) && !over ? `<div class="listbar"><button type="button" class="btn" data-go="${mine ? "ajouter" : "ajouter/" + id}">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost small" data-go="${mine ? "style" : "style/" + id}">🎨 Décorer</button>` : ""}${more}</div>` : ""}
   ${manage && !over ? `<p class="muted mline">Tu gères la liste de ${esc(name)} : tu vois qui offre quoi.</p>` : ""}
-  ${over ? "" : cmtBar() || askBar() || (cur ? "" : triBar())}
+  ${over ? "" : cmtBar() || ptipBar() || askBar() || (cur ? "" : triBar())}
   ${!mine && !manage && !over && admOn() ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${over ? "" : errHtml()}
   ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? (feat("accroches") ? "edit" : "edit fixe") : "")}
@@ -4048,6 +4117,7 @@ function moreItems(){
   if((own || manage) && rc && !cur) it.push(r("reveal:recus", "🎁", `Déjà reçus (${rc})`, "Les remettre sur la liste, ou les revoir"));
   if((own || manage) && wlById(cur)) it.push(r("wle", "✏️", "Modifier cette liste", "Son nom, sa date, ou la supprimer"));
   if(!own && home.me.hasList !== false && (st.c || st.k || st.f || (st.s || []).length || st.p || st.fm || st.ds)) it.push(r("copy", "🎨", "Prendre ce style pour ma liste", "Tu pourras le changer ensuite"));
+  if(!own && !manage && feat("prix") && list.gifts && list.gifts.length) it.push(r("ptip", "💶", "Un prix a changé ?", "Indique le nouveau prix d'un cadeau, sans dire que c'est toi"));
   if(!own && !manage && home.me.admin && !simpleMode) it.push(r("gestion", "🛠️", gestion ? "Quitter le mode gestion" : "Mode gestion", "Ajouter ou modifier les cadeaux de " + list.member.name));
   if(trash.length && !cur && (own || manage || admOn())) it.push(r("reveal:trash", "🗑️", `Corbeille (${trash.length})`, "Les idées retirées, à remettre si besoin"));
   return it;
@@ -4061,6 +4131,7 @@ function moreOpen(){
 function moreAct(a){
   if(a === "famview") return famToggle();
   if(a === "gestion") return gestionToggle();
+  if(a === "ptip") return ptipPick();
   if(a === "copy"){ copyFrom = list.member.id; return go("style"); }
   if(a === "wle"){ confirming = "wle"; error = ""; render(); return window.scrollTo({top:0, behavior:"smooth"}); }
   if(a.startsWith("reveal:")){
@@ -4264,6 +4335,63 @@ function askHtml(){
   return (asks.asked || []).includes(list.member.id)
     ? `<p class="askbox sent" role="status">✓ Demande envoyée · <button type="button" class="link" data-ask="0">Annuler</button></p>`
     : `<div class="askbox"><button type="button" class="btn ghost" data-ask="1">🙏 Demander plus d'idées</button><small>${name} ne saura pas que c'est toi</small></div>`;
+}
+/* ---------- « 💶 Le prix a changé ? » (clé bêta « prix », migration 2027-01-23-noel-prix ; choix de Dorian : le PROPRIÉTAIRE valide, ANONYME) ----------
+   Sur la liste d'un autre (menu ⋯, pour ne pas toucher aux cartes ni aux stickers) et dans « J'offre » : on indique le nouveau prix d'un cadeau.
+   Règle 1 : proposé pour TOUS les cadeaux (libres, pris, offerts par moi), même réponse de la base. La personne (ou qui gère sa liste) voit
+   « Prix à vérifier : 45 € → 39 € », sans savoir qui, et choisit « Mettre à jour » ou « Non ». */
+let ptips = null;                                  // noel_price_tips : {lists:[{gift, owner, title, image, old, price, n}], mine:{cadeau: prix}}
+const ptipFor = id => ptips ? (ptips.lists || []).filter(t => t.owner === id) : [];
+const ptipMine = id => ptips && ptips.mine && ptips.mine[id] != null ? +ptips.mine[id] : null;
+async function ptipReload(){ try{ const x = await api("noel_price_tips"); if(x && Array.isArray(x.lists)) ptips = x; }catch(e){} }
+// Le cadeau visé : sur la liste ouverte, sinon dans ce que j'offre
+function ptipGift(id){
+  const g = list && !list.mine && !list.manage && (list.gifts || []).find(x => x.id === id);
+  if(g) return {id, title:g.title, price:g.price, image:g.image, who:list.member.name};
+  const o = home && (home.offering || []).find(x => x.id === id);
+  return o ? {id, title:o.title, price:o.price, image:o.image, who:o.ownerName} : null;
+}
+// Liste d'un autre : choisir le cadeau (tous, dans l'ordre de la liste)
+function ptipPick(){
+  const gs = (list && list.gifts || []).filter(g => g.title); if(!gs.length) return;
+  const row = g => `<button type="button" class="wn-row" data-wn-act="g${g.id}">${picture(g.image, "thumb")}<span class="grow"><b>${esc(g.title)}</b><small>${ptipMine(g.id) != null ? "✓ Tu as indiqué " + eur(ptipMine(g.id)) : g.price > 0 ? "Aujourd'hui : " + eur(g.price) : "Pas de prix indiqué"}</small></span><span aria-hidden="true">›</span></button>`;
+  sheet({title:"💶 Un prix a changé ?", sub:`Choisis le cadeau. ${esc(list.member.name)} ne saura pas que c'est toi.`,
+    body:`<div class="wn-rows">${gs.map(row).join("")}</div>`, onAct:a => ptipOpen(+a.slice(1))});
+}
+function ptipOpen(id){
+  const g = ptipGift(id); if(!g) return;
+  const was = ptipMine(id);
+  sheet({title:"💶 Le prix a changé ?", sub:esc(g.title),
+    body:`<p class="muted">${g.price > 0 ? `Sur la liste : <b>${eur(g.price)}</b>.` : "Aucun prix sur la liste."}${was != null ? ` Tu as déjà indiqué ${eur(was)}.` : ""}</p>
+      <form class="partform" novalidate><label>Le prix aujourd'hui<span class="money"><input type="text" name="price" inputmode="decimal" maxlength="9" required placeholder="Ex. : 39,90" autocomplete="off" value="${was != null ? esc(priceText(was)) : ""}"><i aria-hidden="true">€</i></span></label>
+      <p class="muted">${esc(g.who)} verra le nouveau prix et choisira de le garder. ${esc(g.who)} ne saura pas que c'est toi.</p><p class="errbox" role="alert" hidden></p>
+      <button class="btn">Envoyer le nouveau prix</button>${was != null ? `<button type="button" class="btn ghost" data-wn-act="off">Retirer ma suggestion</button>` : ""}</form>`,
+    focus:"input",
+    onAct:a => { if(a === "off") run(async()=>{ await api("noel_price_tip", {p_gift:id, p_price:null}); await ptipReload(); }, "Suggestion retirée"); },
+    onSubmit:(f, close) => {
+      const v = amountOf(f.elements.price.value), err = f.querySelector(".errbox");
+      if(!(v > 0 && v < 100000)){ err.textContent = "⚠️ Écris le prix en chiffres, par exemple 39,90."; err.hidden = false; return f.elements.price.focus(); }
+      if(g.price > 0 && Math.round(v * 100) === Math.round(g.price * 100)){ err.textContent = "⚠️ C'est déjà le prix de la liste."; err.hidden = false; return f.elements.price.focus(); }
+      close(); run(async()=>{ await api("noel_price_tip", {p_gift:id, p_price:Math.round(v * 100) / 100}); await ptipReload(); }, "Merci, c'est envoyé ✓");
+    }});
+}
+// Ma liste (ou une liste gérée) : les prix à vérifier, un par un
+function ptipLine(id){
+  const n = ptipFor(id).length; if(!n) return "";
+  return `<div class="tribar askbar"><button type="button" class="occline" data-ptipans="${id}"><span class="grow"><b>💶 ${n > 1 ? n + " prix à vérifier" : "Un prix à vérifier"}</b><small>La famille indique un nouveau prix, sans dire qui</small></span><span aria-hidden="true">›</span></button></div>`;
+}
+const ptipBar = () => feat("prix") && !famView && list && (list.mine || list.manage) ? ptipLine(list.member.id) : "";
+function ptipAnswerOpen(id){
+  const ts = ptipFor(id); if(!ts.length) return;
+  const row = t => `<div class="ptipr">${picture(t.image, "thumb")}<div class="grow"><b>${esc(t.title)}</b>
+      <p>${t.old > 0 ? `<s>${eur(t.old)}</s> → ` : "Nouveau prix : "}<b>${eur(t.price)}</b>${t.n > 1 ? ` <small>(${t.n} personnes l'ont signalé)</small>` : ""}</p>
+      <div class="row"><button type="button" class="btn small" data-wn-act="ok:${t.gift}:${t.price}">Mettre à jour</button><button type="button" class="btn ghost small" data-wn-act="no:${t.gift}">Non</button></div></div></div>`;
+  sheet({title:"💶 Prix à vérifier", sub:"Quelqu'un de la famille a vu un autre prix. Tu choisis.", body:ts.map(row).join(""),
+    onAct:a => {
+      const [k, g, p] = a.split(":");
+      run(async()=>{ await api("noel_price_tip_answer", {p_gift:+g, p_price:k === "ok" ? +p : null}); await ptipReload(); }, k === "ok" ? "Prix mis à jour ✓" : "C'est noté")
+        .then(() => { if(ptipFor(id).length) ptipAnswerOpen(id); });
+    }});
 }
 /* Commentaires sous une liste (clé bêta « commentaires », migration 2027-01-11-noel-commentaires, 6 décembre 2026, demande de Dorian : « pas anonyme le tout »).
    Chaque commentaire porte le prénom de son auteur ; le propriétaire (ou qui gère sa liste) répond sous chacun. Porte sur la LISTE, jamais sur un cadeau
@@ -5152,8 +5280,10 @@ function musBox(){
 function musPlay(mu, fromStart = true, fromGesture = false){
   if(!mu || !YT_ID.test(mu.v)) return;
   MUS.cur = mu; MUS.err = ""; MUS.hid = false; musBox();
+  if(MUS.hold) return;            // un merci se joue : la musique attend qu'il soit fermé (musHold)
   musApi(() => {
     const go = () => {
+      if(MUS.hold) return;
       try{
         if(!MUS_IOS) MUS.p.setVolume(0); if(fromGesture && (!MUS.muted || MUS.edit)) MUS.p.unMute();
         if(MUS.loaded !== mu.v){ MUS.loaded = mu.v; MUS.p.loadVideoById({videoId:mu.v, startSeconds:mu.t}); }
@@ -5226,6 +5356,12 @@ function musPause(){
   clearInterval(MUS.fade);
   try{ if(MUS.p && MUS.ready) MUS.p.pauseVideo(); }catch(e){}
   MUS.playing = false; musUi(); musTick();
+}
+// Le merci de la personne (vocal ou son) se joue après « Je l'offre » : la musique de la liste se coupe, et reprend à la fermeture de la fenêtre
+function musHold(on){
+  if(on){ if(MUS.hold) return; MUS.hold = {was:MUS.playing || !!MUS.pend}; MUS.pend = null; if(MUS.playing) musPause(); return; }
+  const h = MUS.hold; MUS.hold = null;
+  if(h && h.was && MUS.show && MUS.cur && !MUS.userPaused && !document.hidden) musPlay(MUS.cur, false, true);
 }
 const musTick = () => { if(typeof edMusSync === "function") edMusSync(); };    // l'éditeur (editeur.js) redessine sa jauge de départ
 // La pastille (bord droit) : la musique démarre toute seule ; toucher = couper le son / le remettre (le choix reste valable sur toutes les listes, `musmute`)
@@ -5588,7 +5724,7 @@ function thxShow(m, line){
     }
   };
   const oldOverflow = document.body.style.overflow;
-  const close = () => { stop(); w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); };
+  const close = () => { stop(); w.remove(); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key); if(m.audio) musHold(false); };
   const key = e => { if(e.key === "Escape") close(); };
   w.addEventListener("click", e => {
     if(e.target === w || e.target.closest("[data-wn-close]")) return close();
@@ -5598,7 +5734,7 @@ function thxShow(m, line){
   document.body.style.overflow = "hidden";
   document.body.append(w);
   w.querySelector(".wn-foot .btn").focus({preventScroll:true});
-  if(m.audio) play();
+  if(m.audio){ musHold(true); play(); }
 }
 // Après « Je l'offre » : le merci de la personne, s'il y en a un (aucune erreur n'est montrée : le cadeau est pris dans tous les cas)
 async function thxAfterTake(ownerId, name){
@@ -6003,7 +6139,7 @@ function syncBg(){
   const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", phTone === "dark" ? "#000" : phTone === "light" ? "#fff" : bg.style.background || "#fff");
   if(ph && phTone) phLegible(ph, photo);
 }
-function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
+function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -6300,7 +6436,7 @@ async function load(){
   loading++;
   try{
   // Les photos de profil ne doivent jamais empêcher d'afficher les listes
-  const [h, f, l0, n, , tk, ak, ws, cl] = await Promise.all([
+  const [h, f, l0, n, , tk, ak, ws, cl, pk] = await Promise.all([
     api("noel_home"),
     wantFaces ? api("noel_faces").catch(()=>null) : null,
     wantList && guess ? getList(guess) : null,
@@ -6315,6 +6451,8 @@ async function load(){
     feat("listes") ? api("noel_wishlists").catch(()=>null) : null,
     // Mes colis (« J'offre ») : un échec n'empêche jamais d'afficher la page
     page === "offre" && feat("colis") ? Promise.all([api("noel_parcels").catch(()=>null), api("noel_mail_links").catch(()=>null), checkMail()]) : null,
+    // Prix à vérifier (accueil, listes, « J'offre ») : un échec n'empêche jamais d'afficher la page
+    (!r || page === "liste" || page === "offre") && feat("prix") ? api("noel_price_tips").catch(()=>null) : null,
   ]);
   const who = asked || h.me.id;
   const l = !wantList ? null : guess === who ? l0 : await getList(who);
@@ -6371,6 +6509,7 @@ async function load(){
   if(tk && typeof tk === "object") tracks = tk;
   if(cl){ if(cl[0] && Array.isArray(cl[0].parcels)) parcels = cl[0].parcels; if(cl[1] && Array.isArray(cl[1].links)) mailLinks = cl[1].links; }
   if(!r || page === "liste") asks = ak;
+  if((!r || page === "liste" || page === "offre") && feat("prix")) ptips = pk && Array.isArray(pk.lists) ? pk : null;
   if(cmts && l && cmts.forList !== l.member.id){ cmtUi.draft = ""; cmtUi.reply = 0; cmtUi.rdraft = ""; cmtUi.del = 0; cmtUi.err = ""; }
   cmts = cm && !cm.error ? {...cm, forList:l.member.id} : null;
   priv = pv && Array.isArray(pv.ideas) ? {...pv, owner:who} : null;
@@ -6698,6 +6837,8 @@ app.addEventListener("click", async e=>{
   if("famview" in d) return famToggle();
   if("more" in d) return moreOpen();
   if("part" in d) return partOpen(+d.part);
+  if("ptip" in d) return ptipOpen(+d.ptip);
+  if("ptipans" in d) return ptipAnswerOpen(+d.ptipans);
   if("occclose" in d) return run(()=>api("noel_admin_occasion", {p_member:+d.occclose, p_kind:null, p_date:null, p_title:null}), "Occasion fermée");
   if("tri" in d){
     const k = d.tri, y = String(new Date().getFullYear());
@@ -6744,6 +6885,7 @@ app.addEventListener("click", async e=>{
     if(k === "since") return sinceOpen(sinceLast());
     if(k === "news") return newsOpen(false);
     if(k === "beta") return betaOpen();
+    if(k.startsWith("ptip:")) return ptipAnswerOpen(+k.slice(5));
     if(k === "push"){ store.set("tipPush", "1"); return pushOn(); }
     if(k === "install"){ store.set("tip", "1"); return install(); }
     return;
