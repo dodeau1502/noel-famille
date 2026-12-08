@@ -22,6 +22,25 @@ const gifts = [
   {id:7, title:"Montre connectée", price:120, url:"https://example.com/m", store:"Darty", image:"https://picsum.photos/seed/g10/300", shares:[{name:"Léa", amount:30}], deco:{}},
 ];
 const me = {id:1, name:"Dorian", admin:true, hasList:true};
+const USAGE = [];
+function usageStats(){
+  const cnt = (k, f = x => x.v) => { const m = {}; for(const e of USAGE.filter(x => x.k === k)){ const v = f(e); m[v] = m[v] || {v, n:0, p:1, sec:0, err:0}; m[v].n++; m[v].sec += e.n || 0; if(k === "act" && e.n === 0) m[v].err++; } return Object.values(m).sort((a, b) => b.n - a.n); };
+  const vis = USAGE.filter(x => x.k === "visit"), dv = k => { const m = {}; for(const v of vis){ const x = k === "app" ? (v.i.app ? "icone" : "navigateur") : k === "dark" ? (v.i.dark ? "sombre" : "clair") : v.i[k] || "?"; m[x] = (m[x] || 0) + 1; } return m; };
+  const sec = USAGE.filter(x => x.k === "screen").reduce((s, x) => s + (x.n || 0), 0);
+  const hours = Array.from({length:24}, (_, h) => [3, 9, 12, 18, 20, 21].includes(h) ? h % 7 + 1 : 0), dows = [4, 2, 3, 5, 6, 9, 7];
+  return {from:new Date(Date.now() - 30 * 864e5).toISOString(), now:new Date().toISOString(), days:30, first:new Date(Date.now() - 3 * 864e5).toISOString(), events:USAGE.length + 180,
+    visits:vis.length + 24, people_n:5, sec:sec + 7300, hours, dows,
+    daily:Array.from({length:6}, (_, i) => ({d:new Date(Date.now() - (5 - i) * 864e5).toISOString().slice(0, 10), visits:[3, 5, 2, 7, 4, vis.length + 1][i], people:[2, 3, 2, 4, 3, 2][i]})),
+    devices:{f:{tel:14, pc:6, tablette:2, ...dv("f")}, os:{ios:9, android:5, windows:4, ...dv("os")}, br:{safari:9, chrome:10, ...dv("br")}, app:{icone:6, navigateur:16, ...dv("app")}, dark:dv("dark"), notif:dv("notif")},
+    screens:[...cnt("screen"), {v:"liste:autre", n:31, p:4, sec:2400}, {v:"accueil", n:40, p:5, sec:1500}], taps:[...cnt("tap"), {v:"go:liste:autre", n:25, p:4}], acts:[...cnt("act"), {v:"noel_gift_save", n:9, p:3, err:1}],
+    feats:[{v:"musique", p:2, who:["Léa", "Dorian"]}, ...cnt("feat").map(f => ({v:f.v, p:1, who:["Dorian"]}))],
+    people:[{id:1, name:"Dorian", me:true, visits:vis.length + 3, days:2, last:new Date().toISOString(), sec:sec + 900, hours, simple:false,
+              devices:[{f:"pc", os:"mac", br:"chrome", app:false, n:3}], screens:cnt("screen"), taps:cnt("tap"), acts:cnt("act"), feats:[...new Set(USAGE.filter(x => x.k === "feat").map(x => x.v))]},
+            {id:3, name:"Léa", visits:9, days:5, last:new Date(Date.now() - 3600e3).toISOString(), sec:3100, hours, simple:false, devices:[{f:"tel", os:"ios", br:"safari", app:true, n:9}],
+              screens:[{v:"liste:autre", n:12, sec:1900}, {v:"accueil", n:10, sec:400}], taps:[{v:"go:liste:autre", n:11}], acts:[{v:"noel_gift_save", n:4}], feats:["musique"]},
+            {id:4, name:"Mamie", visits:2, days:2, last:new Date(Date.now() - 4 * 864e5).toISOString(), sec:420, hours, simple:true, devices:[{f:"tablette", os:"android", br:"chrome", app:false, n:2}],
+              screens:[{v:"accueil", n:3, sec:200}], taps:[], acts:[], feats:[]}]};
+}
 const PNG = fs.readFileSync(path.join(HERE, "p.png"));
 const BETA = {on:true, rel:new Map()};
 let AURA = {a:"or", t:"createur", e:"rayons", h:1, x:1}; let AS = 1;
@@ -98,6 +117,9 @@ const R = {
   noel_feature_release: a => (a.p_on ? BETA.rel.set(a.p_key, new Date().toISOString()) : BETA.rel.delete(a.p_key), {ok:true}),
   noel_features: () => ({released:Object.fromEntries(BETA.rel), testers:BETA.on ? ["Dorian"] : []}),
   noel_aura_save: a => { calls.push(["aura", a]); AURA = a.p_aura && Object.keys(a.p_aura).length ? a.p_aura : null; return {ok:true}; },
+  // Usage du site (2027-01-20-noel-usage) : les lots reçus sont gardés en mémoire (GET /_usage les montre) ; la lecture en fait un résumé
+  noel_usage_send: a => { const ev = Array.isArray(a.p_events) ? a.p_events : []; for(const e of ev) USAGE.push({...e, sess:a.p_sess}); return {ok:true, kept:ev.length}; },
+  noel_usage_stats: () => usageStats(),
   noel_admin_stats: () => ({people:[{id:2,name:"Maman",active:true,at:new Date().toISOString()},{id:3,name:"Léa",active:true,at:new Date(Date.now()-2*864e5).toISOString()},{id:4,name:"Mamie",active:true,at:new Date(Date.now()-45*864e5).toISOString()},{id:5,name:"Papi",active:false,at:null},{id:7,name:"Jules",child:true,at:null}], ideas:42, ideas_week:6, lists:5, taken_week:3, suggestions_open:2, suggestions_week:1, photos:57, photos_mb:4.2, db_mb:18.6}),
   _as: a => { AS = a.id; return {ok:true}; },
   _admin: a => { me.admin = !!a.on; return {ok:true}; },
@@ -240,6 +262,7 @@ http.createServer((req, res) => {
   }
   if(req.url.startsWith("/functions/v1/noel-track")){ res.setHeader("content-type", "application/json"); return res.end(JSON.stringify({on:SC.track !== "0"})); }
   if(req.url === "/_deco" && req.method === "POST"){ let b = ""; req.on("data", c => b += c); req.on("end", () => { const j = JSON.parse(b); STY[j.id] = j.style; res.end("ok"); }); return; }
+  if(req.url === "/_usage"){ res.setHeader("content-type", "application/json"); return res.end(JSON.stringify(USAGE, null, 1)); }   // usage reçu (2027-01-20-noel-usage)
   if(req.url === "/_vide"){ res.setHeader("content-type", "text/plain"); return res.end(""); }   // page vide de même origine (captures.mjs prépare l'appareil)
   if(req.url.startsWith("/_maint")){ MAINT = req.url.includes("on=1"); return res.end("maint " + MAINT); }
   if(MAINT){ res.statusCode = 503; res.setHeader("content-type", "text/html; charset=utf-8"); res.setHeader("retry-after", "30"); return res.end(fs.readFileSync(WAIT)); }

@@ -531,6 +531,21 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Base : table fermée `noel_wishlists` (journalisée, jamais effacée), colonne `noel_gifts.list_id` ; `noel_wishlists`, `noel_wishlist_save`, `noel_wishlist_remove`, `noel_gift_wishlist`. `noel_list`, `noel_home`, `noel_gift_save`
   inchangées : sans la clé, tout est sur une seule liste. Réservations et surprise inchangées. Essai : `supabase/tests/listes.sql` (passé sur PGlite ; échoue sans la migration). Pas encore : compteurs, notifications et « Depuis ta dernière visite » par liste.
 
+## Usage du site (8 décembre 2026, demande de Dorian : « récupérer le maximum d'informations » ; migration `2027-01-20-noel-usage`, PAS encore appliquée)
+- Choix de Dorian : par PRÉNOM ; une liste ouverte notée par son TYPE seulement (`liste:moi`, `liste:geree`, `liste:autre`), jamais QUI est regardé ; gardé 1 an ;
+  lu dans Salle des machines → « 📊 Usage » (`#createur/usage`, `usageView`, périodes 7 j / 30 j / 3 mois / 1 an). Pas de clé bêta (invisible pour la famille).
+- Page (bloc « Usage du site » juste avant `feat`) : `usgStart` (visite : téléphone / tablette / ordinateur, système, navigateur, icône de l'écran d'accueil ou navigateur,
+  taille, sombre, mode simple, bêta, notifications, « Voir comme »), `usgScreen` (appelé par `render` : écran `usgRoute` sans chiffres, secondes VISIBLES), boutons
+  (`usgTapName` : `go:<écran>` ou le premier `data-…`), fonctions (`rpc` : tout ce qui n'est pas dans `USG_READS`, réussie 1 / refusée 0), nouveautés en test affichées
+  (`feat` pendant le PREMIER dessin d'un écran seulement, `usg.cap`). Envoi groupé (`usgFlush` : toutes les 60 s, à 60 événements, à la sortie en `keepalive`) ;
+  nouvelle visite après 30 min cachée.
+- **Règle 1** : rien de ce qui touche à offrir, même en compteur (l'administrateur voit les « Pris par X » chez les autres : un total de prises par personne laisserait
+  deviner par soustraction ce qui est pris sur SA liste). `USG_DENY` (page) en double avec `noel_usage_deny` (base, refuse aussi) ; sur la liste d'un autre, dans
+  « J'offre », dans les cartes, les feuilles et le merci : seuls les boutons de `USG_SAFE`. Nouveau bouton ou fonction qui touche à offrir : vérifier qu'il tombe sous `USG_DENY`.
+- Base : table fermée `noel_usage` (non journalisée, pas une donnée de liste, effacée après 1 an par `noel_usage_send`), `noel_usage_send(p_token, p_sess, p_events)`
+  (100 par lot, 1 500 par heure et par compte, noms sans nombre de 2 chiffres, appareil : clés fixes), `noel_usage_stats(p_token, p_days)` (administrateur seul).
+  Essai : `supabase/tests/usage.sql` (passé sur PGlite ; échoue sans la migration). `design/essai/serve.mjs` : `GET /_usage` montre les lots reçus.
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans

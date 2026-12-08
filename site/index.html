@@ -1237,6 +1237,19 @@
   .mstatus.on i{background:#5ff5a0; box-shadow:0 0 10px #5ff5a0; animation:dvpulse2 2s ease-in-out infinite}
   @keyframes dvpulse2{50%{opacity:.4}}
   .mgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:14px 0}
+  /* Usage du site (#createur/usage) */
+  .usgdays{margin:12px 0; display:grid !important; grid-template-columns:repeat(4,1fr)} .usgdays button{padding-left:4px; padding-right:4px; font-size:var(--t-s); white-space:nowrap}
+  .urow{display:flex; align-items:center; gap:10px; margin:6px 0; font-size:var(--t-s)}
+  .ulbl{flex:0 0 42%; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .ubar{flex:1; height:10px; border-radius:6px; background:var(--soft); overflow:hidden}
+  .ubar b{display:block; height:100%; border-radius:6px; background:var(--main)}
+  .unum{flex:0 0 auto; min-width:2.5em; text-align:right; font-weight:700}
+  .unum small{display:block; font-weight:400; color:var(--muted); font-size:var(--t-xs)}
+  .ucols{display:grid; grid-template-columns:repeat(var(--n),1fr); gap:3px; align-items:end; height:96px; margin:8px 0 18px}
+  .ucols i{display:flex; flex-direction:column; justify-content:flex-end; height:80px; position:relative}
+  .ucols b{display:block; min-height:2px; border-radius:4px 4px 0 0; background:var(--main)}
+  .ucols small{position:absolute; top:100%; left:50%; transform:translateX(-50%); font-size:11px; color:var(--muted); white-space:nowrap}
+  .uperson{padding:4px 4px 12px} .uperson h3{font-size:var(--t-s); margin:14px 0 4px}
   .mtile{display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:14px; border-radius:18px; background:var(--surface); border:1px solid var(--line); color:inherit; font:inherit; text-align:left}
   button.mtile{cursor:pointer}
   .mtile i{font-style:normal; font-size:1.3rem}
@@ -1830,6 +1843,8 @@ async function rpc(fn, args){
     return JSON.parse(copy);
   }
   offline = false;
+  // Usage : les fonctions appelées par un geste (pas les lectures), réussies (1) ou refusées (0) ; jamais ce qui touche à offrir (USG_DENY)
+  if(!USG_READS.has(fn)) usgPush("act", fn, d.error ? 0 : 1);
   if(d.error) throw Object.assign(new Error(MSG[d.error] || "Ça n'a pas marché. Réessaie dans un instant."), {code:d.error});
   if(cached) store.set(offKey(fn, args), JSON.stringify(d));
   return d;
@@ -2019,7 +2034,125 @@ let betaOn = store.get("beta") === "1", featsOn = jsonSet("feats");
    touche compte pour de vrai. Seulement dans cet onglet (sessionStorage « as »). */
 const AS_MODES = {simple:["👓", "Mode simple", "comme Mamie ou Papi"], famille:["👪", "La famille", "sans les nouveautés en test"], beta:["🧪", "Un bêta-testeur", "avec tout ce qui est en test"], plain:["🎨", "Sans les décorations", "les listes des autres sans leur style"]};
 let asMode = (() => { try{ const v = sessionStorage.getItem("as") || ""; return AS_MODES[v] ? v : ""; }catch(e){ return ""; } })();
-const feat = k => (asMode === "famille" ? false : asMode === "beta" ? true : betaOn) || featsOn.has(k);
+/* ---------- Usage du site (migration 2027-01-20-noel-usage ; lu par l'administrateur dans #createur/usage) ----------
+   Choix de Dorian : par prénom, gardé 1 an. Noté : la visite (appareil, téléphone ou ordinateur, icône de l'écran d'accueil ou navigateur),
+   chaque écran ouvert et le temps passé dessus (page visible seulement), les boutons touchés, les fonctions appelées, les nouveautés en test
+   affichées. Une liste ouverte est notée par son TYPE (« liste:moi », « liste:geree », « liste:autre ») : jamais QUI est regardé, jamais un
+   identifiant de cadeau ou de liste (usgRoute retire les chiffres).
+   Règle 1 : rien de ce qui touche à offrir (prendre, participer, « Je ne l'offre plus », acheté, payé, états, suivi, merci), même en compteur :
+   l'administrateur voit les « Pris par X » chez les autres et pourrait deviner le reste par soustraction. USG_DENY (en double avec
+   noel_usage_deny de la base) ; sur la liste d'un autre et dans « J'offre », seuls les boutons de USG_SAFE sont notés (pas ceux des cartes,
+   des feuilles ni du merci). Les nouveautés ne sont notées qu'au premier dessin d'un écran (pas après une action). */
+const USG_DENY = /(take|release|share|settle|paid|buyer|bought|ostate|offer|track|trk|thx|thank|multi|part|undo|port|claim|merci|recu|received)/;
+const USG_NAME = /^[a-z][a-z0-9:_/.-]{0,59}$/;
+// Lectures (et appels automatiques) : pas des gestes de la personne, on ne les note pas
+const USG_READS = new Set([...OFF_READ, "noel_here", "noel_news", "noel_features", "noel_tracks", "noel_ports", "noel_thanks", "noel_thanks_mine",
+  "noel_souvenirs", "noel_style_likes", "noel_birthday_wishes", "noel_reactions", "noel_comments", "noel_messages", "noel_idea_asks", "noel_wishlists",
+  "noel_private", "noel_trash", "noel_my_suggestions", "noel_suggestions", "noel_admin", "noel_admin_views", "noel_admin_stats", "noel_since",
+  "noel_since_done", "noel_seen", "noel_usage_send", "noel_usage_stats"]);
+const USG_SAFE = new Set(["go", "more", "here", "like", "rxv", "ask", "wish", "cm", "retry", "lien", "news", "since", "hg"]);
+const USG_SKIPKEYS = new Set(["autofocus", "id", "v", "t", "n", "k", "i"]);
+const usg = {q:[], sess:"", scr:"", at0:0, t0:0, cap:false, feats:new Set(), hidAt:0};
+// Écran sans identifiant : « liste/12 » → « liste:autre », « modifier/p4/12 » → « modifier », « ajout={…} » → « ajout »
+function usgRoute(r){
+  r = String(r || "").replace(/^#\/?/, "").split(/[=?&]/)[0];
+  const [p, a] = r.split("/");
+  if(!p) return "accueil";
+  if(["liste", "livre", "privee", "style", "merci"].includes(p)){
+    if(!a || !/^\d+$/.test(a)) return p + ":moi";
+    const id = +a;
+    return p + ":" + (!home ? "autre" : id === home.me.id ? "moi" : managed().some(m => m.id === id) ? "geree" : "autre");
+  }
+  const s = r.split("/").filter(x => x && !/\d/.test(x)).join("/").toLowerCase().slice(0, 60);
+  return USG_NAME.test(s) ? s : p.replace(/[^a-z]/g, "") || "autre";
+}
+function usgPush(k, v, n, t){
+  if(!token || pre || usg.q.length > 400) return;
+  if(k !== "visit" && (!USG_NAME.test(v || "") || /\d{2,}/.test(v))) return;
+  if((k === "tap" || k === "act") && USG_DENY.test(v)) return;
+  const e = {k, t:t || Date.now()}; if(v) e.v = v; if(n != null) e.n = n;
+  usg.q.push(e);
+  if(usg.q.length >= 60) usgFlush();
+}
+function usgDevice(){
+  const ua = navigator.userAgent, touch = matchMedia("(pointer:coarse)").matches || navigator.maxTouchPoints > 1;
+  const os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(ua) ? "android"
+    : /CrOS/.test(ua) ? "chromeos" : /Mac OS X/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : /Linux/.test(ua) ? "linux" : "autre";
+  const br = /SamsungBrowser/.test(ua) ? "samsung" : /Edg|EdgiOS/.test(ua) ? "edge" : /Firefox|FxiOS/.test(ua) ? "firefox" : /OPR\//.test(ua) ? "opera"
+    : /CriOS|Chrome/.test(ua) ? "chrome" : /Safari/.test(ua) ? "safari" : "autre";
+  const short = Math.min(screen.width, screen.height);
+  let notif = "none"; try{ if(typeof Notification !== "undefined") notif = Notification.permission; }catch(e){}
+  return {f:!touch ? "pc" : short >= 600 ? "tablette" : "tel", os, br, touch,
+    app:matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+    w:Math.round(innerWidth), h:Math.round(innerHeight), dark:document.documentElement.dataset.theme === "dark",
+    simple:!!simpleMode, beta:!!betaOn, notif, as:asMode || "", lang:(navigator.language || "").slice(0, 2).toLowerCase()};
+}
+function usgStart(){
+  if(usg.sess) usgFlush();
+  usg.sess = Array.from(crypto.getRandomValues(new Uint8Array(10)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+  usg.feats = new Set();
+  usg.q.push({k:"visit", t:Date.now(), i:usgDevice()});
+}
+// Ferme le temps passé sur l'écran en cours (secondes visibles)
+function usgClose(){
+  if(!usg.scr || !usg.at0) return;
+  const ms = usg.t0 ? Date.now() - usg.t0 : 0;
+  usgPush("screen", usg.scr, Math.min(86400, Math.round((usg.ms + ms) / 1000)), usg.at0);
+  usg.at0 = 0; usg.t0 = 0; usg.ms = 0;
+}
+// Appelée par render : vrai si l'écran a changé (premier dessin : les nouveautés affichées comptent)
+function usgScreen(name){
+  if(!token || pre || !home) return false;
+  if(!usg.sess) usgStart();
+  if(name === usg.scr && usg.at0) return false;
+  usgClose();
+  usg.scr = name; usg.at0 = Date.now(); usg.t0 = document.hidden ? 0 : Date.now(); usg.ms = 0;
+  return true;
+}
+function usgFeat(k){ if(usg.cap && !featsOn.has(k) && !usg.feats.has(k)){ usg.feats.add(k); usgPush("feat", k); } }
+function usgFlush(leaving){
+  if(!usg.q.length || !token || pre || !usg.sess) return;
+  const ev = usg.q.splice(0, 100), sess = usg.sess;
+  try{
+    fetch(location.origin + "/rest/v1/rpc/noel_usage_send", {method:"POST", keepalive:!!leaving,
+      headers:{apikey:SUPABASE_KEY, Authorization:`Bearer ${SUPABASE_KEY}`, "Content-Type":"application/json"},
+      body:JSON.stringify({p_token:token, p_sess:sess, p_events:ev})})
+      .then(r => { if(r.status >= 500) throw 0; })
+      .catch(() => { if(!leaving && sess === usg.sess && usg.q.length < 300) usg.q.unshift(...ev); });
+  }catch(e){}
+}
+// Nom d'un bouton touché : le premier data-… qui dit ce qu'il fait (data-go : l'écran visé, sans identifiant)
+function usgTapName(t){
+  const d = t.dataset;
+  if(d.go != null) return "go:" + usgRoute(d.go);
+  const k = Object.keys(d).find(x => !USG_SKIPKEYS.has(x));
+  if(k) return k.replace(/[A-Z]/g, c => "-" + c.toLowerCase());
+  if(t.matches("a[href^='http']")) return "lien";
+  if(t.matches("summary")) return "volet";
+  const f = t.closest("form"), fk = f && Object.keys(f.dataset).find(x => !USG_SKIPKEYS.has(x));
+  if(fk && t.matches("button:not([type=button])")) return "envoi:" + fk.replace(/[A-Z]/g, c => "-" + c.toLowerCase());
+  return "";
+}
+document.addEventListener("click", e => {
+  if(!token || pre || !usg.sess) return;
+  const t = e.target.closest && e.target.closest("button, a, summary, [role=button]"); if(!t) return;
+  const name = usgTapName(t); if(!name) return;
+  // Liste d'un autre, « J'offre » et les fenêtres par-dessus : seulement les gestes sans rapport avec offrir (règle 1)
+  const touchy = /^(liste:autre|offre)/.test(usg.scr) || t.closest(".gift, .mini, .offerblock, .donefold, .thx, .wn.sheet");
+  if(touchy && !USG_SAFE.has(name.split(":")[0])) return;
+  usgPush("tap", name);
+}, true);
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden){ usgClose(); usg.hidAt = Date.now(); usgFlush(true); return; }
+  if(!token || !usg.sess) return;
+  // Retour après plus de 30 minutes : nouvelle visite
+  if(usg.hidAt && Date.now() - usg.hidAt > 18e5) usgStart();
+  usg.hidAt = 0;
+  if(usg.scr){ usg.at0 = Date.now(); usg.t0 = Date.now(); usg.ms = 0; }
+});
+window.addEventListener("pagehide", () => { usgClose(); usgFlush(true); });
+setInterval(() => usgFlush(), 60000);
+const feat = k => { const on = (asMode === "famille" ? false : asMode === "beta" ? true : betaOn) || featsOn.has(k); if(on && usg.cap) usgFeat(k); return on; };
 // Réponse de noel_faces : à la première connexion sur l'appareil (store « vuf » = « * »), les nouveautés déjà dans « Quoi de neuf ? » sont « vues »
 function setFeats(beta, keys){
   betaOn = !!beta; store.set("beta", betaOn ? "1" : "");
@@ -5690,7 +5823,8 @@ function render(){
   trailOn = false;                          // listView le remet sur la liste du créateur
   if(asMode && !home.me.admin) setAs("");
   app.dataset.r = r.split("/")[0] || "accueil";   // mise en page de l'écran sur ordinateur (CSS main[data-r])
-  paint(offlineHtml() + asBar() + screen(r) + tabsHtml());
+  usg.cap = usgScreen(usgRoute(r));        // usage : écran ouvert ; les nouveautés en test ne comptent qu'à son premier dessin
+  try{ paint(offlineHtml() + asBar() + screen(r) + tabsHtml()); }finally{ usg.cap = false; }
   if(burstPending){ const k = burstPending; burstPending = false; playEffect(k); }
   scratchInit(app, openGate);
   if(feat("merci") && route().startsWith("merci")) thxAfterPaint();
@@ -5837,8 +5971,90 @@ function statsView(){
   <h2>Dernière activité</h2>
   <section class="card group">${people.slice().sort((a, b) => (b.at ? +new Date(b.at) : 0) - (a.at ? +new Date(a.at) : 0)).map(p =>
     `<div class="prow mrow">${avatar(p.id, p.name, "xs")}<span class="grow"><b>${vb(p.name)}</b>${p.active ? "" : `<small>Compte pas encore activé</small>`}</span><small class="ago${p.at && +new Date(p.at) >= wk ? " on" : ""}">${esc(agoFr(p.at))}</small></div>`).join("")}</section>
-  <p class="muted">Activité : listes ouvertes, connexions, idées ajoutées et « Depuis ta dernière visite ». C'est une estimation.</p>`
+  <p class="muted">Activité : listes ouvertes, connexions, idées ajoutées et « Depuis ta dernière visite ». C'est une estimation.</p>
+  <h2>Usage du site</h2><section class="card group"><button type="button" class="prow" data-go="createur/usage"><span class="grow"><b>📊 Usage</b><small>Heures, appareils, écrans, boutons, durée des visites, par personne</small></span>${CHEV}</button></section>`
   : `<p class="muted">${m.st && m.st.error ? "Les chiffres ne sont pas disponibles (la base n'est peut-être pas à jour)." : "Chargement…"}</p>`}`;
+}
+/* ---------- Usage du site (#createur/usage, administrateur ; migration 2027-01-20-noel-usage, noel_usage_stats) ----------
+   Heures, jours, appareils, écrans, boutons, fonctions, nouveautés en test, durée des visites, puis le détail par personne.
+   Rien sur ce qui est pris ou offert : la base ne le garde pas (règle 1). */
+let usage = {days:30, d:null, busy:false, err:""};
+const USG_LBL = {"accueil":"Accueil", "liste:moi":"Ma liste", "liste:geree":"Liste gérée", "liste:autre":"Liste d'un autre", "offre":"J'offre",
+  "ajouter":"Ajouter", "ajout":"Ajouter (favori)", "modifier":"Modifier un cadeau", "profil":"Profil", "profil/fiche":"Fiche de l'accueil", "code":"Changer de code",
+  "idee":"Suggestion", "aide":"Besoin d'aide", "merci:moi":"Mon merci", "merci:geree":"Merci (liste gérée)", "livre:moi":"Livre des cadeaux", "livre:geree":"Livre (liste gérée)",
+  "privee:moi":"Liste privée", "privee:geree":"Liste privée (gérée)", "style:moi":"Décorer", "style:geree":"Décorer (liste gérée)", "favori":"Favori", "ecran":"Écran d'accueil",
+  "famille":"Gérer la famille", "famille/ajouter":"Ajouter une personne", "famille/groupes":"Groupes", "gerer":"Espace administrateur", "beta":"Nouveautés en test",
+  "createur":"Sanctuaire", "createur/stats":"Salle des machines", "createur/usage":"Usage"};
+const USG_DEV = {tel:"📱 Téléphone", tablette:"📲 Tablette", pc:"💻 Ordinateur", icone:"🏠 Icône de l'écran d'accueil", navigateur:"🌐 Navigateur",
+  ios:"iPhone / iPad", android:"Android", mac:"Mac", windows:"Windows", linux:"Linux", chromeos:"Chromebook", sombre:"🌙 Sombre", clair:"☀️ Clair",
+  granted:"🔔 Notifications acceptées", denied:"🔕 Refusées", default:"Pas encore demandé", none:"Pas possibles ici"};
+const usgLbl = v => USG_LBL[v] || (v.startsWith("go:") ? "→ " + (USG_LBL[v.slice(3)] || v.slice(3)) : v.startsWith("noel_") ? v.slice(5).replace(/_/g, " ") : v);
+const durFr = s => { s = Math.round(s || 0); if(s < 60) return s ? "< 1 min" : "0"; const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; };
+function usageLoad(){
+  if(usage.busy) return;
+  usage.busy = true; usage.err = "";
+  api("noel_usage_stats", {p_days:usage.days}).then(d => { usage.d = d; }).catch(e => { usage.err = e.code === "denied" ? "Réservé à l'administrateur." : "Les chiffres ne sont pas disponibles (la base n'est peut-être pas à jour)."; })
+    .finally(() => { usage.busy = false; if(route() === "createur/usage") render(); });
+}
+app.addEventListener("click", e => { const b = e.target.closest("[data-usgdays]"); if(b){ usage.days = +b.dataset.usgdays; usage.d = null; render(); usageLoad(); } });
+// Barres : [libellé, nombre, petit texte]
+function usgBars(rows, max){
+  max = max || Math.max(1, ...rows.map(r => r[1]));
+  return rows.map(([l, n, sub]) => `<div class="urow"><span class="ulbl">${esc(l)}</span><i class="ubar"><b style="width:${Math.max(2, Math.round(n / max * 100))}%"></b></i><span class="unum">${n}${sub ? `<small>${esc(sub)}</small>` : ""}</span></div>`).join("");
+}
+const usgCols = (vals, lbls) => { const max = Math.max(1, ...vals); return `<div class="ucols" style="--n:${vals.length}">${vals.map((v, i) => `<i title="${esc(lbls[i])} : ${v}"><b style="height:${Math.round(v / max * 100)}%"></b><small>${esc(lbls[i])}</small></i>`).join("")}</div>`; };
+const HOURS_LBL = Array.from({length:24}, (_, h) => h % 3 ? "" : h + "h"), DOW_LBL = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
+const usgDevRows = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => [USG_DEV[k] || k, n]);
+function usageView(){
+  if(!usage.d && !usage.busy && !usage.err) setTimeout(usageLoad);
+  const d = usage.d, pick = `<div class="seg usgdays" role="group" aria-label="Période">${[[7, "7 jours"], [30, "30 jours"], [90, "3 mois"], [365, "1 an"]].map(([n, l]) =>
+    `<button type="button" data-usgdays="${n}" aria-pressed="${usage.days === n}"${usage.days === n ? ' class="on"' : ""}>${l}</button>`).join("")}</div>`;
+  const head = `${backBtn("createur/stats", "Salle des machines")}
+  <section class="mhero"><div class="dvstars" aria-hidden="true"></div><h1>📊 Usage du site</h1><p>Comment la famille se sert du site. Rien sur ce qui est pris ou offert : surprise gardée.</p></section>${pick}`;
+  if(!d) return head + (usage.err ? `<p class="errbox" role="alert">⚠️ ${esc(usage.err)}</p>` : `<p class="muted">Chargement…</p>`);
+  const ppl = d.people || [], read = (o, k) => (o && o[k]) || 0;
+  const vis = Math.max(1, d.visits);
+  // Jamais touché : écrans connus jamais ouverts, fonctions de la page jamais appelées, nouveautés en test jamais montrées
+  const seenS = new Set((d.screens || []).map(x => x.v)), seenA = new Set((d.acts || []).map(x => x.v)), seenF = new Set((d.feats || []).map(x => x.v));
+  const allActs = [...new Set([...document.scripts].map(s => s.text).join("").match(/api\("noel_[a-z_]+"/g) || [])].map(x => x.slice(5, -1))
+    .filter(f => !USG_READS.has(f) && !USG_DENY.test(f) && !f.startsWith("noel_admin") && !f.startsWith("noel_usage"));
+  const rel = (betaAdm && betaAdm.released) || null;
+  const never = [
+    ["Écrans jamais ouverts", Object.keys(USG_LBL).filter(k => !seenS.has(k)).map(k => USG_LBL[k])],
+    ["Fonctions jamais utilisées", allActs.filter(f => !seenA.has(f)).map(usgLbl)],
+    ["Nouveautés en test jamais montrées", rel ? FEATURES.filter(f => !rel[f.k] && !seenF.has(f.k)).map(f => f.e + " " + f.k) : []]].filter(x => x[1].length);
+  const fLbl = k => { const f = FEATURES.find(x => x.k === k); return f ? `${f.e} ${k}` : k; };
+  const person = p => {
+    const k = "usg" + p.id, avg = p.visits ? p.sec / p.visits : 0;
+    return `<details class="fold" data-k="${k}"${opened.has(k) ? " open" : ""}><summary>${avatar(p.id, p.name, "xs")}<span class="grow"><b>${vb(p.name)}${p.me ? " (toi)" : ""}</b><small>${p.visits} visites · ${p.days} jours · ${durFr(p.sec)} · ${esc(agoFr(p.last))}</small></span></summary>
+      <div class="uperson">
+        <p class="muted">${durFr(avg)} par visite en moyenne${p.simple ? " · 👓 mode simple" : ""}</p>
+        <p>${(p.devices || []).map(x => `<span class="stpill">${esc(USG_DEV[x.f] || x.f || "?")} · ${esc(USG_DEV[x.os] || x.os || "?")} · ${esc(x.br || "?")} · ${x.app ? "🏠 icône" : "🌐 navigateur"} <b>${x.n}</b></span>`).join(" ")}</p>
+        <h3>Heures de visite</h3>${usgCols(p.hours || [], HOURS_LBL)}
+        ${(p.screens || []).length ? `<h3>Écrans</h3>${usgBars(p.screens.slice(0, 10).map(x => [usgLbl(x.v), x.n, durFr(x.sec)]))}` : ""}
+        ${(p.taps || []).length ? `<h3>Boutons</h3>${usgBars(p.taps.slice(0, 10).map(x => [usgLbl(x.v), x.n]))}` : ""}
+        ${(p.acts || []).length ? `<h3>Fonctions</h3>${usgBars(p.acts.slice(0, 10).map(x => [usgLbl(x.v), x.n]))}` : ""}
+        ${(p.feats || []).length ? `<h3>Nouveautés en test vues</h3><p>${p.feats.map(f => `<span class="stpill">${esc(fLbl(f))}</span>`).join(" ")}</p>` : ""}
+      </div></details>`;
+  };
+  return `${head}
+  <div class="mgrid">
+    <div class="mtile"><i aria-hidden="true">👥</i><b>${d.people_n}</b><span>personnes venues</span></div>
+    <div class="mtile"><i aria-hidden="true">🚪</i><b>${d.visits}</b><span>visites</span><small>${(d.visits / Math.max(1, d.people_n)).toFixed(1).replace(".", ",")} par personne</small></div>
+    <div class="mtile"><i aria-hidden="true">⏱️</i><b>${durFr(d.sec / vis)}</b><span>par visite</span><small>${durFr(d.sec)} en tout</small></div>
+    <div class="mtile"><i aria-hidden="true">📅</i><b>${esc(d.first ? new Date(d.first).toLocaleDateString("fr-FR", {day:"numeric", month:"short"}) : "–")}</b><span>début de la récolte</span><small>${d.events} événements</small></div>
+  </div>
+  ${!d.visits ? `<p class="muted">Rien encore sur cette période : la récolte commence à la mise en ligne.</p>` : `
+  <h2>Quand</h2><section class="card"><h3>Heure de la journée</h3>${usgCols(d.hours, HOURS_LBL)}<h3>Jour de la semaine</h3>${usgCols(d.dows, DOW_LBL)}
+    ${(d.daily || []).length > 1 ? `<h3>Jour après jour</h3>${usgCols(d.daily.map(x => x.visits), d.daily.map((x, i, a) => i === 0 || i === a.length - 1 ? new Date(x.d).toLocaleDateString("fr-FR", {day:"numeric", month:"short"}) : ""))}` : ""}</section>
+  <h2>Sur quoi</h2><section class="card">${usgBars(usgDevRows(d.devices.f))}<hr>${usgBars(usgDevRows(d.devices.app))}<hr>${usgBars(usgDevRows(d.devices.os))}<hr>${usgBars(usgDevRows(d.devices.br))}<hr>${usgBars(usgDevRows(d.devices.dark))}<hr>${usgBars(usgDevRows(d.devices.notif))}<p class="muted">Compté par visite.</p></section>
+  <h2>Écrans</h2><section class="card">${usgBars((d.screens || []).map(x => [usgLbl(x.v), x.n, `${x.p} pers. · ${durFr(x.sec)}`]))}<p class="muted">Ouvertures (un retour sur le site compte de nouveau) et temps passé, page visible seulement.</p></section>
+  <h2>Boutons</h2><section class="card">${usgBars((d.taps || []).slice(0, 40).map(x => [usgLbl(x.v), x.n, `${x.p} pers.`]))}<p class="muted">Sur la liste d'un autre et dans « J'offre », seuls les boutons sans rapport avec offrir sont notés.</p></section>
+  <h2>Fonctions</h2><section class="card">${usgBars((d.acts || []).map(x => [usgLbl(x.v), x.n, `${x.p} pers.${x.err ? ` · ${x.err} refusées` : ""}`]))}</section>
+  ${(d.feats || []).length ? `<h2>Nouveautés en test vues</h2><section class="card">${usgBars(d.feats.map(x => [fLbl(x.v), x.p, (x.who || []).join(", ")]))}</section>` : ""}
+  ${never.length ? `<h2>Jamais touché</h2><section class="card">${never.map(([t, l]) => `<h3>${t} · ${l.length}</h3><p class="muted">${l.map(esc).join(" · ")}</p>`).join("")}</section>` : ""}
+  <h2>Par personne</h2><section class="card group">${ppl.map(person).join("")}</section>`}
+  <p class="muted">Gardé 1 an. Jamais noté : ce qui est pris, offert ou acheté, ni quelle liste est regardée.</p>`;
 }
 function screen(r){
   if(r.startsWith("liste/") && list) return tri && tri.id === list.member.id ? triView() : listView();
@@ -5858,6 +6074,7 @@ function screen(r){
   if(r === "beta" && home.me.admin) return betaView();
   if(r === "createur" && home.me.admin && feat("createur")) return createurView();
   if(r === "createur/stats" && home.me.admin) return statsView();
+  if(r === "createur/usage" && home.me.admin) return usageView();
   if(r === "favori") return favoriView();
   if(r === "ecran" && feat("ecran")) return ecranView();
   return homeView();
@@ -5902,7 +6119,7 @@ async function load(){
   const l = !wantList ? null : guess === who ? l0 : await getList(who);
   const isList = page === "liste" && l;
   const stats = page === "createur" && a1 === "stats" && h.me.admin;
-  const bfP = (page === "beta" || stats) && h.me.admin ? api("noel_features").catch(()=>null) : null;
+  const bfP = (page === "beta" || stats || (page === "createur" && a1 === "usage")) && h.me.admin ? api("noel_features").catch(()=>null) : null;
   // Messages aux bêta-testeurs : sur les écrans de consultation (et le sanctuaire pour l'administrateur)
   const tester = f && typeof f.beta === "boolean" ? f.beta : betaOn;
   const wantMsgs = (tester && (!r || ["liste", "offre", "profil"].includes(page))) || (page === "createur" && h.me.admin);
