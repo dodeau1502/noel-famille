@@ -873,17 +873,29 @@
   .privacts{flex-direction:row !important; flex-wrap:wrap}
   .privacts .btn{flex:1 1 auto; width:auto}
   .privacts p{flex:1 1 100%}
-  /* Brouillon de la liste privée (clé bêta « brouillon ») */
-  .pnote{display:flex; flex-direction:column; gap:8px}
-  .pnote .pnhead{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
-  .pnote .pnhead small{color:var(--muted); font-size:var(--t-xs, 13px); white-space:nowrap}
-  .pnote textarea{width:100%; min-height:8.5em; max-height:60vh; resize:vertical; field-sizing:content; line-height:1.45; font:inherit}
-  .pnlines{display:flex; flex-direction:column; gap:6px}
-  .pnlines > p{margin:4px 0 0}
-  .pnote .pnsmall{font-size:13px; margin:0}
-  .pnline{display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:6px 12px; border-radius:var(--r-m, 12px); border:1.5px dashed var(--line); background:transparent; color:var(--ink); text-align:left; font:inherit; cursor:pointer}
-  .pnline span:last-child{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .pnline b{color:var(--main); flex:none; font-size:13px}
+  /* Liste privée : en-tête comme « Ma liste », cartes à deux boutons, brouillon (clé bêta « brouillon ») */
+  .privhead{margin:6px 0 2px}
+  .privhead h1{margin:0}
+  .privacts .btn{flex:1 1 auto !important; white-space:nowrap}
+  .privacts .btn.ghost{flex:0 1 auto !important}
+  .privacts .pmask{margin:0; font-weight:600}
+  .privacts.pmulti .btn{flex:1 1 40% !important}
+  .privacts.pmulti .btn.ghost{flex:1 1 100% !important}
+  .pnote{display:flex; flex-direction:column; gap:10px}
+  .pnote .pnhead{display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:28px}
+  .pnote h2.sec{margin:0}
+  .pnote .pnhead small{color:var(--muted); font-size:.85rem; white-space:nowrap}
+  .pnote textarea{width:100%; min-height:6.6em; max-height:45vh; resize:vertical; field-sizing:content; line-height:1.5; font:inherit; font-size:1rem; padding:12px 14px;
+}
+  .pnfold{border-top:1px solid var(--line); padding-top:4px}
+  .pnfold > summary{display:flex; align-items:center; min-height:48px; cursor:pointer}
+  .pnfold > summary b{color:var(--main)}
+  .pnlines{display:flex; flex-direction:column; gap:6px; padding:2px 0 4px}
+  .pnline{display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:6px 12px; border-radius:var(--r-m, 12px); border:1px solid var(--line); background:var(--surface); color:var(--ink); text-align:left; font:inherit; cursor:pointer}
+  .pnline:hover{border-color:var(--main)}
+  .pnline > span:first-child{flex:none; display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:color-mix(in srgb, var(--main) 14%, transparent); color:var(--main)}
+  .pnline > span:first-child svg{width:16px; height:16px}
+  .pnline > span:last-child{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .listbar svg{width:20px; height:20px}
   .listbar .btn{width:auto}
   .listbar .btn:first-child{flex:1}
@@ -1418,25 +1430,26 @@
     main[data-r="accueil"] .helplink{text-align:left}
 
     /* Une liste : grille de cartes sur toute la largeur ; en-tête de « Ma liste » sur une ligne */
-    main[data-r="liste"]{max-width:var(--pcw); flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:12px}
-    main[data-r="liste"] > *{flex:1 1 100%; min-width:0}
-    main[data-r="liste"]::before,main[data-r="liste"]::after{flex:1 1 100%}
-    main[data-r="liste"] > .back{flex:0 0 auto}
-    main[data-r="liste"] > .who{flex:0 1 380px}
-    main[data-r="liste"] > .listbar{flex:0 0 auto}
-    main[data-r="liste"] > .listbar .btn.more{flex:none; padding:0}
-    main[data-r="liste"] > .forbox{max-width:760px; margin-left:auto; margin-right:auto}
-    main[data-r="liste"] > .listbar .btn:first-child{flex:none; padding:0 22px}
-    main[data-r="liste"] > .minibar{flex:0 1 auto; margin-left:auto; flex-wrap:nowrap}
-    main[data-r="liste"] > .minibar .btn{flex:none; min-height:44px}
-    main[data-r="liste"] > .bravo,main[data-r="liste"] > .gestlink,main[data-r="liste"] > .btn.ghost{flex:0 1 auto; align-self:center; margin:0 auto}
-    main[data-r="liste"] > details.card,main[data-r="liste"] > .hint,main[data-r="liste"] > .listsum{max-width:760px; margin-left:auto; margin-right:auto}
-    main[data-r="liste"] > .tribar{max-width:760px}
+    main:is([data-r="liste"],[data-r="privee"]){max-width:var(--pcw); flex-direction:row; flex-wrap:wrap; align-items:center; column-gap:12px}
+    main:is([data-r="liste"],[data-r="privee"]) > *{flex:1 1 100%; min-width:0}
+    main:is([data-r="liste"],[data-r="privee"])::before,main:is([data-r="liste"],[data-r="privee"])::after{flex:1 1 100%}
+    main:is([data-r="liste"],[data-r="privee"]) > .back{flex:0 0 auto}
+    main:is([data-r="liste"],[data-r="privee"]) > .who{flex:0 1 380px}
+    main:is([data-r="liste"],[data-r="privee"]) > .listbar{flex:0 0 auto}
+    main:is([data-r="liste"],[data-r="privee"]) > .listbar .btn.more{flex:none; padding:0}
+    main:is([data-r="liste"],[data-r="privee"]) > .forbox{max-width:760px; margin-left:auto; margin-right:auto}
+    main:is([data-r="liste"],[data-r="privee"]) > .listbar .btn:first-child{flex:none; padding:0 22px}
+    main:is([data-r="liste"],[data-r="privee"]) > .minibar{flex:0 1 auto; margin-left:auto; flex-wrap:nowrap}
+    main:is([data-r="liste"],[data-r="privee"]) > .minibar .btn{flex:none; min-height:44px}
+    main:is([data-r="liste"],[data-r="privee"]) > .bravo,main:is([data-r="liste"],[data-r="privee"]) > .gestlink,main:is([data-r="liste"],[data-r="privee"]) > .btn.ghost{flex:0 1 auto; align-self:center; margin:0 auto}
+    main:is([data-r="liste"],[data-r="privee"]) > details.card,main:is([data-r="liste"],[data-r="privee"]) > .hint,main:is([data-r="liste"],[data-r="privee"]) > .listsum{max-width:760px; margin-left:auto; margin-right:auto}
+    main:is([data-r="liste"],[data-r="privee"]) > .tribar{max-width:760px}
     main[data-r="privee"]{max-width:var(--pcw)}
-    main[data-r="liste"] > .ltabs{flex:1 1 100%}
-    main[data-r="privee"] > .ltabs,main[data-r="privee"] > .who,main[data-r="privee"] > .listbar{width:100%; max-width:420px}
-    main[data-r="liste"] > .askbox{flex:1 1 100%}
-    main[data-r="liste"] > .rx{flex:1 1 100%; max-width:520px; margin-left:auto; margin-right:auto}
+    main:is([data-r="liste"],[data-r="privee"]) > .ltabs{flex:1 1 100%}
+    main[data-r="privee"] > .pnote{max-width:760px}
+    main[data-r="privee"] > .emptyl{max-width:760px; margin-left:auto; margin-right:auto}
+    main:is([data-r="liste"],[data-r="privee"]) > .askbox{flex:1 1 100%}
+    main:is([data-r="liste"],[data-r="privee"]) > .rx{flex:1 1 100%; max-width:520px; margin-left:auto; margin-right:auto}
     main[data-r="accueil"] > .askbar{max-width:720px}
     .gifts{grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px}
     .pal.styled:not(.fixe){padding:22px}
@@ -3982,11 +3995,11 @@ function privCard(g, mine){
       <div class="txt">${g.top ? `<span class="star">♥ Très envie</span>` : ""}<h3>${esc(g.title)}</h3>
       ${chips.length ? `<ul class="chips">${chips.map(c => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
       ${g.price > 0 || url || g.store ? `<p class="meta">${g.price > 0 ? `<span class="price">${eur(g.price)}</span>` : ""}${url ? `<small><a class="storelink" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${g.store ? esc(g.store) : "Voir le produit"} ↗</a></small>` : g.store ? `<small>${esc(g.store)}</small>` : ""}</p>` : ""}</div></div>
-    <div class="acts privacts">${asking
-      ? `<p>La famille la verra. La mettre sur ${listsOf(list.member.id).length ? "quelle liste" : (mine ? "ta" : "sa") + " liste"} ?</p>${listsOf(list.member.id).length
+    <div class="acts privacts${asking && listsOf(list.member.id).length ? " pmulti" : ""}">${asking
+      ? `<p class="pmask">👀 La famille la verra. La mettre sur ${listsOf(list.member.id).length ? "quelle liste" : (mine ? "ta" : "sa") + " liste"} ?</p>${listsOf(list.member.id).length
           ? [[0, "🎁 Principale"], ...listsOf(list.member.id).map(w => [w.id, KINDS[w.kind][0] + " " + esc(w.title)])].map(([v, t]) => `<button type="button" class="btn small" data-pmove="${g.id}:${v}">${t}</button>`).join("")
           : `<button type="button" class="btn small" data-pmove="${g.id}:0">Oui</button>`}<button type="button" class="btn ghost small" data-confirm="">Non</button>`
-      : `<button type="button" class="btn small" data-confirm="pm${g.id}">🎁 Mettre sur ${mine ? "ma" : "sa"} liste</button><button type="button" class="btn ghost small" data-go="modifier/p${g.id}/${list.member.id}">✏️ Modifier</button>${url ? `<a class="btn ghost small" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Voir le produit ↗</a>` : ""}`}</div></li>`;
+      : `<button type="button" class="btn small" data-confirm="pm${g.id}" aria-label="${esc("Mettre sur " + (mine ? "ma" : "sa") + " liste : " + String(g.title).slice(0, 80))}">🎁 Mettre sur ${mine ? "ma" : "sa"} liste</button><button type="button" class="btn ghost small" data-go="modifier/p${g.id}/${list.member.id}" aria-label="${esc("Modifier : " + String(g.title).slice(0, 80))}">✏️ Modifier</button>`}</div></li>`;
 }
 /* ---------- Brouillon de la liste privée (clé bêta « brouillon », migration 2027-01-21-noel-brouillon, 8 décembre 2026, demande de Dorian) ----------
    En haut de la liste privée : un texte libre pour noter ses idées en vrac, sans formulaire. Enregistré tout seul 1,2 s après la dernière frappe
@@ -3997,13 +4010,16 @@ let pnote = null, noteSeed = "";   // {owner, text, saved, dirty, sending, err, 
 const PN_WAIT = 1200, PN_MAX = 5000;
 const pnLinesOf = t => String(t || "").split(/\n/).map(x => x.replace(/^\s*(?:[-•*·▪◦]|\d+[.)])\s+/, "").replace(/\s+/g, " ").trim()).filter(x => x.length > 1).slice(0, 40);
 const pnLabel = () => !pnote ? "" : pnote.err ? "⚠️ " + pnote.err : pnote.dirty || pnote.sending ? "Enregistrement…" : pnote.saved ? "✓ Enregistré" : "";
-const pnLinesHtml = () => { const L = pnLinesOf(pnote && pnote.text); return L.length ? `<p class="muted pnsmall">Toucher une ligne pour en faire une idée :</p>${L.map((x, i) => `<button type="button" class="pnline" data-pnidea="${i}" aria-label="En faire une idée : ${esc(x)}"><b aria-hidden="true">➕</b><span>${esc(x)}</span></button>`).join("")}` : ""; };
+const pnLinesHtml = () => {
+  const L = pnLinesOf(pnote && pnote.text); if(!L.length) return "";
+  return `<details class="fold pnfold" data-k="pnl"${opened.has("pnl") ? " open" : ""}><summary><span class="grow"><b>En faire une idée</b><small>${L.length > 1 ? L.length + " lignes" : "1 ligne"} : touche celle que tu veux</small></span></summary>
+    <div class="pnlines">${L.map((x, i) => `<button type="button" class="pnline" data-pnidea="${i}" aria-label="En faire une idée : ${esc(x)}"><span aria-hidden="true">${ICONS.plus}</span><span>${esc(x)}</span></button>`).join("")}</div></details>`;
+};
 function pnHtml(id, mine){
   if(!feat("brouillon") || !pnote || pnote.owner !== id) return "";
-  return `<section class="card pnote" aria-labelledby="pn-t"><div class="pnhead"><label id="pn-t" for="pnote"><b>📝 Brouillon</b></label><small data-pnstate aria-live="polite">${esc(pnLabel())}</small></div>
-    <textarea id="pnote" data-pnote rows="6" maxlength="${PN_MAX}" placeholder="Note tes idées en vrac, une par ligne. C'est enregistré tout seul." aria-describedby="pn-h">${esc(pnote.text)}</textarea>
-    <p class="muted pnsmall" id="pn-h">🔒 ${mine ? "Rien que pour toi. Une idée par ligne." : "Une idée par ligne."}</p>
-    <div class="pnlines" data-pnlines>${pnLinesHtml()}</div></section>`;
+  return `<section class="card pnote" aria-labelledby="pn-t"><div class="pnhead"><h2 class="sec" id="pn-t">Brouillon</h2><small data-pnstate aria-live="polite">${esc(pnLabel())}</small></div>
+    <textarea id="pnote" data-pnote aria-labelledby="pn-t" rows="4" maxlength="${PN_MAX}" placeholder="${mine ? "Tes idées en vrac, une par ligne : c'est enregistré tout seul." : "Les idées en vrac, une par ligne : c'est enregistré tout seul."}">${esc(pnote.text)}</textarea>
+    <div data-pnlines>${pnLinesHtml()}</div></section>`;
 }
 function pnSync(lines){
   const st = app.querySelector("[data-pnstate]"); if(st) st.textContent = pnLabel();
@@ -4030,21 +4046,24 @@ app.addEventListener("input", e => {
   pnSync(true);
 });
 app.addEventListener("focusout", e => { if(e.target.matches && e.target.matches("[data-pnote]")) pnFlush(); });
+app.addEventListener("toggle", e => { const d = e.target; if(d.matches && d.matches("details.pnfold")) d.open ? opened.add("pnl") : opened.delete("pnl"); }, true);
 window.addEventListener("hashchange", () => pnFlush());
 document.addEventListener("visibilitychange", () => { if(document.hidden) pnFlush(); });
 window.addEventListener("pagehide", () => pnFlush());
 function privateView(){
-  const id = list.member.id, mine = list.mine, name = list.member.name;
-  const head = `${whoSwitch(id, i => `data-go="${privRoute(i)}"`, "Quelle liste ?")}${listTabs(id, "priv")}
-  <h1>${mine ? "Ma liste privée" : "Privé · " + esc(name)}</h1>
-  <p class="muted">🔒 ${mine ? "Personne d'autre ne la voit. Garde ici tes envies, tu choisiras plus tard." : "Invisible pour la famille : seuls ceux qui gèrent cette liste la voient."}</p>`;
-  if(!priv || priv.owner !== id) return head + `<p class="card">Je n'arrive pas à l'ouvrir. Vérifie ta connexion.</p><button type="button" class="btn" data-retry>Réessayer</button>`;
-  return `${head}
-  ${pnHtml(id, mine)}
+  const id = list.member.id, mine = list.mine, name = list.member.name, n = priv && priv.owner === id ? priv.ideas.length : 0;
+  const top = `${whoSwitch(id, i => `data-go="${privRoute(i)}"`, "Quelle liste ?")}${listTabs(id, "priv")}`;
+  const head = `<div class="head privhead">${avatar(id, name)}<div><h1>${mine ? "Ma liste privée" : "Privé · " + esc(name)}</h1>
+    <span class="muted">🔒 ${mine ? "Rien que pour toi" : "Seuls ceux qui gèrent sa liste la voient"}${n ? " · " + (n > 1 ? n + " idées" : "1 idée") : ""}</span></div></div>`;
+  if(!priv || priv.owner !== id) return `${top}${head}<p class="card emptyl"><span aria-hidden="true">📡</span><b>Je n'arrive pas à l'ouvrir</b><span class="muted">Vérifie ta connexion, puis réessaie.</span><button type="button" class="btn" data-retry>Réessayer</button></p>`;
+  return `${top}
   <div class="listbar"><button type="button" class="btn" data-go="${mine ? "ajouter" : "ajouter/" + id}">${ICONS.plus}Ajouter une idée privée</button></div>
   ${errHtml()}
-  ${priv.ideas.length ? `<ul class="gifts">${priv.ideas.map(g => privCard(g, mine)).join("")}</ul>` : `<p class="card">Rien pour l'instant. Un lien, un nom, une photo : note tout ce qui te passe par la tête.</p>`}
-  ${priv.trash.length ? `<details class="card" data-k="ptrash"${opened.has("ptrash") ? " open" : ""}><summary>🗑️ Corbeille (${priv.trash.length})</summary>
+  ${head}
+  ${pnHtml(id, mine)}
+  ${n ? `${pnote && feat("brouillon") ? `<h2 class="sec">Mes idées privées</h2>` : ""}<ul class="gifts">${priv.ideas.map(g => privCard(g, mine)).join("")}</ul>`
+    : `<p class="card emptyl"><span aria-hidden="true">💭</span><b>Pas encore d'idée privée</b><span class="muted">${mine ? "Note ici ce qui te fait envie : personne ne le verra. Quand tu es sûr, « Mettre sur ma liste »." : "Les idées notées ici restent cachées jusqu'à « Mettre sur sa liste »."}</span></p>`}
+  ${priv.trash.length ? `<details class="card fold" data-k="ptrash"${opened.has("ptrash") ? " open" : ""}><summary><span class="grow"><b>🗑️ Corbeille (${priv.trash.length})</b><small>Les idées privées retirées</small></span></summary>
     ${priv.trash.map(g => `<div class="line">${picture(g.image, "thumb")}<div><p><b>${esc(g.title)}</b></p><button type="button" class="btn ghost small" data-premove="${g.id}" data-v="0">Remettre</button></div></div>`).join("")}</details>` : ""}`;
 }
 /* ---------- Anciens stickers accrochés à l'affichage (3 décembre, choix de Dorian) ----------
@@ -5789,7 +5808,8 @@ function paint(html){
   musicSync();
   if(html === lastHtml) return;
   const at = location.hash;
-  if(at !== scrollAt){ scrollMem = {}; scrollAt = at; }
+  const newScreen = at !== scrollAt;
+  if(newScreen){ scrollMem = {}; scrollAt = at; }
   else for(const [k, el] of Object.entries(scrollsOf(app))) scrollMem[k] = [el.scrollLeft, el.scrollTop];
   lastHtml = html; app.innerHTML = html;
   app.querySelectorAll("input.pin").forEach(pinSync);
@@ -5798,6 +5818,12 @@ function paint(html){
   if(af && af.dataset.autofocus !== afKey){ afKey = af.dataset.autofocus; af.focus({preventScroll:true}); af.scrollIntoView({block:"center", behavior:"auto"}); }
   else if(!af) afKey = "";
   for(const [k, el] of Object.entries(scrollsOf(app))){ const m = scrollMem[k]; if(m){ el.scrollLeft = m[0]; el.scrollTop = m[1]; } }
+  // Nouvel écran : l'onglet de la liste ouverte (Principale, Anniversaire, Privée…) est toujours visible dans sa rangée qui défile
+  if(newScreen) app.querySelectorAll(".ltabs").forEach(r => {
+    const b = r.querySelector('[aria-pressed="true"]'); if(!b) return;
+    const R = r.getBoundingClientRect(), B = b.getBoundingClientRect();
+    if(B.right > R.right || B.left < R.left) r.scrollLeft += B.left - R.left - 8;
+  });
   syncBg();
   if(legWant) legRun();
 }
