@@ -15,7 +15,7 @@
 // Retour de Google : GET /functions/v1/noel-mail/google?code=…&state=… → redirige vers /?mail=ok#offre (ou mail=scope, cancel, err).
 import { gemini } from "../supabase/functions/noel-capture/index.ts";
 import { sendOne, VAPID_PUBLIC, parisHour, type Item } from "./push.ts";
-import { type Ctx, type Mail, type Parcel, GMAIL_Q, hexHash, imapHost, keyOk, looksRelevant, mailRequest, parseMail, seal, shortlist, unseal, validAddress } from "./mail-read.ts";
+import { type Ctx, type Mail, type Parcel, GMAIL_Q, bodyText, hexHash, imapHost, keyOk, looksRelevant, mailRequest, parseMail, seal, shortlist, unseal, validAddress } from "./mail-read.ts";
 import { Buffer } from "node:buffer";
 
 const KEY = Deno.env.get("MAIL_KEY") ?? "";
@@ -157,7 +157,7 @@ async function gmailMails(link: Due, since: Date): Promise<{ mails: Got[]; until
     const raw = await gmailFetch(`messages/${id}?format=raw`, tok.access_token);
     const bytes = Uint8Array.from(atob(String(raw.raw).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
     const p = await simpleParser(Buffer.from(bytes) as any);
-    out.push({ key, at, mail: { from: h("From"), subject: h("Subject"), date: new Date(at).toISOString(), text: String(p.text ?? "") } });
+    out.push({ key, at, mail: { from: h("From"), subject: h("Subject"), date: new Date(at).toISOString(), text: bodyText(p.text, p.html) } });
   }
   return { mails: out, until: new Date() };
 }
@@ -198,7 +198,7 @@ async function imapMails(link: Due, since: Date): Promise<{ mails: Got[]; until:
         if (!looksRelevant(k)) { out.push({ key: k.key, at: k.at, mail: { from: "", subject: "", date: "", text: "" } }); continue; }
         const msg = await c.fetchOne(String(k.uid), { source: true }, { uid: true });
         const p = await simpleParser((msg as any).source);
-        out.push({ key: k.key, at: k.at, mail: { from: k.from, subject: k.subject, date: new Date(k.at).toISOString(), text: String(p.text ?? "") } });
+        out.push({ key: k.key, at: k.at, mail: { from: k.from, subject: k.subject, date: new Date(k.at).toISOString(), text: bodyText(p.text, p.html) } });
       }
     } finally { lock.release(); }
     await c.logout();
@@ -222,7 +222,8 @@ export async function ingest(member: number, source: string, key: string, p: Par
   return r;
 }
 async function syncLink(link: Due): Promise<number> {
-  const since = link.readUntil ? new Date(Date.parse(link.readUntil) - 2 * 3600_000) : new Date(Date.now() - FIRST_DAYS * 864e5);
+  // Les 3 derniers jours sont relus (déjà lus : reconnus par leur empreinte) ; un e-mail pas compris est retenté une fois (noel_mail_skip)
+  const since = link.readUntil ? new Date(Date.parse(link.readUntil) - 72 * 3600_000) : new Date(Date.now() - FIRST_DAYS * 864e5);
   let read = 0, until: Date | null = null;
   try {
     const got = link.provider === "gmail" ? await gmailMails(link, since) : await imapMails(link, since);
@@ -238,6 +239,8 @@ async function syncLink(link: Due): Promise<number> {
       let p: Parcel | null = null;
       try { p = await readMail(g.mail, ctx); } catch (_) { until = new Date(g.at - 1000); break; }   // Gemini indisponible : on reprendra ici
       if (p) await ingest(link.member, link.provider, g.key, p);
+      // Pas compris (ou pas un colis) : noté, pour le relire une seule fois au passage suivant et plus ensuite
+      else await service("noel_mail_skip", { p_member: link.member, p_key: g.key }).catch(() => {});
     }
     await service("noel_mail_result", { p_id: link.id, p_ok: true, p_error: null, p_read_until: until?.toISOString() ?? null, p_revoked: false });
   } catch (e: any) {

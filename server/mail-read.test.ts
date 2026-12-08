@@ -1,6 +1,6 @@
 // deno test --allow-env --allow-read server/mail-read.test.ts
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { type Ctx, cleanText, imapHost, keyOk, looksOwn, looksRelevant, mailRequest, parseMail, seal, shortlist, unseal } from "./mail-read.ts";
+import { type Ctx, bodyText, cleanText, htmlText, imapHost, keyOk, looksOwn, looksRelevant, mailRequest, parseMail, seal, shortlist, unseal } from "./mail-read.ts";
 
 const KEY = btoa(String.fromCharCode(...new Uint8Array(32).map((_, i) => i * 7)));
 const ctx: Ctx = {
@@ -81,4 +81,30 @@ Deno.test("suggestion : une idée d'une liste reconnue", () => {
   const m = mail("Votre casque Sony WH-1000XM5 est prêt à retirer en magasin Fnac Lyon.", "Votre commande est prête");
   const p = parseMail(reply({ ...base, status: "ready", mode: "store", store: "Fnac", place: "Fnac Lyon", suggest: [21, 21, 500] }), m, ctx.offering, ctx.lists, ctx.own)!;
   assertEquals(p.suggest, [21]); assertEquals(p.mode, "store");
+});
+
+// 8 décembre : les e-mails Colissimo n'ont qu'une version HTML ; mailparser rendait un texte vide, Gemini ne voyait rien
+Deno.test("e-mail sans version texte : le HTML est lu", () => {
+  const html = `<html><head><style>.x{color:red}</style><title>t</title></head><body><table><tr><td>N° du colis</td><td><a href="https://t.notif.example/TrackActions/abc">9L37456768147</a></td></tr>
+    <tr><td>Votre colis <b>Rituals</b> est en transit.</td></tr><tr><td>Il sera livr&eacute;&#xFEFF; mardi 08 d&#233;cembre</td></tr>
+    <tr><td>Code&nbsp;: &#xFEFF;336127&#xFEFF;</td></tr></table><!-- pixel --></body></html>`;
+  const t = htmlText(html);
+  assert(t.includes("9L37456768147 [https://t.notif.example/TrackActions/abc]"), t);
+  assert(t.includes("livré") && t.includes("décembre") && t.includes("Rituals"), t);
+  assert(!t.includes("color:red") && !t.includes("pixel") && !t.includes("<"), t);
+  assertEquals(bodyText("", html), t);
+  assertEquals(bodyText("  \n ", html), t);
+  const long = "Votre commande est expédiée. ".repeat(5);
+  assertEquals(bodyText(long, html), long);
+  assertEquals(bodyText("", undefined), "");
+  const c = cleanText("| |\n\n| |\nN° du colis 9L37\u{FEFF}456768147\n| | |\nfin");
+  assertEquals(c, "N° du colis 9L37456768147\nfin");
+});
+
+Deno.test("lecture : numéro écrit « #9L37… » gardé, sans le #", () => {
+  const m = { from: "Rituals", subject: "Confirmation d'expédition", date: "2026-12-05T07:22:38Z", text: "Numéro de suivi : #9L37456768147\nCommande #20372791333" };
+  const p = parseMail(reply({ ...base, status: "shipped", order: "#20372791333", number: "#9L37456768147" }), m, ctx.offering, [], ctx.own)!;
+  assertEquals(p.number, "9L37456768147");
+  const q = parseMail(reply({ ...base, status: "shipped", code: "336127" }), { ...m, text: "Code : \u{FEFF}336127\u{FEFF}" }, ctx.offering, [], ctx.own)!;
+  assertEquals(q.code, "336127");
 });

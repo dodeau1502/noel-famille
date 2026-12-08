@@ -66,11 +66,34 @@ export const looksRelevant = (m: { from: string; subject: string }) => KEYS.test
 // Gmail : la même idée, côté Google (seuls les e-mails trouvés sont ouverts)
 export const GMAIL_Q = '{commande order colis livraison livré expédié expédition relais retrait retirer suivi tracking shipped delivered package parcel consigne "click and collect" "click & collect"} -category:social -category:forums';
 
+// Texte d'un e-mail qui n'a qu'une version HTML (Colissimo, beaucoup de transporteurs : sans elle, Gemini recevait un texte vide).
+// Simple et sans bibliothèque : blocs → lignes, liens → « texte [adresse] » (comme mailparser), entités décodées.
+const ENT: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", eacute: "é", egrave: "è", ecirc: "ê", agrave: "à", acirc: "â",
+  ccedil: "ç", ocirc: "ô", ucirc: "û", ugrave: "ù", icirc: "î", iuml: "ï", euml: "ë", Eacute: "É", rsquo: "’", lsquo: "‘", laquo: "«", raquo: "»", euro: "€", hellip: "…", ndash: "–", mdash: "—", deg: "°" };
+const fromCode = (e: string) => { const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : " "; };
+export function htmlText(html: string): string {
+  return String(html || "")
+    .replace(/<!--[\s\S]*?-->/g, " ")
+    .replace(/<(head|style|script|title)\b[\s\S]*?<\/\1\s*>/gi, " ")
+    .replace(/<a\b[^>]*?href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi, (_, u, t) => `${t} [${u}]`)
+    .replace(/<(br|\/p|\/div|\/tr|\/li|\/h[1-6]|\/table|hr)\b[^>]*>/gi, "\n")
+    .replace(/<\/t[dh]\s*>/gi, " ")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? fromCode(e) : ENT[e] ?? m);
+}
+// Le texte à lire : la version texte de l'e-mail, sinon (absente ou presque vide) sa version HTML
+export const bodyText = (text: unknown, html: unknown) => {
+  const t = String(text ?? "");
+  return t.replace(/\s+/g, "").length >= 80 || typeof html !== "string" || !html ? t : htmlText(html);
+};
+
 // Texte de l'e-mail : espaces réduits, liens gardés seulement s'ils servent au suivi (les autres coûtent cher et ne servent à rien)
 export function cleanText(t: string, max = 9000): string {
   return String(t || "")
     .replace(/\[(https?:\/\/[^\]\s]+)\]/g, (_, u) => (/track|suiv|colis|parcel|shipment|livraison|delivery|relais|retrait|commande|order|envoi/i.test(u) ? `[${u}]` : ""))
     .replace(/https?:\/\/\S{200,}/g, "")
+    .replace(/[\u200b-\u200d\ufeff\u034f]/g, "")
+    .replace(/^[\s|]*$/gm, "")
     .replace(/[ \t ]+/g, " ").replace(/\n\s*\n+/g, "\n").trim().slice(0, max);
 }
 
@@ -150,7 +173,7 @@ ${cleanText(m.text)}`;
 }
 
 const str = (v: unknown, n: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : "");
-const squash = (s: string) => s.replace(/[\s.-]/g, "").toUpperCase();
+const squash = (s: string) => s.replace(/[\s.#\u200b-\u200d\ufeff-]/g, "").toUpperCase();   // « #9L37… » : le « # » n'en fait pas partie
 function dateIn(v: unknown, from: Date, back: number, ahead: number): string {
   const s = str(v, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(Date.parse(s))) return "";

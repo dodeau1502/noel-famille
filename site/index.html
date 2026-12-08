@@ -3445,14 +3445,24 @@ const daysTo = d => Math.round((new Date(d + "T12:00:00") - new Date(new Date().
 const pOpen = p => !p.picked && p.status !== "cancelled" && !(p.status === "delivered" && !["relay", "locker", "store"].includes(p.mode));
 const pHow = p => p.mode === "relay" ? "en point relais" : p.mode === "locker" ? "en consigne" : p.mode === "store" ? "en magasin" : "à la maison";
 const pWhen = d => { const n = daysTo(d); return n === 0 ? "aujourd'hui" : n === 1 ? "demain" : n > 1 && n < 7 ? new Date(d + "T12:00:00").toLocaleDateString("fr-FR", {weekday:"long"}) : "le " + dayShort(d); };
-const pTrk = p => webUrl(p.url) || (p.number ? "https://t.17track.net/fr#nums=" + encodeURIComponent(p.number) : "");
+const pTrk = p => webUrl(p.url) || (p.number ? "https://t.17track.net/fr#nums=" + encodeURIComponent(p.number) : "") || (p.gift && tracks[p.gift] ? trkLink(tracks[p.gift]) : "");
+// Ce que l'on sait d'un colis, revu avec ce que la personne a dit elle-même (8 décembre, « ce colis je l'ai reçu il y a plusieurs jours ») :
+// « Livré » ou « Emballé » choisi à la main après le dernier e-mail = arrivé ; « en livraison » depuis plus d'un jour sans nouvel e-mail = livré
+// (Amazon n'envoie pas toujours le « Livré »).
+function pView(p){
+  const t = tracks[p.gift] || {}, at = p.at ? Date.parse(p.at) : 0;
+  const away = ["relay", "locker", "store"].includes(p.mode);   // à retirer : « récupéré » ; sinon « livré à la maison »
+  if(pOpen(p) && (t.state === "delivered" || t.state === "wrapped") && (!at || !t.stateAt || Date.parse(t.stateAt) >= at)) return {...p, status: away ? "picked" : "delivered", picked: away ? p.picked || t.stateAt || true : p.picked};
+  if(p.status === "out" && pOpen(p) && at && Date.now() - at > 36 * 3600e3) return {...p, status: "delivered"};
+  return p;
+}
 const pReady = p => p.status === "ready" && pOpen(p);
 const pRank = p => pReady(p) ? 0 : p.status === "problem" && pOpen(p) ? 1 : p.status === "out" && pOpen(p) ? 2 : ["shipped"].includes(p.status) && pOpen(p) ? 3 : p.status === "ordered" ? 4 : 5;
 const colisOn = () => feat("colis");
 // Le colis qui compte pour un cadeau (le plus urgent : à retirer, souci, livré aujourd'hui, en route…)
 function parcelOf(id){
   if(!colisOn()) return null;
-  return parcels.filter(p => p.gift === id && p.match !== "ignored" && p.status !== "cancelled").sort((a, b) => pRank(a) - pRank(b))[0] || null;
+  return parcels.filter(p => p.gift === id && p.match !== "ignored" && p.status !== "cancelled").map(pView).sort((a, b) => pRank(a) - pRank(b))[0] || null;
 }
 const pUntil = p => { if(!p.until) return ""; const n = daysTo(p.until); return n < 0 ? "⚠️ Date limite passée (" + dayShort(p.until) + ")" : n === 0 ? "⏰ À retirer aujourd'hui !" : n === 1 ? "⏰ À retirer avant demain soir" : "À retirer avant le " + dayShort(p.until); };
 // Petite pastille sur la ligne du cadeau (volet fermé)
@@ -3482,14 +3492,14 @@ function colisSort(){
   const twin = p => { const k = shop(p.store); if(!k) return null; const q = live.find(x => x.gift && x.id !== p.id && shop(x.store) === k); return q ? offerOf(q.gift) || null : null; };
   const ideas = p => { const sg = (p.suggest || []).map(g => ({id:g.id, title:g.title, for:g.for, mine:g.mine, image:g.mine ? (offerOf(g.id) || {}).image : null})), t = twin(p);
     if(t && !sg.some(g => g.id === t.id)) sg.unshift({id:t.id, title:t.title, for:t.ownerName, mine:true, image:t.image, same:true}); return sg; };
-  const toSort = live.filter(p => (p.match === "ask" || p.match === "none") && pOpen(p));
+  const toSort = live.filter(p => (p.match === "ask" || p.match === "none") && pOpen(pView(p)));
   return {guessed:toSort.filter(p => ideas(p).length), others:toSort.filter(p => !ideas(p).length), ideas};
 }
 // La boîte mail : une ligne dans le bilan (connecter, ou l'état) ; les formulaires s'ouvrent juste sous le bilan
 function colisLine(){
   if(!colisOn()) return "";
   const on = mailOn || {}, any = on.gmail || on.imap || on.paste;
-  const ready = parcels.filter(p => p.match !== "ignored" && p.gift && pReady(p)), {guessed, others} = colisSort();
+  const ready = parcels.filter(p => p.match !== "ignored" && p.gift).map(pView).filter(pReady), {guessed, others} = colisSort();
   let mail;
   if(!mailLinks.length) mail = any ? `<button type="button" class="oline" data-colis="form:start"><span class="cico" aria-hidden="true">📬</span><span class="grow"><b>Suivre mes colis tout seul</b><small>Relie ta boîte mail : le site range chaque colis sous son cadeau.</small></span><span class="ochev" aria-hidden="true">›</span></button>` : "";
   else { const bad = mailLinks.find(l => l.state !== "ok"), last = mailLinks.map(l => l.synced).filter(Boolean).sort().pop();
