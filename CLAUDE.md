@@ -491,7 +491,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 
 **7 décembre 2026 : migrations `2027-01-13-noel-port` et `2027-01-14-noel-cadenas` appliquées sur le dev et en production, page `2c6ceeb` en ligne** (frais de port, cadenas, effets sonores ; clés bêta à valider par Dorian).
 
-## Liste privée (7 décembre 2026, demande de Dorian ; migration `2027-01-16-noel-privee`, appliquée sur le dev le 7 décembre (page `9e42131`), PAS en production ; clé bêta `privee`, NEWS n° 25)
+## Liste privée (7 décembre 2026, demande de Dorian ; migration `2027-01-16-noel-privee`, appliquée sur le dev le 7 décembre (page `9e42131`), en production le 8 décembre ; clé bêta `privee`, NEWS n° 25)
 - En haut de « Ma liste » (et d'une liste gérée) : interrupteur « Ma liste / 🔒 Privée · N » (`listTabs`) ; écran `#privee`, `#privee/<id>` (`privateView`). Mode simple : seulement s'il y a déjà des idées privées.
 - Le formulaire habituel (lien, capture, photo) avec « Où la mettre ? » (`draft.priv`) ; ouvert depuis la liste privée, « En privé » est déjà choisi. Modification : `#modifier/p<idée>/<personne>`.
   Pas d'occasion, de section ni de décor tant que l'idée est privée.
@@ -499,7 +499,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Base : table fermée `noel_private_ideas`, À PART de `noel_gifts` (aucun écran, compteur ni notification existant ne peut la montrer), journalisée, jamais effacée (retirer = `removed_at`, corbeille).
   Accès : la personne ou qui gère sa liste, PAS l'administrateur. Essai : `supabase/tests/privee.sql` (passé sur PGlite ; échoue sans la migration). Migration AVANT la page.
 
-## Plusieurs listes (7 décembre 2026, demande de Dorian ; migration `2027-01-17-noel-listes`, appliquée sur le dev le 7 décembre (page `9e42131`), PAS en production ; clé bêta `listes`, NEWS n° 26)
+## Plusieurs listes (7 décembre 2026, demande de Dorian ; migration `2027-01-17-noel-listes`, appliquée sur le dev le 7 décembre (page `9e42131`), en production le 8 décembre ; clé bêta `listes`, NEWS n° 26)
 - Choix de Dorian : chacun crée ses listes (et celles d'un enfant qu'il gère) ; on les ouvre seulement (pas de fermeture / réouverture) ; elles REMPLACENT les occasions (`occOk` est faux avec la clé ;
   les idées d'une occasion restent sur la principale ; la carte « occasion » de la gestion disparaît quand `listes` est validée pour tous). Limite : « Chacun une seule liste » plus haut est dépassé.
 - La liste principale = les idées sans `list_id`. Onglets en haut (`listTabs` : Principale, les autres, 🔒 Privée, + Liste) ; adresse `#liste/<personne>/<liste>`. Genres (`KINDS`, EN DOUBLE avec la migration),
@@ -633,7 +633,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   d'« Enregistrer », « Il ira dans la corbeille ») ; `scroll-padding-bottom` quand `.savebtn` est collé en bas. États vides : `.emptyl`.
 - Volets (`details.fold`, `.prec`) : flèche dans une pastille. Boutons des cartes : `aria-label` avec le nom du cadeau (« Je l'offre : … »).
 
-## Refonte v4 (8 décembre 2026, choix de Dorian ; branche `refonte-v4`, SUR LE DEV SEULEMENT, page `c49f384`, à valider par Dorian avant la production ; sans clé bêta)
+## Refonte v4 (8 décembre 2026, choix de Dorian ; EN PRODUCTION depuis le 8 décembre, page `054436e`, avec les migrations `2027-01-16-noel-privee` et `2027-01-17-noel-listes` ; sans clé bêta)
 - Choix : couleurs « Auto » par défaut (un choix déjà fait est gardé) ; « Profil » garde son nom ; sur SA liste, toucher une carte n'ouvre jamais le magasin
   (« ✏️ Modifier » + « Voir le produit ↗ » à part, même texte que l'ancien lien pour ne pas déplacer les stickers) ; rien en production avant validation.
 - Lot 1 : une seule fenêtre à l'arrivée (message bêta > « Depuis » si j'offre > Quoi de neuf > nouveautés à tester : `arriveMaybe`) ; bloc « Pour toi » de l'accueil
