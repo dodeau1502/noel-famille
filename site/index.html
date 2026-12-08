@@ -1642,6 +1642,22 @@
   .ostate button{white-space:nowrap; padding:0 8px; font-size:var(--t-s)}
   .ostate button[aria-pressed="true"]::before{margin-right:3px}
   .opill.s1{background:color-mix(in srgb,var(--blue) 18%,var(--surface)); color:color-mix(in srgb,var(--blue) 85%,var(--ink))}
+  /* Ajouter / Modifier, refonte v4 : photo + nom + prix en tête, lien en pastille, « ★ très envie » bien visible, le reste replié */
+  .phrow.gtop{align-items:flex-start}
+  .phrow.gtop > .grow{display:flex; flex-direction:column; gap:10px; min-width:0}
+  .phrow.gtop > .img{width:96px; height:96px; margin-top:28px}
+  .phbtns{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+  .phbtns .btn{width:auto; padding:6px 8px; white-space:nowrap}
+  .urlpill{display:flex; align-items:center; flex-wrap:wrap; gap:4px; min-height:44px; padding:0 14px; border-radius:var(--r-s); background:var(--soft); overflow-wrap:anywhere}
+  .urlpill a{font-weight:700; color:var(--ink); text-decoration:none}
+  .urlpill .link{min-height:40px; padding:0 4px}
+  label.check.star{min-height:56px; padding:0 14px; border-radius:var(--r-m); border:1.5px solid var(--line); background:var(--surface); font-size:var(--t-m); font-weight:700}
+  label.check.star:has(input:checked){border-color:var(--gold); background:color-mix(in srgb,var(--gold) 14%,var(--surface))}
+  .capline{padding:6px}
+  .capline .capbtn{flex-direction:row; border:0; box-shadow:none; background:none; font-weight:400}
+  .capbtn .ico{font-size:1.6rem; flex:none}
+  .capbtn .grow{display:flex; flex-direction:column; gap:2px}
+  @media (min-width:900px){ .phrow.gtop > .img{width:140px; height:140px} }
 </style>
 </head>
 <body>
@@ -4110,20 +4126,22 @@ const optLbl = t => `<span>${t} <small class="opt">facultatif</small></span>`;
 function editView(){
   const back = backBtn(listBack(), draft.priv ? "Liste privée" : other() ? "Sa liste" : "Ma liste");
   const who = draft.id || draft.pid ? "" : whoSwitch(draft.owner || home.me.id, id => `data-who="${id}"`, "Sur quelle liste ?");
-  if(draft.step === 1) return `${back}<h1>${draft.priv ? "Nouvelle idée privée" : "Nouveau cadeau"}${other() ? " pour " + esc(other()) : ""}</h1>
+  if(draft.step === 1) return `${back}<h1>${draft.priv ? "Nouvelle idée privée" : "Ajouter une idée"}${other() ? " pour " + esc(other()) : ""}</h1>
     ${who}${draft.priv ? `<p class="muted">🔒 Elle ne sera pas sur ${other() ? "sa" : "ta"} liste : la famille ne la verra pas.</p>` : ""}
     <form class="card" data-form="start">
-      <label>${other() ? "Quelle est l'idée ?" : "Qu'est-ce qui te ferait plaisir ?"}<input type="text" name="q" required maxlength="2000" placeholder="Colle un lien, ou écris le nom" autocomplete="off" autofocus></label>
+      <label>${other() ? "Quelle est l'idée ?" : "Qu'est-ce qui te ferait plaisir ?"}<input type="text" name="q" required maxlength="2000" placeholder="Colle un lien, ou écris le nom" autocomplete="off" autofocus data-qpaste></label>
       <p class="muted">Astuce : sur le site du magasin, copie l'adresse du produit puis colle-la ici.${PHONE ? "" : ` Encore plus simple : <button type="button" class="link" data-go="favori">le favori « Ma liste de Noël »</button>.`}</p>
       <p class="trap" data-trap role="status" hidden></p>
       ${errHtml()}<button class="btn">${busy ? "Je regarde le lien…" : "Continuer"}</button>
       <div data-progress="link"></div>
     </form>
-    ${captureOn ? `<section class="card"><p><b>Ou avec une capture d'écran</b> du produit (page du magasin, appli, publication) : je lis le nom, le prix, la couleur, la taille, et je cherche le lien.</p>
-      ${reading ? `<div data-progress="capture"></div>` : `<label class="btn ghost">📷 Choisir une capture d'écran<input type="file" accept="image/*" data-capture hidden></label>`}</section>` : ""}`;
+    ${captureOn ? `<section class="card capline">${reading ? `<div data-progress="capture"></div>`
+      : `<label class="navrow capbtn"><input type="file" accept="image/*" data-capture hidden><span class="ico" aria-hidden="true">📷</span><span class="grow"><b>Avec une capture d'écran</b><small>Je lis le nom, le prix, la taille et je cherche le lien.</small></span><i aria-hidden="true">›</i></label>`}</section>` : ""}`;
   const d = draft;
   const field = (name, label, max, ph, extra = "") => `<label>${label}<input type="text" name="${name}" maxlength="${max}" placeholder="${ph}" value="${esc(d[name])}"${extra}></label>`;
-  return `${back}<h1>${d.pid ? "Idée privée" : d.id ? "Modifier ce cadeau" : d.priv ? "Nouvelle idée privée" : "Nouveau cadeau"}${other() ? " · " + esc(other()) : ""}</h1>
+  const host = (u => { try{ return /^https?:/i.test(u) ? new URL(u).hostname.replace(/^www\./, "") : ""; }catch(e){ return ""; } })(String(d.url || "").trim());
+  const more = opened.has("prec") || d.size || d.color || d.note || d.port || d.multi || d.used;
+  return `${back}<h1>${d.pid ? "Idée privée" : d.id ? "Modifier ce cadeau" : d.priv ? "Nouvelle idée privée" : "Vérifie ton idée"}${other() ? " · " + esc(other()) : ""}</h1>
     ${who}
     ${d.id && list && (list.mine || list.manage) ? (confirming === "recu"
         ? `<div class="card state"><p>${other() ? esc(other()) + " l'a" : "Tu l'as"} déjà reçu ? Il quittera la liste et passera dans « Déjà reçus ».</p><div class="row"><button type="button" class="btn small" data-recu="${d.id}">Oui, déjà reçu</button><button type="button" class="btn ghost small" data-confirm="">Non</button></div></div>`
@@ -4132,34 +4150,37 @@ function editView(){
       <p class="muted" data-hint${d.hint ? "" : " hidden"}>${esc(d.hint)}</p>
       <div data-progress="link"></div>
       ${whereHtml(d)}
-      <div class="phrow">${picture(d.image)}<div class="grow"><p class="muted">${imgUrl(d.image) ? "Autre photo :" : "Ajoute une photo :"}</p>
-        <div class="row">
+      <div class="phrow gtop">${picture(d.image)}<div class="grow">
+        ${field("title", "Nom", 120, "Ex. : pull en laine", " required")}
+        ${field("price", optLbl("Prix à peu près (€)"), 12, "Ex. : 25", ' inputmode="decimal"')}
+      </div></div>
+      <div class="phbtns" role="group" aria-label="${imgUrl(d.image) ? "Changer la photo" : "Ajouter une photo"}">
         <label class="btn ghost small">🖼️ Galerie<input type="file" accept="image/*" data-photo hidden></label>
         <button type="button" class="btn ghost small" data-paste>📋 Coller</button>
         <button type="button" class="btn ghost small" data-imglink aria-expanded="${opened.has("photo")}">🔗 Lien</button>
-      </div></div></div>
+      </div>
       <div data-picks>${picksHtml(d)}</div>
       <label data-linkbox${opened.has("photo") ? "" : " hidden"}>Adresse de l'image<input type="url" name="image" maxlength="2000" placeholder="https://…" value="${esc(d.image)}"></label>
       <p class="muted" data-photomsg role="status" hidden></p>
       <div class="phacts">${feat("cadrage") ? `<button type="button" class="link" data-recrop${imgUrl(d.image) ? "" : " hidden"}>✂️ Recadrer la photo</button> ` : ""}<button type="button" class="link" data-nophoto${imgUrl(d.image) ? "" : " hidden"}>Retirer la photo</button></div>
       ${captureOn ? `<label class="btn ghost" data-capbox${imgUrl(d.image) ? " hidden" : ""}>📷 Pas de photo ? Ajoute une capture de la page<input type="file" accept="image/*" data-capture2 hidden></label>
       <p class="muted" data-capmsg hidden></p><div data-progress="capture"></div>` : ""}
-      ${field("title", "Nom", 120, "Ex. : pull en laine", " required")}
-      ${field("price", optLbl("Prix à peu près (€)"), 12, "Ex. : 25", ' inputmode="decimal"')}
-      ${feat("frais-port") && (!simpleMode || d.port) ? `<label>${optLbl("Frais de port (€)")}<input type="text" name="port" inputmode="decimal" maxlength="7" placeholder="Ex. : 4,90 (0 si gratuit)" value="${esc(d.port || "")}"></label>` : ""}
-      <label>${optLbl("Lien du produit")}<input type="url" name="url" maxlength="2000" placeholder="https://…" value="${esc(d.url)}"></label>
+      ${d.id || d.pid ? "" : `<p class="dup" data-dup role="status"${dupText(d.title, d.url) ? "" : " hidden"}>${esc(dupText(d.title, d.url))}</p>`}
+      ${host && !opened.has("url") ? `<p class="urlpill" data-urlpill><span aria-hidden="true">🔗</span> <a href="${esc(d.url)}" target="_blank" rel="noopener noreferrer">${esc(host)}</a> · <button type="button" class="link" data-urledit>Changer</button></p>` : ""}
+      <label data-urlbox${host && !opened.has("url") ? " hidden" : ""}>${optLbl("Lien du produit")}<input type="url" name="url" maxlength="2000" placeholder="https://…" value="${esc(d.url)}"></label>
+      <label class="check star"><input type="checkbox" name="top"${d.top ? " checked" : ""}><span>★ ${other() ? "Très envie" : "J'en ai très envie"}</span></label>
       ${!d.priv && occOk(occOf(d.owner || home.me.id)) ? `<div class="when" role="radiogroup" aria-label="Pour quand ?"><b>Pour quand ?</b><div class="seg two">
         <label><input type="radio" name="when" value="0"${d.occ ? "" : " checked"}>${NOEL ? "🎄 Noël" : "Toute l'année"}</label>
         <label><input type="radio" name="when" value="1"${d.occ ? " checked" : ""}>${(o => esc(OCC[o.k][0] + " " + occName(o).charAt(0).toUpperCase() + occName(o).slice(1)))(occOf(d.owner || home.me.id))}</label></div></div>` : ""}
-      <details class="prec" data-k="prec"${opened.has("prec") || d.size || d.color || d.note ? " open" : ""}><summary>Précisions <span class="muted">(taille, couleur, autre info)</span></summary>
+      <details class="prec" data-k="prec"${more ? " open" : ""}><summary>Plus de détails <span class="muted">(taille, couleur${feat("frais-port") && (!simpleMode || d.port) ? ", port" : ""}…)</span></summary>
       ${field("size", "Taille ou pointure", 80, "Ex. : M, 42, 8 ans")}
       ${field("color", "Couleur", 80, "Ex. : vert foncé")}
-      <label>Autre info utile<textarea class="field" name="note" rows="3" maxlength="500" placeholder="Modèle, marque, version, où le trouver…">${esc(d.note)}</textarea></label></details>
-      <label class="check"><input type="checkbox" name="top"${d.top ? " checked" : ""}> ★ ${other() ? "Très envie" : "J'en ai très envie"}</label>
+      <label>Autre info utile<textarea class="field" name="note" rows="3" maxlength="500" placeholder="Modèle, marque, version, où le trouver…">${esc(d.note)}</textarea></label>
+      ${feat("frais-port") && (!simpleMode || d.port) ? `<label>${optLbl("Frais de port (€)")}<input type="text" name="port" inputmode="decimal" maxlength="7" placeholder="Ex. : 4,90 (0 si gratuit)" value="${esc(d.port || "")}"></label>` : ""}
       ${simpleMode && !d.multi ? "" : `<label class="check"><input type="checkbox" name="multi"${d.multi ? " checked" : ""}> ${feat("plusieurs-fois") ? "🔁 Peut être offert plusieurs fois" : "👥 Plusieurs personnes peuvent offrir cette idée"}</label>
       <p class="muted">${feat("plusieurs-fois") ? "Pour des livres, des chaussettes, des cartes-cadeaux… : chacun peut en offrir un, et l'idée reste sur la liste. Ce n'est pas pour se cotiser." : "Pour un livre, des chaussettes, une carte-cadeau… : chacun peut l'offrir, l'idée reste sur la liste."}</p>`}
       ${(simpleMode || !feat("seconde-main")) && !d.used ? "" : `<label class="check"><input type="checkbox" name="used"${d.used ? " checked" : ""}> ♻️ Seconde main bienvenue</label>`}
-      ${d.id || d.pid ? "" : `<p class="dup" data-dup role="status"${dupText(d.title, d.url) ? "" : " hidden"}>${esc(dupText(d.title, d.url))}</p>`}
+      </details>
       ${simpleMode || d.priv ? "" : decoCard()}
       ${errHtml()}
       <button class="btn savebtn">${d.priv ? "🔒 Garder en privé" : "Enregistrer"}</button>
@@ -4552,6 +4573,11 @@ async function pastePhoto(){
   }catch(e){ photoNote(NO_PASTE); }
 }
 // Ordinateur : Ctrl+V / Cmd+V d'une image directement sur la fiche (le texte collé dans un champ n'est pas touché)
+app.addEventListener("paste", e=>{
+  const i = e.target; if(!i.matches || !i.matches("[data-qpaste]")) return;
+  const t = e.clipboardData && e.clipboardData.getData("text"); if(!t || !urlIn(t) || i.value.trim()) return;
+  setTimeout(() => { const f = i.form; if(f && i.value.trim() && !busy) f.requestSubmit(); }, 0);
+});
 document.addEventListener("paste", e=>{
   const file = [...(e.clipboardData ? e.clipboardData.files : [])].find(f => f.type.startsWith("image/"));
   if(file && draft && giftForm()){ e.preventDefault(); usePhotoFile(file); }
@@ -6100,6 +6126,10 @@ app.addEventListener("click", async e=>{
     });
   }
   if("paste" in d) return pastePhoto();
+  if("urledit" in d){
+    opened.add("url"); const box = app.querySelector("[data-urlbox]"), pill = app.querySelector("[data-urlpill]");
+    if(box){ box.hidden = false; const i = box.querySelector("input"); i.focus(); i.select(); } if(pill) pill.hidden = true; return;
+  }
   if("imglink" in d){
     const box = app.querySelector("[data-linkbox]"); box.hidden = !box.hidden; t.setAttribute("aria-expanded", !box.hidden);
     box.hidden ? opened.delete("photo") : opened.add("photo");

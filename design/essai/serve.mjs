@@ -250,6 +250,9 @@ http.createServer((req, res) => {
       setTimeout(() => { res.setHeader("content-type", "application/json"); res.end(JSON.stringify(out)); }, +SC.delay || 0);
     }); return;
   }
+  // Lecture d'un lien (simulée) : un produit avec photo, prix et délai de livraison
+  if(req.url.startsWith("/functions/v1/noel-link") && req.method === "POST"){ let b = ""; req.on("data", c => b += c); req.on("end", () => { res.setHeader("content-type", "application/json");
+    setTimeout(() => res.end(JSON.stringify({title:"Casque audio sans fil", price:89, image:"https://picsum.photos/seed/casque/400/400", store:"exemple.fr", ship:[2, 4]})), 1200); }); return; }
   if(req.url.startsWith("/functions/v1/noel-image")){ let b = ""; req.on("data", c => b += c); req.on("end", () => { calls.push(["image", JSON.parse(b).url]); res.setHeader("content-type", "image/png"); res.end(PNG); }); return; }
   if(req.url.startsWith("/merci/")){ const g = req.url.includes(THX.gif || "zzz"); res.setHeader("content-type", g ? "image/gif" : "audio/wav"); return res.end(g ? GIF1 : WAV); }
   if(req.url === "/healthz"){ res.setHeader("X-Started", new Date(Date.now()-3*3600e3).toISOString()); return res.end("ok"); }

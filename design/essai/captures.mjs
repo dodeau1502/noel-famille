@@ -46,6 +46,7 @@ phone("joffre-filtre.dorian", {route:"offre", act:`click('[data-ofilt="0"]')`});
 both("profil.dorian", {route:"profil"});
 both("ajouter-1.dorian", {route:"ajouter"});
 both("ajouter-2.dorian", {route:"ajouter", act:`fill("q","Pull en laine vert"); await wait(900)`});
+phone("ajouter-lien.dorian", {route:"ajouter", act:`fill("q","https://www.exemple.fr/casque-audio"); await wait(3500)`});
 both("modifier.dorian", {route:"modifier/2"});
 both("famille.dorian", {route:"famille"});
 both("fiche-personne.dorian", {route:"famille/5"});
