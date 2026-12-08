@@ -665,7 +665,7 @@
   .edpanel > *{flex:none}
   .edpanel .packs{flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin}
   .edpanel .stkq{margin:2px 0 10px}
-  .edtabs{display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:6px 6px 8px; border-top:1px solid var(--line)}
+  .edtabs{display:grid; grid-template-columns:repeat(6,1fr); gap:2px; padding:6px 6px 8px; border-top:1px solid var(--line)}
   .edtabs button{min-height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:none; border:0; border-radius:14px; color:var(--muted); font:700 .74rem/1.1 var(--f-body); cursor:pointer}
   .edtabs button b{font-size:1.35rem; line-height:1}
   .edtabs button[aria-expanded="true"]{background:var(--soft); color:var(--main)}
@@ -1660,10 +1660,31 @@
   @media (min-width:900px){ .phrow.gtop > .img{width:140px; height:140px} }
   /* Profil, refonte v4 : prénom sous la photo ; groupes courts */
   .me-name{display:block; text-align:center; font:600 var(--t-xl)/1.2 var(--f-display); margin-top:-4px}
+  /* Code à 4 chiffres : 4 grandes cases (un seul vrai champ, invisible, posé dessus : clavier chiffres, remplissage auto, collage) */
+  .pinbox{position:relative; display:block; width:min(100%,292px); margin:4px auto 0}
+  .pinbox input.pin{position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px; letter-spacing:0; z-index:1; cursor:text; caret-color:transparent}
+  .pincells{display:grid; grid-template-columns:repeat(4,1fr); gap:12px}
+  .pincells i{display:grid; place-items:center; height:68px; border-radius:var(--r-m,16px); border:2px solid var(--line); background:var(--bg); transition:border-color .15s, box-shadow .15s}
+  .pincells i.on::after{content:""; width:16px; height:16px; border-radius:50%; background:var(--ink)}
+  .pincells i.cur{border-color:var(--main); box-shadow:0 0 0 3px color-mix(in srgb,var(--main) 28%,transparent)}
+  :root[data-simple] .pincells i{height:76px; border-width:2.5px}
+  form:has(.errbox) .pinbox{animation:pinNo .35s}
+  @keyframes pinNo{25%{translate:-8px 0} 50%{translate:7px 0} 75%{translate:-4px 0}}
+  @media (prefers-reduced-motion:reduce){ form:has(.errbox) .pinbox{animation:none} }
+  /* Chargement : la forme de l'accueil, grisée (l'écran ne saute pas à l'arrivée des données) */
+  .skel{display:flex; flex-direction:column; gap:14px; width:100%; max-width:640px; margin:0 auto}
+  .skel i{display:block; border-radius:var(--r-m,16px); background:color-mix(in srgb,var(--line) 70%,transparent)}
+  .skel .sk-h{height:34px; width:62%}
+  .skel .sk-c{height:40px; width:48%; border-radius:999px}
+  .sk-g{display:grid; grid-template-columns:repeat(2,1fr); gap:12px; margin-top:12px}
+  .sk-g i{height:112px}
+  .skel p{text-align:center; margin-top:8px}
+  @media (prefers-reduced-motion:no-preference){ .skel i{animation:skPulse 1.4s ease-in-out infinite} }
+  @keyframes skPulse{50%{opacity:.45}}
 </style>
 </head>
 <body>
-<main id="app"><div class="loading" role="status"><span class="ld" aria-hidden="true">🎁</span><p>Un instant, j'ouvre les listes…</p></div></main>
+<main id="app"><div class="skel" role="status" aria-label="Un instant, j'ouvre les listes…"><i class="sk-h"></i><i class="sk-c"></i><div class="sk-g"><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="muted">Un instant, j'ouvre les listes…</p></div></main>
 <div class="toast" id="toast" role="status"></div>
 <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
 <script>
@@ -1909,10 +1930,10 @@ const FEATURES = [
   {k:"sons", e:"🔊", t:"Choisir un effet sonore (boutons à sons) pour « Mon merci », à la place de sa voix (avec « Mon merci » activé)"},
   {k:"cadenas", e:"🔒", t:"Figer un sticker pour ne plus le déplacer sans faire exprès (dans « Décorer »)"},
   {k:"frais-port", e:"📮", t:"Indiquer les frais de port d'un cadeau, et le port payé dans « J'offre »"},
-  {k:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste, la bannière en bas et sa taille au choix (dans « Décorer » → Plus)"},
+  {k:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste, la bannière en bas et sa taille au choix (dans « Décorer » → Photos)"},
   {k:"cadrage", e:"✂️", t:"Recadrer ses photos : déplacer et zoomer (profil, cadeau, bannière, fond, stickers)"},
   {k:"commentaires", e:"💬", t:"Des commentaires en bas d'une liste, avec la réponse du propriétaire"},
-  {k:"musique", e:"🎵", t:"Une musique YouTube sur sa liste, qui démarre à la seconde choisie (dans « Décorer » → Plus)"},
+  {k:"musique", e:"🎵", t:"Une musique YouTube sur sa liste, qui démarre à la seconde choisie (dans « Décorer » → Ambiance)"},
   {k:"merci", e:"🎙️", t:"Un merci en voix et en GIF, pour ceux qui offrent (dans le profil)"},
   {k:"reactions", e:"😍", t:"Plus de réactions sous une liste, avec leurs compteurs"},
   {k:"demande", e:"🙏", t:"Demander plus d'idées sur la liste de quelqu'un (sans dire qui)"},
@@ -2181,14 +2202,14 @@ const NEWS = [
     {f:"frais-port", e:"📮", t:"Les frais de port d'un cadeau", d:"En ajoutant ou en modifiant une idée, tu peux noter les frais de port (0 si la livraison est gratuite). Ils s'affichent à côté du prix et comptent dans les totaux. Dans « J'offre », tu peux aussi noter le port que tu as payé.", go:"", o:["📮", "📦", "💶"]},
   ]},
   {n:21, date:"Décembre 2026", items:[
-    {f:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste", d:"Mets une photo derrière ta liste : elle reste fixe, à la taille d'un téléphone. Tu peux aussi mettre la bannière en bas et choisir sa taille. Dans « Décorer », onglet Plus.", go:"style", who:"list", deco:1, o:["🖼️", "📱", "✨"]},
+    {f:"fond-photo", e:"🖼️", t:"Une photo en fond de ta liste", d:"Mets une photo derrière ta liste : elle reste fixe, à la taille d'un téléphone. Tu peux aussi mettre la bannière en bas et choisir sa taille. Dans « Décorer », onglet Photos.", go:"style", who:"list", deco:1, o:["🖼️", "📱", "✨"]},
     {f:"cadrage", e:"✂️", t:"Recadre tes photos", d:"Quand tu mets une photo, tu peux la déplacer et zoomer pour choisir la partie qu'on voit.", go:"profil", o:["✂️", "🔍", "📷"]},
   ]},
   {n:20, date:"Décembre 2026", items:[
     {f:"commentaires", e:"💬", t:"Des commentaires sous les listes", d:"Écris un petit mot en bas de la liste de quelqu'un : ton prénom s'affiche. Le propriétaire peut te répondre. Pense à garder la surprise : ne dis pas ce que tu offres.", go:"", o:["💬", "💌", "✨"]},
   ]},
   {n:19, date:"Décembre 2026", items:[
-    {f:"musique", e:"🎵", t:"Une musique sur ta liste", d:"Cherche n'importe quelle musique sur YouTube, choisis à quel moment elle démarre. Elle joue doucement quand on ouvre ta liste. Dans « Décorer », onglet Plus.", go:"style", who:"list", deco:1, o:["🎵", "🎶", "🎧"]},
+    {f:"musique", e:"🎵", t:"Une musique sur ta liste", d:"Cherche n'importe quelle musique sur YouTube, choisis à quel moment elle démarre. Elle joue doucement quand on ouvre ta liste. Dans « Décorer », onglet Ambiance.", go:"style", who:"list", deco:1, o:["🎵", "🎶", "🎧"]},
   ]},
   {n:18, date:"Décembre 2026", items:[
     {f:"merci", e:"🎙️", t:"Dis merci d'avance", d:"Enregistre ta voix et choisis un GIF. Quand quelqu'un prend un cadeau de ta liste, c'est lui qui les entend et les voit. Toi, tu ne sais toujours pas qui a pris quoi.", go:"merci", who:"list", o:["🎙️", "🎞️", "💚"]},
@@ -2249,7 +2270,7 @@ const NEWS = [
   {n:5, date:"Décembre 2026", items:[
     {f:"livre", e:"📖", t:"Le livre des cadeaux", d:"Tes cadeaux reçus rangés comme un album. Ajoute un petit mot ou une photo à chacun.", go:"livre", who:"list", big:1, o:["🎁", "📷", "✏️"]},
     {f:"anniv", e:"🎂", t:"Joyeux anniversaire !", d:"Le jour J, des confettis sur sa liste et un bouton pour lui souhaiter.", big:1, o:["🎉", "🎈", "🍰"]},
-    {f:"deco-fetes", deco:1, e:"✉️", t:"De nouvelles ouvertures", d:"Une enveloppe à décacheter, des rideaux, de la neige, une carte à gratter. Dans « Décorer », puis « Plus ».", go:"style", who:"list", o:["🎭", "❄️", "✨"]},
+    {f:"deco-fetes", deco:1, e:"✉️", t:"De nouvelles ouvertures", d:"Une enveloppe à décacheter, des rideaux, de la neige, une carte à gratter. Dans « Décorer », puis « Ambiance ».", go:"style", who:"list", o:["🎭", "❄️", "✨"]},
     {f:"deco-fetes", deco:1, e:"🖍️", t:"Des stickers dessinés", d:"Houx, tampon du Pôle Nord, couronne, ballons… et des thèmes pour le printemps, l'été, l'automne et les anniversaires.", go:"style", who:"list", o:["🌸", "☀️", "🍂"]}
   ]},
   {n:4, date:"Décembre 2026", items:[
@@ -2726,7 +2747,7 @@ function loginView(note){
 const pinView = who => `<section class="entry">${entryHero(`Bonjour ${esc(who.login)} !`)}
   <form class="card" data-form="pin">
     <input type="text" name="username" autocomplete="username" value="${esc(who.login)}" hidden>
-    <label>Ton code à 4 chiffres<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label>
+    <label>Ton code à 4 chiffres<span class="pinbox"><input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required><span class="pincells" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></label>
     ${errHtml()}
     <button class="btn">Entrer</button>
     <details data-k="forgot"${opened.has("forgot") ? " open" : ""}><summary>Code oublié ?</summary><p>Demande à Dorian de le réinitialiser. Ensuite, écris ton prénom ici : tu pourras choisir un nouveau code.</p></details>
@@ -2736,8 +2757,8 @@ const activateView = who => `<section class="entry">${entryHero(`Bonjour ${esc(w
   <form class="card" data-form="activate">
     <p>Choisis ${who.reset && !who.first ? "un nouveau" : "un"} code secret à 4 chiffres. Il te sera demandé pour revenir.</p>
     <input type="text" name="username" autocomplete="username" value="${esc(who.login)}" hidden>
-    <label>Ton code<input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label>
-    <label>Encore une fois<input class="pin" type="password" name="pin2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required></label>
+    <label>Ton code<span class="pinbox"><input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required><span class="pincells" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></label>
+    <label>Encore une fois<span class="pinbox"><input class="pin" type="password" name="pin2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required><span class="pincells" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></label>
     ${errHtml()}
     <button class="btn">C'est parti</button>
     ${who.reset ? `<button type="button" class="link" data-go="">Ce n'est pas moi</button>` : ""}
@@ -4645,7 +4666,7 @@ async function readCapture(file){
 }
 
 /* ---------- Changer mon code ---------- */
-const pinInput = (name, label) => `<label>${label}<input class="pin" type="password" name="${name}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="${name === "old" ? "current-password" : "new-password"}"></label>`;
+const pinInput = (name, label) => `<label>${label}<span class="pinbox"><input class="pin" type="password" name="${name}" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="${name === "old" ? "current-password" : "new-password"}"><span class="pincells" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></label>`;
 // Suggestions pour le site : tout le monde écrit ; l'administrateur les lit en dessous (noel_suggestions) et les marque lues
 let ideeTxt = "";   // gardé si l'envoi échoue (l'écran est redessiné)
 /* ---------- Nouveautés en test (#beta, administrateur seul ; migration 2026-12-27-noel-beta) ----------
@@ -5467,6 +5488,7 @@ function paint(html){
   if(at !== scrollAt){ scrollMem = {}; scrollAt = at; }
   else for(const [k, el] of Object.entries(scrollsOf(app))) scrollMem[k] = [el.scrollLeft, el.scrollTop];
   lastHtml = html; app.innerHTML = html;
+  app.querySelectorAll("input.pin").forEach(pinSync);
   // Un petit formulaire qui vient de s'ouvrir (montant d'une participation…) : le curseur y va tout seul
   const af = app.querySelector("[data-autofocus]");
   if(af && af.dataset.autofocus !== afKey){ afKey = af.dataset.autofocus; af.focus({preventScroll:true}); af.scrollIntoView({block:"center", behavior:"auto"}); }
@@ -5508,7 +5530,7 @@ function render(){
   if(!token) return paint(loginView());
   const r = route();
   if(!home) return paint(error ? `<section class="loading"><span class="ld still" aria-hidden="true">📡</span><h1>Les listes ne s'ouvrent pas</h1>${errHtml()}<p class="muted">Tes listes ne sont pas perdues : vérifie la connexion (Wi-Fi ou réseau), puis réessaie.</p><button type="button" class="btn" data-retry>Réessayer</button></section>`
-    : `<div class="loading" role="status"><span class="ld" aria-hidden="true">🎁</span><p>Un instant, j'ouvre les listes…</p></div>`);
+    : `<div class="skel" role="status" aria-label="Un instant, j'ouvre les listes…"><i class="sk-h"></i><i class="sk-c"></i><div class="sk-g"><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="muted">Un instant, j'ouvre les listes…</p></div>`);
   trailOn = false;                          // listView le remet sur la liste du créateur
   if(asMode && !home.me.admin) setAs("");
   app.dataset.r = r.split("/")[0] || "accueil";   // mise en page de l'écran sur ordinateur (CSS main[data-r])
@@ -6242,6 +6264,23 @@ app.addEventListener("toggle", e=>{
   e.target.open ? opened.add(k) : opened.delete(k);
   e.target.open ? shut.delete(k) : shut.add(k);
 }, true);
+// Code à 4 chiffres : les cases suivent la frappe ; au 4e chiffre on passe au champ suivant, ou on envoie
+function pinSync(i){
+  const box = i.closest(".pinbox"); if(!box) return;
+  const n = i.value.length, cur = document.activeElement === i ? Math.min(n, 3) : -1;
+  box.querySelectorAll(".pincells i").forEach((c, k) => { c.classList.toggle("on", k < n); c.classList.toggle("cur", k === cur); });
+}
+app.addEventListener("focusin", e => { if(e.target.matches && e.target.matches("input.pin")) pinSync(e.target); });
+app.addEventListener("focusout", e => { if(e.target.matches && e.target.matches("input.pin")) pinSync(e.target); });
+app.addEventListener("input", e => {
+  const i = e.target; if(!i.matches || !i.matches("input.pin")) return;
+  const v = i.value.replace(/\D/g, "").slice(0, 4); if(v !== i.value) i.value = v;
+  pinSync(i);
+  if(v.length < 4 || !i.form) return;
+  const pins = [...i.form.querySelectorAll("input.pin")], next = pins.slice(pins.indexOf(i) + 1).find(x => x.value.length < 4);
+  if(next) next.focus();
+  else if(pins.every(x => x.value.length === 4) && !busy) setTimeout(() => i.form && i.form.requestSubmit(), 120);
+});
 app.addEventListener("input", e=>{
   if(e.target.closest('form[data-form="profile"]')) pname = e.target.value;
   const t = e.target;

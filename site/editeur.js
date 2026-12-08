@@ -926,7 +926,7 @@ app.addEventListener("keydown", e=>{
 // Contenu de chaque onglet du tiroir
 function panelHtml(d, person, mine){
   const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX;
-  if(d.tab === "th") return `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).filter(([n]) => decoNew() || !NEW_TH.includes(n)).map(([n, t]) => { const on = themeOn(d, t), es = t.s.filter(x => x.k === "e").slice(0, 3).map(x => x.e).join("") || "🎨";
+  const thPart = d.tab !== "th" ? "" : `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).filter(([n]) => decoNew() || !NEW_TH.includes(n)).map(([n, t]) => { const on = themeOn(d, t), es = t.s.filter(x => x.k === "e").slice(0, 3).map(x => x.e).join("") || "🎨";
       // Petit aperçu : la couleur du thème en bord, fond sombre pour les thèmes de nuit, ses premiers stickers
       const hex = t.k && /^#[0-9a-f]{6}$/.test(t.k) ? t.k : (PAL[t.c] || PAL.sapin)[1];
       return `<button type="button" class="btn small thm${NIGHT(t.f) ? " thn" : ""}" style="--thc:${hex}" data-theme="${esc(n)}" aria-pressed="${on}"><span class="thm-n">${on ? "✓ " : ""}${esc(n)}</span><span class="thm-e" aria-hidden="true">${es}</span></button>`; }).join("")}${feat("decore-moi") ? `<button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button>` : ""}</div>
@@ -943,7 +943,7 @@ function panelHtml(d, person, mine){
       <label class="btn small ghost">🖼️ Ma photo<input type="file" accept="image/*" data-stkphoto hidden${full || nS("i") >= STK_PHOTO ? " disabled" : ""}></label></div>
     <p class="muted">Bulle : ${STK_TXT_B} caractères. Post-it : ${STK_TXT_P}, trois au plus. Photo : trois au plus. Une bulle ou un post-it sans texte n'est pas enregistré.</p>
     <p class="muted">Les stickers</p><div class="row">${optBtn("sd", 0, "Devant", d.sd)}${optBtn("sd", 1, "Derrière", d.sd)}${optBtn("an", 0, "Immobiles", d.an)}${optBtn("an", 1, "Animés", d.an)}</div>`;
-  if(d.tab === "co") return `<h2>Couleur et fond</h2><div class="swatches" role="group" aria-label="Couleur">${Object.entries(PAL).map(([k, [label, hex]]) =>
+  const coPart = d.tab !== "co" ? "" : `<h2>Couleur et fond</h2><div class="swatches" role="group" aria-label="Couleur">${Object.entries(PAL).map(([k, [label, hex]]) =>
       `<button type="button" class="sw" style="--sw:${hex}" data-sc="${k}" aria-label="${label}" aria-pressed="${!d.k && (d.c || "sapin") === k}"></button>`).join("")}</div>
     <div class="row"><label>Couleur libre<input type="color" data-sk name="k" value="${d.k || "#2f9e6a"}"></label>${d.k ? `<button type="button" class="btn small ghost" data-clr="k">Retirer</button>` : ""}
       <label>Dégradé vers<input type="color" data-sk name="d" value="${d.d || "#e0559a"}"></label>${d.d ? `<button type="button" class="btn small ghost" data-clr="d">Retirer</button>` : ""}</div>
@@ -957,24 +957,30 @@ function panelHtml(d, person, mine){
     <label>Compte à rebours : quel jour ?<input type="date" data-sk name="cdd" value="${esc(d.cdd)}"></label>
     <p class="muted">Signature, en bas de la liste</p><div class="row"><button type="button" class="btn small ghost" data-pickf="sg:">Aucune</button></div>${emojiPick("sg", d.sg)}`;
   const others = [...home.groups.flatMap(g => g.members), ...managed()].filter((m, i, all) => m.id !== d.id && all.findIndex(x => x.id === m.id) === i && (() => { const o = cleanStyle(styles[m.id]); return o.s.length || o.c || o.f || o.k; })());
-  return `<h2>Plus d'options</h2>
-    ${edFold("e-ca", "Cartes et police", `<p class="muted">Police du titre</p><div class="row">${optBtn("p", "", "Normale", d.p)}${Object.entries(POLICES).map(([k, l]) => optBtn("p", k, l, d.p)).join("")}</div>
+  // Refonte v4 : « Plus » est réparti. Photos (bannière, fond, couverture) et Ambiance (musique, ouverture) ont leur onglet ;
+  // cartes et police vont avec les couleurs ; « S'inspirer des autres » et « Tout effacer » sous les thèmes.
+  const cards = `    ${edFold("e-ca", "Cartes et police", `<p class="muted">Police du titre</p><div class="row">${optBtn("p", "", "Normale", d.p)}${Object.entries(POLICES).map(([k, l]) => optBtn("p", k, l, d.p)).join("")}</div>
       <p class="muted">Forme des cartes</p><div class="row">${optBtn("fm", "", "Arrondies", d.fm)}${Object.entries(FORMES).map(([k, l]) => optBtn("fm", k, l, d.fm)).join("")}</div>
       <p class="muted">Disposition</p><div class="row">${optBtn("ds", "", "Liste", d.ds)}${Object.entries(DISPOS).map(([k, l]) => optBtn("ds", k, l, d.ds)).join("")}</div>
-      <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>`)}
-    ${feat("fond-photo") ? edFold("e-cv", "Bannière (photo du haut ou du bas)", `${d.cv ? `<div class="cover${d.cs ? " cs-" + d.cs : ""}" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
+      <p class="muted">Entre les sections</p><div class="row">${optBtn("sp", "", "Rien", d.sp)}${Object.entries(SEPS).map(([k, l]) => optBtn("sp", k, l, d.sp)).join("")}</div>`)}`;
+  const photos = `    ${feat("fond-photo") ? edFold("e-cv", "Bannière (photo du haut ou du bas)", `${d.cv ? `<div class="cover${d.cs ? " cs-" + d.cs : ""}" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
       <p class="muted">Taille</p><div class="row">${optBtn("cs", "f", "Fine", d.cs)}${optBtn("cs", "m", "Moyenne", d.cs)}${optBtn("cs", "", "Grande", d.cs)}${optBtn("cs", "h", "Haute", d.cs)}</div>
       <p class="muted">Place</p><div class="row">${optBtn("cp", "", "En haut", d.cp)}${optBtn("cp", "b", "En bas de la liste", d.cp)}</div>
       <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv && feat("cadrage") ? `<button type="button" class="btn small ghost" data-recov="cv">✂️ Recadrer</button>` : ""}${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)
     + edFold("e-bg", "Fond de la liste (photo)", `<p class="muted">Une photo fixe derrière ta liste, à la taille d'un téléphone.</p>${d.bg ? `<div class="bgprev" style="background-image:url(/photo/${d.bg}.jpg)"></div>` : ""}
       <div class="row"><label class="btn small ghost">🖼️ ${d.bg ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-bgfile hidden></label>${d.bg && feat("cadrage") ? `<button type="button" class="btn small ghost" data-recov="bg">✂️ Recadrer</button>` : ""}${d.bg ? `<button type="button" class="btn small ghost" data-clr="bg">Retirer</button>` : ""}</div>`)
     : edFold("e-cv", "Photo de couverture", `${d.cv ? `<div class="cover" style="background-image:url(/photo/${d.cv}.jpg)"></div>` : ""}
-      <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)}
-    ${feat("musique") ? edFold("e-mu", "🎵 Musique de la liste", musicPanel(d)) : ""}
-    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Quand la famille ouvre ta liste. Touche pour essayer.</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).filter(([k]) => decoNew() || !NEW_OU.includes(k) || d.ou === k).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}
-    ${others.length ? edFold("e-in", "S'inspirer des autres", `<p class="muted">Copie l'apparence d'une liste (pas ses textes ni ses photos). Tu peux ensuite tout retoucher.</p>
+      <div class="row"><label class="btn small ghost">🖼️ ${d.cv ? "Changer" : "Choisir une photo"}<input type="file" accept="image/*" data-cover hidden></label>${d.cv ? `<button type="button" class="btn small ghost" data-clr="cv">Retirer</button>` : ""}</div>`)}`;
+  const ambi = `    ${feat("musique") ? edFold("e-mu", "🎵 Musique de la liste", musicPanel(d)) : ""}
+    ${edFold("e-ou", "À l'ouverture de la liste", `<p class="muted">Quand la famille ouvre ta liste. Touche pour essayer.</p><div class="row">${optBtn("ou", "", "Rien", d.ou)}${Object.entries(OUVS).filter(([k]) => decoNew() || !NEW_OU.includes(k) || d.ou === k).map(([k, l]) => optBtn("ou", k, l, d.ou)).join("")}</div>`)}`;
+  const more = `    ${others.length ? edFold("e-in", "S'inspirer des autres", `<p class="muted">Copie l'apparence d'une liste (pas ses textes ni ses photos). Tu peux ensuite tout retoucher.</p>
       ${others.map(m => `<div class="line"><div class="grow"><b>${esc(m.name)}</b></div><button type="button" class="btn small ghost" data-copy="${m.id}">Copier</button></div>`).join("")}`) : ""}
     <button type="button" class="link" data-sreset>Tout effacer et revenir au style d'origine</button>`;
+  if(d.tab === "co") return coPart + cards;
+  if(d.tab === "th") return thPart + more;
+  if(d.tab === "ph") return `<h2>Photos</h2>${photos}`;
+  if(d.tab === "am") return `<h2>Ambiance</h2>${ambi}`;
+  return `<h2>Plus d'options</h2>${cards}${photos}${ambi}${more}`;
 }
 
 /* ---------- Musique de la liste (clé bêta « musique » ; le lecteur est dans la page : MUS, musPlay, musPause) ----------
@@ -1057,7 +1063,7 @@ app.addEventListener("change", e => {
   const r = e.target.closest("[data-mut]"); if(!r || !sdraft || !sdraft.mu) return;
   commit(); edMusPlay();            // lâcher la jauge : on entend aussitôt d'où ça démarre
 });
-const ED_TABS = [["th", "🎨", "Thèmes"], ["st", "⭐", "Stickers"], ["co", "🖌️", "Couleurs"], ["tx", "✏️", "Textes"], ["plus", "⋯", "Plus"]];
+const ED_TABS = [["th", "🎨", "Thèmes"], ["st", "⭐", "Stickers"], ["co", "🖌️", "Couleurs"], ["tx", "✏️", "Textes"], ["ph", "🖼️", "Photos"], ["am", "🎵", "Ambiance"]];
 const edWide = () => matchMedia("(min-width:900px)").matches;
 function sheetHtml(d, person, mine){
   if(d.s[d.sel]) return `<div class="edsheet" data-sheet>${toolsHtml(d)}</div>`;
