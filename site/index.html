@@ -3189,7 +3189,21 @@ function offerView(){
 
 /* ---------- Mon profil ---------- */
 // Fond : comme l'appareil (« auto », par défaut sur un nouvel appareil : choix de Dorian, refonte v4), clair, ou sombre. Un choix fait est gardé.
-const themeMode = () => ["light", "dark", "auto"].includes(store.get("theme")) ? store.get("theme") : "auto";
+// Gardé aussi sur le COMPTE (migration 2027-01-19-noel-theme, 8 décembre 2026) : sur iPhone, Safari et l'icône de l'écran d'accueil ont chacun leur
+// mémoire, et Safari l'efface après quelques jours ; le choix se perdait « tout seul ». noel_faces.theme l'emporte (dernier choix, sur n'importe quel
+// appareil) ; jamais choisi sur le compte : celui de l'appareil y est envoyé. `themePend` : choix en cours d'envoi, une relecture ne l'écrase pas.
+const THEMES_OK = ["light", "dark", "auto"];
+const themeMode = () => THEMES_OK.includes(store.get("theme")) ? store.get("theme") : "auto";
+let themePend = "";
+function themeSave(m){
+  themePend = m;
+  api("noel_theme_save", {p_theme:m}).catch(()=>{}).finally(() => { if(themePend === m) themePend = ""; });
+}
+function themeFromAccount(t){
+  if(themePend) return;
+  if(THEMES_OK.includes(t)){ if(t !== store.get("theme")){ store.set("theme", t); applyTheme(); } }
+  else if(t == null && THEMES_OK.includes(store.get("theme"))) themeSave(store.get("theme"));
+}
 function applyTheme(){
   const m = themeMode(), light = phTone ? phTone === "light" : m === "light" || (m === "auto" && matchMedia("(prefers-color-scheme: light)").matches);
   light ? document.documentElement.dataset.theme = "light" : document.documentElement.dataset.theme = "dark";
@@ -5912,7 +5926,7 @@ async function load(){
   if(pt && pt.ports){ ports = pt.ports; paidPorts = pt.paid || {}; }
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
-  if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); }
+  if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }
   if(page === "style"){
     const sid = +a1 || h.me.id, ok = sid === h.me.id ? h.me.hasList !== false : (h.managed || []).some(x => x.id === sid);
     if(!ok) return go("profil");
@@ -6234,7 +6248,7 @@ app.addEventListener("click", async e=>{
     return;
   }
   if("size" in d){ const h = document.documentElement; h.dataset.size = h.dataset.size === "big" ? "" : "big"; store.set("size", h.dataset.size); return render(); }
-  if("themeSet" in d){ store.set("theme", d.themeSet); applyTheme(); return render(); }
+  if("themeSet" in d){ if(!THEMES_OK.includes(d.themeSet)) return; store.set("theme", d.themeSet); applyTheme(); themeSave(d.themeSet); return render(); }
   if("logout" in d){ await pushOff(true).catch(()=>{}); try{ await api("noel_logout"); }catch(err){} history.replaceState(null, "", location.pathname); return toLogin(); }
   if("danger" in d){ danger = {key:d.danger, step:d.danger ? 1 : 0}; return render(); }
   if("next" in d){ danger.step++; return render(); }

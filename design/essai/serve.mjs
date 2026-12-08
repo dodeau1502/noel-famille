@@ -204,7 +204,8 @@ Object.assign(R, {
   noel_faces: () => { const f = ORIG.noel_faces(), id = meId();
     const beta = SC.beta === "" ? id === 1 && BETA.on : SC.beta === "1";
     return {...f, styles:{...f.styles, ...STY}, login:PEOPLE[id].login, auras:id === 1 ? f.auras : f.auras, beta, feats:SC.feats === "all" ? [...FEATURE_KEYS, ...BETA.rel.keys()] : [...BETA.rel.keys()],
-      simple:id === 4 ? true : (f.simple ?? false)}; },
+      simple:id === 4 ? true : (f.simple ?? false), theme:(globalThis.THM ??= {})[id] ?? null}; },
+  noel_theme_save: a => { (globalThis.THM ??= {})[meId()] = a.p_theme; calls.push(["theme", a]); return {ok:true}; },
   noel_comments: a => { const r = ORIG.noel_comments(a), mine = +a.p_list === meId() || managedBy(meId()).some(x => x.id === +a.p_list);
     return {...r, can_write:!mine, owner:mine}; },
   noel_trash: a => ({gifts:+a.p_member === meId() && !SC.empty ? [{id:90, title:"Mug « Meilleur papa »", image:pic("t1")}] : []}),

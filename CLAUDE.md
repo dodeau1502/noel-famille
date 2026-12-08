@@ -198,6 +198,11 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   le style). Clés `tc` (couleur), `te` (emoji du coin), `av`, `fr` (`FICHE_KEYS`). Sans `tc` / `te` : la couleur et le premier emoji de la liste, comme avant.
   « Tout effacer » de l'éditeur garde la fiche. `toPayload` est dans la page (partagé avec l'éditeur).
 - Réglage de lecture : « Masquer les styles des autres listes » (`localStorage` `plain`).
+- Fond Auto / Clair / Sombre (`themeMode`, profil) : gardé sur le COMPTE (8 décembre 2026, « ça le retire tout seul des fois quand ils relancent » ; migration
+  `2027-01-19-noel-theme`) : sur iPhone, Safari et l'icône de l'écran d'accueil ont chacun leur mémoire, et Safari l'efface. `noel_members.theme`, `noel_theme_save`,
+  `noel_faces.theme` (l'emporte sur l'appareil ; null = jamais choisi : la page y envoie le choix de l'appareil). Copie dans `localStorage` `theme` pour l'ouverture ;
+  `themePend` empêche une relecture d'écraser un choix en cours d'envoi. Pour tous, sans clé. Essai : `supabase/tests/theme.sql` (passé sur PGlite ; échoue sans la migration).
+  Rappel : une liste avec photo de fond impose clair ou sombre tant qu'elle est à l'écran (`phTone`), sans toucher au réglage.
 - « Bravo pour la déco » (migration `2026-12-21-noel-bravo`, choix de Dorian) : un seul bouton « 🤍 Bravo pour la déco ! » / « 💚 Tu as dit bravo »,
   sans texte libre, SOUS le cadre `.pal` d'une liste décorée d'un autre (`likeHtml`, `isStyled` ; rien avec `plain` ni dans « Ce que voit ma famille »).
   Porte sur la liste, jamais sur un cadeau (règle 1). Table fermée `noel_style_likes` (une ligne par personne et par liste, jamais effacée :
