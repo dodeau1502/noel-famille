@@ -403,14 +403,14 @@
      lisible en clair comme en sombre). L'ombre portée fait la marge SANS changer la mise en page (les stickers accrochés ne bougent pas).
      Les titres de section gardent leur largeur : leurs stickers sont placés d'après elle. */
   /* Système (8 décembre 2026, « beau sur n'importe quel fond ») : la photo décide du clair ou du sombre (`phTone`, mesurée une fois par photo :
-     le thème de la page suit la photo tant qu'elle est affichée), et chaque plaque est un verre dépoli de cette couleur, aux coins ronds, avec
-     une ombre douce. Le titre, le nombre et l'anniversaire forment UN seul bloc (plus de plaques empilées). */
-  :root[data-palphoto] #app :is(.head > div,.devise,.count,.mood,.signature,h2,p.muted,p.bravo,p.err,.hint,.listfoot,.askbox,.cmts,.who):not(:is(.card,.gift,.cmts,details) *):not(.head > div *){
-    --plate:color-mix(in srgb,var(--surface) 86%,transparent); background-color:var(--plate); box-shadow:0 0 0 7px var(--plate),0 10px 24px -14px #0008;
-    -webkit-backdrop-filter:blur(10px) saturate(1.3); backdrop-filter:blur(10px) saturate(1.3); border-radius:14px}
-  :root[data-palphoto] #app .mood{--plate:color-mix(in srgb,var(--soft) 82%,transparent); border-radius:999px; box-shadow:0 10px 24px -14px #0008}
+     le thème de la page suit la photo tant qu'elle est affichée). Pas de plaques (« les gros blocs, c'est pas terrible ») : le texte posé sur la
+     photo a un halo doux de la couleur des cartes, qui le détache de n'importe quel motif sans rien cacher. Les pastilles déjà rondes (humeur)
+     gardent leur forme, en verre dépoli. Aucune géométrie changée. */
+  :root[data-palphoto] #app :is(.head > div,.devise,.count,.signature,h2,p.muted,p.bravo,p.err,.hint,.listfoot,.askbox,.who):not(:is(.card,.gift,.cmts,details) *){
+    --halo:var(--surface); text-shadow:0 0 1px var(--halo),0 0 3px var(--halo),0 0 6px var(--halo),0 0 12px var(--halo),0 0 18px color-mix(in srgb,var(--halo) 70%,transparent)}
+  :root[data-palphoto] #app .head > div :is(h1,span,b){text-shadow:inherit}
+  :root[data-palphoto] #app .mood{background:color-mix(in srgb,var(--soft) 80%,transparent); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); box-shadow:0 6px 16px -10px #0007}
   :root[data-palphoto] #app .devise{width:fit-content; max-width:100%}
-  :root[data-palphoto] #app .head > div{align-items:flex-start; gap:4px; flex:0 1 auto}   /* au plus près du texte : les stickers à côté restent visibles */
   :root[data-palphoto] #app .signature{align-self:center; min-width:3rem}
   :root[data-palphoto] #app :is(.btn.ghost,.donefold > summary){background-color:var(--surface)}
   .bgprev{width:84px; height:150px; border-radius:12px; background:var(--soft) center/cover no-repeat; border:1px solid var(--line)}

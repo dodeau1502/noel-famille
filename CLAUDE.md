@@ -455,7 +455,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   carte sur une liste : l'ajouter à ce sélecteur. Pas de choix de couleur du texte (inutile sur un motif chargé).
 - Système « beau sur n'importe quel fond » (8 décembre, demande de Dorian sur la liste d'Emma : plaques vert foncé sur une photo claire) : la photo décide
   du clair ou du sombre. `phToneOf(id)` mesure la luminance moyenne (32 × 32 points, seuil 0,22), gardée sur l'appareil (`pht<id>`) ; tant que la photo est
-  à l'écran, `phTone` force le thème de la page (`applyTheme`), donc les couleurs claires ou sombres de la liste, des boutons et de la barre. Plaques en verre
+  à l'écran, `phTone` force le thème de la page (`applyTheme`), donc les couleurs claires ou sombres de la liste, des boutons et de la barre. Pas de plaques (refusé : « les gros blocs, c'est pas terrible ») : halo doux autour des lettres, de la couleur des cartes ; l'humeur reste une pastille en verre
   dépoli de la couleur des cartes (86 %, flou, ombre douce, coins de 14 px) ; titre, nombre et anniversaire = UN seul bloc (`.head > div`, au plus près du texte).
   Couleur libre (`k`) lisible sur le thème de la photo (`readableLight`). Sans effet sur la géométrie. Banc : photos de test locales (hors git) dans `design/essai/photos/<id>.jpg`, captures `fond-photo-*`.
 - Recadrage (`cropAsk(fichier, {title, ratios, max})` dans la page, partagé avec `editeur.js`) : fenêtre où l'on glisse, pince, molette, barre de zoom (dézoom permis : marges blanches) ; rend un JPEG recadré,
