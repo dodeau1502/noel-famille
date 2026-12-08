@@ -16,6 +16,7 @@
 import { gemini } from "../supabase/functions/noel-capture/index.ts";
 import { sendOne, VAPID_PUBLIC, parisHour, type Item } from "./push.ts";
 import { type Ctx, type Mail, type Parcel, GMAIL_Q, hexHash, imapHost, keyOk, looksRelevant, mailRequest, parseMail, seal, shortlist, unseal, validAddress } from "./mail-read.ts";
+import { Buffer } from "node:buffer";
 
 const KEY = Deno.env.get("MAIL_KEY") ?? "";
 const CID = Deno.env.get("GOOGLE_CLIENT_ID") ?? "";
@@ -155,7 +156,7 @@ async function gmailMails(link: Due, since: Date): Promise<{ mails: Got[]; until
     if (!looksRelevant({ from: h("From"), subject: h("Subject") })) { out.push({ key, mail: { from: "", subject: "", date: "", text: "" }, at }); continue; }
     const raw = await gmailFetch(`messages/${id}?format=raw`, tok.access_token);
     const bytes = Uint8Array.from(atob(String(raw.raw).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-    const p = await simpleParser(bytes as any);
+    const p = await simpleParser(Buffer.from(bytes) as any);
     out.push({ key, at, mail: { from: h("From"), subject: h("Subject"), date: new Date(at).toISOString(), text: String(p.text ?? "") } });
   }
   return { mails: out, until: new Date() };
