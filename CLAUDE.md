@@ -741,6 +741,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   `notify pgrst, 'reload schema'`. Essais sur une copie : `comptes.sql` bute sur les données réelles ; `enfants.sql` et `vues.sql` laissent des
   comptes d'essai (pas de `rollback`), passer `prenom.sql` avant eux. Les anciennes tables (`noel_prices`, `noel_signals`, `noel_observations`, `noel_sources`, `noel_serp_usage`, `noel_blocked`,
   `noel_domains`, `noel_feed_seen`, `noel_config`) restent en base, fermées. `noel-dev-db` est à jour jusqu'à `2026-12-26-noel-livraison` (3 décembre, 0 h 25 ; la production reste à `2026-12-17-noel-fiche`) et contient une COPIE des données de la production du 3 décembre à 0 h 30 (sessions effacées ; ancienne base du dev gardée sous `noel_avant_copie`). **Nouvelle copie le 8 décembre à 0 h 10** (15 comptes, 150 cadeaux ; sessions, essais de connexion et abonnements aux notifications effacés ; migrations `2027-01-16` et `-17` réappliquées dessus ; base d'avant gardée sous `noel_avant_copie_1207`). Les migrations 18 à 26 sont passées sans erreur sur cette copie ;
+  Dev sans authentification basique depuis le 8 décembre (`DEV_OPEN=1` dans Coolify, demande de Dorian) : seule l'entrée du site protège.
   `noel-dev-app` suit la branche `dev` (avance rapide depuis `main`, puis `vps_deploy_redeploy noel-dev-app`). Toute nouvelle migration : dev d'abord.
 
 ## Publier
