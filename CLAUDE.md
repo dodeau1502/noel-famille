@@ -363,7 +363,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   17TRACK « livré » coche `bought`. Page (`stateOf`) : le choix manuel, sauf si la livraison annoncée par le transporteur est plus récente ; sinon
   livré (transporteur), commandé (`bought` ou suivi), à commander. Bilan du haut : « 1 à commander · 3 commandés · 2 livrés ». Retirer le suivi garde
   l'état choisi. Changements d'état non journalisés. Essai : `supabase/tests/etats.sql` (passé sur PGlite avec `suivi`, `offre`, `multi`, `annee`).
-- « Emballé » (8 décembre 2026, demande de Dorian : « ajoute une partie emballé » ; migration `2027-01-18-noel-emballe`, appliquée sur le dev le 8 décembre (page `01ccc22`), pas en production ; clé bêta `emballe`,
+- « Emballé » (8 décembre 2026, demande de Dorian : « ajoute une partie emballé » ; migration `2027-01-18-noel-emballe`, appliquée sur le dev et en production le 8 décembre, page `0180dd5` ; clé bêta `emballe`,
   NEWS n° 28) : quatrième bouton après « Livré » (`noel_tracks.state` = `wrapped`, coche `bought` comme « Commandé » ; `nStates()`, `.ostate.four`, 2 × 2 sur
   téléphone). Une livraison annoncée par le transporteur ne remplace jamais « Emballé » (`stateOf`). Les cadeaux emballés restent dans le volet de la personne,
   rangés en bas (`wrapped`), « · 🎀 N emballés » sous son nom ; bilan du haut : « · 🎀 N emballés ». REFUSÉ par Dorian : une partie « Emballés » à part en bas de
