@@ -8933,7 +8933,7 @@ grant execute on function public.noel_mail_link_save(bigint, text, text, text, t
 
 notify pgrst, 'reload schema';
 
--- ===== Migration 2027-01-23-noel-prix (pas encore appliquée) =====
+-- ===== Migration 2027-01-23-noel-prix (appliquée sur le dev le 8 décembre 2026) =====
 -- « Le prix a changé ? » (8 décembre 2026, demande de Dorian ; choix de Dorian : le PROPRIÉTAIRE valide, suggestion ANONYME).
 -- À appliquer après 2027-01-22-noel-colis, en tant que noel_owner (psql --single-transaction), après un pg_dump -Fc. Dev d'abord.
 -- Mise en ligne : migration AVANT la page. Aucune migration de données.
