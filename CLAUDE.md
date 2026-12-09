@@ -538,7 +538,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Base : table fermée `noel_wishlists` (journalisée, jamais effacée), colonne `noel_gifts.list_id` ; `noel_wishlists`, `noel_wishlist_save`, `noel_wishlist_remove`, `noel_gift_wishlist`. `noel_list`, `noel_home`, `noel_gift_save`
   inchangées : sans la clé, tout est sur une seule liste. Réservations et surprise inchangées. Essai : `supabase/tests/listes.sql` (passé sur PGlite ; échoue sans la migration). Pas encore : compteurs, notifications et « Depuis ta dernière visite » par liste.
 
-## Le prix a changé ? (8 décembre 2026, demande de Dorian ; choix de Dorian : le PROPRIÉTAIRE valide, ANONYME ; migration `2027-01-23-noel-prix`, appliquée sur le dev le 8 décembre, page `d015d8e` ; clé bêta `prix`, NEWS n° 31)
+## Le prix a changé ? (8 décembre 2026, demande de Dorian ; choix de Dorian : le PROPRIÉTAIRE valide, ANONYME ; migration `2027-01-23-noel-prix`, appliquée sur le dev le 8 décembre et en production le 9 décembre (page `9a362df`) ; clé bêta `prix`, NEWS n° 31)
 - Sur la liste d'un autre : menu ⋯ → « 💶 Un prix a changé ? » (`ptipPick` : tous les cadeaux de la liste, puis `ptipOpen`) ; dans « J'offre », bouton « 💶 Le prix a changé ? » sous chaque
   cadeau (« Prix indiqué : 39 € » une fois envoyé ; « Retirer ma suggestion »). Rien dans les cartes (géométrie des stickers inchangée).
 - La personne (et qui gère sa liste) : ligne « 💶 Un prix à vérifier » au-dessus de sa liste (`ptipBar`, après `cmtBar`) et dans « Pour toi » ; fenêtre `ptipAnswerOpen` : « 45 € → 39,90 € (2 personnes
@@ -549,7 +549,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   réponse, moins de 60 jours, cadeau ni retiré ni reçu, prix différent du prix actuel. `noel_price_tip(p_token, p_gift, p_price)` (20 par heure), `noel_price_tips(p_token)` (`lists`, `mine`),
   `noel_price_tip_answer(p_token, p_gift, p_price)` (null = « Non »). Essai : `supabase/tests/prix.sql` (passé sur PGlite ; échoue sans la migration). Migration AVANT la page.
 
-## Mes colis (8 décembre 2026, demande de Dorian : « que ma mère sache quoi aller chercher et où » ; migration `2027-01-22-noel-colis`, appliquée sur le dev le 8 décembre ; clé bêta `colis`, NEWS n° 30)
+## Mes colis (8 décembre 2026, demande de Dorian : « que ma mère sache quoi aller chercher et où » ; migrations `2027-01-22-noel-colis` et `2027-01-24-noel-colis-fusion`, appliquées sur le dev le 8 décembre et en production le 9 décembre, page `9a362df` ; clé bêta `colis`, NEWS n° 30)
 - Dans « J'offre », en haut (`colisHtml`) : la boîte mail se relie une fois, puis les colis arrivent tout seuls. Sections : « À aller chercher » (groupé par lieu,
   code de retrait, date limite, « Y aller »), « En route », « À ranger » (« C'est pour quel cadeau ? » : suggestions, prendre le cadeau si besoin), « Commandés », « Récupérés ».
   Boutons « ✓ Récupéré » (toast « Annuler »), « Pas un cadeau ».
