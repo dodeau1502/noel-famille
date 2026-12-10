@@ -3329,8 +3329,8 @@ function homeView(){
   if(here === null) hereSoon();
   return `<div class="hello"><div><h1>${hi}</h1></div>${SCENE}</div><div class="hrow">${top}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div>
   ${errHtml()}
-  ${fete ? `<button type="button" class="jfband" data-fete><span aria-hidden="true">🎂</span><span><b>${feteIs(me) ? "Aujourd'hui, c'est ta fête !" : "C'est l'anniversaire de " + esc((feteStar() || FETE).name) + " !"}</b><small>Toucher pour ${store.get("fete") === FETE.day ? "revoir" : "voir"} la fête 🎉</small></span></button>` : ""}
-  ${(fete && feteStar()) || feteKept() ? `<button type="button" class="jfbook" data-livredor>📖 ${feteIs(me) ? "Mon livre d'or" : "Écrire dans le livre d'or de " + esc(feteStar().name)}</button>` : ""}
+  ${fete ? `<button type="button" class="jfband" data-fete><span aria-hidden="true">🎂</span><span><b>${feteIs(me) ? "Aujourd'hui, c'est ta fête !" : "C'est l'anniversaire de " + FETE.name + " !"}</b><small>Toucher pour ${store.get("fete") === FETE.day ? "revoir" : "voir"} la fête 🎉</small></span></button>` : ""}
+  ${(fete && feteStar()) || feteKept() ? `<button type="button" class="jfbook" data-livredor>📖 ${feteIs(me) ? "Mon livre d'or" : "Écrire dans le livre d'or de " + FETE.name}</button>` : ""}
   ${ptHtml(people)}
   ${me.hasList === false ? `<p class="muted">Ici, tu choisis ce que tu offres sur les listes des autres.</p>` : ""}
   ${filters}
@@ -3899,7 +3899,7 @@ function tabsHtml(){
   // Pastille de « J'offre » : ce qu'il me reste à acheter (ce que j'offre seul, ou dont je m'occupe de l'achat, pas encore coché « acheté »)
   const n = home.offering.filter(o => !o.removed && !o.received && (o.amount == null || o.buyer) && !o.bought).length;
   return `<nav class="tabs${pc ? " pc" : ""}" aria-label="Menu">
-    <span class="brand">${ICONS.gift}${NOEL ? "Listes de Noël" : "Listes de la famille"}</span>
+    <span class="brand">${ICONS.gift}${feteToday() ? "🎉 Anniversaire de " + FETE.name : NOEL ? "Listes de Noël" : "Listes de la famille"}</span>
     ${tab("", "Listes", ICONS.home)}
     ${!mineTo ? "" : tab(mineTo, managed().length ? "Mes listes" : "Ma liste", ICONS.list) + tab(noList ? "ajouter/" + kid.id : "ajouter", "Ajouter", `<span class="plus">${ICONS.plus}</span>`, "", "add")}
     ${tab("offre", "J'offre", ICONS.gift, n ? `<span class="badge" aria-label="${n} à acheter">${n}</span>` : "")}
@@ -6283,7 +6283,7 @@ function syncBg(){
   const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", phTone === "dark" ? "#000" : phTone === "light" ? "#fff" : bg.style.background || "#fff");
   if(ph && phTone) phLegible(ph, photo);
 }
-function toLogin(note){ if(typeof feteList === "function") feteList(false); if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
+function toLogin(note){ if(typeof feteList === "function"){ feteList(false); feteTheme(false); } if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -6309,8 +6309,8 @@ const feteIs = m => { const x = m && feteStar(); return !!x && x.id === m.id; };
 // Sa liste, le jour même : la salle des fêtes (fete.js, feteList), et sa musique habituelle attend demain
 const feteOnList = () => { if(!feteToday() || !token || !home || !list || !list.member || !route().startsWith("liste/")) return false; const x = feteStar(); return !!x && x.id === list.member.id && (list.mine || String(x.id) === route().split("/")[1]); };
 function feteSync(){
-  if(!feteToday() || !token || !home) { if(typeof feteList === "function") feteList(false); return; }
-  needFete().then(() => feteList(feteOnList())).catch(()=>{});
+  if(!feteToday() || !token || !home) { if(typeof feteList === "function"){ feteList(false); feteTheme(false); } return; }
+  needFete().then(() => { feteTheme(!!token); feteList(feteOnList()); }).catch(()=>{});
 }
 document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-go]"); if(!t || typeof feteUnlock !== "function" || !feteToday()) return; const x = feteStar(); if(x && t.dataset.go === "liste/" + x.id) feteUnlock(); }, true);
 addEventListener("hashchange", () => { if(typeof feteList === "function" && !feteOnList()) feteList(false); });

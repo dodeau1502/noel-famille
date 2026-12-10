@@ -284,6 +284,40 @@ async function feteWishes(who, isMe){
     : `<button type="button" class="jf-btn" data-jf="wish">🎉 Souhaiter bon anniversaire à ${esc(FETE.name)}</button>`;
 }
 
+/* ---------- TOUT le site en fête (le jour même) : couleurs, fanions, ballons, confettis à la place du décor de Noël.
+   Sauf les listes des autres (et la mienne si je ne suis pas la personne fêtée) et l'éditeur, qui gardent leur apparence. Habillage seulement. ---------- */
+let feteS = null;
+const feteThemed = () => { const r = route(); if(r.startsWith("style")) return false; if(!r.startsWith("liste/")) return true; const x = feteStar(); return !!x && r.split("/")[1] === String(x.id); };
+function feteTheme(on){
+  const root = document.documentElement, meta = document.querySelector('meta[name="theme-color"]');
+  if(!on || !feteThemed()){
+    if(!feteS) return;
+    const S = feteS; feteS = null; clearInterval(S.loop); S.sky.stop(); S.els.forEach(e => e.remove()); removeEventListener("resize", S.resize);
+    delete root.dataset.jfsite; document.title = S.title; applyTheme();
+    return;
+  }
+  feteCss();
+  const calm = simpleMode || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!feteS){
+    const R = (a, b) => a + Math.random() * (b - a);
+    const mk = (cls, html = "") => { const e = document.createElement("div"); e.className = cls + (calm ? " calm" : ""); e.setAttribute("aria-hidden", "true"); e.innerHTML = html; document.body.append(e); return e; };
+    const bg = mk("jfs-bg", `${Array.from({length:50}, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(0, 100).toFixed(1)}%;--s:${R(1, 3).toFixed(1)}px;--d:${R(0, 3).toFixed(2)}s"></i>`).join("")}
+      <canvas></canvas>${Array.from({length:7}, (_, k) => `<b class="jfs-bal" style="left:${(k * 15 + R(0, 8)).toFixed(1)}%;--c:${FETE_COLS[k % 6]};--t:${R(13, 22).toFixed(1)}s;--d:-${R(0, 18).toFixed(1)}s"></b>`).join("")}`);
+    const flags = Array.from({length:100}, (_, k) => { const x = k * 24 + 6, y = 13 + Math.sin((k + .5) / 6 * Math.PI) * 7; return `<path d="M${x} ${y}h18l-9 22z" fill="${FETE_COLS[k % 6]}"/>`; }).join("");
+    const bunt = mk("jfl-bunt", `<svg viewBox="0 0 2400 52" preserveAspectRatio="xMinYMin slice">${flags}</svg>`);
+    const drop = mk("jfs-drop", Array.from({length:22}, (_, k) => `<i style="left:${R(0, 100).toFixed(1)}%;--c:${FETE_COLS[k % 7]};--t:${R(7, 14).toFixed(1)}s;--d:-${R(0, 14).toFixed(1)}s"></i>`).join(""));
+    const canvas = bg.querySelector("canvas"), spare = document.createElement("canvas");
+    const sky = feteSky(canvas, spare, null, FETE.name, ()=>{}, ()=>{});
+    const S = feteS = {els:[bg, bunt, drop], sky, loop:0, title:document.title, resize:() => { if(sky.running) sky.size(); }};
+    if(!calm){
+      sky.size(); sky.animate(); addEventListener("resize", S.resize);
+      S.loop = setInterval(() => { if(!document.hidden && !document.documentElement.dataset.jfliste && !document.querySelector(".jfete,.jbook")) sky.rocket(R(.08, .92) * sky.W, R(.08, .55) * sky.H); }, 3800);
+    }
+    document.title = "🎂 Joyeux anniversaire " + FETE.name;
+  }
+  root.dataset.jfsite = "1"; root.dataset.theme = "dark"; if(meta) meta.content = "#241048";   // reposés après chaque dessin
+}
+
 /* ---------- Sa liste devient une salle des fêtes (le jour même, pour tout le monde) ----------
    Seulement un habillage posé par-dessus : le style enregistré de la liste n'est ni lu autrement ni modifié, et rien ne dépend des réservations. */
 let feteL = null;
@@ -305,13 +339,11 @@ function feteList(on){
     const R = (a, b) => a + Math.random() * (b - a);
     const mk = (tag, cls, html = "") => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; document.body.append(e); return e; };
     const bg = mk("div", "jfl-bg" + (calm ? " calm" : ""), `${Array.from({length:60}, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(0, 100).toFixed(1)}%;--s:${R(1, 3).toFixed(1)}px;--d:${R(0, 3).toFixed(2)}s"></i>`).join("")}<b class="jf-beam b1"></b><b class="jf-beam b2"></b><canvas></canvas>`);
-    const flags = row => Array.from({length:100}, (_, i) => { const x = i * 24 + 6, y = 6 + Math.sin((i + .5) / 6 * Math.PI + row) * 7 + 7; return `<path d="M${x} ${y}h18l-9 22z" fill="${FETE_COLS[(i + row) % 6]}"/>`; }).join("");
-    const bunt = mk("div", "jfl-bunt", `<svg viewBox="0 0 2400 52" preserveAspectRatio="xMinYMin slice">${flags(0)}</svg>`);
     const conf = mk("canvas", "jfl-conf");
     const snd = mk("button", "jfl-snd"); snd.type = "button";
-    bunt.setAttribute("aria-hidden", "true"); bg.setAttribute("aria-hidden", "true"); conf.setAttribute("aria-hidden", "true");
+    bg.setAttribute("aria-hidden", "true"); conf.setAttribute("aria-hidden", "true");
     const sky = feteSky(bg.querySelector("canvas"), conf, null, FETE.name, ()=>{}, ()=>{});
-    const L = feteL = {els:[bg, bunt, conf, snd], sky, timers:[], head:null, wish:"", loop:0, poll:0};
+    const L = feteL = {els:[bg, conf, snd], sky, timers:[], head:null, wish:"", loop:0, poll:0};
     L.label = () => { const on = feteBand.playing && !feteBand.muted; snd.textContent = on ? "🔊" : "🎵"; snd.setAttribute("aria-label", on ? "Couper la musique d'anniversaire" : "Écouter la musique d'anniversaire"); snd.classList.toggle("on", on); };
     snd.addEventListener("click", () => { if(feteBand.playing && !feteBand.muted) feteBand.stop(); else { feteBand.ctx(); feteBand.mute(false); feteBand.play(); } L.label(); });
     // Si le navigateur a refusé le son (arrivée sans toucher), le premier toucher le lance
@@ -529,10 +561,10 @@ const FETE_CSS = `
 .jf-first{display:flex; flex-direction:column; gap:10px; width:100%; max-width:360px; margin-top:22px; animation:jfUp .8s 1.8s ease both}
 .jf-intro{overflow-y:auto} .jf-intro > :first-child{margin-top:auto} .jf-intro > :last-child{margin-bottom:auto} .jf-intro{justify-content:flex-start; padding-top:calc(60px + env(safe-area-inset-top))}
 @media (max-height:700px){ .jf-hush{font-size:2rem} .jf-hush2{margin-bottom:0; font-size:1rem} .jf-gift{padding-top:6px; gap:14px; zoom:.78} .jf-rays{top:80px} .jf-first{margin-top:10px; gap:6px} }
-:root[data-jfliste], :root[data-jfliste] .pal, :root[data-jfliste] .pal[data-night]{--bg:#1a0d38 !important; --surface:#2c1a58 !important; --ink:#fff !important; --muted:#dccff8 !important; --line:#56409a !important;
+:root[data-jfsite], :root[data-jfsite] .pal:not(#pagebg .pal), :root[data-jfsite] .pal[data-night]{--bg:#1a0d38 !important; --surface:#2c1a58 !important; --ink:#fff !important; --muted:#dccff8 !important; --line:#56409a !important;
   --main:#ffcf5c !important; --main-ink:#3a2200 !important; --soft:#3f2877 !important; --gold:#ffd166 !important; --err:#ff9db0 !important; --snow:#ffffff22 !important; color-scheme:dark}
-:root[data-jfliste] body{color:var(--ink)}
-:root[data-jfliste] #pagebg{display:none}
+:root[data-jfsite] body{color:var(--ink); background-color:#1a0d38 !important; background-image:none !important}
+:root[data-jfsite] #pagebg{display:none}
 :root[data-jfliste] .pal{color:var(--ink)}
 :root[data-jfliste] .pal.styled{background:transparent !important; border-color:#ffd16677 !important}
 :root[data-jfliste] .pal.styled::before, :root[data-jfliste] .pal.styled::after{display:none}
@@ -549,7 +581,7 @@ const FETE_CSS = `
 .jfl-head{position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 14px 18px; margin:6px 0 14px; border-radius:26px; color:#fff; overflow:hidden;
   background:linear-gradient(#ffffff12,#ffffff06); border:2px solid #ffd16688; box-shadow:0 0 40px #ff8fd055, inset 0 0 40px #ffd16622}
 .jfl-head .jf-face{width:130px; margin-top:14px} .jfl-head .jf-letter{font-size:3.6rem} .jfl-head .jf-crown{font-size:3rem}
-:root[data-jfliste] #app{padding-top:calc(58px + env(safe-area-inset-top))}
+:root[data-jfsite] #app{padding-top:calc(58px + env(safe-area-inset-top))}
 .jfl-head > p,.jfl-head .jf-face{position:relative; z-index:2; pointer-events:none; text-shadow:0 2px 10px #12062e}
 .jfl-head .jf-name{text-shadow:none !important; filter:drop-shadow(0 3px 10px #12062e)}
 .jfl-head p{margin:0} .jfl-sub{font-family:Fraunces,Georgia,serif; font-weight:600; font-size:1.5rem; margin-top:10px !important}
@@ -562,6 +594,27 @@ const FETE_CSS = `
 .jfl-head.calm *,.jfl-bg.calm *{animation:none !important}
 :root[data-simple] .jfl-bunt svg,:root[data-simple] .jfl-snd{animation:none}
 @media (min-width:900px){ .jfl-bunt{top:66px} .jfl-snd{bottom:24px; right:24px} }
+.jfs-bg{position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; background:radial-gradient(120% 70% at 50% 0%,#52207f 0%,#241048 45%,#12082e 100%)}
+.jfs-bg i{position:absolute; width:var(--s); height:var(--s); border-radius:50%; background:#fff; animation:jfTwinkle 2.4s ease-in-out var(--d) infinite}
+.jfs-bg canvas{position:absolute; inset:0; width:100%; height:100%; opacity:.6}
+.jfs-bal{position:absolute; top:100%; width:44px; height:54px; border-radius:50%/46% 46% 54% 54%; opacity:.55; background:radial-gradient(circle at 32% 28%,#fff9 0 5px,transparent 13px),var(--c); animation:jfFloat var(--t) linear var(--d) infinite}
+.jfs-bal::after{content:""; position:absolute; left:50%; top:54px; width:1.5px; height:46px; background:#ffffff66}
+.jfs-bg.calm .jfs-bal{top:auto; bottom:12%; animation:none}
+.jfs-drop{position:fixed; inset:0; z-index:15; overflow:hidden; pointer-events:none}
+.jfs-drop i{position:absolute; top:-14px; width:7px; height:11px; border-radius:2px; background:var(--c); opacity:.8; animation:jfDrop var(--t) linear var(--d) infinite}
+.jfs-drop.calm{display:none}
+.jfl-bunt.calm svg,.jfs-bg.calm i{animation:none}
+:root[data-jfsite] #app::before, :root[data-jfsite] #app::after, :root[data-jfsite] body::before, :root[data-jfsite] body::after{content:none !important}
+:root[data-jfsite] #app h2::before{content:"🎈 " !important; background:none !important; -webkit-mask:none !important; mask:none !important; width:auto !important; height:auto !important; margin-right:.2em !important}
+:root[data-jfsite] .scene, :root[data-jfsite] .hrow .days:not(.bd){display:none !important}
+:root[data-jfsite] .hello::after{content:"🎂"; font-size:4.4rem; line-height:1; margin-left:auto; filter:drop-shadow(0 0 18px #ffd166aa); animation:jfBob 2.4s ease-in-out infinite alternate}
+:root[data-simple][data-jfsite] .hello::after{animation:none}
+:root[data-jfsite] #app h1{background:linear-gradient(90deg,#ff8fd0,#ffe9a8,#ffd166); -webkit-background-clip:text; background-clip:text; color:transparent !important}
+:root[data-jfsite] #app :is(.card,.gift,.person,.prow){border-color:#ffd16666; box-shadow:0 0 18px #ff8fd02e, 0 8px 22px #0006}
+:root[data-jfsite] .tabs::before, :root[data-jfsite] .wn-head::before{content:""; position:absolute; left:0; right:0; top:0; height:4px; background:repeating-linear-gradient(-45deg,#ff4d6d 0 8px,#ffd166 8px 16px,#4cd9a0 16px 24px,#52b6ff 24px 32px,#c58bff 32px 40px)}
+@media (min-width:900px){ :root[data-jfsite] .tabs::before{top:auto; bottom:-4px} }
+@keyframes jfFloat{to{transform:translate(18px,calc(-100vh - 140px)) rotate(8deg)}}
+@keyframes jfDrop{to{transform:translate(30px,105vh) rotate(720deg)}}
 @keyframes jfFlag{from{transform:scaleY(.94) skewX(-1.5deg)} to{transform:scaleY(1.06) skewX(1.5deg)}}
 @keyframes jfBeat{50%{transform:scale(1.13)}}
 @keyframes jfBob{from{transform:translateY(-6px) rotate(-6deg)} to{transform:translateY(10px) rotate(6deg)}}

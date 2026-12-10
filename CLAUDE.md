@@ -790,6 +790,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   bandeau d'accueil pour le revoir et tuile couronnée. Mode simple et animations réduites : carte fixe, sans son.
 - La personne est trouvée par l'identifiant de connexion (pour elle-même), sinon par sa date d'anniversaire (11 décembre), le prénom en dernier recours ;
   le bouton de vœux demande que cette date soit notée sur son compte. Vœux et livre d'or sont proposés dès le premier écran.
+- TOUT le site ce jour-là (`feteTheme`) : couleurs de fête, fanions, ballons, confettis à la place du décor de Noël, sauf les listes des autres et l'éditeur.
 - Sa liste ce jour-là (`feteList`) : habillage posé par-dessus (fond de fête, fanions, feux d'artifice, affiche couronnée, vœux, livre d'or), musique
   d'anniversaire en boucle (`feteBand`, WebAudio ; sa musique YouTube attend le lendemain ; respecte « couper la musique »). Le style enregistré n'est pas modifié.
 - Livre d'or (`feteBook`) : les commentaires de la liste de la personne (`noel_comments`, aucune migration) datés du jour de la fête ; chacun signe, la personne
