@@ -5,39 +5,59 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Règles de confidentialité · Listes de Noël famille</title>
 <style>
-  body{font-family:system-ui,-apple-system,sans-serif;max-width:680px;margin:0 auto;padding:24px 18px 48px;line-height:1.6;color:#1d2a24;background:#fbf8f3}
+  body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px 48px;line-height:1.6;color:#1d2a24;background:#fbf8f3}
   h1{font-size:1.6rem;margin:.2em 0 .1em} h2{font-size:1.15rem;margin-top:1.8em}
   p.date{color:#5b6b63;margin-top:0} a{color:#1f6b45}
   @media (prefers-color-scheme:dark){body{background:#102019;color:#e8efe9}p.date{color:#a9b8af}a{color:#8fd3ab}}
 </style>
 </head>
 <body>
-<h1>Règles de confidentialité</h1>
-<p class="date">Listes de Noël famille (noel.dorianlab.fr) · mises à jour le 10 décembre 2026</p>
+<h1>Règles de confidentialité de Listes de Noël famille</h1>
+<p class="date">Application : Listes de Noël famille (https://noel.dorianlab.fr) · dernière mise à jour : 10 décembre 2026</p>
 
-<p>Ce site privé sert à une seule famille pour partager ses listes de cadeaux. Il est tenu par Dorian Léon, à titre personnel, sans aucun but commercial. Seules les personnes invitées par l'administrateur y ont un compte.</p>
+<h2>1. Qui sommes-nous</h2>
+<p>Listes de Noël famille est un site privé tenu par Dorian Léon, à titre personnel, pour les membres de sa famille. Il n'a aucun but commercial, n'affiche aucune publicité et n'a pas d'inscription publique : seules les personnes invitées par l'administrateur ont un compte. Responsable des données et contact : Dorian Léon, <a href="mailto:dorianleon1502@gmail.com">dorianleon1502@gmail.com</a>.</p>
 
-<h2>Ce que le site garde</h2>
-<p>Ton prénom, ton code (sous forme chiffrée), tes listes de cadeaux, les photos que tu envoies, tes réglages et ce que tu choisis d'offrir. Ces données servent seulement à faire marcher le site pour la famille.</p>
-
-<h2>Ta boîte mail (« Mes colis »)</h2>
-<p>Si tu le choisis, tu peux relier ta boîte mail (Gmail en lecture seule, ou une autre boîte avec un mot de passe d'application) pour que le site retrouve tes colis.</p>
+<h2>2. Données collectées et pourquoi</h2>
 <ul>
-  <li>Le site ne lit que les e-mails qui parlent de commandes, d'expéditions et de livraisons, choisis d'après leur objet.</li>
-  <li>Il en tire seulement ce qui concerne le colis : magasin, numéro de suivi, transporteur, état, lieu et code de retrait, date. Le reste de l'e-mail n'est pas gardé.</li>
-  <li>Pour comprendre ces e-mails, leur texte est envoyé à l'IA Gemini de Google, sans être gardé par le site.</li>
-  <li>Le site n'envoie jamais d'e-mail, n'en modifie ni n'en supprime aucun.</li>
-  <li>L'accès à ta boîte est gardé chiffré sur notre serveur et n'est jamais montré, même dans la page.</li>
-  <li>Tes colis ne sont visibles que par toi.</li>
+  <li><strong>Compte</strong> : prénom, identifiant et code à 4 chiffres (gardé sous forme chiffrée), photo de profil facultative, date d'anniversaire facultative. Pour te connecter et t'afficher à ta famille.</li>
+  <li><strong>Listes</strong> : les cadeaux que tu ajoutes (nom, prix, lien, photo, précisions), la décoration de ta liste, tes commentaires et réactions. Pour les montrer aux membres de la famille autorisés.</li>
+  <li><strong>Ce que tu offres</strong> : les cadeaux que tu choisis d'offrir, les participations, les prix payés, l'état de tes achats. Visibles par toi seul (et jamais par la personne qui reçoit le cadeau).</li>
+  <li><strong>Usage du site</strong> : écrans ouverts, boutons touchés, type d'appareil et de navigateur, liés au prénom. Pour améliorer le site ; gardé 1 an au plus.</li>
+  <li><strong>Notifications</strong> : l'adresse d'abonnement de ton appareil, si tu les actives.</li>
 </ul>
-<p>L'usage des données reçues des API Google respecte la <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">politique relative aux données utilisateur des services d'API Google</a>, y compris les exigences d'utilisation limitée.</p>
 
-<h2>Partage</h2>
-<p>Aucune donnée n'est vendue, louée ni utilisée pour de la publicité. Les seuls services extérieurs utilisés sont ceux qui font marcher une fonction que tu utilises : Google (connexion Gmail, Gemini), 17TRACK (suivi d'un numéro de colis), YouTube et Giphy (musique et GIF choisis).</p>
+<h2>3. Données de ton compte Google (Gmail)</h2>
+<p>La fonction « Mes colis » est facultative. Si tu choisis de relier ton compte Gmail, le site demande l'autorisation <code>gmail.readonly</code> (lecture seule) et l'utilise ainsi :</p>
+<ul>
+  <li><strong>Ce qui est lu</strong> : uniquement les e-mails de commande, d'expédition et de livraison des 45 derniers jours puis des nouveaux, repérés d'après leur objet. Les autres e-mails ne sont pas ouverts.</li>
+  <li><strong>Ce qui est gardé</strong> : seulement les informations du colis tirées de ces e-mails (magasin, numéro de commande, numéro de suivi, transporteur, état, date prévue, lieu et code de retrait, lien de suivi) et un identifiant technique de l'e-mail pour ne pas le relire. Le texte complet des e-mails n'est pas conservé.</li>
+  <li><strong>Comment c'est analysé</strong> : le texte d'un e-mail de colis est envoyé à l'IA Gemini de Google pour en extraire ces informations ; il n'est pas gardé par le site après l'analyse.</li>
+  <li><strong>Usage</strong> : afficher tes colis à toi seul, dans la page « J'offre », et t'envoyer une notification quand un colis est prêt à retirer ou livré. Rien d'autre.</li>
+  <li><strong>Jamais</strong> : le site n'envoie, ne modifie, ne déplace ni ne supprime aucun e-mail ; il ne vend, ne loue ni ne transmet ces données ; il ne s'en sert pas pour de la publicité ni pour entraîner une IA ; aucune personne ne les lit, sauf si tu le demandes pour un problème, ou si la loi l'exige.</li>
+  <li><strong>Sécurité</strong> : le jeton d'accès Google est chiffré (AES-GCM) sur notre serveur et n'est jamais renvoyé à la page.</li>
+</ul>
+<p>L'utilisation et le transfert à toute autre application des informations reçues des API Google respectent la <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">politique relative aux données utilisateur des services d'API Google</a>, y compris les exigences d'utilisation limitée (Limited Use).</p>
 
-<h2>Arrêter ou effacer</h2>
-<p>Dans « J'offre », tu peux délier ta boîte mail à tout moment : l'accès est effacé aussitôt. Tu peux aussi retirer l'accès depuis ton compte Google (<a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>). Pour faire effacer ton compte ou poser une question, écris à <a href="mailto:dorianleon1502@gmail.com">dorianleon1502@gmail.com</a>.</p>
+<h2>4. Services extérieurs</h2>
+<p>Seulement pour les fonctions que tu utilises : Google (connexion Gmail, Gemini), 17TRACK (suivi d'un numéro de colis), YouTube (musique d'une liste), Giphy (GIF), SerpAPI (photo d'un cadeau). Aucun autre partage.</p>
 
-<p><a href="/">← Retour au site</a></p>
+<h2>5. Hébergement et sécurité</h2>
+<p>Les données sont hébergées sur un serveur privé loué chez OVH, dans une base fermée, avec des sauvegardes chiffrées. Les échanges se font en HTTPS.</p>
+
+<h2>6. Durée de conservation</h2>
+<p>Les listes sont gardées tant que le compte existe (elles servent toute l'année). Les données d'usage : 1 an. Les informations de colis : tant que la boîte est reliée ; à ta demande, elles sont effacées.</p>
+
+<h2>7. Tes droits et comment arrêter</h2>
+<ul>
+  <li>Délier ta boîte mail à tout moment dans « J'offre » : l'accès est effacé aussitôt.</li>
+  <li>Retirer l'accès depuis ton compte Google : <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
+  <li>Demander l'accès, la correction ou l'effacement de tes données, ou de ton compte, en écrivant à <a href="mailto:dorianleon1502@gmail.com">dorianleon1502@gmail.com</a> (règlement européen RGPD). Tu peux aussi saisir la CNIL.</li>
+</ul>
+
+<h2>8. Changements</h2>
+<p>Si ces règles changent, la date en haut de la page est mise à jour.</p>
+
+<p><a href="/a-propos.html">À propos du site</a> · <a href="/">Ouvrir le site</a></p>
 </body>
 </html>
