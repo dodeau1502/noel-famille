@@ -1,91 +1,21 @@
 // La fête d'un jour (anniversaire de Johanne, 11 décembre 2026). Chargé seulement ce jour-là par la page (feteMaybe / feteOpen).
 // Script classique qui partage les variables de la page (home, faces, api, esc, simpleMode, go, musHold…) ; il n'exécute rien au chargement.
 // Décor et vœux seulement : rien sur les cadeaux ni les réservations (règle 1). Aucune ressource externe : dessins, particules et musique faits ici.
-function feteShow(){
-  if(document.querySelector(".jfete")) return;
-  const who = feteStar(), name = who ? who.name : FETE.name, isMe = !!who && who.id === home.me.id;
-  const calm = simpleMode || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const photo = who && /^[a-f0-9]{24}$/.test(faces[who.id] || "") ? faces[who.id] : "";
-  const COLS = ["#ff4d6d", "#ffd166", "#4cd9a0", "#52b6ff", "#c58bff", "#ff8fd0", "#ffffff"];
+const FETE_COLS = ["#ff4d6d", "#ffd166", "#4cd9a0", "#52b6ff", "#c58bff", "#ff8fd0", "#ffffff"];
+// Feux d'artifice (traînées), confettis et prénom écrit en étincelles, sur deux calques ; box : élément mesuré (null = la fenêtre)
+function feteSky(fx, cf, box, name, boom, pop){
+  const COLS = FETE_COLS;
   const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
-  const timers = new Set(), later = (ms, f) => { const t = setTimeout(() => { timers.delete(t); if(w.isConnected) f(); }, ms); timers.add(t); };
-  const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
-
-  feteCss();
-  const w = document.createElement("div");
-  w.className = "jfete" + (calm ? " calm" : ""); w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true");
-  w.setAttribute("aria-label", "Joyeux anniversaire " + name);
-  const candle = (x, i) => `<g class="jf-candle" data-candle="${i}" tabindex="0" role="button" aria-label="Souffler la bougie ${i + 1}">
-    <rect x="${x - 18}" y="0" width="36" height="86" fill="transparent"/>
-    <rect x="${x - 5}" y="40" width="10" height="44" rx="3" fill="${COLS[i]}"/><path d="M${x - 5} 52l10-7M${x - 5} 66l10-7M${x - 5} 80l10-7" stroke="#fff" stroke-width="3" opacity=".7"/>
-    <path d="M${x} 41v-6" stroke="#3a2a20" stroke-width="2"/>
-    <g class="jf-flame" style="--d:${(i * .17).toFixed(2)}s"><ellipse cx="${x}" cy="24" rx="15" ry="19" fill="url(#jfglow)"/><path d="M${x} 10c7 9 9 14 9 18a9 9 0 0 1-18 0c0-4 2-9 9-18z" fill="#ffb52e"/><path d="M${x} 22c3 4 4 7 4 9a4 4 0 0 1-8 0c0-2 1-5 4-9z" fill="#fff6c9"/></g>
-    <g class="jf-smoke"><circle cx="${x}" cy="28" r="4"/><circle cx="${x + 4}" cy="16" r="5"/><circle cx="${x - 3}" cy="4" r="6"/></g></g>`;
-  const cake = `<svg class="jf-cake" viewBox="0 0 300 230" aria-label="Gâteau d'anniversaire">
-    <defs><radialGradient id="jfglow"><stop offset="0" stop-color="#ffd166" stop-opacity=".75"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient></defs>
-    <ellipse cx="150" cy="212" rx="140" ry="15" fill="#d9dde8"/><ellipse cx="150" cy="208" rx="128" ry="11" fill="#fff"/>
-    <rect x="38" y="138" width="224" height="68" rx="14" fill="#7a3f2a"/><path d="M38 152q0-14 14-14h196q14 0 14 14v8q-9 0-9 12t-12 12q-12 0-12-14t-14-14q-12 0-12 20t-13 20q-13 0-13-18t-14-18q-13 0-13 12t-12 12q-12 0-12-16t-14-16q-12 0-12 22t-13 22q-13 0-13-20t-13-14q-10 0-10 8t-8 6z" fill="#ff8fb3"/>
-    <rect x="62" y="86" width="176" height="56" rx="13" fill="#a05a37"/><path d="M62 100q0-14 14-14h148q14 0 14 14v6q-10 0-10 11t-12 11q-12 0-12-14t-14-9q-12 0-12 18t-13 18q-13 0-13-20t-14-12q-13 0-13 9t-12 9q-12 0-12-13t-14-9q-11 0-11 14t-10 6q-9 0-10-13z" fill="#fff3d6"/>
-    ${Array.from({length:34}, (_, i) => `<rect x="${(i % 17) * 12 + 48 + (i > 16 ? 6 : 0)}" y="${i > 16 ? 192 : 180 + (i % 3) * 4}" width="7" height="3" rx="1.5" fill="${COLS[i % 6]}" transform="rotate(${i * 47 % 180} ${(i % 17) * 12 + 51} ${i > 16 ? 193 : 182})"/>`).join("")}
-    ${[78, 114, 150, 186, 222].map(candle).join("")}</svg>`;
-  const letters = (text, from) => text.split(" ").map(word => `<span class="jf-word">${[...word].map(c => `<span class="jf-l" style="--i:${from++}">${esc(c)}</span>`).join("")}</span>`).join(" ");
-  w.innerHTML = `<div class="jf-sky" aria-hidden="true">${Array.from({length:70}, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(0, 100).toFixed(1)}%;--s:${R(1, 3).toFixed(1)}px;--d:${R(0, 3).toFixed(2)}s"></i>`).join("")}<b class="jf-beam b1"></b><b class="jf-beam b2"></b></div>
-    <canvas class="jf-fx" aria-hidden="true"></canvas><div class="jf-balloons"></div><canvas class="jf-conf" aria-hidden="true"></canvas>
-    <div class="jf-intro">
-      <p class="jf-hush">${isMe ? `${esc(name)}…` : "Chut…"}</p>
-      <p class="jf-hush2">${isMe ? "Ce cadeau est pour toi." : "Aujourd'hui n'est pas un jour comme les autres."}</p>
-      <button type="button" class="jf-gift" data-jf="open" aria-label="Ouvrir le cadeau surprise"><span class="jf-rays" aria-hidden="true"></span><span class="jf-box" aria-hidden="true"><i class="lid"><u></u></i><i class="body"></i></span><b>Touche le cadeau</b></button>
-    </div>
-    <div class="jf-count" aria-live="assertive"></div>
-    <div class="jf-show"><div class="jf-in">
-      <div class="jf-face"><span class="jf-ring" aria-hidden="true"></span>${photo ? `<img src="/photo/${photo}.jpg" alt="">` : `<span class="jf-letter" aria-hidden="true">${esc([...name][0].toUpperCase())}</span>`}<span class="jf-crown" aria-hidden="true">👑</span></div>
-      <h1 aria-label="Joyeux anniversaire ${esc(name)} !"><span class="jf-sub" aria-hidden="true">${letters("Joyeux anniversaire", 0)}</span><span class="jf-name" aria-hidden="true">${esc(name)}</span></h1>
-      <div class="jf-cakewrap">${cake}<p class="jf-hint" aria-live="polite">🕯️ Souffle les bougies : passe ton doigt sur les flammes</p></div>
-      <div class="jf-actions"><div class="jf-wish"></div>${who ? `<button type="button" class="jf-btn book" data-jf="book">📖 ${isMe ? "Ouvrir mon livre d'or" : "Écrire dans le livre d'or"}</button>` : ""}
-        <div class="jf-row">${who ? `<button type="button" class="jf-btn ghost" data-jf="list">🎁 ${isMe ? "Ma liste" : "Voir sa liste"}</button>` : ""}<button type="button" class="jf-btn ghost" data-jf="close">Aller au site</button></div></div>
-    </div></div>
-    <div class="jf-top"><button type="button" class="jf-ico" data-jf="sound" aria-label="Couper le son">🔊</button><button type="button" class="jf-ico" data-jf="close" aria-label="Fermer la fête">✕</button></div>`;
-  const $ = s => w.querySelector(s);
-
-  /* ---------- Musique et bruitages (WebAudio, démarre au toucher) ---------- */
-  let ac = null, out = null, muted = false;
-  const audio = () => {
-    if(ac) return ac.resume().catch(()=>{});
-    const A = window.AudioContext || window.webkitAudioContext; if(!A) return;
-    ac = new A(); out = ac.createGain(); out.gain.value = muted ? 0 : .8; out.connect(ac.destination);
-    return ac.resume().catch(()=>{});
-  };
-  const tone = (f, t, dur, vol, type = "sine") => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + .05); };
-  let noiseBuf = null;
-  const noise = (dur, freq, vol, delay = 0) => { if(!ac) return; if(!noiseBuf){ noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; f.type = "lowpass"; f.frequency.value = freq;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dur); };
-  const boom = () => { noise(.7, R(500, 1100), .35); noise(.5, 6000, .05, .18); };
-  const popS = () => noise(.09, 4000, .45);
-  let songEnd = 0;
-  // « Joyeux anniversaire » (air tombé dans le domaine public) : boîte à musique et basse
-  const song = () => {
-    if(!ac || ac.currentTime < songEnd) return;
-    const N = {C3:130.8, F3:174.6, G3:196, G4:392, A4:440, B4:493.9, C5:523.3, D5:587.3, E5:659.3, F5:698.5, G5:784};
-    const mel = "G4:.75 G4:.25 A4:1 G4:1 C5:1 B4:2 G4:.75 G4:.25 A4:1 G4:1 D5:1 C5:2 G4:.75 G4:.25 G5:1 E5:1 C5:1 B4:1 A4:1.6 F5:.75 F5:.25 E5:1 C5:1 D5:1 C5:3".split(" ");
-    let t = ac.currentTime + .1;
-    mel.forEach(x => { const [n, d] = x.split(":"), len = d * .46; tone(N[n], t, len * 1.9, .22, "triangle"); tone(N[n] * 2, t, len * 1.2, .07); tone(N[n] * 3, t, .18, .025); t += len; });
-    let b = ac.currentTime + .1 + .46;
-    "C3 G3 G3 C3 C3 F3 C3 C3".split(" ").forEach((n, i) => { tone(N[n], b, 1.3, .14); tone(N[n] * 1.5, b + .46, .5, .05); tone(N[n] * 2, b + .92, .5, .05); b += 1.38; });
-    songEnd = t + .5;
-  };
-
   /* ---------- Particules : feux d'artifice (traînées), confettis, prénom écrit dans le ciel ---------- */
-  const fx = $(".jf-fx"), cf = $(".jf-conf"), X = fx.getContext("2d"), C = cf.getContext("2d");
+  const X = fx.getContext("2d"), C = cf.getContext("2d");
   let W = 0, H = 0, raf = 0, last = 0, rockets = [], sparks = [], confs = [], dots = [];
-  const size = () => { const dpr = Math.min(2, devicePixelRatio || 1); W = w.clientWidth; H = w.clientHeight; for(const c of [fx, cf]){ c.width = W * dpr; c.height = H * dpr; c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0); } };
+  const size = () => { const dpr = Math.min(2, devicePixelRatio || 1); W = box ? box.clientWidth : innerWidth; H = box ? box.clientHeight : innerHeight; for(const c of [fx, cf]){ c.width = W * dpr; c.height = H * dpr; c.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0); } };
   const explode = (x, y, col, n = 70) => { const c2 = pick(COLS), ring = Math.random() < .3;
     for(let i = 0; i < n && sparks.length < 900; i++){ const a = i / n * 6.283 + R(-.05, .05), v = ring ? 4.2 : R(1, 5.6); sparks.push({x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, life:R(.8, 1.25), c:i % 4 ? col : c2}); } };
   const rocket = (x = R(.15, .85) * W, y = R(.1, .42) * H) => rockets.push({x:x + R(-30, 30), y:H + 10, tx:x, ty:y, c:pick(COLS), t:0});
   const confetti = (x, y, n, angle, spread, power) => { for(let i = 0; i < n && confs.length < 650; i++){ const a = angle + R(-spread, spread), v = R(.35, 1) * power;
     confs.push({x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, r:R(0, 6), vr:R(-.2, .2), f:R(0, 6), c:pick(COLS), s:R(6, 12), round:Math.random() < .2}); } };
-  const cannons = () => { const p = Math.min(26, H / 34); confetti(-5, H * .92, 90, -1.1, .35, p); confetti(W + 5, H * .92, 90, -2.04, .35, p); popS(); };
+  const cannons = () => { const p = Math.min(26, H / 34); confetti(-5, H * .92, 90, -1.1, .35, p); confetti(W + 5, H * .92, 90, -2.04, .35, p); pop(); };
   const rain = n => { for(let i = 0; i < n && confs.length < 650; i++) confs.push({x:R(0, W), y:R(-H * .6, -10), vx:R(-1, 1), vy:R(1, 3), r:R(0, 6), vr:R(-.15, .15), f:R(0, 6), c:pick(COLS), s:R(6, 11), round:Math.random() < .2}); };
   // Le prénom écrit avec des étincelles : on dessine le texte à part, puis chaque point allumé devient la cible d'une particule
   const writeName = () => {
@@ -120,6 +50,69 @@ function feteShow(){
   };
   const animate = () => { if(!raf){ last = 0; raf = requestAnimationFrame(frame); } };
 
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+  return {size, rocket, confetti, cannons, rain, writeName, burstName, animate, stop, get W(){ return W; }, get H(){ return H; }, get running(){ return !!raf; }, get nconf(){ return confs.length; }};
+}
+
+function feteShow(){
+  if(document.querySelector(".jfete")) return;
+  const who = feteStar(), name = FETE.name, isMe = !!who && who.id === home.me.id;
+  const calm = simpleMode || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const photo = who && /^[a-f0-9]{24}$/.test(faces[who.id] || "") ? faces[who.id] : "";
+  const COLS = FETE_COLS;
+  const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
+  const timers = new Set(), later = (ms, f) => { const t = setTimeout(() => { timers.delete(t); if(w.isConnected) f(); }, ms); timers.add(t); };
+  const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
+
+  feteCss();
+  const w = document.createElement("div");
+  w.className = "jfete" + (calm ? " calm" : ""); w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true");
+  w.setAttribute("aria-label", "Joyeux anniversaire " + name);
+  const candle = (x, i) => `<g class="jf-candle" data-candle="${i}" tabindex="0" role="button" aria-label="Souffler la bougie ${i + 1}">
+    <rect x="${x - 18}" y="0" width="36" height="86" fill="transparent"/>
+    <rect x="${x - 5}" y="40" width="10" height="44" rx="3" fill="${COLS[i]}"/><path d="M${x - 5} 52l10-7M${x - 5} 66l10-7M${x - 5} 80l10-7" stroke="#fff" stroke-width="3" opacity=".7"/>
+    <path d="M${x} 41v-6" stroke="#3a2a20" stroke-width="2"/>
+    <g class="jf-flame" style="--d:${(i * .17).toFixed(2)}s"><ellipse cx="${x}" cy="24" rx="15" ry="19" fill="url(#jfglow)"/><path d="M${x} 10c7 9 9 14 9 18a9 9 0 0 1-18 0c0-4 2-9 9-18z" fill="#ffb52e"/><path d="M${x} 22c3 4 4 7 4 9a4 4 0 0 1-8 0c0-2 1-5 4-9z" fill="#fff6c9"/></g>
+    <g class="jf-smoke"><circle cx="${x}" cy="28" r="4"/><circle cx="${x + 4}" cy="16" r="5"/><circle cx="${x - 3}" cy="4" r="6"/></g></g>`;
+  const cake = `<svg class="jf-cake" viewBox="0 0 300 230" aria-label="Gâteau d'anniversaire">
+    <defs><radialGradient id="jfglow"><stop offset="0" stop-color="#ffd166" stop-opacity=".75"/><stop offset="1" stop-color="#ffd166" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="150" cy="212" rx="140" ry="15" fill="#d9dde8"/><ellipse cx="150" cy="208" rx="128" ry="11" fill="#fff"/>
+    <rect x="38" y="138" width="224" height="68" rx="14" fill="#7a3f2a"/><path d="M38 152q0-14 14-14h196q14 0 14 14v8q-9 0-9 12t-12 12q-12 0-12-14t-14-14q-12 0-12 20t-13 20q-13 0-13-18t-14-18q-13 0-13 12t-12 12q-12 0-12-16t-14-16q-12 0-12 22t-13 22q-13 0-13-20t-13-14q-10 0-10 8t-8 6z" fill="#ff8fb3"/>
+    <rect x="62" y="86" width="176" height="56" rx="13" fill="#a05a37"/><path d="M62 100q0-14 14-14h148q14 0 14 14v6q-10 0-10 11t-12 11q-12 0-12-14t-14-9q-12 0-12 18t-13 18q-13 0-13-20t-14-12q-13 0-13 9t-12 9q-12 0-12-13t-14-9q-11 0-11 14t-10 6q-9 0-10-13z" fill="#fff3d6"/>
+    ${Array.from({length:34}, (_, i) => `<rect x="${(i % 17) * 12 + 48 + (i > 16 ? 6 : 0)}" y="${i > 16 ? 192 : 180 + (i % 3) * 4}" width="7" height="3" rx="1.5" fill="${COLS[i % 6]}" transform="rotate(${i * 47 % 180} ${(i % 17) * 12 + 51} ${i > 16 ? 193 : 182})"/>`).join("")}
+    ${[78, 114, 150, 186, 222].map(candle).join("")}</svg>`;
+  const letters = (text, from) => text.split(" ").map(word => `<span class="jf-word">${[...word].map(c => `<span class="jf-l" style="--i:${from++}">${esc(c)}</span>`).join("")}</span>`).join(" ");
+  w.innerHTML = `<div class="jf-sky" aria-hidden="true">${Array.from({length:70}, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(0, 100).toFixed(1)}%;--s:${R(1, 3).toFixed(1)}px;--d:${R(0, 3).toFixed(2)}s"></i>`).join("")}<b class="jf-beam b1"></b><b class="jf-beam b2"></b></div>
+    <canvas class="jf-fx" aria-hidden="true"></canvas><div class="jf-balloons"></div><canvas class="jf-conf" aria-hidden="true"></canvas>
+    <div class="jf-intro">
+      <p class="jf-hush">${isMe ? `${esc(name)}…` : "Chut…"}</p>
+      <p class="jf-hush2">${isMe ? "Ce cadeau est pour toi." : "Aujourd'hui n'est pas un jour comme les autres."}</p>
+      <button type="button" class="jf-gift" data-jf="open" aria-label="Ouvrir le cadeau surprise"><span class="jf-rays" aria-hidden="true"></span><span class="jf-box" aria-hidden="true"><i class="lid"><u></u></i><i class="body"></i></span><b>Touche le cadeau</b></button>
+      <div class="jf-first"><div class="jf-wish"></div>${who ? `<button type="button" class="jf-btn book" data-jf="book">📖 ${isMe ? "Mon livre d'or" : "Écrire dans le livre d'or"}</button>` : ""}</div>
+    </div>
+    <div class="jf-count" aria-live="assertive"></div>
+    <div class="jf-show"><div class="jf-in">
+      <div class="jf-face"><span class="jf-ring" aria-hidden="true"></span>${photo ? `<img src="/photo/${photo}.jpg" alt="">` : `<span class="jf-letter" aria-hidden="true">${esc([...name][0].toUpperCase())}</span>`}<span class="jf-crown" aria-hidden="true">👑</span></div>
+      <h1 aria-label="Joyeux anniversaire ${esc(name)} !"><span class="jf-sub" aria-hidden="true">${letters("Joyeux anniversaire", 0)}</span><span class="jf-name" aria-hidden="true">${esc(name)}</span></h1>
+      <div class="jf-cakewrap">${cake}<p class="jf-hint" aria-live="polite">🕯️ Souffle les bougies : passe ton doigt sur les flammes</p></div>
+      <div class="jf-actions"><div class="jf-wish"></div>${who ? `<button type="button" class="jf-btn book" data-jf="book">📖 ${isMe ? "Ouvrir mon livre d'or" : "Écrire dans le livre d'or"}</button>` : ""}
+        <div class="jf-row">${who ? `<button type="button" class="jf-btn ghost" data-jf="list">🎁 ${isMe ? "Ma liste" : "Voir sa liste"}</button>` : ""}<button type="button" class="jf-btn ghost" data-jf="close">Aller au site</button></div></div>
+    </div></div>
+    <div class="jf-top"><button type="button" class="jf-ico" data-jf="sound" aria-label="Couper le son">🔊</button><button type="button" class="jf-ico" data-jf="close" aria-label="Fermer la fête">✕</button></div>`;
+  const $ = s => w.querySelector(s);
+
+  /* ---------- Son : l'orchestre partagé (feteBand), démarre au toucher ---------- */
+  let ac = null, muted = false;
+  const audio = () => { ac = feteBand.ctx(); feteBand.mute(muted); };
+  const tone = (f, t, dur, vol, type) => feteBand.tone(f, t, dur, vol, type);
+  const noise = (dur, freq, vol, delay) => { if(ac) feteBand.noise(dur, freq, vol, delay); };
+  const boom = () => { noise(.7, R(500, 1100), .35); noise(.5, 6000, .05, .18); };
+  const popS = () => noise(.09, 4000, .45);
+  const song = () => { if(ac) feteBand.play(); };
+
+  const sky = feteSky($(".jf-fx"), $(".jf-conf"), w, name, () => boom(), () => popS());
+  const {size, rocket, confetti, cannons, rain, writeName, burstName, animate} = sky;
+
   /* ---------- Ballons à éclater ---------- */
   const balloons = $(".jf-balloons");
   const balloon = (first) => { if(balloons.childElementCount >= 12) return;
@@ -141,7 +134,7 @@ function feteShow(){
     for(let i = 0; i < 11; i++) later(i * 420 + R(0, 150), () => rocket());
     for(let i = 0; i < 10; i++) balloon(true);
     // Ensuite, un petit feu de temps en temps tant que la fête reste ouverte
-    loop = setInterval(() => { if(document.visibilityState !== "visible" || document.querySelector(".jbook")) return; rocket(); if(confs.length < 120) rain(18); }, 2600);
+    loop = setInterval(() => { if(document.visibilityState !== "visible" || document.querySelector(".jbook")) return; rocket(); if(sky.nconf < 120) rain(18); }, 2600);
   };
   const open = async () => {
     if(started) return; started = true;
@@ -153,8 +146,8 @@ function feteShow(){
     later(600, () => w.classList.add("counting"));
     [3, 2, 1].forEach(num);
     later(2600, () => { count.innerHTML = ""; w.classList.add("sky"); size(); writeName(); animate(); boom(); cannons(); buzz([80, 40, 160]); if(ac){ [523, 659, 784, 1047].forEach((f, i) => tone(f, ac.currentTime + i * .07, 1.1, .18, "triangle")); } });
-    later(3200, () => { rocket(W * .18, H * .18); rocket(W * .82, H * .22); });
-    later(4300, () => { rocket(W * .5, H * .15); rocket(W * .3, H * .65); rocket(W * .72, H * .68); });
+    later(3200, () => { rocket(sky.W * .18, sky.H * .18); rocket(sky.W * .82, sky.H * .22); });
+    later(4300, () => { rocket(sky.W * .5, sky.H * .15); rocket(sky.W * .3, sky.H * .65); rocket(sky.W * .72, sky.H * .68); });
     later(6100, () => { reveal(); song(); });
   };
   let out_ = 0;
@@ -168,38 +161,24 @@ function feteShow(){
     w.classList.add("wished");
     if(calm) return;
     later(250, () => { cannons(); rain(220); buzz([60, 50, 60, 50, 200]); });
-    for(let i = 0; i < 18; i++) later(300 + i * 190, () => rocket(R(.08, .92) * W, R(.06, .7) * H));
-    later(900, () => { songEnd = 0; audio(); song(); });
+    for(let i = 0; i < 18; i++) later(300 + i * 190, () => rocket(R(.08, .92) * sky.W, R(.06, .7) * sky.H));
+    later(900, () => { audio(); song(); });
   };
 
   /* ---------- Vœux : le bouton de la liste (noel_birthday_wish), si la date d'anniversaire est bien notée sur le compte ---------- */
   let wishT = 0;
-  const wishBox = $(".jf-wish");
-  const wishes = async () => {
-    if(!who) return;
-    let r; try{ r = await api("noel_birthday_wishes", {p_member:who.id}); }catch(e){ return; }
-    if(!w.isConnected || !r || r.error || !r.today) return;
-    if(Array.isArray(r.names)){      // la personne fêtée (ou qui gère sa liste) : les prénoms
-      wishBox.innerHTML = r.count ? `<p class="jf-msg">💌 ${r.names.map(esc).join(", ")} ${r.count > 1 ? "te souhaitent" : "te souhaite"} un joyeux anniversaire !</p>` : `<p class="jf-msg">💌 Les vœux de la famille arriveront ici.</p>`;
-      if(!isMe) wishBox.innerHTML = r.count ? `<p class="jf-msg">💌 ${r.names.map(esc).join(", ")} : joyeux anniversaire !</p>` : "";
-    }else{
-      const others = r.count - (r.mine ? 1 : 0);
-      wishBox.innerHTML = r.mine ? `<p class="jf-msg">✓ Tes vœux sont envoyés${others > 0 ? ` (avec ${others > 1 ? others + " autres personnes" : "une autre personne"})` : ""} 💚</p>`
-        : `<button type="button" class="jf-btn" data-jf="wish">🎉 Souhaiter bon anniversaire à ${esc(name)}</button>`;
-    }
-  };
+  const wishes = async () => { const html = await feteWishes(who, isMe); if(html != null && w.isConnected) w.querySelectorAll(".jf-wish").forEach(e => { if(e.innerHTML !== html) e.innerHTML = html; }); };
 
   /* ---------- Ouverture, fermeture ---------- */
   const oldOverflow = document.body.style.overflow, prevFocus = document.activeElement;
   const onKey = e => { if(e.key === "Escape") close(); if((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("[data-candle]")){ e.preventDefault(); blow(e.target.closest("[data-candle]")); } };
-  const onVis = () => { if(!ac) return; (document.visibilityState === "visible" ? ac.resume() : ac.suspend()).catch(()=>{}); };
-  const onResize = () => { if(raf) size(); };
+  const onResize = () => { if(sky.running) size(); };
   const close = to => {
     if(!w.isConnected) return;
-    w.remove(); timers.forEach(clearTimeout); timers.clear(); clearInterval(loop); clearInterval(wishT); cancelAnimationFrame(raf);
-    if(ac) ac.close().catch(()=>{});
+    w.remove(); timers.forEach(clearTimeout); timers.clear(); clearInterval(loop); clearInterval(wishT); sky.stop();
+    if(!feteOnList()) feteBand.stop();
     document.body.style.overflow = oldOverflow;
-    document.removeEventListener("keydown", onKey); document.removeEventListener("visibilitychange", onVis); removeEventListener("resize", onResize); removeEventListener("hashchange", leave);
+    document.removeEventListener("keydown", onKey); removeEventListener("resize", onResize); removeEventListener("hashchange", leave);
     musHold(false);
     if(typeof to === "string") go(to); else { if(prevFocus && prevFocus.focus) try{ prevFocus.focus({preventScroll:true}); }catch(e){} if(!typing()) render(); arriveMaybe(); }
   };
@@ -215,17 +194,17 @@ function feteShow(){
     if(k === "close") return close();
     if(k === "book") return feteBook();
     if(k === "list") return close("liste/" + who.id);
-    if(k === "sound"){ muted = !muted; b.textContent = muted ? "🔇" : "🔊"; b.setAttribute("aria-label", muted ? "Remettre le son" : "Couper le son"); audio(); if(out) out.gain.value = muted ? 0 : .8; if(!muted && w.classList.contains("show")) song(); return; }
+    if(k === "sound"){ muted = !muted; b.textContent = muted ? "🔇" : "🔊"; b.setAttribute("aria-label", muted ? "Remettre le son" : "Couper le son"); audio(); if(!muted && w.classList.contains("show")) song(); return; }
     if(k === "wish"){
       b.disabled = true;
       try{ const r = await api("noel_birthday_wish", {p_member:who.id}); if(r && r.error) throw new Error(); }
       catch(err){ b.disabled = false; b.textContent = "Pas parti… touche pour réessayer"; return; }
-      audio(); if(!calm){ cannons(); rain(80); rocket(); rocket(); } buzz([40, 40, 120]); wishes();
+      audio(); if(!calm){ if(!sky.running){ size(); animate(); } cannons(); rain(80); rocket(); rocket(); } buzz([40, 40, 120]); wishes();
     }
   });
   // Passer le doigt sur les flammes les souffle, comme un souffle
   w.addEventListener("pointermove", e => { if(!w.classList.contains("show") || (e.pointerType === "mouse" && !e.buttons)) return; const el = document.elementFromPoint(e.clientX, e.clientY); const c = el && el.closest && el.closest("[data-candle]"); if(c) blow(c); });
-  document.addEventListener("keydown", onKey); document.addEventListener("visibilitychange", onVis); addEventListener("resize", onResize); addEventListener("hashchange", leave);
+  document.addEventListener("keydown", onKey); addEventListener("resize", onResize); addEventListener("hashchange", leave);
   musHold(true);                       // la musique d'une liste attend la fin de la fête
   document.body.style.overflow = "hidden";
   document.body.append(w);
@@ -235,6 +214,147 @@ function feteShow(){
   else $(".jf-gift").focus({preventScroll:true});
 }
 
+/* ---------- L'orchestre : « Joyeux anniversaire » (air du domaine public) en fanfare, joué par le navigateur, en boucle ---------- */
+const feteBand = (() => {
+  let ac = null, music = null, sfx = null, bus = null, timer = 0, next = 0, turn = 0, playing = false, muted = false, noiseBuf = null;
+  const ctx = () => {
+    if(ac){ if(ac.state !== "running" && !document.hidden) ac.resume().catch(()=>{}); return ac; }
+    const A = window.AudioContext || window.webkitAudioContext; if(!A) return null;
+    ac = new A();
+    const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
+    music = ac.createGain(); sfx = ac.createGain(); music.gain.value = .65; sfx.gain.value = .8; music.connect(comp); sfx.connect(comp);
+    const d = ac.createDelay(), fb = ac.createGain(), wet = ac.createGain(); d.delayTime.value = .22; fb.gain.value = .25; wet.gain.value = .18;
+    music.connect(d); d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(comp);   // un peu d'écho de salle
+    ac.resume().catch(()=>{});
+    return ac;
+  };
+  const tone = (f, t, dur, vol, type = "sine", out = sfx, to = 0) => { if(!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if(to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .05); };
+  const noise = (dur, freq, vol, delay = 0, out = sfx, type = "lowpass", at = 0) => { if(!ac) return;
+    if(!noiseBuf){ noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for(let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const t = at || ac.currentTime + delay, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = noiseBuf; f.type = type; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); src.connect(f); f.connect(g); g.connect(out); src.start(t); src.stop(t + dur); };
+  const N = {C2:65.4, F2:87.3, G2:98, C4:261.6, D4:293.7, E4:329.6, F4:349.2, G4:392, A4:440, B4:493.9, C5:523.3, D5:587.3, E5:659.3, F5:698.5, G5:784};
+  const MEL = "G4:.75 G4:.25 A4:1 G4:1 C5:1 B4:2 G4:.75 G4:.25 A4:1 G4:1 D5:1 C5:2 G4:.75 G4:.25 G5:1 E5:1 C5:1 B4:1 A4:1 F5:.75 F5:.25 E5:1 C5:1 D5:1 C5:3".split(" ").map(x => x.split(":"));
+  const CHORDS = {C:["C2", "E4", "G4", "C5"], G:["G2", "D4", "G4", "B4"], F:["F2", "F4", "A4", "C5"]};
+  // Un refrain : la mélodie, une contrebasse, des accords, une petite batterie ; au deuxième tour, des clochettes et des claquements de mains
+  const chorus = (t0, n) => {
+    const B = .44; let t = t0;
+    MEL.forEach(([note, d]) => { const f = N[note], len = d * B; tone(f, t, len * 1.7, .2, "triangle", bus); tone(f * 2, t, len, .07, "sine", bus); if(n % 2){ tone(f * 4, t, .3, .035, "sine", bus); } else tone(f, t, len * .9, .035, "square", bus); t += len; });
+    "C G G C C F C C".split(" ").forEach((name, i) => {
+      const bar = t0 + B + i * 3 * B, c = CHORDS[i === 6 ? "C" : name];
+      tone(N[c[0]], bar, B * 1.5, .3, "triangle", bus);
+      tone(140, bar, .16, .35, "sine", bus, 45);                                              // grosse caisse
+      [1, 2].forEach(k => { const at = bar + k * B, ch = i === 6 && k === 2 ? CHORDS.G : c;
+        ch.slice(1).forEach(x => tone(N[x], at, .2, .045, "sawtooth", bus)); noise(.11, 1800, .12, 0, bus, "highpass", at); if(n % 2 && k === 2) [0, .012, .026].forEach(j => noise(.06, 1100, .14, 0, bus, "bandpass", at + j)); });
+      for(let k = 0; k < 6; k++) noise(.035, 8000, k % 2 ? .035 : .055, 0, bus, "highpass", bar + k * B / 2);
+    });
+    noise(1.4, 5000, .09, 0, bus, "highpass", t0 + B + 21 * B);                               // cymbale finale
+    return t + B * 1.5;
+  };
+  const tick = () => {
+    if(!playing || !ac) return;
+    music.gain.value = muted || document.querySelector(".thx") ? 0 : .65;                     // un « merci » vocal passe devant
+    if(ac.currentTime > next - 1.2) next = chorus(Math.max(next, ac.currentTime + .06), turn++);
+  };
+  document.addEventListener("visibilitychange", () => { if(ac) (document.hidden ? ac.suspend() : ac.resume()).catch(()=>{}); });
+  return {ctx, tone, noise,
+    play(){ if(playing || !ctx()) return; playing = true; bus = ac.createGain(); bus.connect(music); next = ac.currentTime + .08; turn = 0; tick(); timer = setInterval(tick, 300); },
+    stop(){ playing = false; clearInterval(timer); if(bus){ bus.disconnect(); bus = null; } },
+    mute(v){ muted = v; if(ac){ sfx.gain.value = v ? 0 : .8; music.gain.value = v ? 0 : .65; } },
+    get playing(){ return playing; }, get muted(){ return muted; }};
+})();
+const feteQuiet = () => simpleMode || matchMedia("(prefers-reduced-motion: reduce)").matches || store.get("musmute") === "1" || store.get("musoff") === "1";
+// Appelé dans le toucher qui mène à la liste : les navigateurs n'autorisent le son qu'à ce moment
+function feteUnlock(){ if(!feteQuiet()) feteBand.ctx(); }
+
+/* ---------- Les vœux : le bouton de la liste (noel_birthday_wish), si la date d'anniversaire est bien notée sur le compte ---------- */
+async function feteWishes(who, isMe){
+  if(!who) return null;
+  let r; try{ r = await api("noel_birthday_wishes", {p_member:who.id}); }catch(e){ return null; }
+  if(!r || r.error) return null;
+  if(!r.today || (isMe && !Array.isArray(r.names))) return "";
+  if(Array.isArray(r.names)){      // la personne fêtée (ou qui gère sa liste) : les prénoms
+    const names = r.names.map(esc).join(", ");
+    return !isMe ? (r.count ? `<p class="jf-msg">💌 ${names} : joyeux anniversaire !</p>` : "")
+      : r.count ? `<p class="jf-msg">💌 ${names} ${r.count > 1 ? "te souhaitent" : "te souhaite"} un joyeux anniversaire !</p>` : `<p class="jf-msg">💌 Les vœux de la famille arriveront ici.</p>`;
+  }
+  const others = r.count - (r.mine ? 1 : 0);
+  return r.mine ? `<p class="jf-msg">✓ Tes vœux sont envoyés${others > 0 ? ` (avec ${others > 1 ? others + " autres personnes" : "une autre personne"})` : ""} 💚</p>`
+    : `<button type="button" class="jf-btn" data-jf="wish">🎉 Souhaiter bon anniversaire à ${esc(FETE.name)}</button>`;
+}
+
+/* ---------- Sa liste devient une salle des fêtes (le jour même, pour tout le monde) ----------
+   Seulement un habillage posé par-dessus : le style enregistré de la liste n'est ni lu autrement ni modifié, et rien ne dépend des réservations. */
+let feteL = null;
+function feteList(on){
+  if(!on){
+    if(!feteL) return;
+    const L = feteL; feteL = null;
+    clearInterval(L.loop); clearInterval(L.poll); L.timers.forEach(clearTimeout); L.sky.stop();
+    L.els.forEach(e => e.remove()); if(L.head) L.head.remove();
+    removeEventListener("pointerdown", L.touch, true); removeEventListener("resize", L.resize);
+    delete document.documentElement.dataset.jfliste;
+    if(!document.querySelector(".jfete")) feteBand.stop();
+    return;
+  }
+  const who = feteStar(); if(!who) return;
+  const isMe = who.id === home.me.id, calm = simpleMode || matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(!feteL){
+    feteCss();
+    const R = (a, b) => a + Math.random() * (b - a);
+    const mk = (tag, cls, html = "") => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; document.body.append(e); return e; };
+    const bg = mk("div", "jfl-bg" + (calm ? " calm" : ""), `${Array.from({length:60}, () => `<i style="left:${R(0, 100).toFixed(1)}%;top:${R(0, 100).toFixed(1)}%;--s:${R(1, 3).toFixed(1)}px;--d:${R(0, 3).toFixed(2)}s"></i>`).join("")}<b class="jf-beam b1"></b><b class="jf-beam b2"></b><canvas></canvas>`);
+    const flags = row => Array.from({length:100}, (_, i) => { const x = i * 24 + 6, y = 6 + Math.sin((i + .5) / 6 * Math.PI + row) * 7 + 7; return `<path d="M${x} ${y}h18l-9 22z" fill="${FETE_COLS[(i + row) % 6]}"/>`; }).join("");
+    const bunt = mk("div", "jfl-bunt", `<svg viewBox="0 0 2400 52" preserveAspectRatio="xMinYMin slice">${flags(0)}</svg>`);
+    const conf = mk("canvas", "jfl-conf");
+    const snd = mk("button", "jfl-snd"); snd.type = "button";
+    bunt.setAttribute("aria-hidden", "true"); bg.setAttribute("aria-hidden", "true"); conf.setAttribute("aria-hidden", "true");
+    const sky = feteSky(bg.querySelector("canvas"), conf, null, FETE.name, ()=>{}, ()=>{});
+    const L = feteL = {els:[bg, bunt, conf, snd], sky, timers:[], head:null, wish:"", loop:0, poll:0};
+    L.label = () => { const on = feteBand.playing && !feteBand.muted; snd.textContent = on ? "🔊" : "🎵"; snd.setAttribute("aria-label", on ? "Couper la musique d'anniversaire" : "Écouter la musique d'anniversaire"); snd.classList.toggle("on", on); };
+    snd.addEventListener("click", () => { if(feteBand.playing && !feteBand.muted) feteBand.stop(); else { feteBand.ctx(); feteBand.mute(false); feteBand.play(); } L.label(); });
+    // Si le navigateur a refusé le son (arrivée sans toucher), le premier toucher le lance
+    L.touch = e => { if(feteBand.playing && !(e.target.closest && e.target.closest(".jfl-snd"))) feteBand.ctx(); };
+    L.resize = () => { if(sky.running) sky.size(); };
+    addEventListener("pointerdown", L.touch, true); addEventListener("resize", L.resize);
+    document.documentElement.dataset.jfliste = "1";
+    if(!feteQuiet()){ feteBand.mute(false); feteBand.play(); }
+    L.label();
+    if(!calm){
+      sky.size(); sky.animate(); sky.cannons(); sky.rain(90);
+      for(let i = 0; i < 6; i++) L.timers.push(setTimeout(() => sky.rocket(R(.1, .9) * sky.W, R(.08, .6) * sky.H), 300 + i * 420));
+      L.loop = setInterval(() => { if(document.hidden || document.querySelector(".jfete,.jbook,.wn")) return; sky.rocket(R(.08, .92) * sky.W, R(.08, .7) * sky.H); if(sky.nconf < 40) sky.rain(10); }, 2300);
+    }
+    L.fill = async () => { const html = await feteWishes(who, isMe); if(feteL !== L || html == null) return; L.wish = html; const box = L.head && L.head.querySelector(".jf-wish"); if(box && box.innerHTML !== html) box.innerHTML = html; };
+    L.fill(); L.poll = setInterval(() => { if(!document.hidden) L.fill(); }, 20000);
+  }
+  // L'affiche, en tête de la liste (reposée si la page vient de se redessiner)
+  const L = feteL, at = document.querySelector("#app .pal");
+  if(L.head && L.head.isConnected) return;
+  const photo = /^[a-f0-9]{24}$/.test(faces[who.id] || "") ? faces[who.id] : "";
+  const head = L.head = document.createElement("section");
+  head.className = "jfl-head" + (calm ? " calm" : "");
+  head.innerHTML = `${[[2, 6, 0], [84, 2, 1], [9, 40, 3], [78, 34, 4]].map(([x, y, c], i) => `<button type="button" class="jfl-bal" tabindex="-1" aria-label="Éclater un ballon" style="left:${x}%; top:${y}%; --c:${FETE_COLS[c]}; --d:${i * .6}s"><i></i></button>`).join("")}
+    <div class="jf-face"><span class="jf-ring" aria-hidden="true"></span>${photo ? `<img src="/photo/${photo}.jpg" alt="">` : `<span class="jf-letter" aria-hidden="true">${esc(FETE.name[0])}</span>`}<span class="jf-crown" aria-hidden="true">👑</span></div>
+    <p class="jfl-sub">Joyeux anniversaire</p><p class="jf-name">${esc(FETE.name)}</p><p class="jfl-day">🎂 ${isMe ? "C'est ta journée !" : "C'est sa journée !"} 🥳</p>
+    <div class="jfl-acts"><div class="jf-wish">${L.wish}</div>
+      <button type="button" class="jf-btn book" data-jfl="book">📖 ${isMe ? "Mon livre d'or" : "Écrire dans le livre d'or"}</button>
+      <button type="button" class="jf-btn ghost" data-jfl="party">🎆 ${isMe ? "Voir ma fête" : "Voir la fête"}</button></div>`;
+  head.addEventListener("click", async e => {
+    const bal = e.target.closest(".jfl-bal");
+    if(bal){ const r = bal.getBoundingClientRect(); bal.style.visibility = "hidden"; feteBand.ctx(); feteBand.noise(.09, 4000, .45); if(!calm) L.sky.confetti(r.left + r.width / 2, r.top + 20, 40, -1.57, 3.14, 9); setTimeout(() => { bal.style.visibility = ""; }, 4000); return; }
+    if(e.target.closest('[data-jfl="book"]')) return feteBook();
+    if(e.target.closest('[data-jfl="party"]')) return feteShow();
+    const b = e.target.closest('[data-jf="wish"]'); if(!b) return;
+    b.disabled = true;
+    try{ await api("noel_birthday_wish", {p_member:who.id}); }catch(err){ b.disabled = false; b.textContent = "Pas parti… touche pour réessayer"; return; }
+    if(!calm){ L.sky.cannons(); L.sky.rain(120); for(let i = 0; i < 5; i++) L.timers.push(setTimeout(() => L.sky.rocket(Math.random() * L.sky.W, Math.random() * L.sky.H * .6), i * 200)); }
+    L.fill();
+  });
+  if(at) at.before(head); else { const a = document.getElementById("app"); a.prepend(head); }
+}
+
 const feteCss = () => { if(!document.getElementById("jfcss")){ const s = document.createElement("style"); s.id = "jfcss"; s.textContent = FETE_CSS; document.head.append(s); } };
 
 /* ---------- Le livre d'or ----------
@@ -242,7 +362,7 @@ const feteCss = () => { if(!document.getElementById("jfcss")){ const s = documen
    son prénom, la personne lit et répond, tout reste en base. Ne parle que de la fête : la page rappelle de ne pas dire ce qu'on offre (règle 1). */
 function feteBook(){
   const who = feteStar(); if(!who || document.querySelector(".jbook")) return;
-  const isMe = who.id === home.me.id, name = who.name, today = feteToday();
+  const isMe = who.id === home.me.id, name = FETE.name, today = feteToday();
   const onDay = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` === FETE.day; };
   feteCss();
   const w = document.createElement("div");
@@ -406,6 +526,45 @@ const FETE_CSS = `
 .jb-small{min-height:40px; margin-top:8px; padding:6px 14px; border-radius:99px; border:1px solid #c9ab74; background:#fff6e0; color:#3a2a20; font:inherit; font-weight:700; cursor:pointer}
 .jb-small.quiet{background:none; border:0; text-decoration:underline; font-weight:600; opacity:.7}
 .jb-reply{display:flex; gap:8px; align-items:flex-end; margin-top:8px} .jb-reply input{flex:1; min-width:0; padding:8px 10px}
+.jf-first{display:flex; flex-direction:column; gap:10px; width:100%; max-width:360px; margin-top:22px; animation:jfUp .8s 1.8s ease both}
+.jf-intro{overflow-y:auto} .jf-intro > :first-child{margin-top:auto} .jf-intro > :last-child{margin-bottom:auto} .jf-intro{justify-content:flex-start; padding-top:calc(60px + env(safe-area-inset-top))}
+@media (max-height:700px){ .jf-hush{font-size:2rem} .jf-hush2{margin-bottom:0; font-size:1rem} .jf-gift{padding-top:6px; gap:14px; zoom:.78} .jf-rays{top:80px} .jf-first{margin-top:10px; gap:6px} }
+:root[data-jfliste], :root[data-jfliste] .pal, :root[data-jfliste] .pal[data-night]{--bg:#1a0d38 !important; --surface:#2c1a58 !important; --ink:#fff !important; --muted:#dccff8 !important; --line:#56409a !important;
+  --main:#ffcf5c !important; --main-ink:#3a2200 !important; --soft:#3f2877 !important; --gold:#ffd166 !important; --err:#ff9db0 !important; --snow:#ffffff22 !important; color-scheme:dark}
+:root[data-jfliste] body{color:var(--ink)}
+:root[data-jfliste] #pagebg{display:none}
+:root[data-jfliste] .pal{color:var(--ink)}
+:root[data-jfliste] .pal.styled{background:transparent !important; border-color:#ffd16677 !important}
+:root[data-jfliste] .pal.styled::before, :root[data-jfliste] .pal.styled::after{display:none}
+:root[data-jfliste] #app .gift{box-shadow:0 0 0 1px #ffd16699, 0 0 22px #ff8fd03d, 0 10px 26px #0007}
+:root[data-jfliste] .bravo.wish{display:none}
+.jfl-bg{position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none; background:radial-gradient(120% 70% at 50% 0%,#52207f 0%,#241048 45%,#0d0624 100%)}
+.jfl-bg i{position:absolute; width:var(--s); height:var(--s); border-radius:50%; background:#fff; animation:jfTwinkle 2.4s ease-in-out var(--d) infinite}
+.jfl-bg canvas{position:absolute; inset:0; width:100%; height:100%}
+.jfl-conf{position:fixed; inset:0; width:100%; height:100%; z-index:15; pointer-events:none}
+.jfl-bunt{position:fixed; left:0; right:0; top:0; height:52px; z-index:14; pointer-events:none; filter:drop-shadow(0 3px 4px #0006)}
+.jfl-bunt svg{width:100%; height:100%; transform-origin:top; animation:jfFlag 3s ease-in-out infinite alternate}
+.jfl-snd{position:fixed; right:12px; bottom:calc(92px + env(safe-area-inset-bottom)); z-index:16; width:48px; height:48px; border-radius:50%; border:2px solid #ffd166; background:#2c1a58; color:#fff; font-size:1.25rem; cursor:pointer; box-shadow:0 4px 14px #0007}
+.jfl-snd.on{animation:jfBeat .88s ease-in-out infinite}
+.jfl-head{position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 14px 18px; margin:6px 0 14px; border-radius:26px; color:#fff; overflow:hidden;
+  background:linear-gradient(#ffffff12,#ffffff06); border:2px solid #ffd16688; box-shadow:0 0 40px #ff8fd055, inset 0 0 40px #ffd16622}
+.jfl-head .jf-face{width:130px; margin-top:14px} .jfl-head .jf-letter{font-size:3.6rem} .jfl-head .jf-crown{font-size:3rem}
+:root[data-jfliste] #app{padding-top:calc(58px + env(safe-area-inset-top))}
+.jfl-head > p,.jfl-head .jf-face{position:relative; z-index:2; pointer-events:none; text-shadow:0 2px 10px #12062e}
+.jfl-head .jf-name{text-shadow:none !important; filter:drop-shadow(0 3px 10px #12062e)}
+.jfl-head p{margin:0} .jfl-sub{font-family:Fraunces,Georgia,serif; font-weight:600; font-size:1.5rem; margin-top:10px !important}
+.jfl-head .jf-name{font-family:Fraunces,Georgia,serif; line-height:1.1} .jfl-day{font-weight:800; color:#ffe3a1}
+.jfl-acts{position:relative; display:flex; flex-direction:column; gap:10px; width:100%; max-width:380px; margin-top:14px}
+.jfl-head .jf-btn{font:inherit; font-weight:800; color:#3a2200; cursor:pointer} .jfl-head .jf-btn.book{background:linear-gradient(90deg,#ff8fd0,#ffc2e6)} .jfl-head .jf-btn.ghost{background:#ffffff1c; border:1px solid #ffffff66; color:#fff; box-shadow:none}
+.jfl-bal{position:absolute; width:46px; height:110px; padding:0; border:0; background:none; cursor:pointer; animation:jfBob 3s ease-in-out var(--d) infinite alternate}
+.jfl-bal i{position:absolute; left:2px; top:0; width:42px; height:52px; border-radius:50%/46% 46% 54% 54%; background:radial-gradient(circle at 32% 28%,#fff9 0 5px,transparent 13px),var(--c); box-shadow:inset -6px -8px 12px #0003}
+.jfl-bal i::after{content:""; position:absolute; left:50%; top:52px; width:1.5px; height:44px; background:#ffffff77}
+.jfl-head.calm *,.jfl-bg.calm *{animation:none !important}
+:root[data-simple] .jfl-bunt svg,:root[data-simple] .jfl-snd{animation:none}
+@media (min-width:900px){ .jfl-bunt{top:66px} .jfl-snd{bottom:24px; right:24px} }
+@keyframes jfFlag{from{transform:scaleY(.94) skewX(-1.5deg)} to{transform:scaleY(1.06) skewX(1.5deg)}}
+@keyframes jfBeat{50%{transform:scale(1.13)}}
+@keyframes jfBob{from{transform:translateY(-6px) rotate(-6deg)} to{transform:translateY(10px) rotate(6deg)}}
 @keyframes jfIn{from{opacity:0}}
 @keyframes jfTwinkle{50%{opacity:.15}}
 @keyframes jfSweep{from{transform:rotate(-24deg)} to{transform:rotate(30deg)}}

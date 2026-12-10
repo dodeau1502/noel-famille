@@ -788,7 +788,10 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Le 11 décembre 2026 seulement (`FETE` dans la page), une fois connecté : spectacle plein écran `site/fete.js` (chargé à la demande) à la première ouverture
   sur l'appareil (cadeau à toucher, décompte, prénom en feux d'artifice, chanson en WebAudio, ballons, bougies, vœux par `noel_birthday_wish`), puis
   bandeau d'accueil pour le revoir et tuile couronnée. Mode simple et animations réduites : carte fixe, sans son.
-- La personne est trouvée par son prénom affiché (« Johanne ») ; le bouton de vœux demande que son anniversaire soit noté sur son compte.
+- La personne est trouvée par l'identifiant de connexion (pour elle-même), sinon par sa date d'anniversaire (11 décembre), le prénom en dernier recours ;
+  le bouton de vœux demande que cette date soit notée sur son compte. Vœux et livre d'or sont proposés dès le premier écran.
+- Sa liste ce jour-là (`feteList`) : habillage posé par-dessus (fond de fête, fanions, feux d'artifice, affiche couronnée, vœux, livre d'or), musique
+  d'anniversaire en boucle (`feteBand`, WebAudio ; sa musique YouTube attend le lendemain ; respecte « couper la musique »). Le style enregistré n'est pas modifié.
 - Livre d'or (`feteBook`) : les commentaires de la liste de la personne (`noel_comments`, aucune migration) datés du jour de la fête ; chacun signe, la personne
   répond. Ouvert depuis la fête et l'accueil le jour J ; ensuite, jusqu'au 31 décembre 2026, la personne seule le retrouve sur son accueil. Qui ne voit pas sa liste
   ne peut pas écrire. Ces mots apparaissent aussi dans les commentaires sous la liste (clé bêta `commentaires`).

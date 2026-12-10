@@ -5545,7 +5545,7 @@ function musicSync(){
   if(r.startsWith("style")){ MUS.show = false; MUS.key = ""; if(MUS.playing && !MUS.edit) musPause(); musUi(); return; }
   MUS.edit = false;
   let mu = null, who = "";
-  if(home && token && feat("musique") && store.get("musoff") !== "1" && list && list.member && r.startsWith("liste/") && (list.mine || String(list.member.id) === r.split("/")[1])){
+  if(home && token && feat("musique") && !feteOnList() && store.get("musoff") !== "1" && list && list.member && r.startsWith("liste/") && (list.mine || String(list.member.id) === r.split("/")[1])){
     mu = styleOf(list.member.id).mu; who = list.mine ? "" : list.member.name;
   }
   if(!mu){ if(MUS.show || MUS.playing){ MUS.show = false; MUS.key = ""; musPause(); musUi(); } if(home && token && r === "") musWarmUp(); return; }
@@ -6283,7 +6283,7 @@ function syncBg(){
   const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", phTone === "dark" ? "#000" : phTone === "light" ? "#fff" : bg.style.background || "#fff");
   if(ph && phTone) phLegible(ph, photo);
 }
-function toLogin(note){ if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
+function toLogin(note){ if(typeof feteList === "function") feteList(false); if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -6296,8 +6296,24 @@ function fail(e){
    fete.js, chargé à la demande ; il s'ouvre tout seul une fois par appareil, puis se revoit depuis le bandeau de l'accueil. */
 const FETE = {day:"2026-12-11", name:"Johanne", match:/^johanne(?![a-zà-ÿ])/i};
 const feteToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` === FETE.day; };
-const feteIs = m => !!m && FETE.match.test(String(m.name || "").trim());
-const feteStar = () => home ? [home.me, ...managed(), ...home.groups.flatMap(g => g.members)].find(feteIs) || null : null;
+/* Qui est fêté : d'abord l'identifiant de connexion (le mien), puis la date d'anniversaire notée sur le compte (11 décembre), que changer son
+   prénom affiché ne modifie pas ; le prénom ne sert qu'à départager, ou si aucune date n'est notée. */
+function feteStar(){
+  if(!home) return null;
+  if(myLogin && FETE.match.test(myLogin)) return home.me;
+  const all = [home.me, ...managed(), ...home.groups.flatMap(g => g.members)], named = m => FETE.match.test(String(m.name || "").trim());
+  const born = all.filter(m => Array.isArray(m.birth) && m.birth[0] === 12 && m.birth[1] === 11);
+  return born.find(named) || born[0] || all.find(named) || null;
+}
+const feteIs = m => { const x = m && feteStar(); return !!x && x.id === m.id; };
+// Sa liste, le jour même : la salle des fêtes (fete.js, feteList), et sa musique habituelle attend demain
+const feteOnList = () => { if(!feteToday() || !token || !home || !list || !list.member || !route().startsWith("liste/")) return false; const x = feteStar(); return !!x && x.id === list.member.id && (list.mine || String(x.id) === route().split("/")[1]); };
+function feteSync(){
+  if(!feteToday() || !token || !home) { if(typeof feteList === "function") feteList(false); return; }
+  needFete().then(() => feteList(feteOnList())).catch(()=>{});
+}
+document.addEventListener("click", e => { const t = e.target.closest && e.target.closest("[data-go]"); if(!t || typeof feteUnlock !== "function" || !feteToday()) return; const x = feteStar(); if(x && t.dataset.go === "liste/" + x.id) feteUnlock(); }, true);
+addEventListener("hashchange", () => { if(typeof feteList === "function" && !feteOnList()) feteList(false); });
 const feteDue = () => feteToday() && !!token && store.get("fete") !== FETE.day;
 const feteSeen = () => store.set("fete", FETE.day);
 let feteP = null;
@@ -6328,6 +6344,7 @@ function render(){
   try{ paint(offlineHtml() + asBar() + screen(r) + tabsHtml()); }finally{ usg.cap = false; }
   if(burstPending){ const k = burstPending; burstPending = false; playEffect(k); }
   feteMaybe();
+  feteSync();
   scratchInit(app, openGate);
   if(feat("merci") && route().startsWith("merci")) thxAfterPaint();
   if(sdraft && typeof edAfterPaint === "function") edAfterPaint();   // éditeur : accrocher les stickers qui ne le sont pas encore
