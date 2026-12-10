@@ -490,7 +490,7 @@
   /* Système (8 décembre 2026, « beau sur n'importe quel fond », « LA meilleure option ») : rien n'est posé sur les textes (plaques puis halo refusés).
      La photo décide du clair ou du sombre (`phTone`), et `phLegible` calcule d'après la photo le voile (`--veila`) et la couleur de la liste (`--phmain`)
      qui garantissent le contraste ; le texte gris passe en couleur d'encre. Aucune géométrie changée. */
-  :root[data-palphoto] #app :is(.head > div,.devise,.count,.signature,h2,p.muted,p.bravo,.hint,.listfoot,.askbox,.who):not(:is(.card,.gift,.cmts,details) *){
+  :root[data-palphoto] #app :is(.head > div,.devise,.count,.signature,h2,p.muted,p.bravo,.hint,.listfoot,.listsum,.askbox,.who):not(:is(.card,.gift,.cmts,details) *){
     --muted:var(--ink)}
   :root[data-palphoto] #app .pal.styled :is(h1:not(.dname),.ptitle,.sec,.count,.head .bday){color:var(--phmain,var(--main))}
   :root[data-palphoto] #app .mood{background:color-mix(in srgb,var(--soft) 80%,transparent); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); box-shadow:0 6px 16px -10px #0007}
@@ -2127,6 +2127,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"total-tous", e:"💶", t:"Le total de chaque liste, en bas de la liste de tout le monde (pas seulement la sienne)"},
   {k:"prix", e:"💶", t:"« Le prix a changé ? » : indiquer le nouveau prix d'un cadeau (menu ⋯ d'une liste, « J'offre ») ; la personne valide, sans savoir qui"},
   {k:"colis", e:"📬", t:"Mes colis : connecter sa boîte mail (Gmail, Yahoo…) ; « J'offre » dit tout seul quoi aller chercher, où, avec quel code, et ce qui arrive"},
   {k:"brouillon", e:"📝", t:"Un brouillon en haut de la liste privée : noter ses idées en vrac, enregistré tout seul, puis « En faire une idée »"},
@@ -2508,6 +2509,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:32, date:"Décembre 2026", items:[
+    {f:"total-tous", e:"💶", t:"Le total de chaque liste", d:"En bas de la liste de chacun, tu vois combien elle vaut en tout, et la part des « très envie ».", go:"", o:["🧮", "★", "🎁"]},
+  ]},
   {n:31, date:"Décembre 2026", items:[
     {f:"prix", e:"💶", t:"Un prix a changé ?", d:"Sur la liste de quelqu'un (menu ⋯) ou dans « J'offre », indique le nouveau prix d'un cadeau. La personne choisit de le garder, sans savoir que c'est toi.", go:"", o:["🏷️", "€", "🤫"]},
   ]},
@@ -2651,7 +2655,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 31;
+const NEWS_QUIET = 32;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -4034,14 +4038,16 @@ function playEffect(k){ if(k.startsWith("dv-")) return divine(k.slice(3)); k ===
 // Dans le cadre décoré (.pal), rien qui dépende de qui regarde (boutons du propriétaire, erreurs) : les stickers y sont posés en pixels
 // depuis le haut, ils doivent tomber au même endroit pour tout le monde.
 // Total de sa liste (6 décembre 2026, demande de Dorian) : somme des prix indiqués, et part des « ★ Très envie ».
-// Sur sa liste ou une liste gérée seulement, hors du cadre décoré. Ne dépend que des idées elles-mêmes, jamais des réservations (règle 1).
-function sumHtml(mine, gl = list.gifts){
-  if(!feat("total")) return "";
+// Hors du cadre décoré. Ne dépend que des idées elles-mêmes, jamais des réservations (règle 1) : les cadeaux pris comptent comme les autres.
+// Sur la liste de tout le monde (10 décembre 2026, demande de Dorian ; clé bêta « total-tous ») ; avant, sur sa liste ou une liste gérée seulement (« total »).
+// who : prénom de la personne sur la liste d'un autre (« La liste de Léa »), sinon « Ta liste » / « Sa liste ».
+function sumHtml(mine, gl = list.gifts, who){
+  if(!feat(who ? "total-tous" : "total")) return "";
   const p = gl.filter(g => g.price > 0), top = p.filter(g => g.top), none = gl.length - p.length;
   if(!p.length) return "";
   const port = gl.reduce((n, g) => n + (portOf(g.id) || 0), 0);
   const sum = a => a.reduce((n, g) => n + +g.price, 0), r = n => eur(Math.round(n * 100) / 100);
-  return `<p class="listsum"><span><span aria-hidden="true">💶\u00a0</span>${mine ? "Ta liste" : "Sa liste"} : <b>${r(sum(p))}</b> en tout</span>${port > 0 ? `<span>+ <b>${r(port)}</b> de frais de port</span>` : ""}${top.length ? `<span>dont <b>${r(sum(top))}</b> en ★ très envie</span>` : ""}${none ? `<small>${none > 1 ? none + " idées sans prix" : "1 idée sans prix"}</small>` : ""}</p>`;
+  return `<p class="listsum"><span><span aria-hidden="true">💶\u00a0</span>${who ? "La liste de " + esc(who) : mine ? "Ta liste" : "Sa liste"} : <b>${r(sum(p))}</b> en tout</span>${port > 0 ? `<span>+ <b>${r(port)}</b> de frais de port</span>` : ""}${top.length ? `<span>dont <b>${r(sum(top))}</b> en ★ très envie</span>` : ""}${none ? `<small>${none > 1 ? none + " idées sans prix" : "1 idée sans prix"}</small>` : ""}</p>`;
 }
 function listView(over, sel){
   // prev : « Ce que voit ma famille ». Les cadeaux y sont tous montrés libres : la personne ne sait rien des réservations, l'aperçu non plus.
@@ -4085,7 +4091,8 @@ function listView(over, sel){
   <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${st.ti ? esc(st.ti) : "La liste de " + esc(name)}</h1>${auraTitle(au)}${all.length ? `<span class="muted">${plural(all.length)}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}${voeuxHtml(st)}${stkAt(st, "cv")}</div>${postits(st, "cv")}
   ${all.length ? body : `<p class="card emptyl"><span aria-hidden="true">🎁</span><b>${esc(name)} n'a pas encore ajouté d'idées</b><span class="muted">Reviens un peu plus tard !</span></p>`}
-  ${coverHtml(st, 1)}${signatureHtml(st)}${stickersHtml(st)}</div></div>`;
+  ${coverHtml(st, 1)}${signatureHtml(st)}${stickersHtml(st)}</div></div>
+  ${sumHtml(false, all, name)}`;
   const more = over ? "" : moreBtn();
   return `${mine || over ? "" : manage ? backBtn("", "Les listes") : `<div class="scrbar">${backBtn("", "Les listes")}${more}</div>`}
   ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
@@ -4104,7 +4111,7 @@ function listView(over, sel){
   ${coverHtml(st, 1)}${signatureHtml(st)}
   ${stickersHtml(st, edit ? sel : -2)}
   </div>
-  ${(mine || manage) && !over ? sumHtml(mine, lg) : ""}
+  ${over ? "" : mine || manage ? sumHtml(mine, lg) : sumHtml(false, lg, name)}
   ${mine && !over ? `<p class="hint"><span aria-hidden="true">🔒</span><span>Tu ne vois pas ce qui est pris : c'est la surprise\u00a0!</span></p>` : ""}
   ${over ? "" : forBox([wishHtml(mine, manage), likeHtml(st, mine || manage), askHtml(), prev ? "" : cmtHtml()], mine ? "Ta famille et ta liste" : "Pour " + esc(name))}
   ${trash.length && !over && !cur && (mine || manage || admOn()) && opened.has("trash") ? `<details class="card" data-k="trash" open><summary>🗑️ Corbeille (${trash.length})</summary>

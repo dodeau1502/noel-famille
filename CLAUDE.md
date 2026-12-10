@@ -78,7 +78,9 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
   jamais sur sa propre liste ; liste jamais ouverte : rien.
 - Total de sa liste (6 décembre 2026, demande de Dorian ; clé bêta `total`, NEWS n° 14) : en bas de sa liste ou d'une liste gérée, hors du cadre décoré
   (`sumHtml`) : « 💶 Ta liste : 467 € en tout », « dont 89 € en ★ très envie » (`top`), « 2 idées sans prix ». Somme des prix indicatifs des idées
-  affichées (sans « Déjà reçus »), jamais rien sur les réservations (règle 1). Jamais sur la liste d'un autre ni dans « Ce que voit ma famille ».
+  affichées (sans « Déjà reçus »), jamais rien sur les réservations (règle 1). Sur la liste de TOUT le monde (10 décembre 2026, demande de Dorian ;
+  clé bêta `total-tous`, NEWS n° 32) : « 💶 La liste de Léa : 199 € en tout », cadeaux pris compris (même somme que chez la personne), et dans
+  « Ce que voit ma famille » (même somme que sur sa liste).
 - Précisions par cadeau seulement : taille, couleur, autre info. REFUSÉS par Dorian : profil « tailles et goûts », idée cachée.
 - Prix indicatif saisi ou lu une seule fois sur la page du lien. Aucune recherche ni actualisation de prix.
 - Profil : chacun change son prénom affiché (jamais son identifiant ; un prénom porté par un autre compte actif est refusé) et met une photo.
