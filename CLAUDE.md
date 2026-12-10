@@ -789,6 +789,9 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   sur l'appareil (cadeau à toucher, décompte, prénom en feux d'artifice, chanson en WebAudio, ballons, bougies, vœux par `noel_birthday_wish`), puis
   bandeau d'accueil pour le revoir et tuile couronnée. Mode simple et animations réduites : carte fixe, sans son.
 - La personne est trouvée par son prénom affiché (« Johanne ») ; le bouton de vœux demande que son anniversaire soit noté sur son compte.
+- Livre d'or (`feteBook`) : les commentaires de la liste de la personne (`noel_comments`, aucune migration) datés du jour de la fête ; chacun signe, la personne
+  répond. Ouvert depuis la fête et l'accueil le jour J ; ensuite, jusqu'au 31 décembre 2026, la personne seule le retrouve sur son accueil. Qui ne voit pas sa liste
+  ne peut pas écrire. Ces mots apparaissent aussi dans les commentaires sous la liste (clé bêta `commentaires`).
 - Une autre fête : changer `FETE` (date, prénom). Après le 11 décembre, rien ne s'affiche.
 
 ## Structure

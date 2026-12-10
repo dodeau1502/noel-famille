@@ -11,9 +11,7 @@ function feteShow(){
   const timers = new Set(), later = (ms, f) => { const t = setTimeout(() => { timers.delete(t); if(w.isConnected) f(); }, ms); timers.add(t); };
   const buzz = p => { try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} };
 
-  if(!document.getElementById("jfcss")){
-    const s = document.createElement("style"); s.id = "jfcss"; s.textContent = FETE_CSS; document.head.append(s);
-  }
+  feteCss();
   const w = document.createElement("div");
   w.className = "jfete" + (calm ? " calm" : ""); w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true");
   w.setAttribute("aria-label", "Joyeux anniversaire " + name);
@@ -43,7 +41,7 @@ function feteShow(){
       <div class="jf-face"><span class="jf-ring" aria-hidden="true"></span>${photo ? `<img src="/photo/${photo}.jpg" alt="">` : `<span class="jf-letter" aria-hidden="true">${esc([...name][0].toUpperCase())}</span>`}<span class="jf-crown" aria-hidden="true">👑</span></div>
       <h1 aria-label="Joyeux anniversaire ${esc(name)} !"><span class="jf-sub" aria-hidden="true">${letters("Joyeux anniversaire", 0)}</span><span class="jf-name" aria-hidden="true">${esc(name)}</span></h1>
       <div class="jf-cakewrap">${cake}<p class="jf-hint" aria-live="polite">🕯️ Souffle les bougies : passe ton doigt sur les flammes</p></div>
-      <div class="jf-actions"><div class="jf-wish"></div>
+      <div class="jf-actions"><div class="jf-wish"></div>${who ? `<button type="button" class="jf-btn book" data-jf="book">📖 ${isMe ? "Ouvrir mon livre d'or" : "Écrire dans le livre d'or"}</button>` : ""}
         <div class="jf-row">${who ? `<button type="button" class="jf-btn ghost" data-jf="list">🎁 ${isMe ? "Ma liste" : "Voir sa liste"}</button>` : ""}<button type="button" class="jf-btn ghost" data-jf="close">Aller au site</button></div></div>
     </div></div>
     <div class="jf-top"><button type="button" class="jf-ico" data-jf="sound" aria-label="Couper le son">🔊</button><button type="button" class="jf-ico" data-jf="close" aria-label="Fermer la fête">✕</button></div>`;
@@ -143,7 +141,7 @@ function feteShow(){
     for(let i = 0; i < 11; i++) later(i * 420 + R(0, 150), () => rocket());
     for(let i = 0; i < 10; i++) balloon(true);
     // Ensuite, un petit feu de temps en temps tant que la fête reste ouverte
-    loop = setInterval(() => { if(document.visibilityState !== "visible") return; rocket(); if(confs.length < 120) rain(18); }, 2600);
+    loop = setInterval(() => { if(document.visibilityState !== "visible" || document.querySelector(".jbook")) return; rocket(); if(confs.length < 120) rain(18); }, 2600);
   };
   const open = async () => {
     if(started) return; started = true;
@@ -215,6 +213,7 @@ function feteShow(){
     const k = b.dataset.jf;
     if(k === "open") return open();
     if(k === "close") return close();
+    if(k === "book") return feteBook();
     if(k === "list") return close("liste/" + who.id);
     if(k === "sound"){ muted = !muted; b.textContent = muted ? "🔇" : "🔊"; b.setAttribute("aria-label", muted ? "Remettre le son" : "Couper le son"); audio(); if(out) out.gain.value = muted ? 0 : .8; if(!muted && w.classList.contains("show")) song(); return; }
     if(k === "wish"){
@@ -234,6 +233,86 @@ function feteShow(){
   size(); wishes(); wishT = setInterval(wishes, 20000);
   if(calm){ started = true; reveal(); }   // mode simple, animations réduites : la carte de fête directement, sans mouvement ni son automatique
   else $(".jf-gift").focus({preventScroll:true});
+}
+
+const feteCss = () => { if(!document.getElementById("jfcss")){ const s = document.createElement("style"); s.id = "jfcss"; s.textContent = FETE_CSS; document.head.append(s); } };
+
+/* ---------- Le livre d'or ----------
+   Les mots sont les commentaires de la liste de la personne fêtée (noel_comments, aucune table de plus) écrits le jour de la fête : chacun signe de
+   son prénom, la personne lit et répond, tout reste en base. Ne parle que de la fête : la page rappelle de ne pas dire ce qu'on offre (règle 1). */
+function feteBook(){
+  const who = feteStar(); if(!who || document.querySelector(".jbook")) return;
+  const isMe = who.id === home.me.id, name = who.name, today = feteToday();
+  const onDay = iso => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` === FETE.day; };
+  feteCss();
+  const w = document.createElement("div");
+  w.className = "jbook"; w.setAttribute("role", "dialog"); w.setAttribute("aria-modal", "true"); w.setAttribute("aria-label", "Livre d'or de " + name);
+  w.innerHTML = `<div class="jb-in">
+    <button type="button" class="jb-x" data-jb="close" aria-label="Fermer le livre d'or">✕</button>
+    <header><span aria-hidden="true">📖</span><h2>${isMe ? "Mon livre d'or" : "Le livre d'or de " + esc(name)}</h2><p>11 décembre 2026</p></header>
+    <div class="jb-write"></div>
+    <p class="jb-err" role="alert" hidden></p>
+    <p class="jb-count" aria-live="polite">J'ouvre le livre…</p>
+    <ul class="jb-list"></ul></div>`;
+  const $ = s => w.querySelector(s), errEl = $(".jb-err");
+  const say = t => { errEl.textContent = t || ""; errEl.hidden = !t; };
+  let data = null, reply = 0, asked = 0, form = false, busy = false, shown = "";
+  const draw = () => {
+    if(!data) return;
+    const words = (data.list || []).filter(c => onDay(c.at)).reverse();   // dans l'ordre où ils ont été écrits
+    if(data.can_write && today && !form){
+      form = true;
+      $(".jb-write").innerHTML = `<form><label for="jb-t">Ton mot pour ${esc(name)}</label><textarea id="jb-t" rows="3" maxlength="300" required placeholder="Joyeux anniversaire !"></textarea>
+        <small>Signé de ton prénom. Surprise : ne dis pas ce que tu offres.</small><button class="jf-btn">✍️ Signer le livre</button></form>`;
+    }
+    $(".jb-count").textContent = words.length ? (words.length > 1 ? words.length + " mots" : "1 mot") : isMe ? "Les mots de la famille arriveront ici. 💌" : today ? "Sois la première personne à signer ! ✨" : "Aucun mot.";
+    if(reply && $(".jb-reply")) return;      // une réponse est en cours d'écriture : on ne redessine pas sous le doigt
+    const html = words.map((c, i) => `<li style="--r:${[-1.2, .9, -.6, 1.3][i % 4]}deg">
+      <p>${esc(c.body)}</p><b>— ${c.mine ? "Toi" : esc(c.by.name)}</b>
+      ${c.reply ? `<p class="jb-ans">💚 ${esc(c.reply_by || name)} : ${esc(c.reply)}</p>` : ""}
+      ${data.owner && !c.reply ? (reply === c.id ? `<form class="jb-reply" data-id="${c.id}"><input type="text" maxlength="300" required value="Merci 💚" aria-label="Ta réponse"><button class="jb-small">Envoyer</button></form>`
+          : `<button type="button" class="jb-small" data-reply="${c.id}">Répondre</button>`) : ""}
+      ${c.mine && today ? `<button type="button" class="jb-small quiet" data-del="${c.id}">${asked === c.id ? "Vraiment retirer ?" : "Retirer mon mot"}</button>` : ""}</li>`).join("");
+    if(html !== shown){ shown = html; $(".jb-list").innerHTML = html; }
+  };
+  const read = async () => {
+    try{ data = await api("noel_comments", {p_list:who.id}); }
+    catch(e){ if(!data){ $(".jb-count").textContent = ""; say(e.message); } return; }
+    if(w.isConnected){ say(""); draw(); }
+  };
+  const act = async (fn, args, ok) => {
+    if(busy) return; busy = true; say("");
+    try{ await api(fn, args); if(ok) ok(); await read(); }
+    catch(e){ say(e.message); }
+    busy = false;
+  };
+  w.addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target;
+    if(f.classList.contains("jb-reply")) return act("noel_comment_reply", {p_id:+f.dataset.id, p_body:f.querySelector("input").value.trim()}, () => { reply = 0; shown = ""; $(".jb-list").innerHTML = ""; });
+    const t = f.querySelector("textarea"), v = t.value.trim(); if(!v) return;
+    act("noel_comment_add", {p_list:who.id, p_body:v}, () => { t.value = ""; t.blur(); burst(); toast("C'est dans le livre ! 💚"); });
+  });
+  w.addEventListener("click", e => {
+    e.stopPropagation();
+    if(e.target === w || e.target.closest('[data-jb="close"]')) return close();
+    const r = e.target.closest("[data-reply]"); if(r){ reply = +r.dataset.reply; draw(); const i = $(".jb-reply input"); if(i) i.focus(); return; }
+    const d = e.target.closest("[data-del]");
+    if(d){ const id = +d.dataset.del; if(asked !== id){ asked = id; return draw(); } return act("noel_comment_remove", {p_id:id}, () => { asked = 0; }); }
+  });
+  const oldOverflow = document.body.style.overflow;
+  const key = e => { if(e.key === "Escape"){ e.stopPropagation(); close(); } };
+  let timer = 0;
+  const close = () => {
+    if(!w.isConnected) return;
+    w.remove(); clearInterval(timer); document.body.style.overflow = oldOverflow; document.removeEventListener("keydown", key, true); removeEventListener("hashchange", close);
+    if(!document.querySelector(".jfete")){ if(!typing()) render(); }
+  };
+  document.addEventListener("keydown", key, true); addEventListener("hashchange", close);
+  document.body.style.overflow = "hidden";
+  document.body.append(w);
+  $(".jb-x").focus({preventScroll:true});
+  read(); timer = setInterval(() => { if(document.visibilityState === "visible") read(); }, 12000);
 }
 
 const FETE_CSS = `
@@ -303,6 +382,30 @@ const FETE_CSS = `
 .jfete.calm *{animation:none !important; transition:none !important}
 .jfete.calm .jf-sky,.jfete.calm .jf-intro,.jfete.calm [data-jf="sound"]{display:none}
 @media (max-height:700px){ .jf-in{gap:6px; padding-top:calc(16px + env(safe-area-inset-top))} .jf-face{width:14vh} .jf-letter{font-size:7vh} .jf-crown{font-size:6vh} .jf-name{font-size:clamp(2.6rem,15vw,4rem)} .jf-sub{font-size:1.3rem} .jf-cake{width:min(70vw,27vh)} .jf-hint{font-size:.9rem} .jf-btn{min-height:44px; font-size:.95rem} .jf-actions{gap:6px} }
+.jfete .jf-btn.book{background:linear-gradient(90deg,#ff8fd0,#ffc2e6)}
+.jbook{position:fixed; inset:0; z-index:45; overflow-y:auto; overscroll-behavior:contain; background:#1a0e33ee; animation:jfIn .3s ease; font-family:Figtree,system-ui,sans-serif}
+.jb-in{position:relative; max-width:480px; min-height:calc(100% - 24px); margin:12px auto; padding:20px 16px calc(28px + env(safe-area-inset-bottom)); border-radius:22px; color:#3a2a20;
+  background:linear-gradient(90deg,#e7d3ac,#fff8e8 26px,#fffaf0); box-shadow:0 20px 50px #0008; border-left:10px solid #8d1b3d}
+@media (max-width:500px){ .jb-in{margin:12px 10px} }
+.jb-x{position:absolute; right:10px; top:10px; width:44px; height:44px; border-radius:50%; border:1px solid #0002; background:#fff; color:#3a2a20; font:inherit; font-size:1.1rem; cursor:pointer}
+.jbook header{text-align:center; padding:6px 40px 12px} .jbook header span{font-size:2.4rem}
+.jbook h2{margin:4px 0; font-family:Fraunces,Georgia,serif; font-size:1.7rem; line-height:1.15; text-transform:none; letter-spacing:0; color:#8d1b3d}
+.jbook h2::before{content:none !important}
+.jbook header p{margin:0; font-size:.9rem; opacity:.65}
+.jb-write form{display:flex; flex-direction:column; gap:8px; margin:0 0 14px}
+.jb-write label{font-weight:800}
+.jbook textarea,.jbook input{width:100%; box-sizing:border-box; font:inherit; font-size:1.05rem; padding:12px; border-radius:14px; border:2px solid #d9c49a; background:#fff; color:#3a2a20; margin:0}
+.jbook .jf-btn{min-height:50px; width:100%; border:0; border-radius:16px; font:inherit; font-weight:800; cursor:pointer; color:#3a2200; background:linear-gradient(90deg,#ffbf47,#ffe9a8)}
+.jb-err{margin:0 0 10px; padding:10px 12px; border-radius:12px; background:#fde4e4; color:#8a1020; font-weight:700}
+.jb-count{margin:6px 0 10px; text-align:center; font-weight:800; color:#8d1b3d}
+.jb-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:14px}
+.jb-list li{padding:14px 16px; border-radius:6px 16px 8px 14px; background:#fff; box-shadow:0 3px 10px #5a3a1a2b; transform:rotate(var(--r)); overflow-wrap:anywhere}
+.jb-list li > p{margin:0; font-family:Fraunces,Georgia,serif; font-size:1.15rem; line-height:1.4; white-space:pre-line}
+.jb-list li > b{display:block; text-align:right; margin-top:6px; color:#8d1b3d}
+.jb-list li > p.jb-ans{margin-top:8px; padding-top:8px; border-top:1px dashed #d9c49a; font-family:inherit; font-size:.98rem}
+.jb-small{min-height:40px; margin-top:8px; padding:6px 14px; border-radius:99px; border:1px solid #c9ab74; background:#fff6e0; color:#3a2a20; font:inherit; font-weight:700; cursor:pointer}
+.jb-small.quiet{background:none; border:0; text-decoration:underline; font-weight:600; opacity:.7}
+.jb-reply{display:flex; gap:8px; align-items:flex-end; margin-top:8px} .jb-reply input{flex:1; min-width:0; padding:8px 10px}
 @keyframes jfIn{from{opacity:0}}
 @keyframes jfTwinkle{50%{opacity:.15}}
 @keyframes jfSweep{from{transform:rotate(-24deg)} to{transform:rotate(30deg)}}

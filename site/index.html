@@ -887,6 +887,7 @@
   .jfband b{display:block; font-size:1.1rem; line-height:1.25} .jfband small{display:block; opacity:.92; font-weight:700}
   @keyframes jfflow{to{background-position:-260% 0}}
   @keyframes jfhop{0%,70%,100%{transform:none} 80%{transform:translateY(-6px) rotate(-8deg)} 90%{transform:rotate(7deg)}}
+  .jfbook{display:block; width:100%; min-height:52px; margin:-4px 0 14px; padding:10px 16px; border-radius:16px; border:2px solid #c2185b; background:var(--surface); color:var(--ink,inherit); font:inherit; font-weight:800; cursor:pointer}
   .person.jfstar{box-shadow:0 0 0 2px var(--gold),0 0 22px #f2c76599}
   .person.jfstar::after{content:"👑"; position:absolute; left:6px; top:3px; font-size:1.25rem; transform:rotate(-18deg)}
   :root[data-simple] .jfband,:root[data-simple] .jfband > span:first-child{animation:none}
@@ -1902,7 +1903,7 @@ const SUPABASE_KEY = "__SUPABASE_ANON_KEY__"; // remplacé par le serveur au ser
 const app = document.getElementById("app");
 // Une fenêtre ouverte (Quoi de neuf, Depuis ta dernière visite, bienvenue, conseil, aperçu d'ouverture) : la page derrière est inerte
 // (ni toucher, ni clavier, ni lecteur d'écran), jusqu'à sa fermeture
-new MutationObserver(() => { app.inert = !!document.querySelector("body > .wn, body > .ouvprev, body > .jfete"); }).observe(document.body, {childList:true});
+new MutationObserver(() => { app.inert = !!document.querySelector("body > .wn, body > .ouvprev, body > .jfete, body > .jbook"); }).observe(document.body, {childList:true});
 // Saison de Noël : du 1er novembre au 5 janvier (heure de l'appareil). Hors saison : page sobre, titre « Listes de la famille ».
 const NOEL = (d => d.getMonth() >= 10 || (d.getMonth() === 0 && d.getDate() <= 5))(new Date());
 if(NOEL) document.documentElement.dataset.season = "noel";
@@ -2520,7 +2521,7 @@ function releaseUndo(id){
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
   {n:33, date:"11 décembre 2026", items:[
-    {e:"🎂", t:"Joyeux anniversaire Johanne !", d:"Une grande fête sur le site, le temps d'une journée."}
+    {e:"🎂", t:"Joyeux anniversaire Johanne !", d:"Une grande fête sur le site le temps d'une journée, avec un livre d'or."}
   ]},
   {n:32, date:"Décembre 2026", items:[
     {f:"total-tous", e:"💶", t:"Le total de chaque liste", d:"En bas de la liste de chacun, tu vois combien elle vaut en tout, et la part des « très envie ».", go:"", o:["🧮", "★", "🎁"]},
@@ -3034,7 +3035,7 @@ function welcomeOpen(){
    Le reste attend dans « Pour toi » sur l'accueil (ptLines), à ouvrir quand on veut. La bienvenue (toute première connexion) passe avant tout.
    Jamais pendant une saisie, dans l'éditeur, la gestion, ni sans réseau. */
 let arrived = false;
-const arriveOk = () => !!home && !pre && !offline && !typing() && !document.querySelector(".wn,.jfete") && !/^(ajouter|modifier|style|famille|code|createur|beta)/.test(route());
+const arriveOk = () => !!home && !pre && !offline && !typing() && !document.querySelector(".wn,.jfete,.jbook") && !/^(ajouter|modifier|style|famille|code|createur|beta)/.test(route());
 // noel_since : la première fois, note la date et ne renvoie rien ; ensuite le résumé, gardé (« off:depuis ») pour « Pour toi » et le profil
 async function sinceFetch(){
   if(!feat("depuis") || !token || offline) return null;
@@ -3081,7 +3082,7 @@ const shareForm = (id, current) => `<form class="card" data-form="share" data-id
 // Retour : une pastille en haut à gauche de chaque écran secondaire (même place, même forme partout)
 const backBtn = (to, label) => `<button type="button" class="back" data-go="${to}">${ICONS.back}<span>${label}</span></button>`;
 
-document.addEventListener("click", e => { if(e.target.closest("[data-fete]")) feteOpen(); });
+document.addEventListener("click", e => { if(e.target.closest("[data-fete]")) feteOpen(); else if(e.target.closest("[data-livredor]")) feteBookOpen(); });
 
 /* ---------- Adresses : "" accueil, #liste/3, #offre, #profil, #ajouter, #modifier/12, #famille, #inv=…, #installation ---------- */
 const route = () => location.hash.replace(/^#\/?/, "");
@@ -3329,6 +3330,7 @@ function homeView(){
   return `<div class="hello"><div><h1>${hi}</h1></div>${SCENE}</div><div class="hrow">${top}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div>
   ${errHtml()}
   ${fete ? `<button type="button" class="jfband" data-fete><span aria-hidden="true">🎂</span><span><b>${feteIs(me) ? "Aujourd'hui, c'est ta fête !" : "C'est l'anniversaire de " + esc((feteStar() || FETE).name) + " !"}</b><small>Toucher pour ${store.get("fete") === FETE.day ? "revoir" : "voir"} la fête 🎉</small></span></button>` : ""}
+  ${(fete && feteStar()) || feteKept() ? `<button type="button" class="jfbook" data-livredor>📖 ${feteIs(me) ? "Mon livre d'or" : "Écrire dans le livre d'or de " + esc(feteStar().name)}</button>` : ""}
   ${ptHtml(people)}
   ${me.hasList === false ? `<p class="muted">Ici, tu choisis ce que tu offres sur les listes des autres.</p>` : ""}
   ${filters}
@@ -6303,9 +6305,12 @@ const needFete = () => feteP || (feteP = new Promise((ok, ko) => {
   const el = document.createElement("script"); el.src = "fete.js"; el.onload = ok; el.onerror = () => { el.remove(); feteP = null; ko(new Error("fete")); }; document.head.append(el);
 }));
 const feteOpen = () => needFete().then(() => feteShow()).catch(()=>{});
+const feteBookOpen = () => needFete().then(() => feteBook()).catch(()=>{});
+// Après la fête, la personne fêtée seulement garde son livre d'or sur l'accueil, jusqu'au 31 décembre 2026
+const feteKept = () => { const d = new Date(); return !feteToday() && d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() > 11 && feteIs(home && home.me); };
 // Pas pendant une saisie, un ajout, l'éditeur ni la gestion : elle attend le retour sur un écran de consultation
 function feteMaybe(){
-  if(!feteDue() || !home || pre || typing() || document.querySelector(".wn,.jfete") || !/^($|liste|offre|profil)/.test(route())) return;
+  if(!feteDue() || !home || pre || typing() || document.querySelector(".wn,.jfete,.jbook") || !/^($|liste|offre|profil)/.test(route())) return;
   needFete().then(() => { if(feteDue() && home && !typing() && !document.querySelector(".wn,.jfete")) feteShow(); }).catch(()=>{});
 }
 let pre = null;   // écran avant connexion : {kind:"activate"|"setup", …}
