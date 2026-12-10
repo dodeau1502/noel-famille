@@ -216,11 +216,11 @@ function feteShow(){
 
 /* ---------- L'orchestre : « Joyeux anniversaire » (air du domaine public) en fanfare, joué par le navigateur, en boucle ---------- */
 const feteBand = (() => {
-  let ac = null, music = null, sfx = null, bus = null, timer = 0, next = 0, turn = 0, playing = false, muted = false, noiseBuf = null;
+  let ac = null, music = null, sfx = null, bus = null, timer = 0, next = 0, turn = 0, playing = false, muted = false, noiseBuf = null, watch = null;
   const ctx = () => {
     if(ac){ if(ac.state !== "running" && !document.hidden) ac.resume().catch(()=>{}); return ac; }
     const A = window.AudioContext || window.webkitAudioContext; if(!A) return null;
-    ac = new A();
+    ac = new A(); ac.onstatechange = () => { if(watch) watch(); };
     const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
     music = ac.createGain(); sfx = ac.createGain(); music.gain.value = .65; sfx.gain.value = .8; music.connect(comp); sfx.connect(comp);
     const d = ac.createDelay(), fb = ac.createGain(), wet = ac.createGain(); d.delayTime.value = .22; fb.gain.value = .25; wet.gain.value = .18;
@@ -262,7 +262,7 @@ const feteBand = (() => {
     play(){ if(playing || !ctx()) return; playing = true; bus = ac.createGain(); bus.connect(music); next = ac.currentTime + .08; turn = 0; tick(); timer = setInterval(tick, 300); },
     stop(){ playing = false; clearInterval(timer); if(bus){ bus.disconnect(); bus = null; } },
     mute(v){ muted = v; if(ac){ sfx.gain.value = v ? 0 : .8; music.gain.value = v ? 0 : .65; } },
-    get playing(){ return playing; }, get muted(){ return muted; }};
+    watch(fn){ watch = fn; }, get live(){ return !!ac && ac.state === "running"; }, get playing(){ return playing; }, get muted(){ return muted; }};
 })();
 const feteQuiet = () => simpleMode || matchMedia("(prefers-reduced-motion: reduce)").matches || store.get("musmute") === "1" || store.get("musoff") === "1";
 // Appelé dans le toucher qui mène à la liste : les navigateurs n'autorisent le son qu'à ce moment
@@ -327,7 +327,7 @@ function feteList(on){
     const L = feteL; feteL = null;
     clearInterval(L.loop); clearInterval(L.poll); L.timers.forEach(clearTimeout); L.sky.stop();
     L.els.forEach(e => e.remove()); if(L.head) L.head.remove();
-    removeEventListener("pointerdown", L.touch, true); removeEventListener("resize", L.resize);
+    ["pointerup", "touchend", "click", "keydown"].forEach(n => removeEventListener(n, L.touch, true)); feteBand.watch(null); removeEventListener("resize", L.resize);
     delete document.documentElement.dataset.jfliste;
     if(!document.querySelector(".jfete")) feteBand.stop();
     return;
@@ -344,12 +344,15 @@ function feteList(on){
     bg.setAttribute("aria-hidden", "true"); conf.setAttribute("aria-hidden", "true");
     const sky = feteSky(bg.querySelector("canvas"), conf, null, FETE.name, ()=>{}, ()=>{});
     const L = feteL = {els:[bg, conf, snd], sky, timers:[], head:null, wish:"", loop:0, poll:0};
-    L.label = () => { const on = feteBand.playing && !feteBand.muted; snd.textContent = on ? "🔊" : "🎵"; snd.setAttribute("aria-label", on ? "Couper la musique d'anniversaire" : "Écouter la musique d'anniversaire"); snd.classList.toggle("on", on); };
-    snd.addEventListener("click", () => { if(feteBand.playing && !feteBand.muted) feteBand.stop(); else { feteBand.ctx(); feteBand.mute(false); feteBand.play(); } L.label(); });
-    // Si le navigateur a refusé le son (arrivée sans toucher), le premier toucher le lance
-    L.touch = e => { if(feteBand.playing && !(e.target.closest && e.target.closest(".jfl-snd"))) feteBand.ctx(); };
+    // Un navigateur ne joue aucun son avant un toucher : tant qu'il attend, le bouton le dit (et ne prétend pas que ça joue)
+    L.label = () => { const wanted = feteBand.playing && !feteBand.muted, on = wanted && feteBand.live, ask = wanted && !feteBand.live;
+      snd.textContent = on ? "🔊" : ask ? "🔇 Touche pour la musique" : "🎵"; snd.setAttribute("aria-label", on ? "Couper la musique d'anniversaire" : "Écouter la musique d'anniversaire"); snd.classList.toggle("on", on); snd.classList.toggle("ask", ask); };
+    snd.addEventListener("click", () => { if(feteBand.playing && !feteBand.muted && feteBand.live) feteBand.stop(); else { feteBand.ctx(); feteBand.mute(false); feteBand.play(); } L.label(); });
+    // Le premier toucher, n'importe où, lance le son (sur téléphone, seuls la fin du toucher et le clic comptent, pas son début)
+    L.touch = e => { if(feteBand.playing && !feteBand.live && !(e.target.closest && e.target.closest(".jfl-snd"))) feteBand.ctx(); };
+    feteBand.watch(L.label);
     L.resize = () => { if(sky.running) sky.size(); };
-    addEventListener("pointerdown", L.touch, true); addEventListener("resize", L.resize);
+    ["pointerup", "touchend", "click", "keydown"].forEach(n => addEventListener(n, L.touch, true)); addEventListener("resize", L.resize);
     document.documentElement.dataset.jfliste = "1";
     if(!feteQuiet()){ feteBand.mute(false); feteBand.play(); }
     L.label();
@@ -615,6 +618,7 @@ const FETE_CSS = `
 @media (min-width:900px){ :root[data-jfsite] .tabs::before{top:auto; bottom:-4px} }
 @keyframes jfFloat{to{transform:translate(18px,calc(-100vh - 140px)) rotate(8deg)}}
 @keyframes jfDrop{to{transform:translate(30px,105vh) rotate(720deg)}}
+.jfl-snd.ask{width:auto; border-radius:99px; padding:0 16px; font:800 1rem var(--f-body); white-space:nowrap; animation:jfBeat 1.2s ease-in-out infinite}
 @keyframes jfFlag{from{transform:scaleY(.94) skewX(-1.5deg)} to{transform:scaleY(1.06) skewX(1.5deg)}}
 @keyframes jfBeat{50%{transform:scale(1.13)}}
 @keyframes jfBob{from{transform:translateY(-6px) rotate(-6deg)} to{transform:translateY(10px) rotate(6deg)}}
