@@ -784,6 +784,13 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   et un corps limité AVANT lecture (`capped` : 16 Ko et 2,6 Mo, sinon 413 `{"error":"big"}`). Une nouvelle source externe (police, image, API
   appelée par la page) doit être ajoutée à `CSP`.
 
+## La fête d'un jour : anniversaire de Johanne (11 décembre 2026, demande de Dorian ; pour tous, sans clé, sans migration ; NEWS n° 33)
+- Le 11 décembre 2026 seulement (`FETE` dans la page), une fois connecté : spectacle plein écran `site/fete.js` (chargé à la demande) à la première ouverture
+  sur l'appareil (cadeau à toucher, décompte, prénom en feux d'artifice, chanson en WebAudio, ballons, bougies, vœux par `noel_birthday_wish`), puis
+  bandeau d'accueil pour le revoir et tuile couronnée. Mode simple et animations réduites : carte fixe, sans son.
+- La personne est trouvée par son prénom affiché (« Johanne ») ; le bouton de vœux demande que son anniversaire soit noté sur son compte.
+- Une autre fête : changer `FETE` (date, prénom). Après le 11 décembre, rien ne s'affiche.
+
 ## Structure
 - `site/index.html` : la page (HTML, CSS, JS, sans build, ~310 Ko, ~67 Ko compressée). `site/fonts/` : Fraunces et Figtree servies par notre serveur
   (woff2, licence OFL ; les polices décoratives des listes restent chargées chez Google à la demande). `site/manifest.webmanifest` : installation

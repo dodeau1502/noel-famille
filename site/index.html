@@ -880,6 +880,16 @@
   .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
   @media (hover:hover){ button.rx-b:hover{border-color:var(--main)} }
   .btn.wish{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 30%,var(--surface)),color-mix(in srgb,var(--red) 18%,var(--surface))); color:var(--ink); border:1px solid var(--line)}
+  /* La fête d'un jour : bandeau de l'accueil et tuile couronnée */
+  .jfband{display:flex; align-items:center; gap:14px; width:100%; margin:0 0 14px; padding:14px 16px; border:0; border-radius:20px; text-align:left; font:inherit; cursor:pointer; color:#fff;
+    background:linear-gradient(110deg,#6d1b7b,#c2185b 45%,#e0831a 75%,#6d1b7b); background-size:260% 100%; box-shadow:0 8px 22px #c2185b55; animation:jfflow 6s linear infinite}
+  .jfband > span:first-child{font-size:2.2rem; animation:jfhop 1.6s ease-in-out infinite}
+  .jfband b{display:block; font-size:1.1rem; line-height:1.25} .jfband small{display:block; opacity:.92; font-weight:700}
+  @keyframes jfflow{to{background-position:-260% 0}}
+  @keyframes jfhop{0%,70%,100%{transform:none} 80%{transform:translateY(-6px) rotate(-8deg)} 90%{transform:rotate(7deg)}}
+  .person.jfstar{box-shadow:0 0 0 2px var(--gold),0 0 22px #f2c76599}
+  .person.jfstar::after{content:"👑"; position:absolute; left:6px; top:3px; font-size:1.25rem; transform:rotate(-18deg)}
+  :root[data-simple] .jfband,:root[data-simple] .jfband > span:first-child{animation:none}
   /* Tuile d'une personne le jour de son anniversaire : confettis doux qui tombent derrière le contenu */
   .person.bdtoday{position:relative; isolation:isolate; overflow:hidden; border-color:var(--gold)}
   .person.bdtoday::before{content:""; position:absolute; inset:0; z-index:-1; pointer-events:none; opacity:.75;
@@ -1892,7 +1902,7 @@ const SUPABASE_KEY = "__SUPABASE_ANON_KEY__"; // remplacé par le serveur au ser
 const app = document.getElementById("app");
 // Une fenêtre ouverte (Quoi de neuf, Depuis ta dernière visite, bienvenue, conseil, aperçu d'ouverture) : la page derrière est inerte
 // (ni toucher, ni clavier, ni lecteur d'écran), jusqu'à sa fermeture
-new MutationObserver(() => { app.inert = !!document.querySelector("body > .wn, body > .ouvprev"); }).observe(document.body, {childList:true});
+new MutationObserver(() => { app.inert = !!document.querySelector("body > .wn, body > .ouvprev, body > .jfete"); }).observe(document.body, {childList:true});
 // Saison de Noël : du 1er novembre au 5 janvier (heure de l'appareil). Hors saison : page sobre, titre « Listes de la famille ».
 const NOEL = (d => d.getMonth() >= 10 || (d.getMonth() === 0 && d.getDate() <= 5))(new Date());
 if(NOEL) document.documentElement.dataset.season = "noel";
@@ -2509,6 +2519,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:33, date:"11 décembre 2026", items:[
+    {e:"🎂", t:"Joyeux anniversaire Johanne !", d:"Une grande fête sur le site, le temps d'une journée."}
+  ]},
   {n:32, date:"Décembre 2026", items:[
     {f:"total-tous", e:"💶", t:"Le total de chaque liste", d:"En bas de la liste de chacun, tu vois combien elle vaut en tout, et la part des « très envie ».", go:"", o:["🧮", "★", "🎁"]},
   ]},
@@ -2655,7 +2668,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 32;
+const NEWS_QUIET = 33;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -3021,7 +3034,7 @@ function welcomeOpen(){
    Le reste attend dans « Pour toi » sur l'accueil (ptLines), à ouvrir quand on veut. La bienvenue (toute première connexion) passe avant tout.
    Jamais pendant une saisie, dans l'éditeur, la gestion, ni sans réseau. */
 let arrived = false;
-const arriveOk = () => !!home && !pre && !offline && !typing() && !document.querySelector(".wn") && !/^(ajouter|modifier|style|famille|code|createur|beta)/.test(route());
+const arriveOk = () => !!home && !pre && !offline && !typing() && !document.querySelector(".wn,.jfete") && !/^(ajouter|modifier|style|famille|code|createur|beta)/.test(route());
 // noel_since : la première fois, note la date et ne renvoie rien ; ensuite le résumé, gardé (« off:depuis ») pour « Pour toi » et le profil
 async function sinceFetch(){
   if(!feat("depuis") || !token || offline) return null;
@@ -3037,7 +3050,7 @@ async function sinceFetch(){
   return rec;
 }
 async function arriveMaybe(){
-  if(arrived || !token || !arriveOk()) return;
+  if(arrived || !token || !arriveOk() || feteDue()) return;
   arrived = true;
   const rec = await sinceFetch();
   if(!arriveOk()) return ptRefresh();                  // l'écran a changé : tout reste dans « Pour toi »
@@ -3067,6 +3080,8 @@ const shareForm = (id, current) => `<form class="card" data-form="share" data-id
   <div class="row"><button class="btn">Valider</button><button type="button" class="btn ghost" data-confirm="">Annuler</button></div></form>`;
 // Retour : une pastille en haut à gauche de chaque écran secondaire (même place, même forme partout)
 const backBtn = (to, label) => `<button type="button" class="back" data-go="${to}">${ICONS.back}<span>${label}</span></button>`;
+
+document.addEventListener("click", e => { if(e.target.closest("[data-fete]")) feteOpen(); });
 
 /* ---------- Adresses : "" accueil, #liste/3, #offre, #profil, #ajouter, #modifier/12, #famille, #inv=…, #installation ---------- */
 const route = () => location.hash.replace(/^#\/?/, "");
@@ -3185,7 +3200,8 @@ const personBtn = (m, kid, demo) => { const st = styleOf(m.id), n = birthIn(m.bi
     // Ce qui reste à offrir (free, d'après noel_home) ; ancien serveur sans free : le total
     : m.free == null ? `<span class="cap">${m.count > 1 ? m.count + " idées" : "1 idée"}</span>`
     : m.free ? `<span class="cap">${m.free > 1 ? m.free + " idées restantes" : "1 idée restante"}</span>` : `<span class="cap none">Tout est déjà pris</span>`;
-  return `<li><button type="button" class="person${n === 0 && feat("anniv") ? " bdtoday" : ""}${au && au.a ? " legend" : ""}"${au && au.a ? ` data-aura="${au.a}"` : ""}${col}${demo ? ` tabindex="-1"` : ` data-go="liste/${m.id}"`}>${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${m.offered && !simpleMode ? `<small class="ok" title="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}" aria-label="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}">✓ ${m.offered}</small>` : ""}${avatar(m.id, m.name)}<b>${vb(m.name)}</b>${auraTitle(au)}${cap}${m.offered && simpleMode ? `<span class="cap gives">✓ Tu lui offres déjà ${m.offered > 1 ? m.offered + " cadeaux" : "un cadeau"}</span>` : ""}</button></li>` };
+  const star = feteToday() && feteIs(m);
+  return `<li><button type="button" class="person${star ? " jfstar" : ""}${(n === 0 && feat("anniv")) || star ? " bdtoday" : ""}${au && au.a ? " legend" : ""}"${au && au.a ? ` data-aura="${au.a}"` : ""}${col}${demo ? ` tabindex="-1"` : ` data-go="liste/${m.id}"`}>${badge ? `<small class="stk" aria-hidden="true">${badge.e}</small>` : ""}${m.offered && !simpleMode ? `<small class="ok" title="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}" aria-label="Tu offres ${m.offered} cadeau${m.offered > 1 ? "x" : ""}">✓ ${m.offered}</small>` : ""}${avatar(m.id, m.name)}<b>${vb(m.name)}</b>${auraTitle(au)}${cap}${m.offered && simpleMode ? `<span class="cap gives">✓ Tu lui offres déjà ${m.offered > 1 ? m.offered + " cadeaux" : "un cadeau"}</span>` : ""}</button></li>` };
 /* « Pour toi » (accueil, refonte v4) : ce qui attendait dans des fenêtres et des bandeaux, en lignes identiques (icône, phrase, ›, et ✕ quand
    on peut l'écarter), au plus 3, par priorité. Une ligne écartée ne revient pas sur cet appareil (store « ptx », ou sa clé d'avant : tipPhoto,
    tipPush, tip ; les demandes d'idées gardent noel_idea_asks_seen). Règle 1 : rien sur les réservations de SA liste. On n'y trouve que ce que
@@ -3303,7 +3319,7 @@ function homeView(){
   // Clins d'œil discrets : le 25 décembre et le 1er janvier seulement (date de l'appareil), comme pour son anniversaire
   const now = new Date(), xmas = now.getMonth() === 11 && now.getDate() === 25, ny = now.getMonth() === 0 && now.getDate() === 1;
   if(!bday && (xmas || ny) && !opened_.get("jour")){ opened_.set("jour"); burstPending = "doux"; }
-  const hi = bday ? `Joyeux anniversaire ${esc(me.name)} ! 🎂` : xmas ? `Joyeux Noël ${esc(me.name)} ! 🎄` : ny ? `Bonne année ${esc(me.name)} ! 🥂` : `Bonjour ${esc(me.name)}`;
+  const fete = feteToday(), hi = bday || (fete && feteIs(me)) ? `Joyeux anniversaire ${esc(me.name)} ! 🎂` : xmas ? `Joyeux Noël ${esc(me.name)} ! 🎄` : ny ? `Bonne année ${esc(me.name)} ! 🥂` : `Bonjour ${esc(me.name)}`;
   // Hors saison de Noël : les un ou deux prochains anniversaires de la famille, à la place du compte à rebours
   const people = [...kids, ...groups.flatMap(g => g.members)].filter((m, i, a) => a.findIndex(x => x.id === m.id) === i);
   const next = NOEL || !feat("anniv-proches") ? [] : people.filter(m => birthIn(m.birth) != null).sort((a, b) => birthIn(a.birth) - birthIn(b.birth)).slice(0, 2);
@@ -3312,6 +3328,7 @@ function homeView(){
   if(here === null) hereSoon();
   return `<div class="hello"><div><h1>${hi}</h1></div>${SCENE}</div><div class="hrow">${top}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div>
   ${errHtml()}
+  ${fete ? `<button type="button" class="jfband" data-fete><span aria-hidden="true">🎂</span><span><b>${feteIs(me) ? "Aujourd'hui, c'est ta fête !" : "C'est l'anniversaire de " + esc((feteStar() || FETE).name) + " !"}</b><small>Toucher pour ${store.get("fete") === FETE.day ? "revoir" : "voir"} la fête 🎉</small></span></button>` : ""}
   ${ptHtml(people)}
   ${me.hasList === false ? `<p class="muted">Ici, tu choisis ce que tu offres sur les listes des autres.</p>` : ""}
   ${filters}
@@ -6272,6 +6289,25 @@ function fail(e){
   const el = app.querySelector('.err[role="alert"]'), r = el && el.getBoundingClientRect();
   if(!r || r.bottom < 0 || r.top > innerHeight - 80) toast(e.message, null, "err");
 }
+/* ---------- La fête d'un jour : anniversaire de Johanne (11 décembre 2026, demande de Dorian ; pour tous, sans clé) ----------
+   Le jour même seulement (date de l'appareil) et une fois connecté (rien sur l'écran d'entrée, ouvert à tout Internet). Le spectacle est dans
+   fete.js, chargé à la demande ; il s'ouvre tout seul une fois par appareil, puis se revoit depuis le bandeau de l'accueil. */
+const FETE = {day:"2026-12-11", name:"Johanne", match:/^johanne(?![a-zà-ÿ])/i};
+const feteToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` === FETE.day; };
+const feteIs = m => !!m && FETE.match.test(String(m.name || "").trim());
+const feteStar = () => home ? [home.me, ...managed(), ...home.groups.flatMap(g => g.members)].find(feteIs) || null : null;
+const feteDue = () => feteToday() && !!token && store.get("fete") !== FETE.day;
+const feteSeen = () => store.set("fete", FETE.day);
+let feteP = null;
+const needFete = () => feteP || (feteP = new Promise((ok, ko) => {
+  const el = document.createElement("script"); el.src = "fete.js"; el.onload = ok; el.onerror = () => { el.remove(); feteP = null; ko(new Error("fete")); }; document.head.append(el);
+}));
+const feteOpen = () => needFete().then(() => feteShow()).catch(()=>{});
+// Pas pendant une saisie, un ajout, l'éditeur ni la gestion : elle attend le retour sur un écran de consultation
+function feteMaybe(){
+  if(!feteDue() || !home || pre || typing() || document.querySelector(".wn,.jfete") || !/^($|liste|offre|profil)/.test(route())) return;
+  needFete().then(() => { if(feteDue() && home && !typing() && !document.querySelector(".wn,.jfete")) feteShow(); }).catch(()=>{});
+}
 let pre = null;   // écran avant connexion : {kind:"activate"|"setup", …}
 function render(){
   app.dataset.r = "entree";
@@ -6286,6 +6322,7 @@ function render(){
   usg.cap = usgScreen(usgRoute(r));        // usage : écran ouvert ; les nouveautés en test ne comptent qu'à son premier dessin
   try{ paint(offlineHtml() + asBar() + screen(r) + tabsHtml()); }finally{ usg.cap = false; }
   if(burstPending){ const k = burstPending; burstPending = false; playEffect(k); }
+  feteMaybe();
   scratchInit(app, openGate);
   if(feat("merci") && route().startsWith("merci")) thxAfterPaint();
   if(sdraft && typeof edAfterPaint === "function") edAfterPaint();   // éditeur : accrocher les stickers qui ne le sont pas encore
