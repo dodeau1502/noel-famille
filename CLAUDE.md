@@ -784,12 +784,13 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   et un corps limité AVANT lecture (`capped` : 16 Ko et 2,6 Mo, sinon 413 `{"error":"big"}`). Une nouvelle source externe (police, image, API
   appelée par la page) doit être ajoutée à `CSP`.
 
-## La fête d'un jour : anniversaire de Johanne (11 décembre 2026, demande de Dorian ; pour tous, sans clé, sans migration ; NEWS n° 33)
+## La fête d'un jour : anniversaire de Johanne (11 décembre 2026, demande de Dorian ; pour qui voit sa liste, sans clé, sans migration)
 - Le 11 décembre 2026 seulement (`FETE` dans la page), une fois connecté : spectacle plein écran `site/fete.js` (chargé à la demande) à la première ouverture
   sur l'appareil (cadeau à toucher, décompte, prénom en feux d'artifice, chanson en WebAudio, ballons, bougies, vœux par `noel_birthday_wish`), puis
   bandeau d'accueil pour le revoir et tuile couronnée. Mode simple et animations réduites : carte fixe, sans son.
 - La personne est trouvée par l'identifiant de connexion (pour elle-même), sinon par sa date d'anniversaire (11 décembre), le prénom en dernier recours ;
   le bouton de vœux demande que cette date soit notée sur son compte. Vœux et livre d'or sont proposés dès le premier écran.
+- Seulement pour qui voit sa liste (`feteOn`, d'après `noel_home` : ses groupes, qui la gère, elle) ; pas d'entrée de `NEWS`.
 - TOUT le site ce jour-là (`feteTheme`) : couleurs de fête, fanions, ballons, confettis à la place du décor de Noël, sauf les listes des autres et l'éditeur.
 - Sa liste ce jour-là (`feteList`) : habillage posé par-dessus (fond de fête, fanions, feux d'artifice, affiche couronnée, vœux, livre d'or), musique
   d'anniversaire en boucle (`feteBand`, WebAudio ; sa musique YouTube attend le lendemain ; respecte « couper la musique »). Le style enregistré n'est pas modifié.
