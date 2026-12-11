@@ -507,7 +507,7 @@ const FETE_CSS = `
 .jf-face img,.jf-letter{position:absolute; inset:7px; width:calc(100% - 14px); height:calc(100% - 14px); border-radius:50%; object-fit:cover}
 .jf-letter{display:grid; place-items:center; background:linear-gradient(135deg,#ff4d6d,#c58bff); font-family:Fraunces,Georgia,serif; font-size:min(15vw,9vh,4.4rem); font-weight:700}
 .jf-ring{position:absolute; inset:0; border-radius:50%; background:conic-gradient(#ffd166,#ff4d6d,#c58bff,#52b6ff,#4cd9a0,#ffd166); box-shadow:0 0 45px #ffbf4799; animation:jfSpin 5s linear infinite}
-.jf-crown{position:absolute; left:50%; top:-.62em; font-size:min(13vw,7.5vh,3.8rem); transform:translateX(-50%) rotate(-6deg); animation:jfCrown 1s .7s cubic-bezier(.3,1.8,.5,1) both; filter:drop-shadow(0 4px 6px #0008)}
+.jf-crown{position:absolute; left:50%; top:-.96em; line-height:1.1; font-size:min(13vw,7.5vh,3.8rem); transform:translateX(-50%) rotate(-6deg); animation:jfCrown 1s .7s cubic-bezier(.3,1.8,.5,1) both; filter:drop-shadow(0 4px 6px #0008)}
 .jfete h1{margin:0; width:100%; font-family:Fraunces,Georgia,serif; line-height:1.05; color:#fff}
 .jf-sub{display:block; font-size:clamp(1.35rem,7vw,2.1rem); font-weight:600}
 .jf-word{display:inline-block; white-space:nowrap}
@@ -538,6 +538,12 @@ const FETE_CSS = `
 .jfete.calm .jf-sky,.jfete.calm .jf-intro,.jfete.calm [data-jf="sound"]{display:none}
 @media (max-height:700px){ .jf-in{gap:6px; padding-top:calc(16px + env(safe-area-inset-top))} .jf-face{width:14vh} .jf-letter{font-size:7vh} .jf-crown{font-size:6vh} .jf-name{font-size:clamp(2.6rem,15vw,4rem)} .jf-sub{font-size:1.3rem} .jf-cake{width:min(70vw,27vh)} .jf-hint{font-size:.9rem} .jf-btn{min-height:44px; font-size:.95rem} .jf-actions{gap:6px} }
 .jfete .jf-btn.book{background:linear-gradient(90deg,#ff8fd0,#ffc2e6)}
+.jfete .jf-in{height:100%; min-height:0}
+.jfete .jf-face{margin-top:min(9vw,5vh,2.6rem)}
+.jfete h1,.jfete .jf-actions{flex:none}
+.jfete .jf-cakewrap{flex:1 1 0; min-height:130px; display:flex; flex-direction:column; align-items:center}
+.jfete .jf-cake{flex:1 1 0; min-height:0; width:min(88vw,340px); max-height:340px; margin-block:auto}
+.jfete .jf-hint{flex:none; font-size:.95rem}
 .jbook{position:fixed; inset:0; z-index:45; overflow-y:auto; overscroll-behavior:contain; background:#1a0e33ee; animation:jfIn .3s ease; font-family:Figtree,system-ui,sans-serif}
 .jb-in{position:relative; max-width:480px; min-height:calc(100% - 24px); margin:12px auto; padding:20px 16px calc(28px + env(safe-area-inset-bottom)); border-radius:22px; color:#3a2a20;
   background:linear-gradient(90deg,#e7d3ac,#fff8e8 26px,#fffaf0); box-shadow:0 20px 50px #0008; border-left:10px solid #8d1b3d}
@@ -583,7 +589,7 @@ const FETE_CSS = `
 .jfl-snd.on{animation:jfBeat .88s ease-in-out infinite}
 .jfl-head{position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; padding:22px 14px 18px; margin:6px 0 14px; border-radius:26px; color:#fff; overflow:hidden;
   background:linear-gradient(#ffffff12,#ffffff06); border:2px solid #ffd16688; box-shadow:0 0 40px #ff8fd055, inset 0 0 40px #ffd16622}
-.jfl-head .jf-face{width:130px; margin-top:14px} .jfl-head .jf-letter{font-size:3.6rem} .jfl-head .jf-crown{font-size:3rem}
+.jfl-head .jf-face{width:130px; margin-top:40px} .jfl-head .jf-letter{font-size:3.6rem} .jfl-head .jf-crown{font-size:3rem}
 :root[data-jfsite] #app{padding-top:calc(58px + env(safe-area-inset-top))}
 .jfl-head > p,.jfl-head .jf-face{position:relative; z-index:2; pointer-events:none; text-shadow:0 2px 10px #12062e}
 .jfl-head .jf-name{text-shadow:none !important; filter:drop-shadow(0 3px 10px #12062e)}
