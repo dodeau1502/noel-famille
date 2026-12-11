@@ -217,7 +217,22 @@ function feteShow(){
 /* ---------- L'orchestre : « Joyeux anniversaire » (air du domaine public) en fanfare, joué par le navigateur, en boucle ---------- */
 const feteBand = (() => {
   let ac = null, music = null, sfx = null, bus = null, timer = 0, next = 0, turn = 0, playing = false, muted = false, noiseBuf = null, watch = null;
+  /* iPhone en mode silencieux : le son fabriqué par la page est coupé (pas celui d'une vidéo). On le déclare comme une lecture de média
+     (navigator.audioSession, iOS 16.4+) et, pour les iPhone où cela ne suffit pas, on fait tourner un son vide dans un lecteur ordinaire. */
+  let keeper = null;
+  const silentWav = () => { const n = 8000, v = new DataView(new ArrayBuffer(44 + n)), txt = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    txt(0, "RIFF"); v.setUint32(4, 36 + n, true); txt(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+    v.setUint16(32, 1, true); v.setUint16(34, 8, true); txt(36, "data"); v.setUint32(40, n, true); for(let i = 0; i < n; i++) v.setUint8(44 + i, 128); return new Blob([v], {type:"audio/wav"}); };
+  const media = on => {
+    try{ if(navigator.audioSession) navigator.audioSession.type = on ? "playback" : "auto"; }catch(e){}
+    try{
+      if(!on){ if(keeper) keeper.pause(); return; }
+      if(!keeper){ keeper = new Audio(URL.createObjectURL(silentWav())); keeper.loop = true; keeper.setAttribute("playsinline", ""); }
+      if(keeper.paused && !document.hidden) keeper.play().catch(()=>{});
+    }catch(e){}
+  };
   const ctx = () => {
+    media(true);
     if(ac){ if(ac.state !== "running" && !document.hidden) ac.resume().catch(()=>{}); return ac; }
     const A = window.AudioContext || window.webkitAudioContext; if(!A) return null;
     ac = new A(); ac.onstatechange = () => { if(watch) watch(); };
@@ -257,10 +272,10 @@ const feteBand = (() => {
     music.gain.value = muted || document.querySelector(".thx") ? 0 : .65;                     // un « merci » vocal passe devant
     if(ac.currentTime > next - 1.2) next = chorus(Math.max(next, ac.currentTime + .06), turn++);
   };
-  document.addEventListener("visibilitychange", () => { if(ac) (document.hidden ? ac.suspend() : ac.resume()).catch(()=>{}); });
+  document.addEventListener("visibilitychange", () => { if(document.hidden && keeper) keeper.pause(); if(ac) (document.hidden ? ac.suspend() : ac.resume()).catch(()=>{}); });
   return {ctx, tone, noise,
     play(){ if(playing || !ctx()) return; playing = true; bus = ac.createGain(); bus.connect(music); next = ac.currentTime + .08; turn = 0; tick(); timer = setInterval(tick, 300); },
-    stop(){ playing = false; clearInterval(timer); if(bus){ bus.disconnect(); bus = null; } },
+    stop(){ media(false); playing = false; clearInterval(timer); if(bus){ bus.disconnect(); bus = null; } },
     mute(v){ muted = v; if(ac){ sfx.gain.value = v ? 0 : .8; music.gain.value = v ? 0 : .65; } },
     watch(fn){ watch = fn; }, get live(){ return !!ac && ac.state === "running"; }, get playing(){ return playing; }, get muted(){ return muted; }};
 })();
