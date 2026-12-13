@@ -90,7 +90,7 @@
   .offline{display:flex; gap:8px; align-items:flex-start; margin:0 0 14px; padding:10px 12px; border-radius:12px; background:var(--soft); font-size:.95rem; line-height:1.4}
   .card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:12px}
   label{display:flex; flex-direction:column; gap:6px; font-weight:600}
-  input[type=text],input[type=password],input[type=url],textarea.field{width:100%; min-height:52px; padding:10px 14px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); font-weight:400}
+  input[type=text],input[type=password],input[type=url],input[type=tel],textarea.field{width:100%; min-height:52px; padding:10px 14px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); font-weight:400}
   input.pin{font-size:1.8rem; letter-spacing:.5em; text-align:center}
   /* Montant en euros : le signe € est collé au champ */
   .money{position:relative; display:block}
@@ -1500,7 +1500,7 @@
   .savebtn{position:sticky; bottom:max(10px,env(safe-area-inset-bottom,0px)); z-index:3; box-shadow:0 6px 18px -6px #0006}
   /* Accessibilité (revue du 3 décembre) : barre du bas plus lisible en mode simple, bordure des champs plus visible, aucune animation si l'appareil le demande */
   :root[data-simple] .tabs button{font-size:.84rem}
-  input[type=text],input[type=password],input[type=url],input[type=number],textarea.field{border-color:color-mix(in srgb,var(--line) 55%,var(--muted))}
+  input[type=text],input[type=password],input[type=url],input[type=tel],input[type=number],textarea.field{border-color:color-mix(in srgb,var(--line) 55%,var(--muted))}
   @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important} }
 
   /* ===== Ordinateur v2 (3 décembre 2026, « la meilleure version PC », champ libre de Dorian) =====
@@ -1696,7 +1696,7 @@
   /* Liens : soulignés (on les reconnaît), mais fins */
   .link{text-decoration-thickness:1.5px; text-underline-offset:.22em}
   /* Champs : un vrai état « je tape ici » */
-  :is(input[type=text],input[type=password],input[type=url],input[type=email],input[type=search],input[type=number],input[type=date],input:not([type]),textarea,select):focus-visible{
+  :is(input[type=text],input[type=password],input[type=url],input[type=tel],input[type=email],input[type=search],input[type=number],input[type=date],input:not([type]),textarea,select):focus-visible{
     outline:none; border-color:var(--main); box-shadow:0 0 0 3px color-mix(in srgb,var(--main) 28%,transparent)}
   ::placeholder{color:color-mix(in srgb,var(--muted) 85%,transparent); opacity:1}
   /* Accueil : bonjour + sapin, puis les pastilles sur toute la largeur */
@@ -1784,7 +1784,7 @@
   .link:not(.pal *){font-size:var(--t-m)}
   /* Rayons : petit 10 (champs, pastilles carrées), moyen 16 (boutons, lignes), grand 24 (cartes, fenêtres) */
   .card:not(.pal *, .pal){border-radius:var(--r-l)}
-  :is(input[type=text],input[type=password],input[type=url],input[type=email],input[type=number],input[type=date],textarea.field,select):not(.pal *){border-radius:var(--r-s)}
+  :is(input[type=text],input[type=password],input[type=url],input[type=tel],input[type=email],input[type=number],input[type=date],textarea.field,select):not(.pal *){border-radius:var(--r-s)}
   /* Chiffres alignés (montants, totaux) */
   :is(.oamt,.money,.ometa,.sbar,.forbox,.paidrow,.tot):not(.pal *){font-variant-numeric:tabular-nums}
   /* « Commandé » en bleu (à commander : rouge tendre, livré : vert) */
@@ -1989,7 +1989,7 @@ const READS = new Set([...OFF_READ, "noel_person_offers", "noel_thanks", "noel_t
   "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_price_tips", "noel_price_tip", "noel_price_tip_answer", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove",
   "noel_messages", "noel_message_send", "noel_message_remove",
   "noel_private", "noel_private_save", "noel_private_remove", "noel_private_move", "noel_private_note", "noel_private_note_save",
-  "noel_wishlists", "noel_wishlist_save", "noel_wishlist_remove", "noel_gift_wishlist", "noel_parcels", "noel_parcel_set", "noel_mail_links", "noel_mail_unlink"]);
+  "noel_guests", "noel_guest_requests_all", "noel_guest_ask", "noel_guest_refuse", "noel_wishlists", "noel_wishlist_save", "noel_wishlist_remove", "noel_gift_wishlist", "noel_parcels", "noel_parcel_set", "noel_mail_links", "noel_mail_unlink"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
   if(!READS.has(fn)) facesAt = 0;
@@ -2144,6 +2144,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"invites", e:"💌", t:"Inviter quelqu'un hors de la famille sur sa liste (menu ⋯) : tu valides la demande, la personne envoie elle-même le lien"},
   {k:"personne", e:"👤", t:"Le profil de chaque personne : son petit mot et ce qu'elle offre aux autres (menu ⋯ d'une liste, Profil)"},
   {k:"total-tous", e:"💶", t:"Le total de chaque liste, en bas de la liste de tout le monde (pas seulement la sienne)"},
   {k:"prix", e:"💶", t:"« Le prix a changé ? » : indiquer le nouveau prix d'un cadeau (menu ⋯ d'une liste, « J'offre ») ; la personne valide, sans savoir qui"},
@@ -2527,6 +2528,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:35, date:"Décembre 2026", items:[
+    {f:"invites", e:"💌", t:"Inviter quelqu'un", d:"Sur ta liste (menu ⋯), demande à inviter un proche. Quand Dorian est d'accord, tu prends le lien et tu l'envoies toi-même. Cette personne ne voit que ta liste.", go:"", o:["✉️", "🎁", "🤫"]},
+  ]},
   {n:34, date:"Décembre 2026", items:[
     {f:"personne", e:"👤", t:"Le profil de chacun", d:"Sur une liste, touche « ⋯ » puis « Son profil » : un petit mot, et ce que la personne offre aux autres (jamais ce qui est pour toi). Ton profil se règle dans Profil.", go:"profil", o:["👤", "🎁", "✨"]},
   ]},
@@ -2676,7 +2680,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 34;
+const NEWS_QUIET = 35;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -3122,6 +3126,7 @@ const pinView = who => `<section class="entry">${entryHero(`Bonjour ${esc(who.lo
   </form></section>`;
 const activateView = who => `<section class="entry">${entryHero(`Bonjour ${esc(who.name)} !`)}
   <form class="card" data-form="activate">
+    ${who.guest ? `<p>Voici la liste d'idées cadeaux de <b>${esc(who.owner)}</b>.</p><p>Pour revenir : écris <b>${esc(who.login)}</b>, puis ton code.</p>` : ""}
     <p>Choisis ${who.reset && !who.first ? "un nouveau" : "un"} code secret à 4 chiffres. Il te sera demandé pour revenir.</p>
     <input type="text" name="username" autocomplete="username" value="${esc(who.login)}" hidden>
     <label>Ton code<span class="pinbox"><input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" required><span class="pincells" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></label>
@@ -3225,6 +3230,7 @@ function ptLines(people){
   const late = off.filter(o => lateOf(o));
   if(late.length) L.push({k:"late:" + late.map(o => o.id).join("."), e:"⏰", go:"offre", d:"La livraison peut prendre du temps.",
     t:late.length > 1 ? `${late.length} cadeaux à commander bientôt` : `« ${esc(late[0].title)} » : à commander bientôt`});
+  for(const q of me.admin && greqs || []) if(q.state === "asked") L.push({e:"💌", go:"invites", t:`${esc(q.by)} veut inviter ${esc(q.name)}`, d:"Accepte ou refuse"});
   const m = msgPending();
   if(m.length) L.push({e:"💌", act:"msg", t:m.length > 1 ? `${m.length} messages de ${esc(m[0].by)}` : `Un message de ${esc(m[0].by)}`, d:"Pour les bêta-testeurs"});
   const s = feat("depuis") && sinceLast();
@@ -3343,7 +3349,7 @@ function homeView(){
   ${ptHtml(people)}
   ${me.hasList === false ? `<p class="muted">Ici, tu choisis ce que tu offres sur les listes des autres.</p>` : ""}
   ${filters}
-  ${tiles.length ? `<h2>${kids.length && !others.length ? "Les listes que tu gères" : "Les listes de la famille"}</h2><ul class="people">${tiles.join("")}</ul>` : `<p class="muted">Les listes des autres apparaîtront ici.</p>`}
+  ${tiles.length ? `<h2>${isGuest ? "Partagé avec toi" : kids.length && !others.length ? "Les listes que tu gères" : "Les listes de la famille"}</h2><ul class="people">${tiles.join("")}</ul>` : `<p class="muted">Les listes des autres apparaîtront ici.</p>`}
   ${feat("aide") ? `<p class="helplink"><button type="button" class="link" data-go="aide">❓ Besoin d'aide ?</button></p>` : ""}`;
 }
 
@@ -3791,7 +3797,7 @@ function profileView(){
   </section>
   ${warn ? `<h2>Être prévenu</h2><section class="card group">${warn}</section>` : ""}
   <h2>Aide et nouveautés</h2>
-  <section class="card group">${feat("aide") ? row('data-go="aide"', "❓ Besoin d'aide ?", "Les questions courantes") : ""}${row("data-news", "✨ Quoi de neuf ?", "Les dernières nouveautés")}${feat("depuis") && sinceLast() ? row("data-since", "👋 Depuis ta dernière visite", "Relire le dernier résumé") : ""}${row('data-go="idee"', "💡 Une suggestion pour le site", me.admin ? "Écrire une idée" : newReply() ? "<b class=\"new\">● Dorian t'a répondu</b>" : "Une idée, un souci ? Écris-le à Dorian")}${simpleMode && !betaOn ? "" : toggleRow("data-beta", betaOn, "🧪 Bêta-testeur", "En avant-première")}</section>
+  <section class="card group">${feat("aide") ? row('data-go="aide"', "❓ Besoin d'aide ?", "Les questions courantes") : ""}${row("data-news", "✨ Quoi de neuf ?", "Les dernières nouveautés")}${feat("depuis") && sinceLast() ? row("data-since", "👋 Depuis ta dernière visite", "Relire le dernier résumé") : ""}${row('data-go="idee"', "💡 Une suggestion pour le site", me.admin ? "Écrire une idée" : newReply() ? "<b class=\"new\">● Dorian t'a répondu</b>" : "Une idée, un souci ? Écris-le à Dorian")}${(simpleMode && !betaOn) || isGuest ? "" : toggleRow("data-beta", betaOn, "🧪 Bêta-testeur", "En avant-première")}</section>
   ${me.admin ? `<h2>Administration</h2><section class="card group">${row('data-go="gerer"', "🛠️ Gestion de la famille", "Personnes, groupes, suggestions")}</section>` : ""}
   <button type="button" class="btn ghost" data-logout>Se déconnecter</button>`;
 }
@@ -3803,7 +3809,7 @@ function gestionView(){
   const inTest = FEATURES.filter(f => !featsOn.has(f.k)).length;
   return `${backBtn("profil", "Profil")}<h1>Gestion</h1>
   <h2>La famille</h2>
-  <section class="card group">${row("famille", "👥 Personnes", "Comptes, invitations, codes oubliés, listes gérées")}${row("famille/ajouter", "➕ Ajouter une personne", "Un compte avec code, ou un profil enfant")}${row("famille/groupes", "🏷️ Groupes", "Qui voit les listes de qui")}</section>
+  <section class="card group">${row("famille", "👥 Personnes", "Comptes, invitations, codes oubliés, listes gérées")}${row("famille/ajouter", "➕ Ajouter une personne", "Un compte avec code, ou un profil enfant")}${row("famille/groupes", "🏷️ Groupes", "Qui voit les listes de qui")}${row("invites", "💌 Invitations", (greqs || []).some(q => q.state === "asked") ? "Des demandes à envoyer" : "Les personnes hors de la famille")}</section>
   <h2>Le site</h2>
   <section class="card group">${row("idee", "💡 Suggestions de la famille", "Les lire, y répondre")}${row("beta", "🧪 Nouveautés en test", inTest ? inTest + " en test, à valider pour toute la famille" : "Tout est validé")}${feat("createur") ? row("createur", "✨ Le sanctuaire du créateur", "Ton aura, la salle des machines, messages aux bêta-testeurs", " dvprow") : ""}</section>`;
 }
@@ -4270,6 +4276,7 @@ function moreItems(){
   if(feat("personne") && !simpleMode) it.push({go:"personne/" + id, e:"👤", t:own ? "Mon profil" : "Son profil", s:own ? "Mon petit mot, ce que j'offre" : "Son petit mot, ce qu'elle ou il offre"});
   if((own || manage) && feat("livre") && rc) it.push({go:"livre" + (own ? "" : "/" + id), e:"📖", t:"Le livre des cadeaux", s:own ? "Ce qu'on t'a offert, en album" : "Ce qu'on lui a offert, en album"});
   if((own || manage) && rc && !cur) it.push(r("reveal:recus", "🎁", `Déjà reçus (${rc})`, "Les remettre sur la liste, ou les revoir"));
+  if((own || manage) && feat("invites") && !isGuest) it.push({go:"inviter" + (own ? "" : "/" + id), e:"💌", t:"Inviter quelqu'un", s:"Un proche hors de la famille, sur cette liste seulement"});
   if((own || manage) && wlById(cur)) it.push(r("wle", "✏️", "Modifier cette liste", "Son nom, sa date, ou la supprimer"));
   if(!own && home.me.hasList !== false && (st.c || st.k || st.f || (st.s || []).length || st.p || st.fm || st.ds)) it.push(r("copy", "🎨", "Prendre ce style pour ma liste", "Tu pourras le changer ensuite"));
   if(!own && !manage && feat("prix") && list.gifts && list.gifts.length) it.push(r("ptip", "💶", "Un prix a changé ?", "Indique le nouveau prix d'un cadeau, sans dire que c'est toi"));
@@ -5996,6 +6003,7 @@ const pill = (label, attrs, on, off) => `<label class="pill"><input type="checkb
 const navRow = (to, pic, title, sub, attention) => `<li><button type="button" class="navrow" data-go="${to}">${pic}<span class="grow"><b>${title}</b><small${attention ? ' class="todo"' : ""}>${sub}</small></span><i aria-hidden="true">›</i></button></li>`;
 function statusOf(m){
   // k : couleur de la pastille d'état (refonte v4) ; text : la même chose en clair
+  if(m.guest) return m.active ? {k:"child", pill:"Invité", text:"Hors de la famille"} : {k:"todo", pill:"Invité", text:"Invitation pas encore acceptée (voir Invitations)", todo:true};
   if(isChild(m.id)) return {k:"child", pill:"Profil enfant", text:"Enfant · géré par " + esc(names(managersOf(m.id)) || "personne")};
   if(m.admin) return {k:"admin", pill:"Administrateur", text:"Administrateur"};
   if(m.active) return {k:"on", pill:"Actif", text:"Connexion active"};
@@ -6074,7 +6082,7 @@ function personView(m){
   return `${backBtn("famille", "La famille")}
   <div class="head">${avatar(m.id, m.name)}<div><h1>${n}</h1><span class="stpill s-${st.k}">${st.pill}</span> <span class="muted">${st.k === "child" || st.k === "todo" ? st.text : ""}</span></div></div>
   ${errHtml()}
-  ${!child && !m.admin && !m.active && (!m.reset || m.reset === "pending") ? inviteCard(m) : ""}
+  ${!child && !m.admin && !m.guest && !m.active && (!m.reset || m.reset === "pending") ? inviteCard(m) : ""}
   ${vw.hasList ? `<button type="button" class="btn" data-go="liste/${m.id}">${m.id === home.me.id ? "Voir ma liste" : "Voir et remplir sa liste"}</button>` : ""}
   <section class="card"><h2>Groupes</h2>
     <div class="pills">${admin.groups.map(g => pill(esc(g.name), `data-adm="group" data-id="${m.id}" value="${g.id}"`, m.groups.includes(g.id))).join("")}</div>
@@ -6294,7 +6302,7 @@ function syncBg(){
   const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", phTone === "dark" ? "#000" : phTone === "light" ? "#fff" : bg.style.background || "#fff");
   if(ph && phTone) phLegible(ph, photo);
 }
-function toLogin(note){ if(typeof feteList === "function"){ feteList(false); feteTheme(false); } if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; pname = null; pedit = ""; paint(loginView(note)); }
+function toLogin(note){ if(typeof feteList === "function"){ feteList(false); feteTheme(false); } if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; isGuest = false; guests = greqs = gsend = null; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -6588,7 +6596,57 @@ function usageView(){
   <h2>Par personne</h2><section class="card group">${ppl.map(person).join("")}</section>`}
   <p class="muted">Gardé 1 an. Jamais noté : ce qui est pris, offert ou acheté, ni quelle liste est regardée.</p>`;
 }
+/* ---------- Inviter quelqu'un hors de la famille (clé bêta « invites », migration 2027-01-27-noel-invites) ----------
+   #inviter (ma liste) et #inviter/<id> (liste gérée) : demander, avec prénom et numéro. #invites (administrateur) : envoyer le lien depuis
+   son téléphone. Le propriétaire de la liste n'a jamais le lien (règle 1) : la base ne le donne qu'à l'administrateur. Un invité est un
+   compte limité (aucune liste, voit celle-là seulement). L'administrateur voit les demandes même sans la clé : il faut bien y répondre. */
+let isGuest = false, guests = null, greqs = null, gsend = null;
+const GSTATE = {asked:"En attente de l'accord de Dorian", approved:"✓ Dorian est d'accord : prends le lien", sent:"Lien pris, pas encore accepté", expired:"Lien expiré", joined:"✓ A accepté", refused:"Refusée"};
+function inviterView(){
+  const id = +route().split("/")[1] || home.me.id, own = id === home.me.id, kid = !own && managed().find(m => m.id === id);
+  const who = own ? "ta liste" : "la liste de " + esc(kid ? kid.name : "");
+  const L = guests && guests.owner === id ? guests.list : [];
+  const row = g => `<div class="prow"><span class="grow"><b>${esc(g.name)}</b><small>${GSTATE[g.state] || ""}</small></span></div>
+    ${g.state === "joined" ? "" : `<div class="row">${g.state === "asked" ? "" : `<button type="button" class="btn small" data-glink="${g.id}">${g.state === "approved" ? "Prendre le lien" : "Nouveau lien"}</button>`}<button type="button" class="btn small ghost" data-grefuse="${g.id}">Annuler</button></div>`}
+    ${gsend && gsend.id === g.id ? gsendHtml() : ""}`;
+  return `${backBtn("liste/" + id, own ? "Ma liste" : "Sa liste")}<h1>Inviter quelqu'un</h1>
+  <p class="muted">La personne ne verra que ${who}, et pourra choisir ce qu'elle offre.</p>
+  <form class="card" data-form="guest" data-id="${id}">
+    <label>Son prénom<input type="text" name="name" required maxlength="30" autocapitalize="words" autocomplete="off"></label>
+    ${errHtml()}
+    <button class="btn">${home.me.admin ? "Inviter" : "Demander à Dorian"}</button>
+    <p class="muted">${home.me.admin ? "Tu auras le lien tout de suite." : "Dorian donne son accord, puis tu prends le lien et tu l'envoies toi-même."}</p>
+  </form>
+  ${L.length ? `<h2>Invitations</h2><section class="card group">${L.map(row).join("")}</section>` : ""}`;
+}
+const gMessage = x => `Bonjour ${x.name} ! Voici ${x.owner === home.me.name ? "ma" : "la"} liste d'idées cadeaux${x.owner === home.me.name ? "" : " de " + x.owner} sur ${location.host} :\n${location.origin}/#inv=${x.invite}\nOuvre le lien et choisis un code à 4 chiffres. Il marche une seule fois, pendant 7 jours.`;
+function gsendHtml(){
+  const x = gsend, t = encodeURIComponent(gMessage(x));
+  return `<section class="card sum" data-gsend><h2>Message pour ${esc(x.name)}</h2><textarea readonly rows="6">${esc(gMessage(x))}</textarea>
+    <a class="btn" href="sms:?&body=${t}">💬 Envoyer par SMS</a>
+    <a class="btn ghost" href="https://wa.me/?text=${t}" target="_blank" rel="noopener noreferrer">Envoyer par WhatsApp</a>
+    <button type="button" class="btn ghost" data-gcopy>${navigator.share ? "Une autre appli" : "Copier le message"}</button>
+    <p class="muted">Envoie-le seulement à ${esc(x.name)} : le lien donne accès à ${x.owner === home.me.name ? "ta liste" : "la liste de " + esc(x.owner)}.</p></section>`;
+}
+function invitesView(){
+  const L = greqs || [];
+  const row = r => `<section class="card"><p><b>${esc(r.name)}</b> sur la liste de <b>${esc(r.owner)}</b><br>
+      <span class="muted">${r.by === r.owner ? "" : "Demandé par " + esc(r.by) + " · "}${r.state === "asked" ? "À valider" : GSTATE[r.state]}</span></p>
+    ${r.state === "joined" ? `<button type="button" class="btn small ghost" data-go="famille/${r.guestId}">Voir son compte</button>`
+      : `<div class="row">${r.state === "asked" ? `<button type="button" class="btn small" data-gaccept="${r.id}">Accepter</button>` : ""}<button type="button" class="btn small ghost" data-grefuse="${r.id}">${r.state === "asked" ? "Refuser" : "Annuler l'invitation"}</button></div>`}</section>`;
+  return `${backBtn("gerer", "Gestion")}<h1>Invitations</h1>${errHtml()}
+  <p class="muted">Quand tu acceptes, c'est la personne qui prend le lien et l'envoie. Vérifie que c'est bien quelqu'un d'autre.</p>
+  ${greqs === null ? `<p class="muted">Les invitations ne sont pas disponibles pour l'instant.</p>` : L.length ? L.map(row).join("") : `<p class="card emptyl"><span aria-hidden="true">💌</span><b>Aucune demande</b></p>`}`;
+}
+const gAccept = id => api("noel_guest_accept", {p_id:id});
+async function gLink(id){
+  const x = await api("noel_guest_link", {p_id:id});
+  gsend = {id, invite:x.invite, name:x.name, owner:x.owner};
+}
+
 function screen(r){
+  if(r.split("/")[0] === "inviter" && feat("invites") && !isGuest) return inviterView();
+  if(r === "invites" && home.me.admin) return invitesView();
   if(r.startsWith("liste/") && list) return tri && tri.id === list.member.id ? triView() : listView();
   if(r.split("/")[0] === "livre" && list && feat("livre")) return bookView();
   if((r.startsWith("ajouter") || r.startsWith("modifier/")) && draft) return editView();
@@ -6660,7 +6718,7 @@ async function load(){
   // Messages aux bêta-testeurs : sur les écrans de consultation (et le sanctuaire pour l'administrateur)
   const tester = f && typeof f.beta === "boolean" ? f.beta : betaOn;
   const wantMsgs = (tester && (!r || ["liste", "offre", "profil"].includes(page))) || (page === "createur" && h.me.admin);
-  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv, pn, pf] = await Promise.all([
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv, pn, pf, gl, gr] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
@@ -6695,8 +6753,13 @@ async function load(){
     l && page === "privee" && feat("privee") && feat("brouillon") && (l.mine || l.manage) ? api("noel_private_note", {p_member:who}).catch(()=>null) : null,
     // Profil d'une personne : un échec s'affiche sur l'écran, sans bloquer le reste
     page === "personne" && feat("personne") && asked ? api("noel_person_offers", {p_member:asked}).catch(e => ({error:e.code || "net"})) : null,
+    // Invitations : les miennes (écran « Inviter »), et pour l'administrateur les demandes à envoyer
+    page === "inviter" && feat("invites") ? api("noel_guests", {p_owner:who}).catch(()=>null) : null,
+    h.me.admin && (!r || page === "invites" || page === "gerer") ? api("noel_guest_requests_all").catch(()=>null) : null,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
+  if(page === "inviter") guests = gl && Array.isArray(gl.list) ? {owner:who, list:gl.list} : null;
+  if(h.me.admin && (!r || page === "invites" || page === "gerer")) greqs = gr && Array.isArray(gr.list) ? gr.list : null;
   if(wantMsgs) msgs = mg && Array.isArray(mg.list) ? mg : null;
   if(seen){
     if(fresh.owner !== who) fresh = {owner:who, ids:new Set()};
@@ -6720,7 +6783,7 @@ async function load(){
   if(page === "personne") prof = pf || null;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
-  if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }
+  if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; isGuest = !!f.guest; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }
   if(page === "style"){
     const sid = +a1 || h.me.id, ok = sid === h.me.id ? h.me.hasList !== false : (h.managed || []).some(x => x.id === sid);
     if(!ok) return go("profil");
@@ -6742,12 +6805,13 @@ let shown = "";    // écran précédent : « Ajouter » depuis la liste privée
 async function show(){
   const r = route(), fromPriv = shown.split("/")[0] === "privee", fromList = +(shown.match(/^liste\/\d+\/(\d+)$/) || [])[1] || 0;
   shown = r;
+  if(r.split("/")[0] !== "inviter") gsend = null;
   error = ""; confirming = ""; pname = null; pedit = ""; trkEdit = 0; opened.clear(); danger = {key:"", step:0}; famView = false; tri = null;
   if(!r.startsWith("style")) sdraft = null;
   if(!r.startsWith("modifier/")) ddraft = r.startsWith("ajouter") ? {id:0, ...cleanDeco({})} : null;
   const inv = r.match(/^inv=([a-f0-9]{32})$/);
   if(inv){
-    try{ const i = await rpc("noel_invite_info", {p_invite:inv[1]}); pre = {kind:"activate", token:inv[1], name:i.name, login:i.login}; render(); }
+    try{ const i = await rpc("noel_invite_info", {p_invite:inv[1]}); pre = {kind:"activate", token:inv[1], name:i.name, login:i.login, guest:!!i.guest, owner:i.owner, ownerId:i.ownerId}; render(); }
     catch(e){ pre = null; history.replaceState(null, "", location.pathname); if(token) return show(); error = e.message; render(); }
     return;
   }
@@ -6924,9 +6988,10 @@ app.addEventListener("submit", async e=>{
     return run(async()=>{
       const d = pre.reset ? await rpc("noel_reset_choose", {p_login:pre.login, p_pin:v("pin")}) : await rpc("noel_activate", {p_invite:pre.token, p_pin:v("pin")});
       // Toute première connexion (pas un code oublié) : 3 écrans de bienvenue, puis le choix simple / décoré
-      const first = !pre.reset || pre.first;
+      const first = !pre.reset || pre.first, guest = pre.guest && pre.ownerId;
       store.set("login", pre.login); if(first) arrived = true; await signedIn(d.token);
-      if(first) setTimeout(welcomeOpen, 300);
+      // Invité : droit sur la liste, sans les écrans de bienvenue de la famille
+      if(guest) location.hash = "liste/" + guest; else if(first) setTimeout(welcomeOpen, 300);
     });
   }
   if(kind === "setup") return run(async()=>{
@@ -6943,6 +7008,15 @@ app.addEventListener("submit", async e=>{
     try{ await startGift(q); Object.assign(draft, {owner, ownerName, priv:p, lid}); }finally{ busy = false; progStop(); }
     if(route().startsWith("ajouter")){ lastHtml = ""; render(); }
     return;
+  }
+  if(kind === "guest"){
+    const owner = +f.dataset.id, name = v("name"); if(!name) return;
+    return run(async()=>{
+      const x = await api("noel_guest_ask", {p_owner:owner, p_name:name});
+      // L'administrateur n'a personne à qui demander : le lien est prêt tout de suite
+      if(home.me.admin){ await gAccept(x.id); await gLink(x.id); } else f.reset();
+      guests = null;
+    }, home.me.admin ? "" : "Demande envoyée à Dorian ✓");
   }
   if(kind === "aide"){ aideTxt = v("body"); if(!aideTxt) return; return run(async()=>{ await api("noel_suggest", {p_body:"❓ Aide : " + aideTxt}); aideTxt = ""; f.reset(); }, "C'est envoyé à Dorian ✓"); }
   if(kind === "idee"){ ideeTxt = v("body"); return run(async()=>{ await api("noel_suggest", {p_body:ideeTxt}); ideeTxt = ""; f.reset(); }, "Merci, c'est envoyé ✓"); }
@@ -7054,6 +7128,15 @@ app.addEventListener("click", async e=>{
   if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit) app.querySelector(`[data-trkform="${trkEdit}"] input`)?.focus(); return; }
   if("ofilt" in d){ ofilt = +d.ofilt; return render(); }
   if("ostate" in d){ const [id, k] = d.ostate.split(":"); return run(()=>api("noel_offer_state", {p_gift:+id, p_state:k}), "Noté : " + STATES.find(x => x[0] === k)[1].toLowerCase() + " ✓"); }
+  if("gaccept" in d) return run(()=>gAccept(+d.gaccept), "Invitation acceptée ✓");
+  if("glink" in d) return run(()=>gLink(+d.glink));
+  if("grefuse" in d) return run(async()=>{ await api("noel_guest_refuse", {p_id:+d.grefuse}); gsend = null; }, "Invitation annulée");
+  if("gcopy" in d){
+    if(!gsend) return;
+    const text = gMessage(gsend);
+    if(navigator.share) return navigator.share({text}).catch(()=>{});
+    return navigator.clipboard.writeText(text).then(()=>toast("Message copié ✓"), ()=>toast("Sélectionne le message et copie-le."));
+  }
   if("trkdel" in d) return run(()=>api("noel_track_save", {p_gift:+d.trkdel, p_number:"", p_url:""}), "Suivi retiré");
   if("colis" in d){
     const [k, a, b2, c] = d.colis.split(":");

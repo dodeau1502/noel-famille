@@ -266,10 +266,10 @@ Deno.serve({ port: PORT }, async (req, info) => {
 
   if (p.startsWith("/rest/v1/")) {
     // Seules les fonctions noel_* sont joignables de l'extérieur (les tables sont de toute façon fermées).
-    // noel_job_lease, noel_radar_purge, noel_serp_bump, noel_photo_get, noel_thanks_get, noel_push_due, noel_push_due_on, noel_push_result, noel_track_due, noel_track_result et celles des colis lus dans les e-mails (noel_mail_link_save, noel_mail_due, noel_mail_result,
+    // noel_job_lease, noel_radar_purge, noel_serp_bump, noel_photo_get, noel_thanks_get, noel_push_due, noel_push_due_on, noel_push_result, noel_guest_push, noel_track_due, noel_track_result et celles des colis lus dans les e-mails (noel_mail_link_save, noel_mail_due, noel_mail_result,
     // noel_mail_context, noel_parcel_ingest, noel_parcel_seen) sont réservées à la clé de service
     // (le serveur interne) : jamais relayées de l'extérieur.
-    if (req.method === "POST" && /^\/rest\/v1\/rpc\/noel_(?!job_lease$|radar_purge$|serp_bump$|photo_get$|thanks_get$|push_due$|push_due_on$|push_result$|track_due$|track_result$|mail_link_save$|mail_due$|mail_result$|mail_context$|parcel_ingest$|parcel_seen$)[a-z_]+$/.test(p) && !u.search) return relay(req, info, true);
+    if (req.method === "POST" && /^\/rest\/v1\/rpc\/noel_(?!job_lease$|radar_purge$|serp_bump$|photo_get$|thanks_get$|push_due$|push_due_on$|push_result$|guest_push$|track_due$|track_result$|mail_link_save$|mail_due$|mail_result$|mail_context$|parcel_ingest$|parcel_seen$)[a-z_]+$/.test(p) && !u.search) return relay(req, info, true);
     return text("Interdit", 403);
   }
   if (p === "/functions/v1/noel-link" || p === "/functions/v1/noel-capture") {

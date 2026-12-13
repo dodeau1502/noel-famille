@@ -54,6 +54,13 @@ const R = {
   noel_price_tips: () => (globalThis.PTIPS ??= {lists:[{gift:101, owner:1, title:"Casque audio", image:null, old:45, price:39.9, n:2, at:"2026-12-08T10:00:00Z"}], mine:{}}),
   noel_price_tip: a => { const x = R.noel_price_tips(); if(a.p_price == null) delete x.mine[a.p_gift]; else x.mine[a.p_gift] = a.p_price; calls.push(["ptip", a]); return {ok:true}; },
   noel_price_tip_answer: a => { const x = R.noel_price_tips(); x.lists = x.lists.filter(t => t.gift != a.p_gift); calls.push(["ptipans", a]); return {ok:true}; },
+  // Invitations hors de la famille : une demande de Léa à valider, une validée, un lien pris, un invité arrivé
+  noel_guest_requests_all: () => ({list: (globalThis.GR ??= [{id:3, name:"Sophie", owner:"Léa", ownerId:3, by:"Léa", guestId:null, state:"asked"}, {id:2, name:"Nina", owner:"Dorian", ownerId:1, by:"Dorian", guestId:21, state:"approved"}, {id:1, name:"Paul", owner:"Maman", ownerId:2, by:"Maman", guestId:20, state:"joined"}])}),
+  noel_guests: () => ({list: R.noel_guest_requests_all().list.filter(x => x.ownerId === 1 || x.id === 3).map(x => ({id:x.id, name:x.name, state:x.state}))}),
+  noel_guest_ask: a => { R.noel_guest_requests_all(); globalThis.GR.unshift({id:9, name:a.p_name, owner:"Dorian", ownerId:1, by:"Dorian", guestId:null, state:"asked"}); calls.push(["gask", a]); return {ok:true, id:9}; },
+  noel_guest_accept: a => { R.noel_guest_requests_all().list.find(x => x.id == a.p_id).state = "approved"; return {ok:true}; },
+  noel_guest_link: a => { const r = R.noel_guest_requests_all().list.find(x => x.id == a.p_id); r.state = "sent"; return {ok:true, invite:"0123456789abcdef0123456789abcdef", name:r.name, owner:r.owner}; },
+  noel_guest_refuse: a => { globalThis.GR = R.noel_guest_requests_all().list.filter(x => x.id != a.p_id); return {ok:true}; },
   noel_idea_asks_seen: a => { const x = R.noel_idea_asks(); x.lists = x.lists.filter(l => l.id != a.p_member); return {ok:true}; },
   // Réactions sous une liste : la mienne (1) montre les nombres et les prénoms ; les autres, les nombres et mes choix
   noel_comments: a => ({can_write:true, owner:globalThis.CMOWN??false, unanswered:(globalThis.CM??[]).filter(x=>!x.reply).length || 1, list: (globalThis.CM ??= [{id:2, by:{id:3, name:"Léa"}, at:"2026-12-05T10:00:00Z", body:"Super liste, bravo !", mine:false, reply:"Merci Léa 💚", reply_at:"2026-12-05T12:00:00Z", reply_by:"Dorian", can_remove:true}, {id:1, by:{id:5, name:"Papi"}, at:"2026-12-04T10:00:00Z", body:"Tu veux toujours le casque ?", mine:false, reply:null, reply_at:null, reply_by:null, can_remove:true}]).slice()}),
@@ -272,7 +279,7 @@ Object.assign(R, {
     if(p.id === 5) return {reset:true, first:false, name:p.name, login:p.login};
     if(!a.p_pin) return {error:"pin"};
     return a.p_pin === "1234" ? {token:"essai"} : {error:"denied"}; },
-  noel_invite_info: () => ({name:"Mamie", login:"mamie"}), noel_activate: () => ({token:"essai"}), noel_reset_choose: () => ({token:"essai"}),
+  noel_invite_info: a => a.p_invite.startsWith("0123") ? {name:"Sophie", login:"sophie", guest:true, owner:"Léa", ownerId:3} : {name:"Mamie", login:"mamie"}, noel_activate: () => ({token:"essai"}), noel_reset_choose: () => ({token:"essai"}),
   noel_setup: a => a.p_owner_code === "essai" ? {invite:"0123456789abcdef0123456789abcdef"} : {error:"denied"},
 });
 // Maintenance simulée (comme maintenance/nginx.conf : tout en 503 avec la page d'attente) : GET /_maint?on=1, puis /_maint?on=0

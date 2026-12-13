@@ -600,6 +600,19 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Base : table fermée `noel_person` (journalisée, jamais effacée), `noel_person_save(token, member, bio, show)` (soi ou profil enfant géré ; pas l'administrateur). Essai : `supabase/tests/personne.sql` (passé sur PGlite ; la règle 1 vérifiée : retirer `g.owner_id <> me.id` le fait échouer).
   Migration AVANT la page. Pas encore : notification ni « Depuis ta dernière visite », photo ou bannière propre au profil, entrée depuis une tuile de l'accueil ou un « Pris par X ».
 
+## Inviter hors de la famille (10 décembre 2026, demande de Dorian, refait le 13 décembre ; migration `2027-01-27-noel-invites`, PAS encore appliquée ; clé bêta `invites`, NEWS n° 33)
+- Parcours (choix de Dorian, 13 décembre : « je ne veux pas avoir à envoyer le lien, je fais confiance ») : la personne (ou qui gère sa liste) DEMANDE un prénom
+  (menu ⋯ → « 💌 Inviter quelqu'un », `#inviter`, plus de numéro) ; Dorian VALIDE seulement (`#invites`, « Accepter » / « Refuser », notification) ; ensuite
+  c'est la PERSONNE qui prend le lien (`noel_guest_link`, « Prendre le lien » / « Nouveau lien ») et l'envoie elle-même (SMS, WhatsApp, copie ; message avec
+  le nom du site). Lien à usage unique, 7 jours ; expiré : la personne en reprend un sans repasser par Dorian. Elle ou Dorian peuvent annuler.
+  Dorian invitant pour sa propre liste : accepté et lien pris tout de suite.
+- Règle 1, écart voulu par Dorian : celui qui a le lien pourrait s'en servir pour entrer dans le compte invité et voir « Pris par X » sur sa propre liste. Limite acceptée (confiance).
+- Invité = compte limité (`noel_members.guest`, `has_list` et `sees_all` faux, `noel_member_sees` = la liste), dans un groupe « Invités · prénom »
+  (`noel_groups.guest_of`). `noel_sees`, `noel_home` et les réservations ne changent pas. Jamais « nouveau » (`noel_is_new`) : son prénom ne suffit pas à prendre le compte.
+  Identifiant libre (« sophie2 »). Retirer un invité accepté : suppression de compte ordinaire. États d'une demande (`noel_guest_state`) : asked, approved, sent, expired, joined, refused.
+- Notification à l'administrateur (`noel_guest_push`, ajoutée par `noel_push_due`, jamais relayée). Limite acceptée : la personne peut inviter son propre second compte, à Dorian de vérifier à la validation.
+  Essai : `supabase/tests/invites.sql` (passé sur PGlite). Migration AVANT la page.
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans
