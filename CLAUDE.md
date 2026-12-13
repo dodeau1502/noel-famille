@@ -600,7 +600,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Base : table fermée `noel_person` (journalisée, jamais effacée), `noel_person_save(token, member, bio, show)` (soi ou profil enfant géré ; pas l'administrateur). Essai : `supabase/tests/personne.sql` (passé sur PGlite ; la règle 1 vérifiée : retirer `g.owner_id <> me.id` le fait échouer).
   Migration AVANT la page. Pas encore : notification ni « Depuis ta dernière visite », photo ou bannière propre au profil, entrée depuis une tuile de l'accueil ou un « Pris par X ».
 
-## Inviter hors de la famille (10 décembre 2026, demande de Dorian, refait le 13 décembre ; migration `2027-01-27-noel-invites`, PAS encore appliquée ; clé bêta `invites`, NEWS n° 33)
+## Inviter hors de la famille (10 décembre 2026, demande de Dorian, refait le 13 décembre ; migration `2027-01-27-noel-invites`, appliquée en production le 13 décembre, page `eedf384` (pas sur le dev) ; clé bêta `invites`, NEWS n° 35)
 - Parcours (choix de Dorian, 13 décembre : « je ne veux pas avoir à envoyer le lien, je fais confiance ») : la personne (ou qui gère sa liste) DEMANDE un prénom
   (menu ⋯ → « 💌 Inviter quelqu'un », `#inviter`, plus de numéro) ; Dorian VALIDE seulement (`#invites`, « Accepter » / « Refuser », notification) ; ensuite
   c'est la PERSONNE qui prend le lien (`noel_guest_link`, « Prendre le lien » / « Nouveau lien ») et l'envoie elle-même (SMS, WhatsApp, copie ; message avec
