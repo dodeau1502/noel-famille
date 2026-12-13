@@ -3070,6 +3070,8 @@ const paidPortOf = id => feat("frais-port") && paidPorts[id] != null ? Number(pa
 const portText = p => p === 0 ? "livraison gratuite" : "+ " + eur(p) + " de port";
 const amountOf = v => { const raw = String(v).replace(/[€\s]/g, "").replace(",", "."); return raw === "" ? null : Number(raw); };
 const total = shares => shares.reduce((n, x) => n + Number(x.amount), 0);
+// Participation complète : les parts atteignent le prix (jamais sur sa propre liste ni pour une idée « plusieurs fois » : voir listView)
+const funded = g => !g.taken && !g.multi && !g.mine && g.price > 0 && (g.shares || []).length > 0 && total(g.shares) >= g.price - 0.005;
 const sharesHtml = (shares, price) => `<div class="shares"><b>${eur(total(shares))} réunis${price > 0 ? " sur environ " + eur(price) : ""}</b>${price > 0 ? `<span class="sbar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(total(shares) / price * 100))}%"></i></span>` : ""}
   <ul>${shares.map(x => `<li>${x.mine ? "Toi" : vb(x.name)} : ${eur(x.amount)}${x.buyer ? ` <small>· ${x.bought ? "a acheté" : "achète"}</small>` : x.settled ? ` <small>· ✓ réglé</small>` : ""}</li>`).join("")}</ul></div>`;
 const shareForm = (id, current) => `<form class="card" data-form="share" data-id="${id}">
@@ -3968,7 +3970,7 @@ function offerRowHtml(g, st, sel = -2){
 function miniHtml(g, st, sel = -2){
   const url = webUrl(g.url), tag = url ? "a" : "div", href = url ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
   const editBtn = admOn() ? admEdit(g) : "";
-  return `<li class="gift taken mini"><${tag} class="top" data-anc="g${g.id}"${href}>${picture(g.image, "", cleanDeco(g.deco).em)}<div class="txt"><h3>${esc(g.title)}</h3><span class="by">${g.by ? "Pris par " + vb(g.by) : "Déjà pris"}</span></div>${st ? stkAt(st, "g" + g.id, sel) : ""}</${tag}>${editBtn}</li>`;
+  return `<li class="gift taken mini"><${tag} class="top" data-anc="g${g.id}"${href}>${picture(g.image, "", cleanDeco(g.deco).em)}<div class="txt"><h3>${esc(g.title)}</h3><span class="by">${funded(g) ? "Complet · " + g.shares.map(x => x.mine ? "toi" : vb(x.name)).join(", ") : g.by ? "Pris par " + vb(g.by) : "Déjà pris"}</span></div>${st ? stkAt(st, "g" + g.id, sel) : ""}</${tag}>${funded(g) && g.shares.some(x => x.mine) ? `<div class="acts"><button type="button" class="link" data-release="${g.id}">Retirer ma participation</button></div>` : ""}${editBtn}</li>`;
 }
 // Paquet à ouvrir : un écran avant la liste d'une personne qui l'a choisi ; ouvert une fois par session de navigation
 // Porte « paquet » et confettis : une fois par 24 h et par appareil (pas à chaque ouverture)
@@ -4076,7 +4078,7 @@ function listView(over, sel){
   // Jamais sur sa propre liste : l'ordre y trahirait la surprise.
   // Pris par un autre (jamais une idée « à plusieurs », jamais sur sa propre liste) : à part, tout en bas, sous « Déjà pris »
   // Éditeur : toujours l'ordre du propriétaire, sans « Déjà pris » (les stickers s'accrochent sans rien savoir des réservations)
-  const own = mine || edit, gone = g => !own && g.taken && !g.mine && !g.multi;
+  const own = mine || edit, gone = g => !own && ((g.taken && !g.mine && !g.multi) || funded(g));
   const gifts = own ? all : all.filter(g => !gone(g) && !g.mine).sort((a, b) => !!b.top - !!a.top), done = own ? [] : all.filter(gone), offered = own ? [] : all.filter(g => g.mine);
   const st = over ? over : legView(id, styleOf(id)), canStyle = !over && (mine || manage) && !simpleMode, au = over ? null : auraOf(id);
   trailOn = !!(au && au.x);
@@ -4120,7 +4122,7 @@ function listView(over, sel){
   ${over ? "" : errHtml()}
   ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? (feat("accroches") ? "edit" : "edit fixe") : "")}
   <div class="cvz" data-anc="cv">${coverHtml(st)}
-  <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${title}</h1>${auraTitle(au)}${w ? `<span class="bday">${esc([mine ? "" : "De " + name, wlDays(w)].filter(Boolean).join(" · "))}</span>` : ""}${lg.length ? `<span class="muted">${plural(lg.length)}${!mine && !over && !prev ? ` · <b class="free">${freeText(lg.filter(g => (g.multi || !g.taken) && !g.mine).length)}</b>` : ""}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
+  <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${title}</h1>${auraTitle(au)}${w ? `<span class="bday">${esc([mine ? "" : "De " + name, wlDays(w)].filter(Boolean).join(" · "))}</span>` : ""}${lg.length ? `<span class="muted">${plural(lg.length)}${!mine && !over && !prev ? ` · <b class="free">${freeText(lg.filter(g => (g.multi || !g.taken) && !g.mine && !funded(g)).length)}</b>` : ""}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}
   ${voeuxHtml(st)}${stkAt(st, "cv", ssel)}</div>${postits(st, "cv", ssel)}
   ${lg.length ? body + (offered.length ? `<section class="offerblock" aria-labelledby="ofh${id}"><h2 class="sec ofh" id="ofh${id}">Tu offres · ${offered.length}</h2><ul class="gifts">${offered.map(g => offerRowHtml(g, st, ssel)).join("")}</ul></section>` : "") + (done.length ? `<details class="donefold" data-k="done${id}"${opened.has("done" + id) ? " open" : ""}><summary><span aria-hidden="true">✓</span><span class="grow">Déjà pris · ${done.length}</span></summary><ul class="gifts">${done.map(g => miniHtml(g, st)).join("")}</ul></details>` : "") : `<p class="card emptyl"><span aria-hidden="true">🎁</span><b>${mine ? "Ta liste est encore vide" : esc(name) + " n'a pas encore ajouté d'idées"}</b><span class="muted">${mine ? "Touche « Ajouter une idée » : un lien de magasin, ou juste un nom, ça suffit." : "Reviens un peu plus tard !"}</span></p>`}
