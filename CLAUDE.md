@@ -591,6 +591,15 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   (100 par lot, 1 500 par heure et par compte, noms sans nombre de 2 chiffres, appareil : clés fixes), `noel_usage_stats(p_token, p_days)` (administrateur seul).
   Essai : `supabase/tests/usage.sql` (passé sur PGlite ; échoue sans la migration). `design/essai/serve.mjs` : `GET /_usage` montre les lots reçus.
 
+## Profil d'une personne (13 décembre 2026, demande de Dorian : « un profil sur chaque personne, qu'on puisse personnaliser, et voir tous les cadeaux que la personne a pris, sauf sur la liste » ; migration `2027-01-26-noel-personne`, PAS encore appliquée ; clé bêta `personne`, NEWS n° 34)
+- Écran `#personne/<id>` (`personView`, `prof`) : avatar, prénom, petit mot (160 car.), anniversaire, « 🎁 Voir sa liste », puis « Ce que X offre » regroupé par liste (nom du cadeau, photo, prix indicatif, « Participe »). Entrées : menu ⋯ d'une liste (« Son profil » / « Mon profil »),
+  Profil → « 👤 Mon profil ». Réglages (la personne, ou qui gère un profil enfant) sur le même écran : petit mot, « 👀 Montrer ce que j'offre » (vrai par défaut), lien vers « Couleur, emoji et cadre » (la fiche existante `tc` / `te` / `av`, qui colore aussi le haut du profil).
+- **Règle 1 (le point délicat)** : `noel_person_offers(token, member)` ne renvoie JAMAIS un cadeau de la liste de celui qui regarde (`g.owner_id <> me.id`), seulement des listes qu'il peut ouvrir (`noel_sees`), ni retiré ni déjà reçu (`noel_received`), et AUCUN nombre ni total
+  (la page n'en ajoute pas non plus) : sinon « 5 cadeaux pris, 4 affichés » trahirait ce qui est sur sa liste. Aucun montant de participation, aucune date. Réglage coupé : rien pour personne, même l'administrateur ; la personne (et qui gère) garde sa vue.
+  Qui peut ouvrir un profil : soi, l'administrateur, qui gère la personne, un groupe commun (`noel_knows`). Nom en « offer » : `noel_usage_deny` le refuse dans l'usage du site (la page : `USG_DENY` et l'écran `personne` traité comme `liste:autre`).
+- Base : table fermée `noel_person` (journalisée, jamais effacée), `noel_person_save(token, member, bio, show)` (soi ou profil enfant géré ; pas l'administrateur). Essai : `supabase/tests/personne.sql` (passé sur PGlite ; la règle 1 vérifiée : retirer `g.owner_id <> me.id` le fait échouer).
+  Migration AVANT la page. Pas encore : notification ni « Depuis ta dernière visite », photo ou bannière propre au profil, entrée depuis une tuile de l'accueil ou un « Pris par X ».
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans

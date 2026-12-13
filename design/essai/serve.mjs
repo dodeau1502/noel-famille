@@ -119,6 +119,10 @@ const R = {
   noel_messages: () => ({list:(globalThis.MSG ??= [{id:1, by:"Dorian", at:"2026-12-07T10:00:00Z", body:"Salut les testeurs !\nDites-moi si la musique marche sur vos téléphones."}]).slice(), testers:["Léa", "Papi"]}),
   noel_message_send: a => { const l = R.noel_messages(); const id = Date.now() % 100000; globalThis.MSG = [...l.list, {id, by:"Dorian", at:new Date().toISOString(), body:a.p_body}]; return {ok:true, id}; },
   noel_message_remove: a => { globalThis.MSG = R.noel_messages().list.filter(m => m.id != a.p_id); return {ok:true}; },
+  // Profil d'une personne : jamais ce qui est sur la liste de celui qui regarde (ici : rien pour « Dorian » quand c'est lui qui regarde)
+  noel_person_offers: a => { const id = +a.p_member; return {ok:true, member:{id, name:id === 1 ? "Dorian" : id === 2 ? "Maman" : "Léa", hasList:true}, bio:globalThis.PBIO ?? "Fan de chocolat et de randonnée", canEdit:id === 1, show:globalThis.PSHOW ?? true, canList:id !== 1, hidden:globalThis.PHIDE === true,
+    offers:globalThis.PHIDE === true ? [] : [{id:2, name:"Maman", gifts:[{id:90, title:"Écharpe en soie", price:35, image:img("#9fdcb4"), part:false}, {id:91, title:"Montre connectée", price:120, image:"", part:true}]}, {id:4, name:"Papi", gifts:[{id:92, title:"Livre de jardinage", price:22, image:img("#f6d58a"), part:false}]}]}; },
+  noel_person_save: a => (globalThis.PBIO = a.p_bio, globalThis.PSHOW = a.p_show, {ok:true}),
   noel_beta_save: a => (BETA.on = !!a.p_on, {ok:true}),
   noel_feature_release: a => (a.p_on ? BETA.rel.set(a.p_key, new Date().toISOString()) : BETA.rel.delete(a.p_key), {ok:true}),
   noel_features: () => ({released:Object.fromEntries(BETA.rel), testers:BETA.on ? ["Dorian"] : []}),

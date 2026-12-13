@@ -1465,6 +1465,12 @@
   .sbar{display:block; height:8px; margin:8px 0 2px; border-radius:99px; background:color-mix(in srgb,var(--main) 18%,var(--surface)); overflow:hidden}
   .sbar i{display:block; height:100%; border-radius:inherit; background:var(--main)}
   .sum .sbar{background:color-mix(in srgb,var(--gold) 25%,var(--surface))} .sum .sbar i{background:var(--gold)}
+  .pf{display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; padding:18px 14px; border-top:5px solid var(--pf, var(--main))}
+  .pf h1{margin:0}
+  .pf .pfbio{margin:0; max-width:34ch; overflow-wrap:anywhere}
+  .pf .pfemo{font-size:.8em}
+  .pfh{margin:14px 0 6px; font-size:1rem}
+  .pfrow .img{width:48px; height:48px; flex:none; border-radius:10px; overflow:hidden}
   .donefold > summary{display:flex; align-items:center; gap:10px; min-height:52px; padding:0 14px; border-radius:16px; border:1.5px dashed var(--line); color:var(--muted); font-weight:800; cursor:pointer; list-style:none}
   .donefold > summary::-webkit-details-marker{display:none}
   .donefold > summary::after{content:"›"; font-size:1.5rem; transform:rotate(90deg)}
@@ -1976,7 +1982,7 @@ const offKey = (fn, args) => "off:" + fn + ":" + (args.p_member || "");
 function offClear(){ try{ Object.keys(localStorage).filter(k => k.startsWith("off:")).forEach(k => localStorage.removeItem(k)); }catch(e){} }
 // Lectures, et actions qui ne touchent qu'aux cadeaux ou aux messages : noel_faces (photos, prénoms, styles des listes, bêta, mode simple)
 // n'en dépend pas. Toute autre fonction peut le changer : il sera relu au prochain chargement.
-const READS = new Set([...OFF_READ, "noel_thanks", "noel_thanks_mine", "noel_thanks_save", "noel_news", "noel_seen", "noel_trash", "noel_style_likes", "noel_birthday_wishes", "noel_souvenirs",
+const READS = new Set([...OFF_READ, "noel_person_offers", "noel_thanks", "noel_thanks_mine", "noel_thanks_save", "noel_news", "noel_seen", "noel_trash", "noel_style_likes", "noel_birthday_wishes", "noel_souvenirs",
   "noel_my_suggestions", "noel_suggestions", "noel_features", "noel_admin_stats", "noel_admin", "noel_admin_views", "noel_since", "noel_push_save",
   "noel_take", "noel_release", "noel_share", "noel_settled", "noel_paid", "noel_buyer", "noel_bought", "noel_gift_save", "noel_gift_delete",
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
@@ -2138,6 +2144,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"personne", e:"👤", t:"Le profil de chaque personne : son petit mot et ce qu'elle offre aux autres (menu ⋯ d'une liste, Profil)"},
   {k:"total-tous", e:"💶", t:"Le total de chaque liste, en bas de la liste de tout le monde (pas seulement la sienne)"},
   {k:"prix", e:"💶", t:"« Le prix a changé ? » : indiquer le nouveau prix d'un cadeau (menu ⋯ d'une liste, « J'offre ») ; la personne valide, sans savoir qui"},
   {k:"colis", e:"📬", t:"Mes colis : connecter sa boîte mail (Gmail, Yahoo…) ; « J'offre » dit tout seul quoi aller chercher, où, avec quel code, et ce qui arrive"},
@@ -2296,7 +2303,7 @@ document.addEventListener("click", e => {
   const t = e.target.closest && e.target.closest("button, a, summary, [role=button]"); if(!t) return;
   const name = usgTapName(t); if(!name) return;
   // Liste d'un autre, « J'offre » et les fenêtres par-dessus : seulement les gestes sans rapport avec offrir (règle 1)
-  const touchy = /^(liste:autre|offre)/.test(usg.scr) || t.closest(".gift, .mini, .offerblock, .donefold, .thx, .wn.sheet");
+  const touchy = /^(liste:autre|offre|personne)/.test(usg.scr) || t.closest(".gift, .mini, .offerblock, .donefold, .thx, .wn.sheet");
   if(touchy && !USG_SAFE.has(name.split(":")[0])) return;
   usgPush("tap", name);
 }, true);
@@ -2520,6 +2527,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:34, date:"Décembre 2026", items:[
+    {f:"personne", e:"👤", t:"Le profil de chacun", d:"Sur une liste, touche « ⋯ » puis « Son profil » : un petit mot, et ce que la personne offre aux autres (jamais ce qui est pour toi). Ton profil se règle dans Profil.", go:"profil", o:["👤", "🎁", "✨"]},
+  ]},
   {n:32, date:"Décembre 2026", items:[
     {f:"total-tous", e:"💶", t:"Le total de chaque liste", d:"En bas de la liste de chacun, tu vois combien elle vaut en tout, et la part des « très envie ».", go:"", o:["🧮", "★", "🎁"]},
   ]},
@@ -2666,7 +2676,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 32;
+const NEWS_QUIET = 34;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -3760,6 +3770,7 @@ function profileView(){
       : `<label class="btn small ghost">📷 ${has ? "Choisir une autre photo" : "Mettre une photo"}<input type="file" accept="image/*" data-face hidden></label>${has ? `<button type="button" class="link danger-link" data-noface>Retirer la photo</button>` : ""}`}</div></section>
   <h2>Mon compte</h2>
   <section class="card group">
+    ${feat("personne") ? row(`data-go="personne/${me.id}"`, "👤 Mon profil", "Mon petit mot, ce que j'offre") : ""}
     ${pedit !== "name" ? vrow("name", "Mon prénom, vu par la famille", esc(me.name))
       : `<form class="vform" data-form="profile">
       <label>Mon prénom, vu par la famille<input type="text" name="name" required maxlength="40" autocomplete="given-name" value="${esc(pname ?? me.name)}" data-pfocus></label>
@@ -4256,6 +4267,7 @@ function moreItems(){
   const id = list.member.id, own = list.mine, manage = !!list.manage, cur = wlCur(), st = styleOf(id), rc = (list.received || []).length, it = [];
   const r = (act, e, t, s = "") => ({act, e, t, s});
   if(own && !simpleMode) it.push(r("famview", "👀", "Voir ma liste comme ma famille", "Sans rien de ce qui est pris : c'est la surprise"));
+  if(feat("personne") && !simpleMode) it.push({go:"personne/" + id, e:"👤", t:own ? "Mon profil" : "Son profil", s:own ? "Mon petit mot, ce que j'offre" : "Son petit mot, ce qu'elle ou il offre"});
   if((own || manage) && feat("livre") && rc) it.push({go:"livre" + (own ? "" : "/" + id), e:"📖", t:"Le livre des cadeaux", s:own ? "Ce qu'on t'a offert, en album" : "Ce qu'on lui a offert, en album"});
   if((own || manage) && rc && !cur) it.push(r("reveal:recus", "🎁", `Déjà reçus (${rc})`, "Les remettre sur la liste, ou les revoir"));
   if((own || manage) && wlById(cur)) it.push(r("wle", "✏️", "Modifier cette liste", "Son nom, sa date, ou la supprimer"));
@@ -6584,6 +6596,7 @@ function screen(r){
   if(r.split("/")[0] === "famille" && admin && admin.members) return adminView();
   if(r === "offre") return offerView();
   if(r.split("/")[0] === "style" && sdraft) return styleView();
+  if(r.split("/")[0] === "personne" && feat("personne")) return personView();
   if(r === "profil") return profileView();
   if(r === "profil/fiche" && !simpleMode) return ficheView();
   if(r === "gerer" && home.me.admin) return gestionView();
@@ -6647,7 +6660,7 @@ async function load(){
   // Messages aux bêta-testeurs : sur les écrans de consultation (et le sanctuaire pour l'administrateur)
   const tester = f && typeof f.beta === "boolean" ? f.beta : betaOn;
   const wantMsgs = (tester && (!r || ["liste", "offre", "profil"].includes(page))) || (page === "createur" && h.me.admin);
-  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv, pn] = await Promise.all([
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv, pn, pf] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
@@ -6680,6 +6693,8 @@ async function load(){
       ? api("noel_private", {p_member:who}).catch(()=>null) : null,
     // Brouillon de la liste privée : seulement sur son écran
     l && page === "privee" && feat("privee") && feat("brouillon") && (l.mine || l.manage) ? api("noel_private_note", {p_member:who}).catch(()=>null) : null,
+    // Profil d'une personne : un échec s'affiche sur l'écran, sans bloquer le reste
+    page === "personne" && feat("personne") && asked ? api("noel_person_offers", {p_member:asked}).catch(e => ({error:e.code || "net"})) : null,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
   if(wantMsgs) msgs = mg && Array.isArray(mg.list) ? mg : null;
@@ -6702,6 +6717,7 @@ async function load(){
   if(pn && pn.ok && !(pnote && pnote.owner === who && (pnote.dirty || pnote.sending))) pnote = {owner:who, text:String(pn.text || ""), saved:false, dirty:false, sending:false, err:""};
   else if(page === "privee" && !pn && !(pnote && pnote.owner === who)) pnote = null;
   if(pt && pt.ports){ ports = pt.ports; paidPorts = pt.paid || {}; }
+  if(page === "personne") prof = pf || null;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
   if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }
@@ -6786,6 +6802,47 @@ async function show(){
 let tapped = null;
 app.addEventListener("click", e => { tapped = e.target.closest("button, .btn"); }, true);
 app.addEventListener("submit", e => { tapped = e.submitter || e.target.querySelector("button:not([type=button])"); }, true);
+// Profil d'une personne (13 décembre 2026, demande de Dorian ; clé bêta « personne », migration 2027-01-26-noel-personne) :
+// son petit mot, son anniversaire, et ce qu'elle offre aux autres. Règle 1 : la base ne renvoie JAMAIS ce qui est sur la liste de celui qui regarde
+// et aucun nombre de ce qui est caché ; la page n'ajoute rien (pas de total, pas de « N cadeaux »).
+let prof = null;
+const knownMember = id => { const h = home; if(!h) return null; if(h.me.id === id) return h.me; for(const g of h.groups || []){ const m = (g.members || []).find(x => x.id === id); if(m) return m; } return (h.managed || []).find(x => x.id === id) || null; };
+function personView(){
+  const id = +route().split("/")[1], me = home.me, back = backBtn("", "Accueil");
+  if(!prof || prof.error || !prof.member || prof.member.id !== id)
+    return `${back}<p class="card emptyl"><span aria-hidden="true">👤</span><b>Ce profil ne s'ouvre pas</b><span class="muted">${prof && prof.error === "net" ? "Pas de réseau pour l'instant. Réessaie dans un moment." : "Tu ne peux pas voir ce profil."}</span></p>`;
+  const m = prof.member, mine = m.id === me.id, st = styleOf(m.id), kn = knownMember(m.id) || {}, name = esc(m.name);
+  const hex = st.tc && PAL[st.tc] ? PAL[st.tc][1] : st.k ? readableMain(st.k) : st.c && PAL[st.c] ? PAL[st.c][1] : "";
+  const emo = st.te || ((st.s || []).find(x => x.k === "e") || {}).e || "";
+  const b = kn.birth, bd = birthText(b) || (b ? "🎂 " + (b[1] === 1 ? "1er" : b[1]) + " " + MOIS[b[0] - 1] : "");
+  const head = `<section class="card pf"${hex ? ` style="--pf:${hex}"` : ""}>${avatar(m.id, m.name, "xl")}<h1>${vb(m.name)}${emo ? ` <span class="pfemo" aria-hidden="true">${emo}</span>` : ""}</h1>
+    ${prof.bio ? `<p class="pfbio">${esc(prof.bio)}</p>` : mine || prof.canEdit ? `<p class="muted">Pas encore de petit mot.</p>` : ""}
+    ${bd ? `<span class="bday">${bd}</span>` : ""}
+    ${prof.canList ? `<button type="button" class="btn" data-go="liste/${m.id}">🎁 Voir sa liste</button>` : ""}</section>`;
+  const rows = (prof.offers || []).map(o => `<h3 class="pfh">Pour ${esc(o.name)}</h3><section class="card group">${o.gifts.map(g => `<button type="button" class="prow pfrow" data-go="liste/${o.id}">${picture(g.image)}<span class="grow"><b>${esc(g.title)}</b><small>${[g.part ? "Participe" : "", g.price > 0 ? eur(g.price) : ""].filter(Boolean).join(" · ") || "&nbsp;"}</small></span>${CHEV}</button>`).join("")}</section>`).join("");
+  const offers = `<h2>🎁 ${mine ? "Ce que j'offre" : "Ce que " + name + " offre"}</h2>` + (prof.hidden
+    ? `<p class="card muted">Ce que ${name} offre n'est pas montré : c'est son choix.</p>`
+    : rows || `<p class="card muted">${mine ? "Tu n'offres rien pour l'instant." : "Rien pour l'instant."}</p>`)
+    + (mine ? "" : `<p class="muted">Ce qui est pour toi n'apparaît jamais ici : surprise !</p>`);
+  const edit = prof.canEdit ? `<h2>${mine ? "Mon profil" : "Son profil"}</h2><form class="card vform" data-pfbio><label>${optLbl(mine ? "Un petit mot sur moi" : "Un petit mot sur " + name)}<textarea name="bio" maxlength="160" rows="2" placeholder="Ex. Fan de chocolat et de randonnée">${esc(prof.bio || "")}</textarea></label>
+      <div class="row vact"><button class="btn small">Enregistrer</button></div></form>
+    <section class="card group">${toggleRow("data-pfshow", prof.show, mine ? "👀 Montrer ce que j'offre" : "👀 Montrer ce qu'il ou elle offre", "Les autres le voient, sauf ce qui est pour eux")}
+      ${!simpleMode ? `<button type="button" class="prow" data-go="profil/fiche">${picoOf("🎨 Couleur, emoji et cadre")[0]}<span class="grow"><b>Couleur, emoji et cadre</b><small>Sur sa fiche de l'accueil et ici</small></span>${CHEV}</button>` : ""}</section>` : "";
+  return `${back}${errHtml()}${head}${offers}${edit}`;
+}
+function profSave(bio, show){
+  const id = prof.member.id;
+  return run(() => api("noel_person_save", {p_member:id === home.me.id ? null : id, p_bio:bio, p_show:show}), "C'est enregistré ✓");
+}
+app.addEventListener("submit", e => {
+  const f = e.target.closest("form[data-pfbio]"); if(!f || !feat("personne") || !prof || !prof.member) return;
+  e.preventDefault(); profSave(f.elements.bio.value.trim(), prof.show);
+});
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-pfshow]"); if(!b || !feat("personne") || !prof || !prof.member) return;
+  const t = app.querySelector("form[data-pfbio] textarea");
+  profSave(t ? t.value.trim() : prof.bio, !prof.show);
+});
 async function run(fn, done, undo){
   if(busy) return;
   busy = true; error = ""; app.classList.add("busy");
