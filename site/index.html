@@ -220,6 +220,16 @@
   .thumb img{padding:4px}
   .thumb svg{width:34px; height:34px}
   .line{display:flex; gap:12px; align-items:flex-start}
+  .ordsec{padding:12px 14px}
+  .ordhead{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .ordhead h2{margin:0}
+  .ordlist{list-style:none; margin:8px 0 0; padding:0; display:grid; gap:8px}
+  .ordrow{display:flex; align-items:center; gap:10px; min-height:52px}
+  .ordrow .thumb{width:44px; height:44px; flex:none; border-radius:10px; object-fit:cover}
+  .ordrow .grow{min-width:0; overflow-wrap:anywhere; font-weight:600}
+  .ordbtns{display:flex; gap:6px; flex:none}
+  .ordbtns .btn{min-width:44px; min-height:44px; padding:0 10px}
+  .ordbtns .btn:disabled{opacity:.3}
   .line > div{min-width:0; overflow-wrap:anywhere}
 
   .dup{background:var(--soft); border-left:4px solid var(--gold); border-radius:12px; padding:10px 14px; overflow-wrap:anywhere}
@@ -1988,7 +1998,7 @@ const READS = new Set([...OFF_READ, "noel_person_offers", "noel_thanks", "noel_t
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
   "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_price_tips", "noel_price_tip", "noel_price_tip_answer", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove",
   "noel_messages", "noel_message_send", "noel_message_remove",
-  "noel_private", "noel_private_save", "noel_private_remove", "noel_private_move", "noel_private_note", "noel_private_note_save",
+  "noel_private", "noel_private_save", "noel_private_remove", "noel_private_move", "noel_private_note", "noel_private_note_save", "noel_order", "noel_order_save",
   "noel_guests", "noel_guest_requests_all", "noel_guest_ask", "noel_guest_refuse", "noel_wishlists", "noel_wishlist_save", "noel_wishlist_remove", "noel_gift_wishlist", "noel_parcels", "noel_parcel_set", "noel_mail_links", "noel_mail_unlink"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
@@ -2144,6 +2154,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"ordre", e:"↕️", t:"Ranger sa liste : choisir l'ordre de ses idées et de ses sections (menu ⋯ de « Ma liste », à partir de 10 idées)"},
   {k:"invites", e:"💌", t:"Inviter quelqu'un hors de la famille sur sa liste (menu ⋯) : tu valides la demande, la personne envoie elle-même le lien"},
   {k:"personne", e:"👤", t:"Le profil de chaque personne : son petit mot et ce qu'elle offre aux autres (menu ⋯ d'une liste, Profil)"},
   {k:"total-tous", e:"💶", t:"Le total de chaque liste, en bas de la liste de tout le monde (pas seulement la sienne)"},
@@ -2214,7 +2225,7 @@ const USG_NAME = /^[a-z][a-z0-9:_/.-]{0,59}$/;
 // Lectures (et appels automatiques) : pas des gestes de la personne, on ne les note pas
 const USG_READS = new Set([...OFF_READ, "noel_here", "noel_news", "noel_features", "noel_tracks", "noel_ports", "noel_thanks", "noel_thanks_mine",
   "noel_souvenirs", "noel_style_likes", "noel_birthday_wishes", "noel_reactions", "noel_comments", "noel_messages", "noel_idea_asks", "noel_wishlists",
-  "noel_private", "noel_private_note", "noel_private_note_save", "noel_trash", "noel_my_suggestions", "noel_suggestions", "noel_admin", "noel_admin_views", "noel_admin_stats", "noel_since",
+  "noel_private", "noel_private_note", "noel_private_note_save", "noel_order", "noel_order_save", "noel_trash", "noel_my_suggestions", "noel_suggestions", "noel_admin", "noel_admin_views", "noel_admin_stats", "noel_since",
   "noel_since_done", "noel_seen", "noel_usage_send", "noel_usage_stats"]);
 const USG_SAFE = new Set(["go", "more", "here", "like", "rxv", "ask", "wish", "cm", "retry", "lien", "news", "since", "hg"]);
 const USG_SKIPKEYS = new Set(["autofocus", "id", "v", "t", "n", "k", "i"]);
@@ -2528,6 +2539,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:36, date:"Décembre 2026", items:[
+    {f:"ordre", e:"↕️", t:"Range ta liste comme tu veux", d:"Quand ta liste a au moins 10 idées, le menu ⋯ propose « Ranger ma liste » : monte ou descends tes idées et tes sections avec les flèches. Ta famille voit ton ordre.", go:"liste", who:"list", o:["⬆️", "⬇️", "🎁"]},
+  ]},
   {n:35, date:"Décembre 2026", items:[
     {f:"invites", e:"💌", t:"Inviter quelqu'un", d:"Sur ta liste (menu ⋯), demande à inviter un proche. Quand Dorian est d'accord, tu prends le lien et tu l'envoies toi-même. Cette personne ne voit que ta liste.", go:"", o:["✉️", "🎁", "🤫"]},
   ]},
@@ -2680,7 +2694,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 35;
+const NEWS_QUIET = 36;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -4096,7 +4110,7 @@ function listView(over, sel){
   // Pris par un autre (jamais une idée « à plusieurs », jamais sur sa propre liste) : à part, tout en bas, sous « Déjà pris »
   // Éditeur : toujours l'ordre du propriétaire, sans « Déjà pris » (les stickers s'accrochent sans rien savoir des réservations)
   const own = mine || edit, gone = g => !own && ((g.taken && !g.mine && !g.multi) || funded(g));
-  const gifts = own ? all : all.filter(g => !gone(g) && !g.mine).sort((a, b) => !!b.top - !!a.top), done = own ? [] : all.filter(gone), offered = own ? [] : all.filter(g => g.mine);
+  const base = own ? all : all.filter(g => !gone(g) && !g.mine), gifts = ordOn(id) ? ordSortG(base, id) : own ? base : base.sort((a, b) => !!b.top - !!a.top), done = own ? [] : all.filter(gone), offered = own ? [] : all.filter(g => g.mine);
   const st = over ? over : legView(id, styleOf(id)), canStyle = !over && (mine || manage) && !simpleMode, au = over ? null : auraOf(id);
   trailOn = !!(au && au.x);
   if(!over && !mine && !manage && !prev && st.ou && !opened_.get("ouv" + id)){
@@ -4112,7 +4126,8 @@ function listView(over, sel){
   const occ = occOk(list.member.occasion) ? list.member.occasion : null, OK_ = "\u0001occ";
   const secs = [];
   gifts.forEach(g => { const k = occ && g.occ ? OK_ : cleanDeco(g.deco).sc; let x = secs.find(y => y.k === k); if(!x) secs.push(x = {k, items:[]}); x.items.push(g); });
-  secs.sort((a, b) => (b.k === OK_) - (a.k === OK_) || !!a.k - !!b.k);
+  const sr = ordOn(id) ? ordRank(ord.secs) : () => 0;
+  secs.sort((a, b) => (b.k === OK_) - (a.k === OK_) || !!a.k - !!b.k || sr(a.k) - sr(b.k));
   const ssel = edit ? sel : -2, ancOf = k => k === OK_ ? "so" : k ? "s:" + k : secs[0] && secs[0].k === OK_ ? "sa" : "";
   const h2 = (k, cls, inner) => { const a = ancOf(k); return `<h2 class="${cls}" data-anc="${esc(a)}">${inner}${stkAt(st, a, ssel)}</h2>${postits(st, a, ssel)}`; };
   const head = k => k === OK_ ? h2(k, "sec occhead", `${esc(occLabel(occ))}<small>${mine ? "Les idées pour l'occasion" : "Les idées de " + esc(name) + " pour l'occasion"}</small>`)
@@ -4272,6 +4287,7 @@ function moreItems(){
   if(!list || !list.member || famView) return [];
   const id = list.member.id, own = list.mine, manage = !!list.manage, cur = wlCur(), st = styleOf(id), rc = (list.received || []).length, it = [];
   const r = (act, e, t, s = "") => ({act, e, t, s});
+  if((own || manage) && feat("ordre") && ordOk()) it.push({go:"ordre" + (own ? "" : "/" + id), e:"↕️", t:own ? "Ranger ma liste" : "Ranger sa liste", s:"L'ordre des idées et des sections"});
   if(own && !simpleMode) it.push(r("famview", "👀", "Voir ma liste comme ma famille", "Sans rien de ce qui est pris : c'est la surprise"));
   if(feat("personne") && !simpleMode) it.push({go:"personne/" + id, e:"👤", t:own ? "Mon profil" : "Son profil", s:own ? "Mon petit mot, ce que j'offre" : "Son petit mot, ce qu'elle ou il offre"});
   if((own || manage) && feat("livre") && rc) it.push({go:"livre" + (own ? "" : "/" + id), e:"📖", t:"Le livre des cadeaux", s:own ? "Ce qu'on t'a offert, en album" : "Ce qu'on lui a offert, en album"});
@@ -4395,6 +4411,69 @@ app.addEventListener("toggle", e => { const d = e.target; if(d.matches && d.matc
 window.addEventListener("hashchange", () => pnFlush());
 document.addEventListener("visibilitychange", () => { if(document.hidden) pnFlush(); });
 window.addEventListener("pagehide", () => pnFlush());
+// ---------- Ranger sa liste (14 décembre 2026, demande de Dorian ; clé bêta « ordre », migration 2027-01-28) ----------
+// L'ordre est choisi par la personne (idées, sections, idées dans chaque section) et vu tel quel par ceux qui ouvrent sa liste :
+// il ne dépend jamais des réservations (règle 1). Chaque toucher est enregistré (noel_order_save).
+let ord = null, ordPend = 0;   // {owner, secs:[noms], gifts:[identifiants]} ; envois en cours
+// Seuil (choix de Dorian, 14 décembre) : un classement sur une liste courte dirait « je veux ça, dans cet ordre » et trahirait ce qu'on recevra.
+// En dessous de ORD_MIN idées, rien n'est proposé ni appliqué (la base refuse aussi : noel_order_save, erreur « few »).
+const ORD_MIN = 10;
+const ordCount = () => list && list.gifts ? list.gifts.length : 0;
+const ordOk = () => feat("ordre") && ordCount() >= ORD_MIN;
+const ordOn = id => feat("ordre") && !!ord && ord.owner === id && (ord.gifts.length > 0 || ord.secs.length > 0) && !!list && list.member.id === id && ordCount() >= ORD_MIN;
+const ordRank = a => { const m = new Map(a.map((x, i) => [x, i])); return x => m.has(x) ? m.get(x) : 1e9; };
+const ordSortG = (a, id) => { if(!ordOn(id)) return a; const r = ordRank(ord.gifts); return a.map((g, i) => [g, i]).sort((p, q) => r(p[0].id) - r(q[0].id) || p[1] - q[1]).map(x => x[0]); };
+// Sections de la liste ouverte dans l'ordre voulu : « sans section » d'abord (fixe), puis les sections nommées
+function ordGroups(){
+  const id = list.member.id, gs = ordSortG(list.gifts, id), out = [];
+  gs.forEach(g => { const k = cleanDeco(g.deco).sc || ""; let x = out.find(y => y.k === k); if(!x) out.push(x = {k, items:[]}); x.items.push(g); });
+  const sr = ordOn(id) ? ordRank(ord.secs) : () => 0;
+  return out.sort((a, b) => !!a.k - !!b.k || sr(a.k) - sr(b.k));
+}
+function ordStore(groups){
+  ord = {owner:list.member.id, secs:groups.filter(x => x.k).map(x => x.k), gifts:groups.flatMap(x => x.items.map(g => g.id))};
+  const id = ord.owner, snap = {p_member:id === home.me.id ? null : id, p_secs:ord.secs, p_gifts:ord.gifts};
+  ordPend++;
+  api("noel_order_save", snap).catch(e => { ordPend--; fail(e); return null; }).then(x => { if(x) ordPend--; });
+}
+let ordFocus = "";
+function ordMove(kind, i, j, d){
+  const gr = ordGroups();
+  if(kind === "s"){
+    const named = gr.filter(x => x.k), a = named[i], b = named[i + d]; if(!a || !b) return;
+    named[i] = b; named[i + d] = a; ordStore([...gr.filter(x => !x.k), ...named]); ordFocus = `[data-ords="${i + d}"][data-d="${d}"]`;
+  }else{
+    const sec = gr[i], it = sec && sec.items; if(!it) return; const n = it.findIndex(g => g.id === j); if(n < 0) return;
+    const to = d === 0 ? 0 : n + d; if(to < 0 || to >= it.length || to === n) return;
+    const [g] = it.splice(n, 1); it.splice(to, 0, g); ordStore(gr);
+    ordFocus = d === 0 ? `[data-ordg="${j}"][data-d="1"]` : `[data-ordg="${j}"][data-d="${d}"]`;
+  }
+  render(); const el = ordFocus && app.querySelector(ordFocus); if(el) el.focus({preventScroll:true}); ordFocus = "";
+}
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-ords],[data-ordg],[data-ordreset]"); if(!b || !list || !ordOk() || !(list.mine || list.manage)) return;
+  if(b.dataset.ordreset != null){ ord = {owner:list.member.id, secs:[], gifts:[]}; ordPend++; const id = ord.owner;
+    api("noel_order_save", {p_member:id === home.me.id ? null : id, p_secs:[], p_gifts:[]}).catch(fail).then(() => ordPend--); render(); return toast("L'ordre d'origine est remis"); }
+  if(b.dataset.ords != null) return ordMove("s", +b.dataset.ords, 0, +b.dataset.d);
+  ordMove("g", +b.dataset.sec, +b.dataset.ordg, +b.dataset.d);
+});
+function ordreView(){
+  const id = list.member.id, mine = list.mine, name = list.member.name, gr = ordGroups(), n = list.gifts.length;
+  const arrows = (attrs, upOk, dnOk, label) => `<span class="ordbtns"><button type="button" class="btn small ghost" ${attrs} data-d="-1"${upOk ? "" : " disabled"} aria-label="Monter : ${esc(label)}">▲</button><button type="button" class="btn small ghost" ${attrs} data-d="1"${dnOk ? "" : " disabled"} aria-label="Descendre : ${esc(label)}">▼</button></span>`;
+  let ni = -1;
+  const secs = gr.map((x, gi) => {
+    const named = !!x.k; if(named) ni++;
+    const nn = gr.filter(y => y.k).length;
+    return `<section class="card ordsec"><div class="ordhead"><h2 class="sec">${named ? esc(x.k) : (gr.length > 1 ? "Sans section" : "Mes idées")}</h2>${named && nn > 1 ? arrows(`data-ords="${ni}"`, ni > 0, ni < nn - 1, x.k) : ""}</div>
+      <ul class="ordlist">${x.items.map((g, k) => `<li class="ordrow">${picture(g.image, "thumb")}<span class="grow">${esc(g.title)}</span>
+        <span class="ordbtns">${k > 0 ? `<button type="button" class="btn small ghost" data-sec="${gi}" data-ordg="${g.id}" data-d="0" aria-label="Tout en haut : ${esc(g.title)}">⤒</button>` : ""}<button type="button" class="btn small ghost" data-sec="${gi}" data-ordg="${g.id}" data-d="-1"${k ? "" : " disabled"} aria-label="Monter : ${esc(g.title)}">▲</button><button type="button" class="btn small ghost" data-sec="${gi}" data-ordg="${g.id}" data-d="1"${k < x.items.length - 1 ? "" : " disabled"} aria-label="Descendre : ${esc(g.title)}">▼</button></span></li>`).join("")}</ul></section>`;
+  }).join("");
+  return `${backBtn(mine ? "liste" : "liste/" + id, mine ? "Ma liste" : "La liste de " + esc(name))}
+  <div class="head privhead">${avatar(id, name)}<div><h1>${mine ? "Ranger ma liste" : "Ranger la liste de " + esc(name)}</h1><span class="muted">${n} idée${n > 1 ? "s" : ""}</span></div></div>
+  <p class="muted">Touche les flèches : ▲ monte, ▼ descend, ⤒ met tout en haut. C'est enregistré tout de suite. Ta famille voit ta liste dans cet ordre : il ne dit pas ce qui est pris.</p>
+  ${n ? secs : `<p class="card emptyl"><span aria-hidden="true">🎁</span><b>Rien à ranger pour l'instant</b></p>`}
+  ${ordOn(id) ? `<button type="button" class="btn ghost" data-ordreset>↩️ Remettre l'ordre d'origine</button>` : ""}`;
+}
 function privateView(){
   const id = list.member.id, mine = list.mine, name = list.member.name, n = priv && priv.owner === id ? priv.ideas.length : 0;
   const top = `${whoSwitch(id, i => `data-go="${privRoute(i)}"`, "Quelle liste ?")}${listTabs(id, "priv")}`;
@@ -6650,6 +6729,7 @@ function screen(r){
   if(r.startsWith("liste/") && list) return tri && tri.id === list.member.id ? triView() : listView();
   if(r.split("/")[0] === "livre" && list && feat("livre")) return bookView();
   if((r.startsWith("ajouter") || r.startsWith("modifier/")) && draft) return editView();
+  if(r.split("/")[0] === "ordre" && list && ordOk() && (list.mine || list.manage)) return ordreView();
   if(r.split("/")[0] === "privee" && list && feat("privee") && (list.mine || list.manage)) return privateView();
   if(r.split("/")[0] === "famille" && admin && admin.members) return adminView();
   if(r === "offre") return offerView();
@@ -6685,7 +6765,7 @@ async function load(){
   const r = route();
   const [page, a1, a2] = r.split("/"), asked = +(page === "modifier" ? a2 : a1);
   // liste/3 · ajouter/3 · modifier/12/3 : le dernier nombre est la personne ; sans lui, c'est moi
-  const wantList = page === "liste" || page === "privee" || page === "livre" || page === "modifier" || (page === "ajouter" && a1) || page === "style";
+  const wantList = page === "liste" || page === "ordre" || page === "privee" || page === "livre" || page === "modifier" || (page === "ajouter" && a1) || page === "style";
   const getList = w => page === "style" ? api("noel_list", {p_member:w}).catch(()=>null) : api("noel_list", {p_member:w});   // style : pour l'aperçu sur la vraie liste
   const guess = asked || (home && home.me.id) || 0;
   const wantFaces = !facesAt || Date.now() - facesAt > 60000;
@@ -6718,7 +6798,7 @@ async function load(){
   // Messages aux bêta-testeurs : sur les écrans de consultation (et le sanctuaire pour l'administrateur)
   const tester = f && typeof f.beta === "boolean" ? f.beta : betaOn;
   const wantMsgs = (tester && (!r || ["liste", "offre", "profil"].includes(page))) || (page === "createur" && h.me.admin);
-  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv, pn, pf, gl, gr] = await Promise.all([
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv, pn, pf, gl, gr, od] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
@@ -6756,6 +6836,8 @@ async function load(){
     // Invitations : les miennes (écran « Inviter »), et pour l'administrateur les demandes à envoyer
     page === "inviter" && feat("invites") ? api("noel_guests", {p_owner:who}).catch(()=>null) : null,
     h.me.admin && (!r || page === "invites" || page === "gerer") ? api("noel_guest_requests_all").catch(()=>null) : null,
+    // Ordre choisi par la personne (liste, « Ranger ma liste ») : un échec laisse l'ordre habituel
+    l && (isList || page === "ordre") && feat("ordre") ? api("noel_order", {p_member:who}).catch(()=>null) : null,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
   if(page === "inviter") guests = gl && Array.isArray(gl.list) ? {owner:who, list:gl.list} : null;
@@ -6781,6 +6863,7 @@ async function load(){
   else if(page === "privee" && !pn && !(pnote && pnote.owner === who)) pnote = null;
   if(pt && pt.ports){ ports = pt.ports; paidPorts = pt.paid || {}; }
   if(page === "personne") prof = pf || null;
+  if(l && (isList || page === "ordre") && feat("ordre") && !ordPend) ord = od && od.ok ? {owner:who, secs:od.secs || [], gifts:od.gifts || []} : null;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
   if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; isGuest = !!f.guest; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }

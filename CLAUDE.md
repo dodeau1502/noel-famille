@@ -600,6 +600,15 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Base : table fermée `noel_person` (journalisée, jamais effacée), `noel_person_save(token, member, bio, show)` (soi ou profil enfant géré ; pas l'administrateur). Essai : `supabase/tests/personne.sql` (passé sur PGlite ; la règle 1 vérifiée : retirer `g.owner_id <> me.id` le fait échouer).
   Migration AVANT la page. Pas encore : notification ni « Depuis ta dernière visite », photo ou bannière propre au profil, entrée depuis une tuile de l'accueil ou un « Pris par X ».
 
+## Ranger sa liste (14 décembre 2026, demande de Dorian ; migration `2027-01-28-noel-ordre`, PAS encore appliquée ; clé bêta `ordre`, NEWS n° 36)
+- Menu ⋯ de « Ma liste » (ou liste gérée) → `#ordre` (`ordreView`) : flèches ▲ ▼ (et ⤒ « tout en haut ») pour l'ordre des idées dans chaque section et l'ordre des sections ;
+  chaque toucher est enregistré (`ordMove`, `noel_order_save`) ; « Remettre l'ordre d'origine ». Les autres ouvrent la liste dans cet ordre (`ordSortG`, `ordGroups`, `ordOn`) ;
+  quand un ordre existe, le tri « ★ très envie » ne s'applique plus. « Sans section » reste en premier, fixe.
+- Seuil (choix de Dorian : un classement sur une liste courte dirait « je veux ça, dans cet ordre » et trahirait ce qu'on recevra) : à partir de `ORD_MIN` = 10 idées seulement ;
+  en dessous, ni entrée, ni écran, ni ordre appliqué ; la base refuse aussi (`noel_order_save` → `few`, remise à zéro toujours permise). Valeur EN DOUBLE (page et migration).
+- Base : table fermée `noel_order` (une ligne par personne, journalisée, jamais effacée), `noel_order(token, member)` (qui voit la liste), `noel_order_save` (la personne ou qui gère
+  sa liste, pas l'administrateur). L'ordre ne dépend jamais des réservations (règle 1). Essai : `supabase/tests/ordre.sql` (passé sur PGlite). Migration AVANT la page.
+
 ## Inviter hors de la famille (10 décembre 2026, demande de Dorian, refait le 13 décembre ; migration `2027-01-27-noel-invites`, appliquée en production le 13 décembre, page `eedf384` (pas sur le dev) ; clé bêta `invites`, NEWS n° 35)
 - Parcours (choix de Dorian, 13 décembre : « je ne veux pas avoir à envoyer le lien, je fais confiance ») : la personne (ou qui gère sa liste) DEMANDE un prénom
   (menu ⋯ → « 💌 Inviter quelqu'un », `#inviter`, plus de numéro) ; Dorian VALIDE seulement (`#invites`, « Accepter » / « Refuser », notification) ; ensuite
