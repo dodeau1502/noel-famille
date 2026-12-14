@@ -4446,12 +4446,21 @@ function ordGroups(){
   const sr = ordOn(id) ? ordRank(ord.secs) : () => 0;
   return out.sort((a, b) => !!a.k - !!b.k || sr(a.k) - sr(b.k));
 }
+// Enregistrement regroupé : plusieurs déplacements de suite = un seul envoi (le dernier état), parti 0,5 s après le dernier geste, ou tout de suite en quittant l'écran
+let ordTimer = 0;
 function ordStore(groups){
   ord = {owner:list.member.id, secs:groups.filter(x => x.k).map(x => x.k), gifts:groups.flatMap(x => x.items.map(g => g.id))};
-  const id = ord.owner, snap = {p_member:id === home.me.id ? null : id, p_secs:ord.secs, p_gifts:ord.gifts};
-  ordPend++;
-  api("noel_order_save", snap).catch(e => { ordPend--; fail(e); return null; }).then(x => { if(x) ordPend--; });
+  if(!ordTimer) ordPend++;
+  clearTimeout(ordTimer); ordTimer = setTimeout(ordFlush, 500);
 }
+function ordFlush(){
+  if(!ordTimer) return; clearTimeout(ordTimer); ordTimer = 0;
+  const id = ord.owner, snap = {p_member:id === home.me.id ? null : id, p_secs:ord.secs, p_gifts:ord.gifts};
+  api("noel_order_save", snap).catch(e => { fail(e); }).then(() => { ordPend--; });
+}
+document.addEventListener("visibilitychange", () => { if(document.hidden) ordFlush(); });
+window.addEventListener("pagehide", () => ordFlush());
+window.addEventListener("hashchange", () => ordFlush());
 // Applique un déplacement : « s » = une section nommée (i = sa place parmi les nommées), « g » = une idée (i = la section, j = l'idée) ; to = la place voulue
 function ordApply(kind, i, j, to){
   const gr = ordGroups();
@@ -4527,7 +4536,7 @@ app.addEventListener("keydown", e => {
 });
 app.addEventListener("click", e => {
   const b = e.target.closest("[data-ordto],[data-ordreset]"); if(!b || !list || !ordOk() || !(list.mine || list.manage)) return;
-  if(b.dataset.ordreset != null){ ord = {owner:list.member.id, secs:[], gifts:[]}; ordPend++; const id = ord.owner;
+  if(b.dataset.ordreset != null){ if(ordTimer){ clearTimeout(ordTimer); ordTimer = 0; ordPend--; } ord = {owner:list.member.id, secs:[], gifts:[]}; ordPend++; const id = ord.owner;
     api("noel_order_save", {p_member:id === home.me.id ? null : id, p_secs:[], p_gifts:[]}).catch(fail).then(() => ordPend--); render(); return toast("L'ordre d'origine est remis"); }
   const row = b.closest(".ordrow"), ul = row.parentElement, i = [...ul.children].indexOf(row), t = b.dataset.ordto;
   ordGo("g", +ul.dataset.gi, +row.dataset.gid, t === "top" ? 0 : t === "end" ? ul.children.length - 1 : i + (t === "up" ? -1 : 1));
