@@ -600,7 +600,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Base : table fermée `noel_person` (journalisée, jamais effacée), `noel_person_save(token, member, bio, show)` (soi ou profil enfant géré ; pas l'administrateur). Essai : `supabase/tests/personne.sql` (passé sur PGlite ; la règle 1 vérifiée : retirer `g.owner_id <> me.id` le fait échouer).
   Migration AVANT la page. Pas encore : notification ni « Depuis ta dernière visite », photo ou bannière propre au profil, entrée depuis une tuile de l'accueil ou un « Pris par X ».
 
-## Ranger sa liste (14 décembre 2026, demande de Dorian ; migration `2027-01-28-noel-ordre`, PAS encore appliquée ; clé bêta `ordre`, NEWS n° 36)
+## Ranger sa liste (14 décembre 2026, demande de Dorian ; migration `2027-01-28-noel-ordre`, appliquée sur le dev et en production le 14 décembre, page `b529858` ; clé bêta `ordre`, NEWS n° 36)
 - Menu ⋯ de « Ma liste » (ou liste gérée) → `#ordre` (`ordreView`) : on GLISSE une idée ou une section par sa poignée ⠿ (`ordDrag`, pointer events : la ligne suit le doigt, les autres s'écartent,
   défilement automatique près du bord, animation `ordFlip`) ; toucher la poignée sans glisser montre ▲ ▼ ⤒ ⤓ ; clavier : ↑ ↓ sur la poignée. Jamais de numéros ni de rang affichés (choix de Dorian).
   Chaque déplacement est enregistré (`ordApply`, `noel_order_save`) ; « Remettre l'ordre d'origine ». Les autres ouvrent la liste dans cet ordre (`ordSortG`, `ordGroups`, `ordOn`) ;
