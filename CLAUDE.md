@@ -599,6 +599,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   Qui peut ouvrir un profil : soi, l'administrateur, qui gère la personne, un groupe commun (`noel_knows`). Nom en « offer » : `noel_usage_deny` le refuse dans l'usage du site (la page : `USG_DENY` et l'écran `personne` traité comme `liste:autre`).
 - Base : table fermée `noel_person` (journalisée, jamais effacée), `noel_person_save(token, member, bio, show)` (soi ou profil enfant géré ; pas l'administrateur). Essai : `supabase/tests/personne.sql` (passé sur PGlite ; la règle 1 vérifiée : retirer `g.owner_id <> me.id` le fait échouer).
   Migration AVANT la page. Pas encore : notification ni « Depuis ta dernière visite », photo ou bannière propre au profil, entrée depuis une tuile de l'accueil ou un « Pris par X ».
+- Piège (14 décembre) : la page se nomme `personPageView` ; elle s'appelait `personView`, déjà prise par la fiche de gestion `#famille/<id>` (la seconde écrasait la première : « Ce profil ne s'ouvre pas » partout dans la gestion). Les fonctions de la page sont globales : vérifier qu'un nom est libre (`grep -n "function nom"`).
 
 ## Ranger sa liste (14 décembre 2026, demande de Dorian ; migration `2027-01-28-noel-ordre`, appliquée sur le dev et en production le 14 décembre, page `b529858` ; clé bêta `ordre`, NEWS n° 36)
 - Menu ⋯ de « Ma liste » (ou liste gérée) → `#ordre` (`ordreView`) : on GLISSE une idée ou une section par sa poignée ⠿ (`ordDrag`, pointer events : la ligne suit le doigt, les autres s'écartent,

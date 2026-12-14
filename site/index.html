@@ -6819,7 +6819,7 @@ function screen(r){
   if(r.split("/")[0] === "famille" && admin && admin.members) return adminView();
   if(r === "offre") return offerView();
   if(r.split("/")[0] === "style" && sdraft) return styleView();
-  if(r.split("/")[0] === "personne" && feat("personne")) return personView();
+  if(r.split("/")[0] === "personne" && feat("personne")) return personPageView();
   if(r === "profil") return profileView();
   if(r === "profil/fiche" && !simpleMode) return ficheView();
   if(r === "gerer" && home.me.admin) return gestionView();
@@ -7039,7 +7039,7 @@ app.addEventListener("submit", e => { tapped = e.submitter || e.target.querySele
 // et aucun nombre de ce qui est caché ; la page n'ajoute rien (pas de total, pas de « N cadeaux »).
 let prof = null;
 const knownMember = id => { const h = home; if(!h) return null; if(h.me.id === id) return h.me; for(const g of h.groups || []){ const m = (g.members || []).find(x => x.id === id); if(m) return m; } return (h.managed || []).find(x => x.id === id) || null; };
-function personView(){
+function personPageView(){
   const id = +route().split("/")[1], me = home.me, back = backBtn("", "Accueil");
   if(!prof || prof.error || !prof.member || prof.member.id !== id)
     return `${back}<p class="card emptyl"><span aria-hidden="true">👤</span><b>Ce profil ne s'ouvre pas</b><span class="muted">${prof && prof.error === "net" ? "Pas de réseau pour l'instant. Réessaie dans un moment." : "Tu ne peux pas voir ce profil."}</span></p>`;
