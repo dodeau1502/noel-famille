@@ -6233,10 +6233,14 @@ function personView(m){
        ${viewers.some(limited) ? `<p class="muted">Grisé : cette personne ne voit que certaines listes (réglage sur sa fiche).</p>` : ""}
        ${mgr.length ? `<p class="muted">${esc(names(mgr))} : voit toujours cette liste.</p>` : ""}`);
   const listed = peers.filter(o => viewOf(o.id).hasList);
+  // Les autres personnes avec une liste (dans un groupe) : on peut les ajouter d'un toucher
+  const farL = admin.members.filter(o => o.id !== m.id && viewOf(o.id).hasList && o.groups.length && !peers.includes(o));
   const whatSees = child ? "" : fold("sees", `Ce que ${n} voit`, vw.seesAll ? "Toutes les listes de ses groupes" : "Seulement certaines listes",
     `<label class="check"><input type="checkbox" data-adm="seesAll" data-id="${m.id}"${vw.seesAll ? " checked" : ""}> Toutes les listes de ses groupes, nouvelles comprises</label>
-     ${vw.seesAll ? "" : listed.length ? `<div class="pills">${listed.map(o => pill(esc(o.name), `data-adm="sees" data-id="${m.id}" value="${o.id}"`, vw.sees.includes(o.id))).join("")}</div>`
-       : `<p class="muted">Personne d'autre avec une liste dans ses groupes.</p>`}`);
+     ${vw.seesAll ? "" : (listed.length ? `<div class="pills">${listed.map(o => pill(esc(o.name), `data-adm="sees" data-id="${m.id}" value="${o.id}"`, vw.sees.includes(o.id))).join("")}</div>`
+       : `<p class="muted">Personne d'autre avec une liste dans ses groupes.</p>`)
+       + (farL.length ? `<p class="muted">Pas dans ses groupes : cocher la lui montre, en l'ajoutant au groupe de la personne.</p>
+         <div class="pills">${farL.map(o => pill(esc(o.name), `data-adm="reach" data-id="${m.id}" value="${o.id}"`, false)).join("")}</div>` : "")}`);
   // Profil enfant : seulement pour un compte sans code, qui ne gère personne
   const canBeChild = !m.admin && !m.active && !m.reset && !admin.members.some(o => managersOf(o.id).includes(m.id));
   const childBox = !canBeChild ? "" : fold("mgr", "Profil enfant", child ? "Géré par " + esc(names(mgr)) : "Non",
@@ -6349,6 +6353,13 @@ function adminChange(i){
   const toggle = (ids, v, on) => [...ids.filter(x => x !== v), ...(on ? [v] : [])];
   let call;
   if(kind === "group" || kind === "member") call = () => api("noel_admin_member_groups", {p_member:id, p_groups:toggle(m.groups, value, i.checked)});
+  else if(kind === "reach"){
+    const o = memberOf(value), g = o && o.groups[0];
+    if(!g){ i.checked = false; return; }
+    const sees = vw.seesAll ? vw.sees : [...new Set([...vw.sees, value])];
+    call = async () => { await api("noel_admin_member_groups", {p_member:id, p_groups:[...new Set([...m.groups, g])]});
+      return api("noel_admin_member_view", {p_member:id, p_has_list:vw.hasList, p_sees_all:vw.seesAll, p_sees:sees, p_hidden_from:vw.hiddenFrom || []}); };
+  }
   else if(kind === "simple") call = () => api("noel_admin_simple", {p_member:id, p_on:i.checked});
   else if(kind === "parent") call = () => api("noel_admin_parent", {p_member:id, p_parent:i.value || null});
   else if(kind === "mgr") call = () => api("noel_admin_member_managers", {p_member:id, p_managers:toggle(vw.managers || [], value, i.checked)});
