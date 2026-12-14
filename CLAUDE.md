@@ -601,8 +601,9 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   Migration AVANT la page. Pas encore : notification ni « Depuis ta dernière visite », photo ou bannière propre au profil, entrée depuis une tuile de l'accueil ou un « Pris par X ».
 
 ## Ranger sa liste (14 décembre 2026, demande de Dorian ; migration `2027-01-28-noel-ordre`, PAS encore appliquée ; clé bêta `ordre`, NEWS n° 36)
-- Menu ⋯ de « Ma liste » (ou liste gérée) → `#ordre` (`ordreView`) : flèches ▲ ▼ (et ⤒ « tout en haut ») pour l'ordre des idées dans chaque section et l'ordre des sections ;
-  chaque toucher est enregistré (`ordMove`, `noel_order_save`) ; « Remettre l'ordre d'origine ». Les autres ouvrent la liste dans cet ordre (`ordSortG`, `ordGroups`, `ordOn`) ;
+- Menu ⋯ de « Ma liste » (ou liste gérée) → `#ordre` (`ordreView`) : on GLISSE une idée ou une section par sa poignée ⠿ (`ordDrag`, pointer events : la ligne suit le doigt, les autres s'écartent,
+  défilement automatique près du bord, animation `ordFlip`) ; toucher la poignée sans glisser montre ▲ ▼ ⤒ ⤓ ; clavier : ↑ ↓ sur la poignée. Jamais de numéros ni de rang affichés (choix de Dorian).
+  Chaque déplacement est enregistré (`ordApply`, `noel_order_save`) ; « Remettre l'ordre d'origine ». Les autres ouvrent la liste dans cet ordre (`ordSortG`, `ordGroups`, `ordOn`) ;
   quand un ordre existe, le tri « ★ très envie » ne s'applique plus. « Sans section » reste en premier, fixe.
 - Seuil (choix de Dorian : un classement sur une liste courte dirait « je veux ça, dans cet ordre » et trahirait ce qu'on recevra) : à partir de `ORD_MIN` = 10 idées seulement ;
   en dessous, ni entrée, ni écran, ni ordre appliqué ; la base refuse aussi (`noel_order_save` → `few`, remise à zéro toujours permise). Valeur EN DOUBLE (page et migration).

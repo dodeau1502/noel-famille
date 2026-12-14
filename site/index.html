@@ -220,16 +220,32 @@
   .thumb img{padding:4px}
   .thumb svg{width:34px; height:34px}
   .line{display:flex; gap:12px; align-items:flex-start}
-  .ordsec{padding:12px 14px}
-  .ordhead{display:flex; align-items:center; justify-content:space-between; gap:10px}
-  .ordhead h2{margin:0}
-  .ordlist{list-style:none; margin:8px 0 0; padding:0; display:grid; gap:8px}
-  .ordrow{display:flex; align-items:center; gap:10px; min-height:52px}
-  .ordrow .thumb{width:44px; height:44px; flex:none; border-radius:10px; object-fit:cover}
-  .ordrow .grow{min-width:0; overflow-wrap:anywhere; font-weight:600}
-  .ordbtns{display:flex; gap:6px; flex:none}
-  .ordbtns .btn{min-width:44px; min-height:44px; padding:0 10px}
-  .ordbtns .btn:disabled{opacity:.3}
+  .ordhint{display:flex; gap:10px; align-items:flex-start; margin:0; padding:12px 14px; border-radius:14px; background:var(--soft); color:var(--ink); font-size:.95rem; line-height:1.4}
+  .ordhint b{color:var(--main)}
+  .ordsec{padding:12px; position:relative; border-left:4px solid var(--main)}
+  .ordsec.plain{border-left-color:var(--line)}
+  .ordsec.dragging{z-index:5; box-shadow:var(--shadow-hi); opacity:.97; scale:1.01}
+  .ordhead{display:flex; align-items:center; gap:8px}
+  .ordhead h2{margin:0; flex:1; min-width:0; overflow-wrap:anywhere}
+  .ordn{flex:none; min-width:26px; padding:2px 8px; border-radius:999px; background:var(--soft); color:var(--muted); font-weight:700; font-size:.8rem; text-align:center}
+  .ordlist{list-style:none; margin:10px 0 0; padding:0; display:grid; gap:8px}
+  .ordrow{position:relative; border:1px solid var(--line); border-radius:14px; background:var(--bg); padding:6px 8px 6px 4px; touch-action:pan-y}
+  .ordrow.sel{border-color:var(--main)}
+  .ordrow.dragging{z-index:6; box-shadow:var(--shadow-hi); border-color:var(--main); scale:1.02}
+  .ordmain{display:flex; align-items:center; gap:10px; min-height:52px}
+  .ordmain .img{width:46px; height:46px; flex:none; border-radius:10px; overflow:hidden}
+  .ordmain .img img{width:100%; height:100%; object-fit:cover}
+  .ordt{flex:1; min-width:0; font-weight:600; line-height:1.25; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  .ordgrip{flex:none; width:44px; height:48px; display:grid; place-items:center; padding:0; border:0; background:none; color:var(--muted); cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; border-radius:10px}
+  .ordgrip svg{width:16px; height:22px}
+  .ordgrip:active,.dragging > .ordhead .ordgrip,.dragging > .ordmain .ordgrip{cursor:grabbing; color:var(--main)}
+  .ordgrip:focus-visible{outline:2px solid var(--main); outline-offset:-2px}
+  @media (hover:hover){ .ordrow:hover,.ordsec:not(.plain) .ordgrip:hover{border-color:var(--main)} .ordgrip:hover{color:var(--main)} }
+  .ordtools{display:flex; flex-wrap:wrap; gap:6px; padding:4px 4px 6px 48px}
+  .ordtools .btn{min-height:40px; padding:0 12px; font-size:.85rem}
+  .ordtools .btn:disabled{opacity:.35}
+  .ordrow.dragging,.ordsec.dragging{will-change:transform}
+  body:has(.dragging){user-select:none; -webkit-user-select:none}
   .line > div{min-width:0; overflow-wrap:anywhere}
 
   .dup{background:var(--soft); border-left:4px solid var(--gold); border-radius:12px; padding:10px 14px; overflow-wrap:anywhere}
@@ -4436,41 +4452,101 @@ function ordStore(groups){
   ordPend++;
   api("noel_order_save", snap).catch(e => { ordPend--; fail(e); return null; }).then(x => { if(x) ordPend--; });
 }
-let ordFocus = "";
-function ordMove(kind, i, j, d){
+// Applique un déplacement : « s » = une section nommée (i = sa place parmi les nommées), « g » = une idée (i = la section, j = l'idée) ; to = la place voulue
+function ordApply(kind, i, j, to){
   const gr = ordGroups();
   if(kind === "s"){
-    const named = gr.filter(x => x.k), a = named[i], b = named[i + d]; if(!a || !b) return;
-    named[i] = b; named[i + d] = a; ordStore([...gr.filter(x => !x.k), ...named]); ordFocus = `[data-ords="${i + d}"][data-d="${d}"]`;
-  }else{
-    const sec = gr[i], it = sec && sec.items; if(!it) return; const n = it.findIndex(g => g.id === j); if(n < 0) return;
-    const to = d === 0 ? 0 : n + d; if(to < 0 || to >= it.length || to === n) return;
-    const [g] = it.splice(n, 1); it.splice(to, 0, g); ordStore(gr);
-    ordFocus = d === 0 ? `[data-ordg="${j}"][data-d="1"]` : `[data-ordg="${j}"][data-d="${d}"]`;
+    const named = gr.filter(x => x.k); if(i < 0 || i >= named.length || to < 0 || to >= named.length || to === i) return false;
+    const [a] = named.splice(i, 1); named.splice(to, 0, a); ordStore([...gr.filter(x => !x.k), ...named]); return true;
   }
-  render(); const el = ordFocus && app.querySelector(ordFocus); if(el) el.focus({preventScroll:true}); ordFocus = "";
+  const it = gr[i] && gr[i].items; if(!it) return false;
+  const n = it.findIndex(g => g.id === j); if(n < 0 || to < 0 || to >= it.length || to === n) return false;
+  const [g] = it.splice(n, 1); it.splice(to, 0, g); ordStore(gr); return true;
 }
+// Anime un changement de place : on note où est chaque ligne (transformations comprises), on change, et chacune glisse de son ancienne place à la nouvelle
+function ordFlip(sel, fn){
+  const pos = new Map([...app.querySelectorAll(sel)].map(e => [e.dataset.fid, e.getBoundingClientRect().top]));
+  fn();
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  app.querySelectorAll(sel).forEach(e => {
+    const o = pos.get(e.dataset.fid); if(o == null) return; const d = o - e.getBoundingClientRect().top; if(Math.abs(d) < 1) return;
+    e.style.transition = "none"; e.style.transform = `translateY(${d}px)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = "transform .24s cubic-bezier(.2,.8,.2,1)"; e.style.transform = ""; }));
+  });
+}
+let ordSel = 0;   // idée dont on voit les flèches
+function ordGo(kind, i, j, to){
+  const sel = kind === "s" ? ".ordsec[data-fid]" : ".ordrow[data-fid]";
+  ordFlip(sel, () => { if(ordApply(kind, i, j, to)) render(); });
+}
+// Glisser par la poignée : la ligne suit le doigt, les autres s'écartent, la page défile près du bord. items = les lignes qui s'échangent.
+function ordDrag(e, grip, el, items, drop){
+  if(e.button > 0 || busy) return;
+  e.preventDefault(); try{ grip.setPointerCapture(e.pointerId); }catch(_){}
+  const from = items.indexOf(el), rects = items.map(x => x.getBoundingClientRect()), me = rects[from];
+  const gap = items.length < 2 ? 0 : from < items.length - 1 ? rects[from + 1].top - me.bottom : me.top - rects[from - 1].bottom, hd = me.height + gap;
+  const y0 = e.clientY, s0 = window.scrollY, t0 = Date.now(); let y = y0, to = from, moved = false, raf = 0;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const centers = rects.map(r => r.top + r.height / 2);
+  const place = () => {
+    const dy = y - y0 + (window.scrollY - s0); if(Math.abs(dy) > 4) moved = true; if(!moved) return;
+    el.classList.add("dragging"); el.style.transition = "none"; el.style.transform = `translateY(${dy}px)`;
+    const c = centers[from] + dy; to = 0; centers.forEach((x, k) => { if(k !== from && x < c) to++; });
+    items.forEach((x, k) => { if(k === from) return; const sh = k > from && k <= to ? -hd : k < from && k >= to ? hd : 0; x.style.transition = calm ? "none" : "transform .18s ease"; x.style.transform = sh ? `translateY(${sh}px)` : ""; });
+  };
+  const loop = () => { raf = requestAnimationFrame(loop); const v = y < 90 ? -14 : y > innerHeight - 90 ? 14 : 0; if(v){ window.scrollBy(0, v); place(); } };
+  raf = requestAnimationFrame(loop);
+  const move = ev => { y = ev.clientY; place(); };
+  const end = ev => {
+    cancelAnimationFrame(raf); grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", end); grip.removeEventListener("pointercancel", end);
+    if(!moved){ if(ev.type === "pointerup" && Date.now() - t0 < 500){ ordSel = ordSel === +el.dataset.gid ? 0 : +el.dataset.gid || 0; render(); } return; }
+    if(ev.type === "pointercancel") to = from;
+    if(to !== from && navigator.vibrate) try{ navigator.vibrate(8); }catch(_){}
+    const sel = el.classList.contains("ordsec") ? ".ordsec[data-fid]" : ".ordrow[data-fid]";
+    if(to === from){ items.forEach(x => { x.style.transition = "transform .2s ease"; x.style.transform = ""; }); setTimeout(() => el.classList.remove("dragging"), 220); return; }
+    ordFlip(sel, () => { drop(from, to); render(); });
+  };
+  grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", end); grip.addEventListener("pointercancel", end);
+}
+app.addEventListener("pointerdown", e => {
+  const g = e.target.closest("[data-ordgrip]"); if(!g || !list || !ordOk() || !(list.mine || list.manage)) return;
+  if(g.dataset.ordgrip === "s"){
+    const el = g.closest(".ordsec"), items = [...app.querySelectorAll(".ordsec[data-named]")];
+    return ordDrag(e, g, el, items, (from, to) => ordApply("s", from, 0, to));
+  }
+  const el = g.closest(".ordrow"), ul = el.parentElement, gi = +ul.dataset.gi, items = [...ul.children];
+  ordDrag(e, g, el, items, (from, to) => ordApply("g", gi, +el.dataset.gid, to));
+});
+// Clavier et lecteur d'écran : la poignée prend le focus, ↑ ↓ déplacent d'un cran
+app.addEventListener("keydown", e => {
+  const g = e.target.closest && e.target.closest("[data-ordgrip]"); if(!g || !list || !ordOk() || !(list.mine || list.manage) || !["ArrowUp", "ArrowDown", "Home"].includes(e.key)) return;
+  e.preventDefault(); const d = e.key === "ArrowUp" ? -1 : 1;
+  if(g.dataset.ordgrip === "s"){ const el = g.closest(".ordsec"), items = [...app.querySelectorAll(".ordsec[data-named]")], i = items.indexOf(el); ordGo("s", i, 0, e.key === "Home" ? 0 : i + d); const n = app.querySelectorAll(".ordsec[data-named]")[e.key === "Home" ? 0 : i + d]; if(n) n.querySelector("[data-ordgrip]").focus({preventScroll:true}); return; }
+  const el = g.closest(".ordrow"), ul = el.parentElement, i = [...ul.children].indexOf(el), id = +el.dataset.gid, to = e.key === "Home" ? 0 : i + d;
+  ordGo("g", +ul.dataset.gi, id, to); const n = app.querySelector(`.ordrow[data-gid="${id}"] [data-ordgrip]`); if(n) n.focus({preventScroll:true});
+});
 app.addEventListener("click", e => {
-  const b = e.target.closest("[data-ords],[data-ordg],[data-ordreset]"); if(!b || !list || !ordOk() || !(list.mine || list.manage)) return;
+  const b = e.target.closest("[data-ordto],[data-ordreset]"); if(!b || !list || !ordOk() || !(list.mine || list.manage)) return;
   if(b.dataset.ordreset != null){ ord = {owner:list.member.id, secs:[], gifts:[]}; ordPend++; const id = ord.owner;
     api("noel_order_save", {p_member:id === home.me.id ? null : id, p_secs:[], p_gifts:[]}).catch(fail).then(() => ordPend--); render(); return toast("L'ordre d'origine est remis"); }
-  if(b.dataset.ords != null) return ordMove("s", +b.dataset.ords, 0, +b.dataset.d);
-  ordMove("g", +b.dataset.sec, +b.dataset.ordg, +b.dataset.d);
+  const row = b.closest(".ordrow"), ul = row.parentElement, i = [...ul.children].indexOf(row), t = b.dataset.ordto;
+  ordGo("g", +ul.dataset.gi, +row.dataset.gid, t === "top" ? 0 : t === "end" ? ul.children.length - 1 : i + (t === "up" ? -1 : 1));
 });
 function ordreView(){
-  const id = list.member.id, mine = list.mine, name = list.member.name, gr = ordGroups(), n = list.gifts.length;
-  const arrows = (attrs, upOk, dnOk, label) => `<span class="ordbtns"><button type="button" class="btn small ghost" ${attrs} data-d="-1"${upOk ? "" : " disabled"} aria-label="Monter : ${esc(label)}">▲</button><button type="button" class="btn small ghost" ${attrs} data-d="1"${dnOk ? "" : " disabled"} aria-label="Descendre : ${esc(label)}">▼</button></span>`;
+  const id = list.member.id, mine = list.mine, name = list.member.name, gr = ordGroups(), n = list.gifts.length, nn = gr.filter(y => y.k).length;
+  const grip = (kind, label) => `<button type="button" class="ordgrip" data-ordgrip="${kind}" aria-label="${esc(label)} : glisser, ou flèches haut et bas"><svg viewBox="0 0 16 22" aria-hidden="true"><g fill="currentColor"><circle cx="4.5" cy="4" r="1.7"/><circle cx="11.5" cy="4" r="1.7"/><circle cx="4.5" cy="11" r="1.7"/><circle cx="11.5" cy="11" r="1.7"/><circle cx="4.5" cy="18" r="1.7"/><circle cx="11.5" cy="18" r="1.7"/></g></svg></button>`;
   let ni = -1;
   const secs = gr.map((x, gi) => {
     const named = !!x.k; if(named) ni++;
-    const nn = gr.filter(y => y.k).length;
-    return `<section class="card ordsec"><div class="ordhead"><h2 class="sec">${named ? esc(x.k) : (gr.length > 1 ? "Sans section" : "Mes idées")}</h2>${named && nn > 1 ? arrows(`data-ords="${ni}"`, ni > 0, ni < nn - 1, x.k) : ""}</div>
-      <ul class="ordlist">${x.items.map((g, k) => `<li class="ordrow">${picture(g.image, "thumb")}<span class="grow">${esc(g.title)}</span>
-        <span class="ordbtns">${k > 0 ? `<button type="button" class="btn small ghost" data-sec="${gi}" data-ordg="${g.id}" data-d="0" aria-label="Tout en haut : ${esc(g.title)}">⤒</button>` : ""}<button type="button" class="btn small ghost" data-sec="${gi}" data-ordg="${g.id}" data-d="-1"${k ? "" : " disabled"} aria-label="Monter : ${esc(g.title)}">▲</button><button type="button" class="btn small ghost" data-sec="${gi}" data-ordg="${g.id}" data-d="1"${k < x.items.length - 1 ? "" : " disabled"} aria-label="Descendre : ${esc(g.title)}">▼</button></span></li>`).join("")}</ul></section>`;
+    return `<section class="card ordsec${named ? "" : " plain"}"${named ? ` data-named="1" data-fid="s${esc(x.k)}"` : ""}>
+      <div class="ordhead">${named && nn > 1 ? grip("s", "Section " + x.k) : ""}<h2 class="sec">${named ? esc(x.k) : gr.length > 1 ? "Sans section" : "Mes idées"}</h2><span class="ordn">${x.items.length}</span></div>
+      <ul class="ordlist" data-gi="${gi}">${x.items.map((g, k) => `<li class="ordrow${ordSel === g.id ? " sel" : ""}" data-gid="${g.id}" data-fid="g${g.id}">
+        <div class="ordmain">${grip("g", g.title)}${picture(g.image, "thumb")}<span class="ordt">${esc(g.title)}</span></div>
+        ${ordSel === g.id ? `<div class="ordtools"><button type="button" class="btn small ghost" data-ordto="top"${k ? "" : " disabled"}>⤒ En haut</button><button type="button" class="btn small ghost" data-ordto="up"${k ? "" : " disabled"}>▲ Monter</button><button type="button" class="btn small ghost" data-ordto="down"${k < x.items.length - 1 ? "" : " disabled"}>▼ Descendre</button><button type="button" class="btn small ghost" data-ordto="end"${k < x.items.length - 1 ? "" : " disabled"}>⤓ En bas</button></div>` : ""}</li>`).join("")}</ul></section>`;
   }).join("");
   return `${backBtn(mine ? "liste" : "liste/" + id, mine ? "Ma liste" : "La liste de " + esc(name))}
-  <div class="head privhead">${avatar(id, name)}<div><h1>${mine ? "Ranger ma liste" : "Ranger la liste de " + esc(name)}</h1><span class="muted">${n} idée${n > 1 ? "s" : ""}</span></div></div>
-  <p class="muted">Touche les flèches : ▲ monte, ▼ descend, ⤒ met tout en haut. C'est enregistré tout de suite. Ta famille voit ta liste dans cet ordre : il ne dit pas ce qui est pris.</p>
+  <div class="head privhead">${avatar(id, name)}<div><h1>${mine ? "Ranger ma liste" : "Ranger la liste de " + esc(name)}</h1><span class="muted">${n} idée${n > 1 ? "s" : ""}${nn > 1 ? " · " + nn + " sections" : ""}</span></div></div>
+  <p class="ordhint"><span aria-hidden="true">✋</span><span>Garde le doigt sur <b>⠿</b> et glisse pour ranger. Touche <b>⠿</b> sans glisser pour voir les flèches. C'est enregistré tout seul, et ta famille voit ta liste dans cet ordre.</span></p>
   ${n ? secs : `<p class="card emptyl"><span aria-hidden="true">🎁</span><b>Rien à ranger pour l'instant</b></p>`}
   ${ordOn(id) ? `<button type="button" class="btn ghost" data-ordreset>↩️ Remettre l'ordre d'origine</button>` : ""}`;
 }
