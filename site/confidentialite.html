@@ -3,15 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f4ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#102019" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>Règles de confidentialité · Listes de Noël famille</title>
+<meta name="description" content="Règles de confidentialité de Listes de Noël famille : données collectées, accès Gmail facultatif, durée de conservation et droits.">
 <style>
-  body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:0 auto;padding:24px 18px 48px;line-height:1.6;color:#1d2a24;background:#fbf8f3}
-  h1{font-size:1.6rem;margin:.2em 0 .1em} h2{font-size:1.15rem;margin-top:1.8em}
-  p.date{color:#5b6b63;margin-top:0} a{color:#1f6b45}
-  @media (prefers-color-scheme:dark){body{background:#102019;color:#e8efe9}p.date{color:#a9b8af}a{color:#8fd3ab}}
+  /* Mêmes polices et couleurs que le site (site/fonts, clair ou sombre selon l'appareil) */
+  @font-face{font-family:"Figtree"; font-style:normal; font-weight:400 800; font-display:swap; src:url(fonts/figtree-latin.woff2) format("woff2")}
+  @font-face{font-family:"Fraunces"; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/fraunces-latin.woff2) format("woff2")}
+  :root{--bg:#f8f4ec; --surface:#fff; --ink:#15231b; --muted:#56645b; --line:#e7ddcb; --main:#1d6b45; --main-ink:#fff; --soft:#e6f0e7; --gold:#8a5d00; color-scheme:light dark}
+  @media (prefers-color-scheme:dark){:root{--bg:#102019; --surface:#182d24; --ink:#f6f3ea; --muted:#a9bcb0; --line:#2b4a3c; --main:#74d6a0; --main-ink:#06210f; --soft:#1f3d30; --gold:#f2c765}}
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0; background:var(--bg); color:var(--ink); font:400 1.0625rem/1.65 "Figtree","Avenir Next","Segoe UI",system-ui,sans-serif; -webkit-font-smoothing:antialiased}
+  .top{border-top:6px solid transparent; border-image:repeating-linear-gradient(-45deg,#c93443 0 10px,#f6f3ea 10px 20px) 6}
+  .bar{max-width:720px; margin:0 auto; padding:18px 20px 0}
+  .brand{display:inline-flex; align-items:center; gap:8px; color:var(--ink); text-decoration:none; font:600 1.15rem/1.2 "Fraunces",Georgia,serif}
+  main{max-width:720px; margin:0 auto; padding:20px 20px 56px}
+  h1{font:600 clamp(1.9rem,6vw,2.5rem)/1.12 "Fraunces",Georgia,serif; letter-spacing:-.01em; margin:.3em 0 .35em; text-wrap:balance}
+  h2{font:600 1.3rem/1.25 "Fraunces",Georgia,serif; margin:2em 0 .5em; text-wrap:balance}
+  p,ul{margin:0 0 1em} ul{padding-left:1.3em} li{margin:.35em 0} li::marker{color:var(--main)}
+  strong{font-weight:700}
+  a{color:var(--main); text-decoration-thickness:1px; text-underline-offset:3px}
+  .date{color:var(--muted); font-size:.95rem}
+  .btn{display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:12px 22px; border-radius:16px; background:var(--main); color:var(--main-ink);
+    font-weight:700; text-decoration:none}
+  footer{max-width:720px; margin:0 auto; padding:20px 20px 40px; border-top:1px solid var(--line); color:var(--muted); font-size:.95rem}
+  footer a{color:var(--muted)}
 </style>
 </head>
 <body>
+<div class="top"></div>
+<header class="bar"><a class="brand" href="/"><span aria-hidden="true">🎁</span>Listes de Noël famille</a></header>
+<main>
 <h1>Règles de confidentialité de Listes de Noël famille</h1>
 <p class="date">Application : Listes de Noël famille (https://noel.dorianlab.fr) · dernière mise à jour : 10 décembre 2026</p>
 
@@ -58,6 +83,9 @@
 <h2>8. Changements</h2>
 <p>Si ces règles changent, la date en haut de la page est mise à jour.</p>
 
-<p><a href="/a-propos.html">À propos du site</a> · <a href="/">Ouvrir le site</a></p>
+</main>
+<footer>
+  <a href="/a-propos.html">À propos du site</a> · <a href="/">Ouvrir le site</a>
+</footer>
 </body>
 </html>

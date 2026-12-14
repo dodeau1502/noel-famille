@@ -13,6 +13,19 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Listes de Noël</title>
+<!-- Aperçu quand le lien est partagé (WhatsApp, SMS, Messenger) : site/og.png, 1200 × 630 -->
+<meta name="description" content="Les idées de cadeaux de toute la famille, au même endroit. Chacun fait sa liste, choisit en secret ce qu'il offre, et la surprise est gardée.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Listes de Noël">
+<meta property="og:title" content="Listes de Noël">
+<meta property="og:description" content="Chacun fait sa liste, choisit en secret ce qu'il offre, et la surprise est gardée.">
+<meta property="og:url" content="https://noel.dorianlab.fr/">
+<meta property="og:image" content="https://noel.dorianlab.fr/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un sapin et des cadeaux, avec le titre « Listes de Noël »">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <!-- Polices du site servies par notre serveur (site/fonts, licence OFL) : rien ne part chez Google. Les polices décoratives des listes
      restent chargées à la demande (loadFont), seulement si une liste vue s'en sert. -->
@@ -1939,6 +1952,199 @@
   .ostat[aria-pressed="true"] span{color:var(--ink)}
   .ostat:disabled{opacity:.45; cursor:default}
   @media (hover:hover){ .ostat:not(:disabled):hover{border-color:var(--sc)} }
+
+  /* ===== Finitions pro (14 décembre 2026) : thèmes et fenêtres ===== */
+  /* Contrastes des listes décorées (mesurés sur chaque thème et chaque couleur, clair et sombre : 4,5:1 texte, 3:1 titres et prix).
+     Couleurs seulement : aucune taille, marge, bordure ni police ne change (les stickers dépendent de la géométrie). */
+  /* Orange en clair : « ✓ C'est toi qui l'offres » (gras, petit) sur sa pastille restait à 4,2:1 */
+  :root[data-theme="light"] [data-pal="orange"]{--main:#a64f08}
+  /* Couleur de la liste pour un fond CLAIR, quel que soit le thème de la page (cartes Polaroïd toujours blanches) */
+  .pal{--main-l:#1d6b45}
+  [data-pal="rouge"]{--main-l:#b4232f} [data-pal="or"]{--main-l:#8a5d00} [data-pal="bleu"]{--main-l:#1f5fa8} [data-pal="violet"]{--main-l:#6b3fb0}
+  [data-pal="rose"]{--main-l:#b02f6b} [data-pal="orange"]{--main-l:#a64f08} [data-pal="ardoise"]{--main-l:#3d5566}
+  .pal.styled[data-dvfond="aube"]:not([data-pal]){--main-l:#a8650a}
+  /* Polaroïd en sombre : la carte reste blanche, le rose clair du thème sombre y devenait illisible (1,7:1) */
+  .pal[data-card="polaroid"] .gift:not(.mini){--main:var(--main-l); --main-ink:#fff}
+  /* … et les lignes compactes (« Déjà pris », « Tu offres ») n'ont pas de carte blanche : elles reprennent les couleurs de la page */
+  .pal[data-card="polaroid"] .gift.mini{--ink:inherit; --muted:inherit; --surface:inherit; --soft:inherit; --line:inherit; --gold:inherit; color:var(--ink)}
+  /* Fonds chargés en clair (bande dessinée, fête) : le gris du texte secondaire descendait sous 4,5:1 */
+  :root[data-theme="light"] .pal.styled:is([data-fond="bd"],[data-fond="fete"]):not([data-night]){--muted:#46534b}
+  /* Aube dorée (fond clair du créateur) quand la page est en sombre : couleurs du thème clair (le titre, les prix et les pastilles disparaissaient) */
+  :root:not([data-theme="light"]) .pal.styled[data-dvfond="aube"]{--gold:#8a5d00; --red:#b4232f; --err:#a31d2f; --snow:#1d6b4517}
+  :root:not([data-theme="light"]) .pal.styled[data-dvfond="aube"][data-pal]{--main:var(--main-l); --main-ink:#fff}
+  :root:not([data-theme="light"]) .pal.styled[data-dvfond="aube"][data-pal="rouge"]{--soft:#fbe4e6}
+  :root:not([data-theme="light"]) .pal.styled[data-dvfond="aube"][data-pal="or"]{--soft:#f8ecc8}
+  :root:not([data-theme="light"]) .pal.styled[data-dvfond="aube"][data-pal="bleu"]{--soft:#e1edf9}
+  :root:not([data-theme="light"]) .pal.styled[data-dvfond="aube"][data-pal="violet"]{--soft:#ece4f8}
+  :root:not([data-theme="light"]) .pal.styled[data-dvfond="aube"][data-pal="rose"]{--soft:#fae3ee}
+  :root:not([data-theme="light"]) .pal.styled[data-dvfond="aube"][data-pal="orange"]{--soft:#fbe9d8}
+  :root:not([data-theme="light"]) .pal.styled[data-dvfond="aube"][data-pal="ardoise"]{--soft:#e4eaef}
+  :root:not([data-theme="light"]) .pal.styled[data-dvfond="aube"][data-pal="sapin"]{--soft:#e6f0e7}
+  /* Titre du créateur (dégradé) : en clair, l'or et le givre restaient sous 3:1 sur un fond rose ou crème */
+  :root[data-theme="light"] [data-aura="or"]{--t1:#8a5d00; --t2:#a86b00}
+  :root[data-theme="light"] [data-aura="givre"]{--t1:#1f6fa8; --t2:#2a7fba}
+  /* … sur un fond de nuit (Espace, Néon, Constellation, Atelier), toujours les couleurs claires du thème sombre */
+  :root .pal[data-night] [data-aura="or"]{--t1:#ffe08a; --t2:#f2b632}
+  :root .pal[data-night] [data-aura="aurore"]{--t1:#5ff5c0; --t2:#a58bff}
+  :root .pal[data-night] [data-aura="cosmos"]{--t1:#ff9be3; --t2:#b18cff}
+  :root .pal[data-night] [data-aura="braise"]{--t1:#ffb347; --t2:#ff6a3d}
+  :root .pal[data-night] [data-aura="givre"]{--t1:#d8f5ff; --t2:#7fd0ff}
+  :root .pal[data-night] [data-aura="prisme"]{--t1:#ff7aa2; --t2:#7a8cff}
+  :root .pal[data-night] [data-aura="eclipse"]{--t1:#e9e6ff; --t2:#a99cf0}
+  /* … et sur l'Aube dorée, toujours les couleurs foncées du thème clair */
+  :root .pal[data-dvfond="aube"] [data-aura="or"]{--t1:#8a5d00; --t2:#a86b00}
+  :root .pal[data-dvfond="aube"] [data-aura="aurore"]{--t1:#0d8a63; --t2:#5a3fd6}
+  :root .pal[data-dvfond="aube"] [data-aura="cosmos"]{--t1:#b0308a; --t2:#5b34b0}
+  :root .pal[data-dvfond="aube"] [data-aura="braise"]{--t1:#c2410c; --t2:#b91c1c}
+  :root .pal[data-dvfond="aube"] [data-aura="givre"]{--t1:#1f6fa8; --t2:#2a7fba}
+  :root .pal[data-dvfond="aube"] [data-aura="prisme"]{--t1:#c2185b; --t2:#3949ab}
+  :root .pal[data-dvfond="aube"] [data-aura="eclipse"]{--t1:#2b1f57; --t2:#5b3fa8}
+
+  /* « Pour toi » : une phrase courte et complète (2 lignes au plus), puis le détail (2 lignes au plus) ; jamais coupée au milieu à 390 px */
+  .pt .ptrow b{-webkit-line-clamp:2; line-height:1.25}
+  .pt .ptrow small{-webkit-line-clamp:2}
+  .pt .ptrow .pti{align-self:center}
+
+  /* Fenêtres (.wn : arrivée, feuilles, merci) : mêmes marges du titre au bouton, titre aligné sur le contenu, voile un peu plus doux,
+     bord net en sombre (la boîte avait la couleur exacte de la page derrière le voile) */
+  .wn{background:#0b140f99; -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px)}
+  .wn-head{padding:20px 64px 12px 20px}
+  .wn-head p{line-height:1.4}
+  .wn-body{padding:8px 20px 16px}
+  .wn-foot{padding:12px 20px max(16px, env(safe-area-inset-bottom,0px))}
+  .wn-slide{padding:4px 20px 8px}
+  .wn-x{top:14px; right:14px; border:1px solid var(--line)}
+  .wn-date{margin:14px 2px 2px} .wn-body > .wn-date:first-child{margin-top:2px}
+  .wn-item{border-radius:var(--r-m, 16px)}
+  .wn-row{min-height:64px; padding:10px 14px; gap:14px; border-radius:var(--r-m, 16px)}
+  .wn-row b{font-weight:700}
+  .wn-row .chev{margin-left:auto}
+  :root:not([data-theme="light"]) .wn-box{border:1px solid var(--line); border-bottom:0; box-shadow:0 -14px 44px #000b}
+  @media (min-width:760px){
+    .wn-head{padding:24px 68px 12px 24px}
+    .wn-body{padding:8px 24px 18px}
+    .wn-foot{padding:14px 24px 20px}
+    .wn-slide{padding:4px 24px 8px}
+    :root:not([data-theme="light"]) .wn-box{border-bottom:1px solid var(--line); box-shadow:0 24px 60px #000c}
+  }
+  /* ===== Finitions pro (14 décembre 2026) : entrée et textes ===== */
+  .entry{gap:22px; padding-bottom:28px}
+  .entry-hero{gap:12px}
+  .entry-hero h1{letter-spacing:-.01em; line-height:1.05; text-wrap:balance}
+  .entry .welcome{font-size:var(--t-m); line-height:1.45; text-wrap:balance; max-width:30ch}
+  .entry > .card{padding:22px 20px 18px}
+  .entry .card .btn{width:100%}
+  /* Trois points : à quoi sert le site */
+  .entry-how{list-style:none; margin:4px 0 0; padding:0 6px; display:flex; flex-direction:column; gap:14px}
+  .entry-how li{display:flex; align-items:flex-start; gap:14px; line-height:1.4; color:var(--muted); font-size:var(--t-s)}
+  .entry-how b{display:block; color:var(--ink); font-size:var(--t-m); font-weight:700; margin-bottom:1px}
+  .entry-how .eh-ico{flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:14px; background:var(--soft); font-size:1.35rem; line-height:1}
+  .entry-priv{margin:0; padding-top:16px; border-top:1px solid var(--line); text-align:center; color:var(--muted); font-size:var(--t-s); line-height:1.45; text-wrap:balance}
+  .entry-legal{display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; font-size:var(--t-s); color:var(--muted)}
+  .entry-legal a{color:var(--muted); text-decoration:underline; text-decoration-color:color-mix(in srgb,currentColor 40%,transparent); text-underline-offset:3px;
+    padding:10px 4px; min-height:44px; display:inline-flex; align-items:center}
+  .entry-legal a:hover{color:var(--ink)}
+  .entry-priv + .entry-legal{margin-top:-14px}
+  :root[data-simple] .entry-how li{font-size:var(--t-m)}
+  :root[data-simple] .entry-how .eh-ico{border:2px solid var(--line)}
+  @media (min-width:900px){
+    .entry{max-width:460px; margin-top:min(7vh,64px)}
+  }
+  /* Feuille « Copier ce texte » (à la place des prompt() de secours) */
+  .copyta{width:100%; min-height:7.5em; resize:vertical; font:inherit; font-size:var(--t-s); line-height:1.4; padding:12px; border-radius:var(--r-m);
+    border:1px solid var(--line); background:var(--bg); color:var(--ink); word-break:break-all}
+  .copyta.wrap{word-break:normal; overflow-wrap:anywhere}
+  .copyok{margin:0; text-align:center; color:var(--main); font-weight:700}
+  /* ===== Finitions pro (14 décembre 2026) : listes =====
+     Hors des listes décorées : rien ici ne touche la géométrie de .pal.styled / .gift (stickers). Seules exceptions voulues : la colonne
+     des listes courtes sur ordinateur (.pal.few, jamais .pal.fixe) et les espacements des listes SANS décor (.pal:not(.styled)). */
+  /* En-tête de « Ma liste » : « Moi / Jules » et les onglets de listes sur une seule rangée (lselHtml), resserrée sous l'en-tête */
+  .lsel{display:flex; align-items:center; gap:8px; min-width:0}
+  .lsel > .who{flex:none; min-width:0; max-width:62%}
+  .lsel > .who > .muted{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  .lsel > .who > .seg{display:flex; gap:2px; padding:3px; border-radius:999px}
+  .lsel .wseg button{flex:0 1 auto; min-width:0; min-height:44px; padding:0 12px 0 5px; border-radius:999px}
+  .lsel .wseg button[aria-pressed="true"]::before{content:none}
+  .lsel .wseg button:not([aria-pressed="true"]){color:var(--ink)}
+  .lsel > .lsep{flex:none; width:1.5px; height:28px; border-radius:2px; background:var(--line)}
+  .lsel > .ltabs{flex:1 1 auto; min-width:0; padding:3px 26px 3px 2px; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
+  /* Deux choix sur une rangée : la personne en vert plein, la liste en teinte douce (on voit tout de suite lequel est lequel) */
+  .lsel > .ltabs button[aria-pressed="true"]{background:var(--soft); border-color:var(--main); color:var(--ink)}
+  main:is([data-r="liste"],[data-r="privee"]) > :is(.lsel + .listbar,.lsel + h1,.listbar + .mline){margin-top:-6px}
+  main:is([data-r="liste"],[data-r="privee"]) > .mline{font-size:var(--t-s); color:var(--muted)}
+  /* Ligne « 1 commentaire attend ta réponse », « Le grand tri »… : une seule ligne quand ça tient */
+  main:is([data-r="liste"],[data-r="privee"]) > :is(.tribar,.askbar) .occline{min-height:48px; padding:6px 14px; border-radius:var(--r-m)}
+  main:is([data-r="liste"],[data-r="privee"]) > :is(.tribar,.askbar) .occline > .grow{display:flex; flex-direction:row; flex-wrap:wrap; align-items:baseline; column-gap:.35em; row-gap:0}
+  main:is([data-r="liste"],[data-r="privee"]) > :is(.tribar,.askbar) .occline small{display:inline; font-size:var(--t-s)}
+  /* Sous la liste : total, rappel de la surprise, « Pour X », déjà reçus — un rythme régulier */
+  main[data-r="liste"] > .listsum{margin:4px 0 0; padding-top:14px; font-size:var(--t-s); color:var(--muted)}
+  main[data-r="liste"] > .listsum small{font-size:var(--t-xs)}
+  main[data-r="liste"] > .hint{margin:-4px 0 0; font-size:var(--t-s)}
+  main[data-r="liste"] > .forbox{margin-top:8px; padding:4px 18px 8px; border-radius:var(--r-l)}
+  main[data-r="liste"] > .forbox > h2.sec{margin:14px 0 2px}
+  main[data-r="liste"] > .forbox .forpart{padding:14px 0}
+  /* Liste sans décor : des intertitres au même rythme (« Tu offres », « Déjà pris ») */
+  .pal:not(.styled) > .offerblock{margin-top:12px}
+  .pal:not(.styled) > .offerblock > h2.ofh{margin-bottom:12px}
+  .pal:not(.styled) > .donefold{margin-top:4px}
+  .pal:not(.styled) > .donefold > summary{border-radius:var(--r-m)}
+  .pal:not(.styled) > .emptyl{margin:0; border-radius:var(--r-l)}
+  @media (min-width:900px){
+    /* En-tête de « Ma liste » sur une ligne : qui et quelle liste à gauche, les actions à droite */
+    main:is([data-r="liste"],[data-r="privee"]) > :is(.lsel,.ltabs){flex:1 1 0; min-width:0}
+    main:is([data-r="liste"],[data-r="privee"]) > .lsel > .who{max-width:none}
+    main:is([data-r="liste"],[data-r="privee"]) > :is(.lsel + .listbar,.ltabs + .listbar){margin-top:0}
+    main:is([data-r="liste"],[data-r="privee"]) > .tribar{flex:1 1 100%; max-width:none}
+    /* Tout ce qui suit la liste a les mêmes bords que la liste */
+    main[data-r="liste"] > :is(.forbox,.listsum,.hint,details.card){max-width:none; margin-left:0; margin-right:0}
+    main[data-r="liste"] > .forbox{padding:6px 24px 10px}
+    /* « Pour X » large : les petites choses à gauche, les commentaires à droite */
+    main[data-r="liste"]:not(:has(.pal.few)) > .forbox.two{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.7fr); column-gap:36px; align-items:start}
+    main[data-r="liste"]:not(:has(.pal.few)) > .forbox.two > h2.sec{grid-column:1 / -1}
+    main[data-r="liste"]:not(:has(.pal.few)) > .forbox.two > .forpart{grid-column:1}
+    main[data-r="liste"]:not(:has(.pal.few)) > .forbox.two > .forpart.fpc{grid-column:2; grid-row:2 / span 6; border-top:0}
+    main[data-r="liste"]:not(:has(.pal.few)) > .forbox.two > .forpart:not(.fpc) ~ .forpart:not(.fpc){border-top:1px solid var(--line)}
+    /* Liste courte (1 à 3 cartes) : une colonne centrée, en-tête et « Pour X » compris */
+    main[data-r="liste"]:has(.pal.few){max-width:720px}
+    .pal.few .gifts{grid-template-columns:minmax(0,1fr)}
+  }
+  /* ===== Finitions pro (14 décembre 2026) : couleurs, accueil, profil ===== */
+  /* Couleurs : le rouge (--err) reste aux erreurs et suppressions. « À commander », « modifié : à vérifier », « à relancer » = ambre (--warn pour
+     le texte, --amber pour les pastilles et barres) ; fêtes et anniversaires = or (--gold). Le rouge de décor de Noël (--red) reste au décor. */
+  :root{--warn:#f5b467; --amber:#f0a040}
+  :root[data-theme="light"]{--warn:#9a4d00; --amber:#e58a12}
+  .warn{color:var(--warn); font-weight:600}
+  .grow small.warn{display:block; color:var(--warn); font-weight:600}
+  .oflag.warn{color:var(--warn)}
+  .was:has(> p.warn) .waslist{background:color-mix(in srgb,var(--amber) 11%,transparent)}
+  .s0{--sc:var(--amber)}
+  .opill.s0,.stpill.s-todo{background:color-mix(in srgb,var(--amber) 16%,var(--surface)); color:var(--warn)}
+  /* Tuile colorée (« Ma tuile ») : la couleur choisie reste, en liseré plus doux (une tuile rouge vif se lisait comme une alerte) */
+  .person[data-pal]{border-color:color-mix(in srgb,var(--main) 50%,var(--line)); background:linear-gradient(color-mix(in srgb,var(--soft) 70%,var(--surface)),var(--surface) 70%)}
+  /* Tuiles : même hauteur dans une rangée (la grille étire), contenu en haut, indication posée en bas : elles s'alignent d'une tuile à l'autre */
+  .people > li{display:flex}
+  .person{justify-content:flex-start}
+  .person > .cap{margin-top:auto; padding-top:2px}
+  /* Accueil : pastilles sous « Bonjour » sur UNE ligne qui défile (comme les filtres), même forme pour toutes, chacune sa teinte discrète */
+  .hrow{flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -16px; padding:2px 16px 6px; scroll-padding:16px; gap:8px}
+  .hrow::-webkit-scrollbar{display:none}
+  .hrow:has(> .betapill),.hrow:has(> .bdnext > :nth-child(2)){-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .hrow > .bdnext{display:contents}
+  .hrow :is(.days,.here,.betapill){flex:none; display:inline-flex; align-items:center; gap:8px; height:40px; min-height:40px; max-width:none; margin:0; padding:0 14px;
+    border-radius:999px; border:1px solid var(--chipb); background:var(--chipbg); color:var(--ink); font:700 var(--t-s)/1.2 var(--f-body); white-space:nowrap; box-shadow:var(--shadow); text-align:left}
+  .hrow .days{--chipbg:color-mix(in srgb,var(--red) 8%,var(--surface)); --chipb:color-mix(in srgb,var(--red) 22%,var(--line))}
+  .hrow .days.bd{--chipbg:color-mix(in srgb,var(--gold) 12%,var(--surface)); --chipb:color-mix(in srgb,var(--gold) 40%,var(--line))}
+  .hrow .here{--chipbg:color-mix(in srgb,#2fb36a 8%,var(--surface)); --chipb:color-mix(in srgb,#2fb36a 30%,var(--line)); padding-left:12px}
+  .hrow .betapill{--chipbg:var(--surface); --chipb:var(--line)}
+  .hrow .here .hfaces .ava{width:24px; height:24px}
+  .hrow .here.ph{visibility:hidden; animation:none}
+  .hrow .here::after{inset:-4px 0}
+  @media (hover:hover){ .hrow :is(button.days,.betapill):hover{border-color:color-mix(in srgb,var(--main) 50%,var(--line))} }
+  :root[data-simple] .hrow :is(.days,.here,.betapill){height:auto; min-height:44px; border-width:2px; box-shadow:none}
+  /* Profil : chaque ligne a la même forme (pastille, libellé, valeur, ›) ; la valeur se lit sous le libellé */
+  .vrow .grow small{order:0; color:var(--muted); font-size:var(--t-s)}
+  .vrow .grow b{font-size:inherit}
+  .vrow .grow small.none{font-style:italic}
 </style>
 </head>
 <body>
@@ -1968,6 +2174,11 @@ let wishes = null, souv = null;   // wishes : vœux d'anniversaire de la liste o
 let home = null, list = null, admin = null, trash = [], suggs = null, mySuggs = null, likes = null;   // likes : réactions à la déco de la liste ouverte   // suggs : suggestions reçues (administrateur, écran #idee)   // dernières réponses du serveur
 let faces = {}, myLogin = "";                       // photos de profil visibles, et mon identifiant
 let auras = {}, creators = {};                        // apparence du créateur (administrateur), noel_faces.auras ; prénoms des créateurs (badge ✦), noel_faces.creators
+// Prénom de l'administrateur dans les textes (« Demande à Dorian ») : lu dans noel_faces.creators, gardé sur l'appareil (store « adm ») pour
+// l'écran d'entrée ; repli neutre si inconnu. adm() : déjà échappé pour du HTML ; admT() : texte brut (toast, messages d'erreur, textContent).
+const admRaw = () => Object.values(creators || {}).find(n => n && typeof n === "string") || store.get("adm");
+const admT = (cap, none) => admRaw() || none || (cap ? "L'administrateur" : "l'administrateur");
+const adm = (cap, none) => esc(admT(cap, none));
 let styles = {}, sdraft = null, ddraft = null, copyFrom = 0;   // styles des listes visibles ; réglage en cours (écran « Personnaliser ») ; décor du cadeau en cours ; liste dont je copie l'apparence
 let pname = null;                                  // prénom en cours de saisie sur le profil
 let pedit = "";                                    // réglage du profil ouvert en modification : "name", "bd:<id>" ou rien
@@ -1987,7 +2198,7 @@ let danger = {key:"", step:0};                     // action sensible en cours d
 
 const MSG = {
   denied:"Ce n'est pas possible. La page n'était peut-être plus à jour : recharge-la et réessaie.", throttled:"Trop d'essais. Réessaie dans quelques minutes.",
-  locked:"Trop de codes faux : ce compte est bloqué un moment. Réessaie plus tard. Si c'est long, demande à Dorian de remettre ton code à zéro.",
+  get locked(){ return `Trop de codes faux : ce compte est bloqué un moment. Réessaie plus tard. Si c'est long, demande à ${admT(false, "la personne qui gère le site")} de remettre ton code à zéro.`; },
   used:"Ce lien a déjà servi. Écris ton prénom pour te connecter.",
   taken:"Quelqu'un vient de prendre ce cadeau.", exists:"Ce nom ou cet identifiant existe déjà.",
   invalid:"Vérifie les champs puis réessaie.", full:"La liste est pleine (100 cadeaux).",
@@ -2475,7 +2686,7 @@ function palOpen(st, extra = "", extraCls = ""){
     st.ds ? `data-grid="${st.ds}"` : "", st.sp ? `data-sep="${st.sp}"` : "", st.d ? "data-grad" : "", NIGHT(st.f) ? "data-night" : "", st.bg && feat("fond-photo") ? `data-bgphoto="${esc(st.bg)}"` : ""].filter(Boolean);
   const v = [];
   const tone = st.bg && feat("fond-photo") && /^[a-f0-9]{24}$/.test(st.bg) ? store.get("pht" + st.bg) : "";
-  if(st.k){ const m = tone === "light" ? readableLight(st.k) : readableMain(st.k, tone === "dark" || (!tone && NIGHT(st.f))); v.push(`--main:${m}`, `--main-ink:${lumOf(m) > .4 ? "#101010" : "#ffffff"}`, `--soft:color-mix(in srgb, ${m} 22%, var(--surface))`); }
+  if(st.k){ const m = tone === "light" ? readableLight(st.k) : readableMain(st.k, tone === "dark" || (!tone && NIGHT(st.f))); v.push(`--main:${m}`, `--main-ink:${lumOf(m) > .4 ? "#101010" : "#ffffff"}`, `--soft:color-mix(in srgb, ${m} 22%, var(--surface))`, `--main-l:${readableLight(st.k)}`); }
   if(st.d) v.push(`--d:${st.d}`);
   return `<div class="pal${cls ? " " + cls : ""}"${at.length ? " " + at.join(" ") : ""}${v.length ? ` style="${v.join(";")}"` : ""}${extra ? " " + extra : ""}>`;
 }
@@ -2570,6 +2781,9 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
+  {n:37, date:"Décembre 2026", items:[
+    {e:"✨", t:"Un site plus soigné", d:"Des couleurs plus claires (le rouge ne sert plus qu'aux erreurs), un profil plus net, des listes plus lisibles et une page d'entrée plus accueillante. Rien ne change dans ce que tu fais.", o:["🎨", "✨", "🎁"]},
+  ]},
   {n:36, date:"Décembre 2026", items:[
     {f:"ordre", e:"↕️", t:"Range ta liste comme tu veux", d:"Quand ta liste a au moins 10 idées, le menu ⋯ propose « Ranger ma liste » : monte ou descends tes idées et tes sections avec les flèches. Ta famille voit ton ordre.", go:"liste", who:"list", o:["⬆️", "⬇️", "🎁"]},
   ]},
@@ -2725,7 +2939,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 36;
+const NEWS_QUIET = 37;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -2749,7 +2963,8 @@ function newsOpen(all){
   const card = it => `<div class="wn-item" style="--i:${i}; --tint:${WN_TINTS[i++ % WN_TINTS.length]}"><span class="wn-ico" aria-hidden="true">${esc(it.e)}</span>
     <div><b>${esc(it.t)}</b><p>${esc(it.d)}</p>${wnTry(it)}</div></div>`;
   if(all){
-    body = `<div class="wn-body">${ups.map(u => `<p class="wn-date">${esc(u.date)}</p>${u.items.map(card).join("")}`).join("")}</div>`;
+    // Deux mises à jour du même mois : un seul intertitre (« Décembre 2026 » répété se lisait comme une erreur)
+    body = `<div class="wn-body">${ups.map((u, k) => `${k && ups[k - 1].date === u.date ? "" : `<p class="wn-date">${esc(u.date)}</p>`}${u.items.map(card).join("")}`).join("")}</div>`;
     foot = `<button type="button" class="btn" data-wn-close>Fermer</button>`;
   }else{
     // Plusieurs mises à jour : les « big » d'abord (de la plus récente à la plus ancienne), 5 diapos au plus, le reste sur une dernière diapo
@@ -2913,7 +3128,7 @@ function sinceItems(d){
   }
   if(feat("bravo")) for(const l of d.likes || []) it.push({e:"💚", t:l.mine ? "Bravo pour ta déco !" : `Bravo pour la déco de ${esc(l.name)}`,
     d:`${andNames(l.names)} ${l.names.length > 1 ? "ont" : "a"} aimé ${l.mine ? "ta liste" : "sa liste"}.`, go:"liste/" + l.id, b:"Voir la liste →"});
-  if(d.replies && feat("reponses")) it.push({e:"💬", t:"Dorian t'a répondu", d:d.replies > 1 ? `${d.replies} réponses à tes suggestions.` : "Une réponse à ta suggestion.", go:"idee", b:"Lire →"});
+  if(d.replies && feat("reponses")) it.push({e:"💬", t:`${adm(true)} t'a répondu`, d:d.replies > 1 ? `${d.replies} réponses à tes suggestions.` : "Une réponse à ta suggestion.", go:"idee", b:"Lire →"});
   return it;
 }
 function sinceWhen(iso){
@@ -2970,7 +3185,9 @@ function hereSoon(){ clearTimeout(hereT); hereT = setTimeout(() => herePing(), 3
 const hereList = p => p.hasList !== false && !!home && (home.me.admin || managed().some(m => m.id === p.id) || (home.groups || []).some(g => g.members.some(m => m.id === p.id)));
 const hereNames = ps => ps.length === 1 ? esc(ps[0].name) : ps.length === 2 ? `${esc(ps[0].name)} et ${esc(ps[1].name)}` : `${esc(ps[0].name)}, ${esc(ps[1].name)} et ${ps.length - 2} autre${ps.length > 3 ? "s" : ""}`;
 function hereHtml(){
-  if(!feat("enligne") || !here) return `<span data-here hidden></span>`;
+  if(!feat("enligne")) return `<span data-here hidden></span>`;
+  // Avant la première réponse : la place est gardée (pastille invisible de même taille), rien ne saute à l'arrivée
+  if(!here) return `<span class="here ph" data-here aria-hidden="true"><span class="hdot"></span>${simpleMode ? "" : `<span class="hfaces"><i class="ava xs"></i><i class="ava xs"></i></span>`}<span class="hn">${simpleMode ? "2 personnes en ligne" : "2 en ligne"}</span></span>`;
   if(!here.length) return `<button type="button" class="here" data-here aria-haspopup="dialog" aria-label="Tu es seul sur le site en ce moment. Voir."><span class="hdot" aria-hidden="true"></span><span class="hn" aria-hidden="true">${simpleMode ? "Tu es seul en ligne" : "Seulement toi"}</span></button>`;
   const n = here.length, faces3 = here.slice(0, 3).map(p => avatar(p.id, p.name, "xs")).join("");
   const label = simpleMode ? `${n} ${n > 1 ? "personnes" : "personne"} en ligne` : `${n} en ligne`;
@@ -3105,15 +3322,23 @@ async function sinceFetch(){
   store.set("off:depuis", JSON.stringify(rec));
   return rec;
 }
+/* Finitions du 14 décembre : AU PLUS une fenêtre d'arrivée par jour et par appareil (store « wnday » = date du jour de l'appareil).
+   Ce qui n'est pas montré reste dans « Pour toi » (et le profil), comme avant. La bienvenue d'un nouveau compte n'est pas comptée
+   mais pose le repère : rien d'autre ne s'ouvre le jour de la toute première visite. */
+const dayStamp = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+const arriveSpent = () => store.get("wnday") === dayStamp();
+const arriveShow = (fn, ms) => { store.set("wnday", dayStamp()); setTimeout(fn, ms); };
 async function arriveMaybe(){
+  if(feteDue()) ptSettled = true;
   if(arrived || !token || !arriveOk() || feteDue()) return;
   arrived = true;
   const rec = await sinceFetch();
-  if(!arriveOk()) return ptRefresh();                  // l'écran a changé : tout reste dans « Pour toi »
-  if(msgPending().length) return setTimeout(() => msgOpen(msgPending()), 300);
-  if(rec && rec.items.some(it => it.k === "offer")) return setTimeout(() => sinceOpen(rec), 300);
-  if(wnAny()) return setTimeout(() => newsOpen(false), 400);
-  if(betaPending().length) return setTimeout(betaOpen, 300);
+  ptSettled = true;
+  if(!arriveOk() || arriveSpent()) return ptRefresh();  // l'écran a changé, ou déjà une fenêtre aujourd'hui : tout reste dans « Pour toi »
+  if(msgPending().length) return arriveShow(() => msgOpen(msgPending()), 300);
+  if(rec && rec.items.some(it => it.k === "offer")) return arriveShow(() => sinceOpen(rec), 300);
+  if(wnAny()) return arriveShow(() => newsOpen(false), 400);
+  if(betaPending().length) return arriveShow(betaOpen, 300);
   ptRefresh();
 }
 // Une fenêtre fermée (ou un résumé arrivé) : l'accueil remet « Pour toi » à jour, sauf pendant une saisie
@@ -3158,15 +3383,23 @@ function backFrom(to, label){
 // Écrans d'entrée (connexion, code, premier code) : centrés, une illustration, une seule chose à faire
 const entryHero = (title, sub = "") => `<div class="entry-hero">${NOEL ? SCENE : `<span class="entry-ico" aria-hidden="true">🎁</span>`}<h1>${title}</h1>${sub ? `<p class="welcome">${sub}</p>` : ""}</div>`;
 const SITE_T = NOEL ? "Listes de Noël" : SITE;
+// Bas des écrans d'entrée : à quoi sert le site (trois points), qui crée les comptes, liens « À propos » et « Confidentialité »
+const ENTRY_HOW = [["📝", "Chacun fait sa liste", "Des idées de cadeaux, avec une photo et un lien."],
+  ["🤫", "On choisit en secret", "Tu dis ce que tu offres : les autres le voient, pour ne pas offrir deux fois la même chose."],
+  ["🎁", "La surprise est gardée", "Sur ta propre liste, tu ne vois jamais ce qui est pris."]];
+const entryLegal = () => `<nav class="entry-legal" aria-label="Informations"><a href="a-propos.html">À propos</a><span aria-hidden="true">·</span><a href="confidentialite.html">Confidentialité</a></nav>`;
 function loginView(note){
-  return `<section class="entry">${entryHero(SITE_T, "Bienvenue ! Chacun fait sa liste d'idées de cadeaux, et choisit en secret ce qu'il offre aux autres.")}
+  return `<section class="entry entry-login">${entryHero(SITE_T, "Les idées de cadeaux de toute la famille, au même endroit.")}
   <form class="card" data-form="login">
     ${note ? `<p class="entry-note">${esc(note)}</p>` : ""}
     <label>Ton prénom<input type="text" name="login" autocomplete="username" autocapitalize="words" required maxlength="40" value="${esc(store.get("login"))}"></label>
     ${errHtml()}
     <button class="btn">Continuer</button>
     <p class="entry-foot">Ensuite, ton code secret à 4 chiffres.</p>
-  </form></section>`;
+  </form>
+  <ul class="entry-how">${ENTRY_HOW.map(([e, t, d]) => `<li><span class="eh-ico" aria-hidden="true">${e}</span><span><b>${t}</b>${d}</span></li>`).join("")}</ul>
+  <p class="entry-priv">Le site est privé : les comptes sont créés par ${adm(false, "la personne qui gère le site")}.</p>
+  ${entryLegal()}</section>`;
 }
 const pinView = who => `<section class="entry">${entryHero(`Bonjour ${esc(who.login)} !`)}
   <form class="card" data-form="pin">
@@ -3174,9 +3407,9 @@ const pinView = who => `<section class="entry">${entryHero(`Bonjour ${esc(who.lo
     <label>Ton code à 4 chiffres<span class="pinbox"><input class="pin" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required><span class="pincells" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></label>
     ${errHtml()}
     <button class="btn">Entrer</button>
-    <details data-k="forgot"${opened.has("forgot") ? " open" : ""}><summary>Code oublié ?</summary><p>Demande à Dorian de le réinitialiser. Ensuite, écris ton prénom ici : tu pourras choisir un nouveau code.</p></details>
+    <details data-k="forgot"${opened.has("forgot") ? " open" : ""}><summary>Code oublié ?</summary><p>Demande à ${adm(false, "la personne qui gère le site")} de le réinitialiser. Ensuite, écris ton prénom ici : tu pourras choisir un nouveau code.</p></details>
     <button type="button" class="link" data-go="">Ce n'est pas moi</button>
-  </form></section>`;
+  </form>${entryLegal()}</section>`;
 const activateView = who => `<section class="entry">${entryHero(`Bonjour ${esc(who.name)} !`)}
   <form class="card" data-form="activate">
     ${who.guest ? `<p>Voici la liste d'idées cadeaux de <b>${esc(who.owner)}</b>.</p><p>Pour revenir : écris <b>${esc(who.login)}</b>, puis ton code.</p>` : ""}
@@ -3187,7 +3420,7 @@ const activateView = who => `<section class="entry">${entryHero(`Bonjour ${esc(w
     ${errHtml()}
     <button class="btn">C'est parti</button>
     ${who.reset ? `<button type="button" class="link" data-go="">Ce n'est pas moi</button>` : ""}
-  </form></section>`;
+  </form>${entryLegal()}</section>`;
 const setupView = () => `<h1>Installation</h1>
   <form class="card" data-form="setup">
     <p>Pour la personne qui gère le site. La première fois, la liste actuelle devient la sienne. Plus tard, sert à retrouver son accès si elle a oublié son code.</p>
@@ -3274,20 +3507,23 @@ const personBtn = (m, kid, demo) => { const st = styleOf(m.id), n = birthIn(m.bi
    on peut l'écarter), au plus 3, par priorité. Une ligne écartée ne revient pas sur cet appareil (store « ptx », ou sa clé d'avant : tipPhoto,
    tipPush, tip ; les demandes d'idées gardent noel_idea_asks_seen). Règle 1 : rien sur les réservations de SA liste. On n'y trouve que ce que
    j'offre, les messages et nouveautés, les demandes d'idées (un nombre, sans qui), l'occasion, les fêtes et les conseils. */
-let ptAll = false;
+let ptAll = false, ptSettled = false;   // ptSettled : le résumé « Depuis ta dernière visite » est arrivé (avant, le nombre serait faux)
 function ptLines(people){
   const me = home.me, L = [], off = (home.offering || []).filter(o => !o.removed && !o.received), gone = jsonSet("ptx");
   const chg = off.filter(o => o.changed);
-  if(chg.length) L.push({k:"chg:" + chg.map(o => o.id).join("."), e:"⚠️", go:"offre", d:"Regarde ce qui a changé avant d'acheter.",
-    t:chg.length > 1 ? `${chg.length} cadeaux que tu offres ont changé` : `${vb(chg[0].ownerName)} a changé « ${esc(chg[0].title)} »`});
+  // Phrase courte et complète d'abord (b, 2 lignes au plus), le nom du cadeau ensuite (small) : rien d'important n'est coupé à 390 px
+  if(chg.length) L.push({k:"chg:" + chg.map(o => o.id).join("."), e:"⚠️", go:"offre",
+    t:chg.length > 1 ? `${chg.length} cadeaux que tu offres ont changé` : `${vb(chg[0].ownerName)} a changé un cadeau que tu offres`,
+    d:chg.length > 1 ? "Regarde ce qui a changé avant d'acheter" : `« ${esc(chg[0].title)} »`});
   const late = off.filter(o => lateOf(o));
-  if(late.length) L.push({k:"late:" + late.map(o => o.id).join("."), e:"⏰", go:"offre", d:"La livraison peut prendre du temps.",
-    t:late.length > 1 ? `${late.length} cadeaux à commander bientôt` : `« ${esc(late[0].title)} » : à commander bientôt`});
+  if(late.length) L.push({k:"late:" + late.map(o => o.id).join("."), e:"⏰", go:"offre",
+    t:late.length > 1 ? `${late.length} cadeaux à commander bientôt` : "Un cadeau à commander bientôt",
+    d:late.length > 1 ? "La livraison peut prendre du temps" : `« ${esc(late[0].title)} » pour ${vb(late[0].ownerName)}`});
   for(const q of me.admin && greqs || []) if(q.state === "asked") L.push({e:"💌", go:"invites", t:`${esc(q.by)} veut inviter ${esc(q.name)}`, d:"Accepte ou refuse"});
   const m = msgPending();
   if(m.length) L.push({e:"💌", act:"msg", t:m.length > 1 ? `${m.length} messages de ${esc(m[0].by)}` : `Un message de ${esc(m[0].by)}`, d:"Pour les bêta-testeurs"});
   const s = feat("depuis") && sinceLast();
-  if(s && s.fresh) L.push({k:"since:" + s.since, e:"👋", act:"since", t:"Depuis ta dernière visite", d:s.items.length > 1 ? `${s.items.length} nouvelles` : "1 nouvelle"});
+  if(s && s.fresh) L.push({k:"since:" + s.since, e:"👋", act:"since", t:s.items.length > 1 ? `${s.items.length} nouvelles depuis ta visite` : "Du nouveau depuis ta visite", d:"Touche pour voir"});
   if(wnAny()) L.push({e:"✨", act:"news", t:"Quoi de neuf ?", d:"Des nouveautés sur le site"});
   const b = betaPending();
   if(b.length) L.push({e:"🧪", act:"beta", t:b.length > 1 ? `${b.length} nouveautés à tester` : "Une nouveauté à tester", d:esc(b[0].t)});
@@ -3306,7 +3542,9 @@ function ptLines(people){
   if(me.hasList !== false && !me.count) L.push({e:"🎁", go:"ajouter", t:"Ta liste est vide", d:"Ajoute une première idée de cadeau."});
   if(!faces[me.id] && !store.get("tipPhoto")) L.push({e:"📷", go:"profil", x:'data-tip="tipPhoto"', t:"Ajoute ta photo", d:"Pour que la famille te reconnaisse."});
   const n = store.get("nudgeOk") && nudgeWhat();
-  if(n) L.push({e:n.e, act:n.act, x:`data-tip="${n.k}"`, t:esc(n.t), d:esc(n.d)});
+  // Versions courtes des propositions (la phrase longue restait coupée sur une ligne)
+  const NS = {tipPush:["Être prévenu des nouvelles idées ?", "Une notification sur ce téléphone"], tip:["Mettre le site sur ton écran d'accueil ?", "Une icône à côté de tes applis"]};
+  if(n) L.push({e:n.e, act:n.act, x:`data-tip="${n.k}"`, t:esc(NS[n.k] ? NS[n.k][0] : n.t), d:esc(NS[n.k] ? NS[n.k][1] : n.d)});
   return L.filter(l => !l.k || !gone.has(l.k));
 }
 function ptHtml(people){
@@ -3315,7 +3553,7 @@ function ptHtml(people){
   const row = l => `<div class="ptrow"><button type="button" class="prow" ${l.go != null ? `data-go="${esc(l.go)}"` : `data-pt="${l.act}"`}><span class="pti" aria-hidden="true">${l.e}</span>
     <span class="grow"><b>${l.t}</b>${l.d ? `<small>${l.d}</small>` : ""}</span>${CHEV}</button>${l.k ? `<button type="button" class="ptx" data-ptx="${esc(l.k)}" aria-label="Masquer">✕</button>` : l.x ? `<button type="button" class="ptx" ${l.x} aria-label="Masquer">✕</button>` : ""}</div>`;
   return `<section class="pt" aria-labelledby="pt-t"><h2 id="pt-t">Pour toi</h2><div class="card group">${shown.map(row).join("")}</div>
-    ${L.length > shown.length ? `<button type="button" class="link ptmore" data-ptall>Voir ${L.length - shown.length > 1 ? "les " + (L.length - shown.length) + " autres" : "l'autre"}</button>` : ""}</section>`;
+    ${L.length > shown.length ? `<button type="button" class="link ptmore" data-ptall>${!ptSettled ? "Voir tout" : L.length - shown.length > 1 ? "Voir les " + (L.length - shown.length) + " autres" : "Voir l'autre"}</button>` : ""}</section>`;
 }
 /* Proposer les notifications, puis l'icône sur l'écran d'accueil, au bon moment : après une première action réussie (ouvrir la liste de
    quelqu'un, ou revenir sur sa liste après avoir ajouté une idée). Depuis la refonte v4, c'est une ligne de « Pour toi » (plus de fenêtre) :
@@ -3666,7 +3904,7 @@ function offerView(){
   };
   const card = o => `<div class="offer${o.bought ? " done" : ""}">
       <div class="oinfo">${o.multi ? `<p class="muted">${feat("plusieurs-fois") ? "🔁 Peut être offert plusieurs fois : d'autres en offrent peut-être un aussi" : "👥 Idée pour plusieurs : d'autres peuvent l'offrir aussi"}</p>` : ""}${o.price > 0 || portOf(o.id) != null ? `<p>${o.price > 0 ? "environ " + eur(o.price) + " " : ""}${portOf(o.id) != null ? portText(portOf(o.id)) : ""}</p>` : ""}${o.details ? `<p class="muted">${esc(o.details)}</p>` : ""}</div>
-      ${o.removed ? `<p class="gone">Ce cadeau a été retiré de la liste de ${vb(o.ownerName)}.</p>` : o.received ? `<p class="gone">🎁 ${vb(o.ownerName)} a indiqué l'avoir déjà reçu.</p>` : o.changed ? `<div class="was"><p class="err">Ce cadeau a été modifié : vérifie avant d'acheter.</p>${feat("modifie") ? wasHtml(o) : ""}</div>` : ""}
+      ${o.removed ? `<p class="gone">Ce cadeau a été retiré de la liste de ${vb(o.ownerName)}.</p>` : o.received ? `<p class="gone">🎁 ${vb(o.ownerName)} a indiqué l'avoir déjà reçu.</p>` : o.changed ? `<div class="was"><p class="warn">Ce cadeau a été modifié : vérifie avant d'acheter.</p>${feat("modifie") ? wasHtml(o) : ""}</div>` : ""}
       ${lateOf(o) ? `<p class="late">⏰ Attention : le site annonce ${shipText(o.ship)} de livraison${lateOf(o)[0] != null ? ` (${esc(lateOf(o)[1])} ${lateOf(o)[0] === 0 ? "aujourd'hui" : lateOf(o)[0] === 1 ? "demain" : "dans " + lateOf(o)[0] + " jours"})` : ""}. Pense à le commander.</p>` : ""}
       ${gone(o) ? "" : o.amount != null ? sharesHtml(o.shares, o.price) + together(o) : (feat("suivi") ? stateBox(o) : boughtBox(o)) + paidBox(o)}
       ${!gone(o) && parcelOf(o.id) ? parcelBlock(parcelOf(o.id)) : feat("suivi") && !gone(o) ? trackHtml(o) : ""}
@@ -3680,7 +3918,7 @@ function offerView(){
     if(!feat("suivi")) return `<span class="opill${o.bought ? " s2" : " s0"}">${o.bought ? "Acheté" : "À acheter"}</span>`;
     const i = stateOf(o); return `<span class="opill s${i}">${STATES[i][1]}</span>`;
   };
-  const flags = o => gone(o) ? "" : [o.changed ? `<span class="oflag err">⚠️ Modifié</span>` : "", lateOf(o) ? `<span class="oflag late">⏰ Bientôt</span>` : "",
+  const flags = o => gone(o) ? "" : [o.changed ? `<span class="oflag warn">⚠️ Modifié</span>` : "", lateOf(o) ? `<span class="oflag late">⏰ Bientôt</span>` : "",
     parcelOf(o.id) ? parcelPill(parcelOf(o.id)) : feat("suivi") && ["OutForDelivery", "AvailableForPickup"].includes((tracks[o.id] || {}).status) ? `<span class="oflag">🚚 Arrive</span>` : ""].join("");
   const item = o => { const k = "og" + o.id, m = mine(o), pp = parcelOf(o.id);
     return `<details class="ogift${o.bought ? " done" : ""}${gone(o) ? " isgone" : ""}${pp && pReady(pp) ? " haspk" : ""}" data-k="${k}"${simpleMode || opened.has(k) || (ofilt === 9 && !shut.has(k)) ? " open" : ""}><summary>${picture(o.image, "thumb")}<span class="grow"><b>${esc(o.title)}</b><span class="ometa">${pill(o)}${flags(o)}</span></span>${m != null && !gone(o) ? `<span class="oamt">${eur(m)}</span>` : ""}</summary>${card(o)}</details>`; };
@@ -3691,7 +3929,7 @@ function offerView(){
   // Un volet par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
   const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))].filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && fOk(o)));
   const fewOpen = people.length <= 3 || ofilt >= 0;
-  const personTail = (gifts, alert, info) => `${alert ? `<small class="err">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${(n => n ? `<small class="late">📍 ${n > 1 ? n + " colis" : "1 colis"} à aller chercher</small>` : "")(gifts.filter(o => !gone(o) && parcelOf(o.id) && pReady(parcelOf(o.id))).length)}${feat("suivi") && gifts.some(o => !gone(o) && (["OutForDelivery"].includes((tracks[o.id] || {}).status) || (parcelOf(o.id) && parcelOf(o.id).status === "out" && pOpen(parcelOf(o.id))))) ? `<small class="late">🚚 Un colis arrive aujourd'hui</small>` : ""}`;
+  const personTail = (gifts, alert, info) => `${alert ? `<small class="warn">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${(n => n ? `<small class="late">📍 ${n > 1 ? n + " colis" : "1 colis"} à aller chercher</small>` : "")(gifts.filter(o => !gone(o) && parcelOf(o.id) && pReady(parcelOf(o.id))).length)}${feat("suivi") && gifts.some(o => !gone(o) && (["OutForDelivery"].includes((tracks[o.id] || {}).status) || (parcelOf(o.id) && parcelOf(o.id).status === "out" && pOpen(parcelOf(o.id))))) ? `<small class="late">🚚 Un colis arrive aujourd'hui</small>` : ""}`;
   const person = key => {
     const gifts = all.filter(o => (o.ownerId ?? o.ownerName) === key), on = gifts.filter(o => !gone(o)), name = gifts[0].ownerName;
     const money = on.reduce((n, o) => n + (mine(o) || 0), 0), noPrice = on.filter(o => mine(o) == null).length;
@@ -3804,12 +4042,13 @@ function ficheFlush(){
     .then(() => { if(fichePend && fichePend.payload === payload) fichePend = null; });
 }
 // Chaque réglage se lit d'abord (ligne avec sa valeur) ; le toucher ouvre sa modification sur place (pedit), « Annuler » ou Échap referme
-const vrowH = (k, label, value, empty) => `<button type="button" class="prow vrow" data-pedit="${k}"><span class="grow"><small>${label}</small><b${empty ? ' class="muted"' : ""}>${value}</b></span><span class="vedit">Modifier</span></button>`;
+// Même forme que les autres lignes (pastille, libellé, valeur, ›) : toute la ligne se touche
+const vrowH = (k, label, value, empty) => `<button type="button" class="prow vrow" data-pedit="${k}">${picoOf(label)[0]}<span class="grow"><b>${picoOf(label)[1]}</b><small${empty ? ' class="none"' : ""}>${value}</small></span><span class="sr">Modifier</span>${CHEV}</button>`;
 const vactH = (save, extra = "") => `<div class="row vact"><button class="btn small">${save}</button><button type="button" class="btn small ghost" data-pedit="">Annuler</button>${extra}</div>`;
 const birthH = p => {
   const label = p.id === home.me.id ? "Mon anniversaire" : "Anniversaire de " + esc(p.name);
   return pedit !== "bd:" + p.id
-    ? vrowH("bd:" + p.id, label, p.birth ? (p.birth[1] === 1 ? "1er" : p.birth[1]) + " " + MOIS[p.birth[0] - 1] : "Pas encore indiqué", !p.birth)
+    ? vrowH("bd:" + p.id, "🎂 " + label, p.birth ? (p.birth[1] === 1 ? "1er" : p.birth[1]) + " " + MOIS[p.birth[0] - 1] : "Pas encore indiqué", !p.birth)
     : `<form class="vform" data-form="birth" data-id="${p.id}"><b>${label}</b>
       <div class="birth"><select class="field" name="day" aria-label="Jour" data-pfocus><option value="">Jour</option>${Array.from({length:31}, (_, i) => `<option${p.birth && p.birth[1] === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
       <select class="field" name="month" aria-label="Mois"><option value="">Mois</option>${MOIS.map((x, i) => `<option value="${i + 1}"${p.birth && p.birth[0] === i + 1 ? " selected" : ""}>${x}</option>`).join("")}</select></div>
@@ -3835,7 +4074,7 @@ function profileView(){
       : `<label class="btn small ghost">📷 ${has ? "Choisir une autre photo" : "Mettre une photo"}<input type="file" accept="image/*" data-face hidden></label>${has ? `<button type="button" class="link danger-link" data-noface>Retirer la photo</button>` : ""}`}</div></section>
   <h2>Moi</h2>
   <section class="card group">
-    ${pedit !== "name" ? vrow("name", "Mon prénom, vu par la famille", esc(me.name))
+    ${pedit !== "name" ? vrow("name", "🙂 Mon prénom", esc(me.name))
       : `<form class="vform" data-form="profile">
       <label>Mon prénom, vu par la famille<input type="text" name="name" required maxlength="40" autocomplete="given-name" value="${esc(pname ?? me.name)}" data-pfocus></label>
       ${myLogin ? `<p class="muted">Pour te connecter, ton identifiant reste <b>${esc(myLogin)}</b>.</p>` : ""}
@@ -3855,7 +4094,7 @@ function profileView(){
   </section>
   ${warn ? `<h2>Téléphone</h2><section class="card group">${warn}</section>` : ""}
   <h2>Aide et nouveautés</h2>
-  <section class="card group">${feat("aide") ? row('data-go="aide"', "❓ Besoin d'aide ?", "Les questions courantes") : ""}${row("data-news", "✨ Quoi de neuf ?", "Les dernières nouveautés")}${feat("depuis") && sinceLast() ? row("data-since", "👋 Depuis ta dernière visite", "Relire le dernier résumé") : ""}${row('data-go="idee"', "💡 Une suggestion pour le site", me.admin ? "Écrire une idée" : newReply() ? "<b class=\"new\">● Dorian t'a répondu</b>" : "Une idée, un souci ? Écris-le à Dorian")}</section>
+  <section class="card group">${feat("aide") ? row('data-go="aide"', "❓ Besoin d'aide ?", "Les questions courantes") : ""}${row("data-news", "✨ Quoi de neuf ?", "Les dernières nouveautés")}${feat("depuis") && sinceLast() ? row("data-since", "👋 Depuis ta dernière visite", "Relire le dernier résumé") : ""}${row('data-go="idee"', "💡 Une suggestion pour le site", me.admin ? "Écrire une idée" : newReply() ? `<b class="new">● ${adm(true)} t'a répondu</b>` : `Une idée, un souci ? Écris-le à ${adm()}`)}</section>
   ${siteRows ? `<h2>Le site</h2><section class="card group">${siteRows}</section>` : ""}
   <button type="button" class="btn ghost" data-logout>Se déconnecter</button>`;
 }
@@ -4046,6 +4285,10 @@ function giftHtml(g, mine, st, sel = -2){
   const editBtn = mine || famView || !admOn() ? "" : admEdit(g);
   const url = webUrl(g.url), shares = mine ? [] : g.shares, my = shares.find(x => x.mine), taken = !mine && g.taken && !g.mine;
   // Sur SA liste, la carte n'est plus un lien (choix de Dorian, refonte v4) : « Modifier » et « Voir le produit » sont deux boutons à part
+  // Un seul « Voir le produit » sur SA liste (finitions du 14 décembre 2026) : le lien de la ligne du prix (nom du magasin ↗) suffit, le bouton
+  // n'est plus là qu'en mode simple (où ce lien est caché). La partie haute de la carte (accroche des stickers) ne change pas. Les listes figées
+  // (anciens stickers sans accroche, .pal.fixe) gardent les deux : leur zone de boutons fait partie de la mise en page d'avant.
+  const seeBtn = simpleMode || (!!st && (legacy(st) || (sel !== -2 && !feat("accroches"))));
   const link = url && !mine, tag = link ? "a" : "div", href = link ? ` href="${esc(url)}" target="_blank" rel="noopener noreferrer"` : "";
   const unlab = (v, w) => String(v).replace(new RegExp("^\\s*" + w + "\\s*:?\\s*", "i"), "") || String(v);   // « Couleur : rose » lu sur la page → « rose »
   const chips = [g.size ? "Taille : " + unlab(g.size, "taille") : "", g.color ? "Couleur : " + unlab(g.color, "couleur") : "", g.note, g.used && feat("seconde-main") ? "♻️ Seconde main bienvenue" : ""].filter(Boolean);
@@ -4053,7 +4296,7 @@ function giftHtml(g, mine, st, sel = -2){
   const al = t => ` aria-label="${esc(t + " : " + String(g.title || "").slice(0, 80))}"`;
   let acts;
   if(mine) acts = `<button type="button" class="btn ghost small" data-go="modifier/${g.id}"${al("Modifier")}>✏️ Modifier</button>`
-    + (url ? `<a class="btn ghost small seeprod" href="${esc(url)}" target="_blank" rel="noopener noreferrer"${al("Voir le produit")}>Voir le produit ↗</a>` : "");
+    + (url && seeBtn ? `<a class="btn ghost small seeprod" href="${esc(url)}" target="_blank" rel="noopener noreferrer"${al("Voir le produit")}>Voir le produit ↗</a>` : "");
   else if(g.multi){
     const others = (g.givers || []).filter(x => !x.mine).map(x => x.name);
     const pf = feat("plusieurs-fois"), by = others.map(vb).join(", ") + (g.mine ? " et toi" : "");
@@ -4209,7 +4452,10 @@ function listView(over, sel){
   // Éditeur : toujours l'ordre du propriétaire, sans « Déjà pris » (les stickers s'accrochent sans rien savoir des réservations)
   const own = mine || edit, gone = g => !own && ((g.taken && !g.mine && !g.multi) || funded(g));
   const base = own ? all : all.filter(g => !gone(g) && !g.mine), gifts = ordOn(id) ? ordSortG(base, id) : own ? base : base.sort((a, b) => !!b.top - !!a.top), done = own ? [] : all.filter(gone), offered = own ? [] : all.filter(g => g.mine);
-  const st = over ? over : legView(id, styleOf(id)), canStyle = !over && (mine || manage) && !simpleMode, au = over ? null : auraOf(id);
+  const st = over ? over : legView(id, styleOf(id));
+  // Peu d'idées (3 cartes au plus) : sur ordinateur, une colonne centrée au lieu d'une grille à moitié vide. Jamais pour une liste figée
+  // (.pal.fixe). Sur sa liste, le compte ne dépend que de ses idées (règle 1).
+  const few = !over && gifts.length + offered.length <= 3 && !legacy(st) && !(st.s && st.s.length), canStyle = !over && (mine || manage) && !simpleMode, au = over ? null : auraOf(id);
   trailOn = !!(au && au.x);
   if(!over && !mine && !manage && !prev && st.ou && !opened_.get("ouv" + id)){
     if(GATES.includes(st.ou)) return gateView(st, id, name);
@@ -4235,7 +4481,7 @@ function listView(over, sel){
   const title = w ? `${KINDS[w.kind][0]} ${esc(w.title)}` : st.ti ? esc(st.ti) : mine && !over && !(st.s && st.s.length) ? "Ma liste" : "La liste de " + esc(name);
   if(prev && !over) return `<div class="fambar"><span>👀 <b>Ce que voit ta famille</b></span>${st.ou ? `<button type="button" class="link" data-replay>Revoir l'ouverture</button>` : ""}<button type="button" class="btn small" data-famview>Revenir</button></div>
   <p class="muted famnote">Toi, tu ne vois pas ce qui est pris : surprise !</p>
-  <div inert>${dvPal(st, au)}<div class="cvz" data-anc="cv">${coverHtml(st)}
+  <div inert>${dvPal(st, au, "", all.length <= 3 && !legacy(st) && !(st.s && st.s.length) ? "few" : "")}<div class="cvz" data-anc="cv">${coverHtml(st)}
   <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${st.ti ? esc(st.ti) : "La liste de " + esc(name)}</h1>${auraTitle(au)}${all.length ? `<span class="muted">${plural(all.length)}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}${voeuxHtml(st)}${stkAt(st, "cv")}</div>${postits(st, "cv")}
   ${all.length ? body : `<p class="card emptyl"><span aria-hidden="true">🎁</span><b>${esc(name)} n'a pas encore ajouté d'idées</b><span class="muted">Reviens un peu plus tard !</span></p>`}
@@ -4243,14 +4489,13 @@ function listView(over, sel){
   ${sumHtml(false, all, name)}`;
   const more = over ? "" : moreBtn();
   return `${mine || over ? "" : manage ? backBtn("", "Les listes") : `<div class="scrbar">${backBtn("", "Les listes")}${more}</div>`}
-  ${over ? "" : whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?")}
-  ${over ? "" : listTabs(id, cur) + wlForm(id)}
+  ${over ? "" : lselHtml(whoSwitch(id, i => `data-go="liste/${i}"`, "Quelle liste ?"), listTabs(id, cur)) + wlForm(id)}
   ${(mine || manage) && !over ? `<div class="listbar"><button type="button" class="btn" data-go="${mine ? "ajouter" : "ajouter/" + id}">${ICONS.plus}Ajouter une idée</button>${canStyle ? `<button type="button" class="btn ghost small" data-go="${mine ? "style" : "style/" + id}">🎨 Décorer</button>` : ""}${more}</div>` : ""}
   ${manage && !over ? `<p class="muted mline">Tu gères la liste de ${esc(name)} : tu vois qui offre quoi.</p>` : ""}
   ${over ? "" : cmtBar() || ptipBar() || askBar() || (cur ? "" : triBar())}
   ${!mine && !manage && !over && admOn() ? `<button type="button" class="btn ghost" data-go="ajouter/${id}">+ Ajouter un cadeau pour ${esc(name)}</button>` : ""}
   ${over ? "" : errHtml()}
-  ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? (feat("accroches") ? "edit" : "edit fixe") : "")}
+  ${dvPal(st, au, edit ? 'data-canvas aria-label="Ta liste, à décorer"' : "", edit ? (feat("accroches") ? "edit" : "edit fixe") : few ? "few" : "")}
   <div class="cvz" data-anc="cv">${coverHtml(st)}
   <div class="head">${avatar(id, name)}<div><h1${au && au.a ? ` class="dname" data-aura="${au.a}"` : ""}>${title}</h1>${auraTitle(au)}${w ? `<span class="bday">${esc([mine ? "" : "De " + name, wlDays(w)].filter(Boolean).join(" · "))}</span>` : ""}${lg.length ? `<span class="muted">${plural(lg.length)}${!mine && !over && !prev ? ` · <b class="free">${freeText(lg.filter(g => (g.multi || !g.taken) && !g.mine && !funded(g)).length)}</b>` : ""}</span>` : ""}${birthText(list.member.birth) ? `<span class="bday">${birthText(list.member.birth)}</span>` : ""}</div></div>
   ${decorHtml(st)}
@@ -4286,6 +4531,9 @@ function listTabs(id, on){
     ${pv ? tab(privRoute(id), "🔒 Privée" + (n ? " · " + n : ""), "priv") : ""}
     ${add ? `<button type="button" class="add" ${on === "priv" ? `data-go="liste/${id}" data-wlnew="1"` : `data-confirm="wl"`}>+ Liste</button>` : ""}</div>`;
 }
+// En-tête de « Ma liste » (finitions du 14 décembre 2026) : « Moi / Jules » et les onglets de listes sur UNE rangée qui défile,
+// au lieu de deux ; sans l'un ou l'autre, rien ne change.
+const lselHtml = (who, tabs) => who && tabs ? `<div class="lsel">${who}<span class="lsep" aria-hidden="true"></span>${tabs}</div>` : who + tabs;
 /* ---------- Plusieurs listes (clé bêta « listes », migration 2027-01-17-noel-listes, 7 décembre 2026, demande de Dorian) ----------
    La liste principale reste ce qu'elle était ; les autres (Anniversaire, Noël…) ne font que ranger des idées (noel_gifts.list_id) : mêmes
    cartes, mêmes réservations, même surprise. Chacun crée les siennes (et celles d'un enfant qu'il gère). Elles remplacent les occasions.
@@ -4380,6 +4628,22 @@ function sheet({title, sub = "", body, foot = "", focus = "", onAct, onSubmit}){
   if(f) f.focus({preventScroll:true});
   return close;
 }
+// Copier un texte quand le presse-papiers refuse (à la place de prompt()) : le texte dans un champ déjà sélectionné, et « Copier »
+function copySheet(text, {title = "Copier ce texte", sub = "Touche « Copier », puis colle-le où tu veux.", wrap = true} = {}){
+  const close = sheet({title:esc(title), sub:esc(sub),
+    body:`<textarea class="copyta${wrap ? " wrap" : ""}" readonly rows="6" aria-label="${esc(title)}">${esc(text)}</textarea><p class="copyok" data-copyok hidden>Copié ✓</p>`,
+    foot:`<button type="button" class="btn" data-copygo>Copier</button>`, focus:".copyta"});
+  const w = close && document.querySelector(".wn.sheet");
+  if(!w) return;
+  const ta = w.querySelector(".copyta"), sel = () => { ta.focus({preventScroll:true}); ta.select(); ta.setSelectionRange(0, ta.value.length); };
+  sel();
+  w.querySelector("[data-copygo]").addEventListener("click", async () => {
+    sel(); let ok = false;
+    try{ await navigator.clipboard.writeText(text); ok = true; }catch(e){ try{ ok = document.execCommand("copy"); }catch(e2){} }
+    const m = w.querySelector("[data-copyok]"); m.hidden = false; m.textContent = ok ? "Copié ✓" : "Le texte est sélectionné : copie-le avec le menu de ton téléphone.";
+    if(ok) setTimeout(close, 900);
+  });
+}
 // Menu ⋯ d'une liste : les actions secondaires, qui encombraient le bas de l'écran. Rien sur les réservations (règle 1).
 function moreItems(){
   if(!list || !list.member || famView) return [];
@@ -4425,7 +4689,9 @@ function gestionToggle(){ gestion = !gestion; try{ sessionStorage.setItem("gesti
 // Rien dedans ne parle d'un cadeau (règle 1). Vide : rien du tout.
 function forBox(parts, title){
   const p = parts.filter(x => x && x.trim()); if(!p.length) return "";
-  return `<section class="card forbox" aria-label="${title}"><h2 class="sec">${title}</h2>${p.map(x => `<div class="forpart">${x}</div>`).join("")}</section>`;
+  // Les commentaires à part (fpc) : sur ordinateur, ils passent dans une seconde colonne quand il y a autre chose (two)
+  const c = x => x.includes("data-cmts"), two = p.some(c) && p.some(x => !c(x));
+  return `<section class="card forbox${two ? " two" : ""}" aria-label="${title}"><h2 class="sec">${title}</h2>${p.map(x => `<div class="forpart${c(x) ? " fpc" : ""}">${x}</div>`).join("")}</section>`;
 }
 // « Participer » : une feuille au lieu d'un formulaire dans la carte (la carte, et donc les stickers, ne bougent plus)
 function partOpen(id){
@@ -4643,7 +4909,7 @@ function ordreView(){
 }
 function privateView(){
   const id = list.member.id, mine = list.mine, name = list.member.name, n = priv && priv.owner === id ? priv.ideas.length : 0;
-  const top = `${whoSwitch(id, i => `data-go="${privRoute(i)}"`, "Quelle liste ?")}${listTabs(id, "priv")}`;
+  const top = lselHtml(whoSwitch(id, i => `data-go="${privRoute(i)}"`, "Quelle liste ?"), listTabs(id, "priv"));
   const head = `<div class="head privhead">${avatar(id, name)}<div><h1>${mine ? "Ma liste privée" : "Privé · " + esc(name)}</h1>
     <span class="muted">🔒 ${mine ? "Rien que pour toi" : "Seuls ceux qui gèrent sa liste la voient"}${n ? " · " + (n > 1 ? n + " idées" : "1 idée") : ""}</span></div></div>`;
   if(!priv || priv.owner !== id) return `${top}${head}<p class="card emptyl"><span aria-hidden="true">📡</span><b>Je n'arrive pas à l'ouvrir</b><span class="muted">Vérifie ta connexion, puis réessaie.</span><button type="button" class="btn" data-retry>Réessayer</button></p>`;
@@ -5654,9 +5920,9 @@ function betaView(){
 }
 let ideeFrom = "profil";   // d'où on vient : l'accueil (pastille « Suggestion / retour ») ou le profil
 const ideeView = () => {
-  const adm = home.me.admin, form = `<form class="card" data-form="idee">
+  const isAdm = home.me.admin, form = `<form class="card" data-form="idee">
     <label>Ton idée, ou ce qui ne marche pas bien<textarea class="field" name="body" rows="5" maxlength="1000" required placeholder="Par exemple : ce serait bien de pouvoir…">${esc(ideeTxt)}</textarea></label>
-    <p class="muted">${home.me.admin ? "Ta note sera rangée avec les autres." : "Seul Dorian la lira, avec ton prénom."}</p>
+    <p class="muted">${home.me.admin ? "Ta note sera rangée avec les autres." : `Seul ${adm()} la lira, avec ton prénom.`}</p>
     <button class="btn">Envoyer</button>
   </form>`;
   const recv = `${suggs ? `<h2>Reçues${suggs.some(x => !x.done) ? ` · ${suggs.filter(x => !x.done).length} à lire` : ""}</h2>
@@ -5668,10 +5934,10 @@ const ideeView = () => {
       : `<p class="muted">Rien pour l'instant.</p>`}` : ""}`;
   return `${ideeFrom === "" ? backBtn("", "Accueil") : backFrom("profil", "Profil")}<h1>${home.me.admin ? "Suggestions" : "Une suggestion pour le site"}</h1>
   ${errHtml()}
-  ${adm ? recv + `<details class="fold" data-k="note"${opened.has("note") ? " open" : ""}><summary><b>✏️ Écrire une note</b></summary>` + form + `</details>` : form + recv}
+  ${isAdm ? recv + `<details class="fold" data-k="note"${opened.has("note") ? " open" : ""}><summary><b>✏️ Écrire une note</b></summary>` + form + `</details>` : form + recv}
   ${mySuggs && mySuggs.length ? `<h2>Tes suggestions</h2>
     <ul class="suggs">${mySuggs.map(x => `<li class="card"><p class="muted">${esc(dateFr(x.at))}</p><p class="body">${esc(x.body)}</p>
-      ${x.reply ? `<div class="answer"><p class="muted"><b>💬 Réponse de Dorian</b></p><p class="body">${esc(x.reply)}</p></div>` : `<p class="muted">Pas encore de réponse.</p>`}</li>`).join("")}</ul>` : ""}`;
+      ${x.reply ? `<div class="answer"><p class="muted"><b>💬 Réponse de ${adm()}</b></p><p class="body">${esc(x.reply)}</p></div>` : `<p class="muted">Pas encore de réponse.</p>`}</li>`).join("")}</ul>` : ""}`;
 };
 /* ---------- « 🎵 Musique de la liste » (clé bêta « musique » ; migration 2027-01-08-noel-musique) ----------
    Chacun met sur SA liste une musique prise sur YouTube (recherche ou lien collé) et choisit la seconde où elle démarre (style.mu = {v, t, n}).
@@ -6191,16 +6457,16 @@ function aideView(){
   ${qa("q3", "↩️ Je me suis trompé ?", `<p>Pas de souci, tout se rattrape.</p>
     <p>Pris par erreur : touche <b>« Annuler »</b> sur le cadeau, ou <b>« Je ne l'offre plus »</b> dans « J'offre ».</p>
     ${list_ ? `<p>Une de tes idées est mal écrite : touche <b>« Modifier »</b>. Retirée par erreur : elle est dans la corbeille, en bas de ta liste.</p>` : ""}`)}
-  ${qa("q4", "🔑 J'ai oublié mon code ?", `<p>Demande à Dorian : il le remet à zéro.</p><p>Ensuite, écris ton prénom sur le site et choisis un nouveau code.</p>`)}
+  ${qa("q4", "🔑 J'ai oublié mon code ?", `<p>Demande à ${adm()} : ${admRaw() ? "il" : "elle ou il"} le remet à zéro.</p><p>Ensuite, écris ton prénom sur le site et choisis un nouveau code.</p>`)}
   </div>
   ${me.admin ? "" : `<h2>Toujours bloqué ?</h2>
   <section class="card">
-    <button type="button" class="btn" data-aide-call>🙋 Prévenir Dorian : j'ai besoin d'aide</button>
+    <button type="button" class="btn" data-aide-call>🙋 Prévenir ${adm()} : j'ai besoin d'aide</button>
     <form data-form="aide" style="display:flex; flex-direction:column; gap:10px">
       <label>Ou écris-lui ce qui ne va pas (facultatif)<textarea class="field" name="body" rows="3" maxlength="900" placeholder="Par exemple : je n'arrive pas à…">${esc(aideTxt)}</textarea></label>
-      <button class="btn ghost">Envoyer à Dorian</button>
+      <button class="btn ghost">Envoyer à ${adm()}</button>
     </form>
-    <p class="muted">Seul Dorian le lira, avec ton prénom. Sa réponse s'affichera dans « Une suggestion pour le site ».</p>
+    <p class="muted">Seul ${adm()} le lira, avec ton prénom. Sa réponse s'affichera dans « Une suggestion pour le site ».</p>
   </section>`}`;
 }
 // Date de la réponse la plus récente (texte AAAA-MM-JJTHH:MM:SS, comparable tel quel)
@@ -6901,7 +7167,7 @@ function usageView(){
    son téléphone. Le propriétaire de la liste n'a jamais le lien (règle 1) : la base ne le donne qu'à l'administrateur. Un invité est un
    compte limité (aucune liste, voit celle-là seulement). L'administrateur voit les demandes même sans la clé : il faut bien y répondre. */
 let isGuest = false, guests = null, greqs = null, gsend = null;
-const GSTATE = {asked:"En attente de l'accord de Dorian", approved:"✓ Dorian est d'accord : prends le lien", sent:"Lien pris, pas encore accepté", expired:"Lien expiré", joined:"✓ A accepté", refused:"Refusée"};
+const GSTATE = {get asked(){ return `En attente de l'accord de ${admT()}`; }, get approved(){ return `✓ ${admT(true)} est d'accord : prends le lien`; }, sent:"Lien pris, pas encore accepté", expired:"Lien expiré", joined:"✓ A accepté", refused:"Refusée"};
 function inviterView(){
   const id = +route().split("/")[1] || home.me.id, own = id === home.me.id, kid = !own && managed().find(m => m.id === id);
   const who = own ? "ta liste" : "la liste de " + esc(kid ? kid.name : "");
@@ -6914,8 +7180,8 @@ function inviterView(){
   <form class="card" data-form="guest" data-id="${id}">
     <label>Son prénom<input type="text" name="name" required maxlength="30" autocapitalize="words" autocomplete="off"></label>
     ${errHtml()}
-    <button class="btn">${home.me.admin ? "Inviter" : "Demander à Dorian"}</button>
-    <p class="muted">${home.me.admin ? "Tu auras le lien tout de suite." : "Dorian donne son accord, puis tu prends le lien et tu l'envoies toi-même."}</p>
+    <button class="btn">${home.me.admin ? "Inviter" : `Demander à ${adm()}`}</button>
+    <p class="muted">${home.me.admin ? "Tu auras le lien tout de suite." : `${adm(true)} donne son accord, puis tu prends le lien et tu l'envoies toi-même.`}</p>
   </form>
   ${L.length ? `<h2>Invitations</h2><section class="card group">${L.map(row).join("")}</section>` : ""}`;
 }
@@ -6944,7 +7210,9 @@ async function gLink(id){
   gsend = {id, invite:x.invite, name:x.name, owner:x.owner};
 }
 
+let unknownRoute = false;                 // adresse que screen() ne connaît pas (#nimporte-quoi) : show() ramène à l'accueil avec un message
 function screen(r){
+  unknownRoute = false;
   if(r.split("/")[0] === "inviter" && feat("invites") && !isGuest) return inviterView();
   if(r === "invites" && home.me.admin) return invitesView();
   if(r.startsWith("liste/") && list) return tri && tri.id === list.member.id ? triView() : listView();
@@ -6972,6 +7240,7 @@ function screen(r){
   if(r === "createur/usage" && home.me.admin) return usageView();
   if(r === "favori") return favoriView();
   if(r === "ecran" && feat("ecran")) return ecranView();
+  unknownRoute = r !== "";
   return homeView();
 }
 // L'éditeur de style (site/editeur.js) n'est chargé qu'à l'ouverture de « Personnaliser » : la page reste légère pour tous les autres.
@@ -7092,7 +7361,7 @@ async function load(){
   if(l && (isList || page === "ordre") && feat("ordre") && !ordPend) ord = od && od.ok ? {owner:who, secs:od.secs || [], gifts:od.gifts || []} : null;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
-  if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; isGuest = !!f.guest; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }
+  if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; { const a = Object.values(creators).find(n => n && typeof n === "string"); if(a) store.set("adm", a); } if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; isGuest = !!f.guest; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }
   if(page === "style"){
     const sid = +a1 || h.me.id, ok = sid === h.me.id ? h.me.hasList !== false : (h.managed || []).some(x => x.id === sid);
     if(!ok) return go("profil");
@@ -7163,6 +7432,7 @@ async function show(){
     if(r === "favori"){ render(); await loadFav().catch(()=>{}); }
     if(wlOpen && r.startsWith("liste/")){ wlOpen = false; confirming = "wl"; }
     render(); window.scrollTo(0,0);
+    if(unknownRoute && !offline && route() === r){ unknownRoute = false; shown = ""; history.replaceState(null, "", location.pathname); render(); toast("Cette page n'existe pas. Te voici sur l'accueil."); }
     arriveMaybe(); nudgeMaybe();
     if(r.startsWith("ajouter") && draft) loadPool(draft.owner || home.me.id);
   }catch(e){
@@ -7277,7 +7547,7 @@ app.addEventListener("submit", async e=>{
     }
     catch(err){
       if(err.code === "pin"){ pre = {kind:"pin", login}; return; }
-      if(err.code === "denied") err.message = "Je ne trouve pas ce prénom. Vérifie-le, ou demande à Dorian.";
+      if(err.code === "denied") err.message = `Je ne trouve pas ce prénom. Vérifie-le, ou demande à ${admT(false, "la personne qui gère le site")}.`;
       throw err;
     }
   });
@@ -7295,7 +7565,7 @@ app.addEventListener("submit", async e=>{
       const d = pre.reset ? await rpc("noel_reset_choose", {p_login:pre.login, p_pin:v("pin")}) : await rpc("noel_activate", {p_invite:pre.token, p_pin:v("pin")});
       // Toute première connexion (pas un code oublié) : 3 écrans de bienvenue, puis le choix simple / décoré
       const first = !pre.reset || pre.first, guest = pre.guest && pre.ownerId;
-      store.set("login", pre.login); if(first) arrived = true; await signedIn(d.token);
+      store.set("login", pre.login); if(first){ arrived = true; ptSettled = true; store.set("wnday", dayStamp()); } await signedIn(d.token);
       // Invité : droit sur la liste, sans les écrans de bienvenue de la famille
       if(guest) location.hash = "liste/" + guest; else if(first) setTimeout(welcomeOpen, 300);
     });
@@ -7322,9 +7592,9 @@ app.addEventListener("submit", async e=>{
       // L'administrateur n'a personne à qui demander : le lien est prêt tout de suite
       if(home.me.admin){ await gAccept(x.id); await gLink(x.id); } else f.reset();
       guests = null;
-    }, home.me.admin ? "" : "Demande envoyée à Dorian ✓");
+    }, home.me.admin ? "" : `Demande envoyée à ${admT()} ✓`);
   }
-  if(kind === "aide"){ aideTxt = v("body"); if(!aideTxt) return; return run(async()=>{ await api("noel_suggest", {p_body:"❓ Aide : " + aideTxt}); aideTxt = ""; f.reset(); }, "C'est envoyé à Dorian ✓"); }
+  if(kind === "aide"){ aideTxt = v("body"); if(!aideTxt) return; return run(async()=>{ await api("noel_suggest", {p_body:"❓ Aide : " + aideTxt}); aideTxt = ""; f.reset(); }, `C'est envoyé à ${admT()} ✓`); }
   if(kind === "idee"){ ideeTxt = v("body"); return run(async()=>{ await api("noel_suggest", {p_body:ideeTxt}); ideeTxt = ""; f.reset(); }, "Merci, c'est envoyé ✓"); }
   if(kind === "betamsg"){
     msgTxt = v("body"); if(!msgTxt) return;
@@ -7496,7 +7766,7 @@ app.addEventListener("click", async e=>{
   if("pick" in d) return setPhoto(d.pick);
   if("favcopy" in d){
     try{ await navigator.clipboard.writeText(favLink); app.querySelector("[data-favcopied]").hidden = false; }
-    catch(err){ prompt("Copie ce texte (tout sélectionner, puis copier) :", favLink); }
+    catch(err){ copySheet(favLink, {title:"Copier le favori", sub:"Touche « Copier », puis colle-le à la place de l'adresse du favori.", wrap:false}); }
     return;
   }
   if("size" in d){ const h = document.documentElement; h.dataset.size = h.dataset.size === "big" ? "" : "big"; store.set("size", h.dataset.size); return render(); }
@@ -7524,7 +7794,7 @@ app.addEventListener("click", async e=>{
     if(k === "install"){ store.set("tip", "1"); return install(); }
     return;
   }
-  if("aideCall" in d) return run(()=>api("noel_suggest", {p_body:"🙋 J'ai besoin d'aide sur le site. Peux-tu m'appeler ?"}), "C'est envoyé : Dorian va te contacter ✓");
+  if("aideCall" in d) return run(()=>api("noel_suggest", {p_body:"🙋 J'ai besoin d'aide sur le site. Peux-tu m'appeler ?"}), `C'est envoyé : ${admT()} va te contacter ✓`);
   if("simple" in d){ const on = !simpleMode; return run(async()=>{ await api("noel_simple_save", {p_on:on}); setSimple(on); }, on ? "Mode simple activé ✓" : "Mode simple désactivé"); }
   if("mus" in d){ store.get("musoff") === "1" ? store.del("musoff") : store.set("musoff", "1"); MUS.key = ""; return render(); }
   if("plain" in d){ plainOthers() ? store.del("plain") : store.set("plain", "1"); return render(); }
@@ -7628,13 +7898,13 @@ app.addEventListener("click", async e=>{
   if("relance" in d){
     const text = `Coucou ! Les listes ${NOEL ? "de Noël" : "de la famille"} t'attendent ici : ${location.origin}\nIl suffit d'écrire ton prénom et ton code.`;
     if(navigator.share){ try{ await navigator.share({text}); }catch(err){} return; }
-    try{ await navigator.clipboard.writeText(text); t.textContent = "Copié ✓"; }catch(err){ prompt("Copie ce message :", text); }
+    try{ await navigator.clipboard.writeText(text); t.textContent = "Copié ✓"; }catch(err){ copySheet(text, {title:"Copier le message"}); }
     return;
   }
   if("sharegen" in d){
     const text = `Les listes ${NOEL ? "de Noël" : "de la famille"} sont ici : ${location.origin}\nÉcris ton prénom, puis choisis ton code à 4 chiffres.`;
     if(navigator.share){ try{ await navigator.share({text}); }catch(err){} return; }
-    try{ await navigator.clipboard.writeText(text); t.textContent = "Copié ✓"; }catch(err){ prompt("Copie ce message :", text); }
+    try{ await navigator.clipboard.writeText(text); t.textContent = "Copié ✓"; }catch(err){ copySheet(text, {title:"Copier le message"}); }
     return;
   }
   if("share" in d){
