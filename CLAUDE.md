@@ -624,6 +624,21 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Notification à l'administrateur (`noel_guest_push`, ajoutée par `noel_push_due`, jamais relayée). Limite acceptée : la personne peut inviter son propre second compte, à Dorian de vérifier à la validation.
   Essai : `supabase/tests/invites.sql` (passé sur PGlite). Migration AVANT la page.
 
+## Refonte profil, réglages et administration (14 décembre 2026, demande de Dorian ; `design/audit-reglages-2026-12-14.md` ; pour tous, sans clé, sans migration ; sur le dev)
+- Remplace ce qui est dit plus haut du profil et de la gestion. Noms (choix de Dorian) : « Profil » (onglet et page de réglages), « Ma page » (`#personne/<id>`, ce que la famille voit),
+  « Ma tuile » (fiche de l'accueil). « Décorer » n'est plus dans le profil.
+- Profil (`profileView`) : en-tête (photo, identifiant, « Ma page › »), Moi, Mes listes (une ligne par liste : la mienne, puis les listes gérées), Affichage
+  (« 🎨 Décor des listes des autres » = `!plainOthers()`), Téléphone, Aide, Le site (bêta-testeur ; « 🛠️ Gestion » avec « N choses à faire »).
+- Réglages d'une liste `#profil/liste/<id>` (`listSettingsView`) : anniversaire d'une liste gérée, Ma tuile (`ficheHtml(id)`), petit mot et « Montrer ce que j'offre »
+  (`prof`, chargé aussi pour cette route), Mon merci, Inviter. `#profil/fiche` y mène. `#personne` se regarde seulement (« ✏️ Modifier »).
+- Gestion `#gerer` : bloc « À faire » (`gerTodo` : invités à accepter, suggestions à lire, comptes à relancer ; lit `noel_admin`, `noel_suggestions`,
+  `noel_guest_requests_all` sur `#gerer` et `#profil`), puis La famille, Le site (`#gerer/messages` = `msgSection`, `#gerer/voir` = « Voir le site comme… »,
+  Salle des machines), Pour le plaisir (sanctuaire : décor seulement). La famille : à relancer d'abord, section « Invités ». `#invites` s'appelle « Invités ».
+- Fiche `#famille/<id>` : Sa liste, Ce qu'il ou elle voit (groupes compris), Confort, Fêtes (Aucune · Maman · Papa, toujours si liste ; occasion repliée), Compte.
+  Interrupteurs = `swRow` (`label.check.tgl`, vraie case pour `adminChange`). Sa propre fiche : ni mode simple, ni connexion, ni suppression.
+- `#beta` : volets À valider / À annoncer / Pour tout le monde, titre court (`betaShort`), recherche (`betaFilter`, sans redessin). Ajouter une personne : 3 étapes (`person.step`, `personStep`).
+- Retour : `backFrom(to, label)` revient à l'écran d'origine (`prevR`, `BACK_LBL`), sinon au parent donné. `#idee` (administrateur) : « Suggestions », reçues d'abord.
+
 ## Mode bêta-testeur (3 décembre 2026, choix de Dorian ; migration `2026-12-27-noel-beta`)
 - Chacun l'active dans son profil (« 🧪 Bêta-testeur », `noel_beta_save`, `noel_members.beta`, sur le COMPTE ; caché en mode simple sauf s'il est déjà
   actif). Les nouveautés non validées ne sont visibles QUE des bêta-testeurs. L'administrateur les valide une par une (ou « Tout valider ») dans

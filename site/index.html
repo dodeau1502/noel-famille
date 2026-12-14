@@ -1055,6 +1055,15 @@
   .me-head .ava.xl{width:104px; height:104px; font-size:3rem}
   .me-head .btn{width:auto}
   .group{padding:4px 0; gap:0}
+  .bfeat .grow b{font-weight:600}
+  .bmore{margin-top:4px; padding:0}
+  .bmore > summary{display:inline-block; cursor:pointer; color:var(--muted); font-size:.88rem; padding:4px 0; min-height:0}
+  .bmore > summary::after{content:none}
+  .bmore > small{display:block; margin-top:2px}
+  .bsearch{display:block; margin:0 0 12px}
+  .bsearch input{width:100%}
+  .pstep{margin:0 0 2px; font-size:.9rem}
+  .pstitle{margin:0 0 6px}
   .group > *{padding:12px 16px}
   .group > * + *{border-top:1px solid var(--line)}
   .group form{display:flex; flex-direction:column; gap:10px}
@@ -1888,6 +1897,12 @@
   /* Interrupteur éteint : une piste qu'on voit */
   .switch{background:color-mix(in srgb,var(--muted) 38%,var(--surface)); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 30%,transparent)}
   [aria-pressed="true"] > .switch{box-shadow:none}
+  label.check.tgl{justify-content:space-between; position:relative; min-height:52px}
+  label.check.tgl .grow{flex:1; min-width:0}
+  label.check.tgl input{position:absolute; opacity:0; width:100%; height:100%; left:0; top:0; margin:0; cursor:pointer}
+  label.check.tgl input:checked + .switch,label.check.tgl input:checked ~ .switch{background:var(--main); box-shadow:none}
+  label.check.tgl input:checked ~ .switch::after{transform:translateX(20px)}
+  label.check.tgl:has(input:focus-visible){outline:3px solid var(--main); outline-offset:2px; border-radius:12px}
   /* « Modifier » discret */
   .vedit{color:var(--muted); font-weight:600; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.2em}
   .danger-link{color:var(--err)}
@@ -2852,8 +2867,7 @@ function msgOpen(todo, preview){
 // Zone d'écriture du sanctuaire
 function msgSection(){
   const who = msgs && msgs.testers || [];
-  return `<h2>Message aux bêta-testeurs</h2>
-  ${msgs ? `<form class="card msgform" data-form="betamsg">
+  return `${msgs ? `<form class="card msgform" data-form="betamsg">
     <label>Ton message<textarea class="field" name="body" rows="4" maxlength="500" required data-msgin placeholder="Écris ce que tu veux…">${esc(msgTxt)}</textarea></label>
     <p class="muted">${who.length ? "Le verront à leur prochaine visite : " + who.map(esc).join(", ") + "." : "Personne d'autre que toi n'est bêta-testeur pour l'instant."}</p>
     <div class="msgbtns"><button type="submit" class="btn">💌 Envoyer</button><button type="button" class="btn ghost" data-msgtry>👀 Aperçu</button></div>
@@ -3130,6 +3144,15 @@ document.addEventListener("click", e => { if(e.target.closest("[data-fete]")) fe
 /* ---------- Adresses : "" accueil, #liste/3, #offre, #profil, #ajouter, #modifier/12, #famille, #inv=…, #installation ---------- */
 const route = () => location.hash.replace(/^#\/?/, "");
 const go = h => { if(route() === h) show(); else location.hash = h; };
+// Retour : l'écran d'où l'on vient (prevR, noté à chaque changement d'adresse), sinon le parent logique donné par l'écran
+let prevR = null, curR = route();
+window.addEventListener("hashchange", () => { prevR = curR; curR = route(); });
+const BACK_LBL = [[/^$/, "Accueil"], [/^profil$/, "Profil"], [/^gerer$/, "Gestion"], [/^famille$/, "La famille"], [/^createur$/, "Sanctuaire"], [/^createur\/stats$/, "Salle des machines"], [/^gerer\/(messages|voir)$/, "Gestion"], [/^invites$/, "Invités"], [/^offre$/, "J'offre"], [/^liste(\/\d+)?$/, "La liste"]];
+function backFrom(to, label){
+  const p = prevR, cur = route(), hit = p === null || p === cur ? null : BACK_LBL.find(([re]) => re.test(p));
+  if(!hit || (p.split("/")[0] === cur.split("/")[0] && p !== to)) return backBtn(to, label);
+  return backBtn(p, hit[1]);
+}
 
 /* ---------- Écrans sans connexion ---------- */
 // Écrans d'entrée (connexion, code, premier code) : centrés, une illustration, une seule chose à faire
@@ -3745,16 +3768,16 @@ const picoOf = t => { const m = String(t).match(EMO_RE); return m ? [`<span clas
 const toggleRow = (attr, on, title, sub) => `<button type="button" class="prow" ${attr} aria-pressed="${on}">${picoOf(title)[0]}<span class="grow"><b>${picoOf(title)[1]}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="switch" aria-hidden="true"></span></button>`;
 // « Ma fiche sur l'accueil » : aperçu en direct, chaque choix enregistré au toucher (pour moi, ou une liste que je gère)
 let ficheFor = 0;
-function ficheHtml(){
+function ficheHtml(forId = 0){
   const me = home.me, who = [...(me.hasList !== false ? [{id:me.id, name:me.name, count:me.count, birth:me.birth}] : []), ...managed()];
   if(!who.length) return "";
-  const p = who.find(x => x.id === ficheFor) || who[0], st = cleanStyle(styles[p.id]), photo = !!faces[p.id];
+  const p = who.find(x => x.id === (forId || ficheFor)) || who[0], st = cleanStyle(styles[p.id]), photo = !!faces[p.id];
   const dot = (k, label, col) => `<button type="button" class="fdot${k ? "" : " auto"}" data-fiche="tc:${k}" aria-pressed="${st.tc === k}" aria-label="${label}" title="${label}"${col ? ` style="--dc:${col}"` : ""}>${k ? "" : "🎨"}</button>`;
   const emo = (f, cur) => `<div class="stkgrid fgrid" role="group">${EMOJIS.map(e => `<button type="button" data-fiche="${f}:${e}" aria-pressed="${cur === e}" aria-label="${e}">${e}</button>`).join("")}</div>`;
   const fold = (k, title, now, inner) => `<details class="ffold" data-k="${k}"${opened.has(k) ? " open" : ""}><summary><span>${title}</span><b>${now}</b></summary>${inner}</details>`;
-  return `<h2>Ma fiche sur l'accueil</h2>
+  return `<h2>Ma tuile</h2>
   <section class="card group fiche">
-    ${who.length > 1 ? `<div class="seg" role="group" aria-label="Quelle fiche ?">${who.map(x => `<button type="button" data-fichefor="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me.id ? "Moi" : esc(x.name)}</button>`).join("")}</div>` : ""}
+    ${who.length > 1 && !forId ? `<div class="seg" role="group" aria-label="Quelle fiche ?">${who.map(x => `<button type="button" data-fichefor="${x.id}" aria-pressed="${x.id === p.id}">${x.id === me.id ? "Moi" : esc(x.name)}</button>`).join("")}</div>` : ""}
     <div class="fprev"><ul class="people">${personBtn({...p, offered:0, free:null}, false, true)}</ul><p class="muted">Chaque choix s'enregistre tout de suite.</p></div>
     <div><b>Couleur</b><div class="fdots" role="group" aria-label="Couleur">${dot("", "Comme la liste")}${Object.entries(PAL).map(([k, [l, c]]) => dot(k, l, c)).join("")}</div><small class="muted">🎨 : la couleur de ta liste</small></div>
     ${fold("f-te", "Emoji dans le coin", st.te || "Comme la liste", `<button type="button" class="btn small ghost" data-fiche="te:">Comme la liste</button>${emo("te", st.te)}`)}
@@ -3780,68 +3803,127 @@ function ficheFlush(){
   run(() => api("noel_style_save", {p_member:id === home.me.id ? null : id, p_style:payload}), "Fiche enregistrée ✓")
     .then(() => { if(fichePend && fichePend.payload === payload) fichePend = null; });
 }
-function profileView(){
-  const me = home.me, has = !!faces[me.id], mode = themeMode();
-  // Chaque réglage se lit d'abord (ligne avec sa valeur) ; le toucher ouvre sa modification sur place (pedit), « Annuler » ou Échap referme
-  const vrow = (k, label, value, empty) => `<button type="button" class="prow vrow" data-pedit="${k}"><span class="grow"><small>${label}</small><b${empty ? ' class="muted"' : ""}>${value}</b></span><span class="vedit">Modifier</span></button>`;
-  const actions = (save, extra = "") => `<div class="row vact"><button class="btn small">${save}</button><button type="button" class="btn small ghost" data-pedit="">Annuler</button>${extra}</div>`;
-  const bdLabel = p => p.id === me.id ? "Mon anniversaire" : "Anniversaire de " + esc(p.name);
-  const birth = p => pedit !== "bd:" + p.id
-    ? vrow("bd:" + p.id, bdLabel(p), p.birth ? (p.birth[1] === 1 ? "1er" : p.birth[1]) + " " + MOIS[p.birth[0] - 1] : "Pas encore indiqué", !p.birth)
-    : `<form class="vform" data-form="birth" data-id="${p.id}"><b>${bdLabel(p)}</b>
+// Chaque réglage se lit d'abord (ligne avec sa valeur) ; le toucher ouvre sa modification sur place (pedit), « Annuler » ou Échap referme
+const vrowH = (k, label, value, empty) => `<button type="button" class="prow vrow" data-pedit="${k}"><span class="grow"><small>${label}</small><b${empty ? ' class="muted"' : ""}>${value}</b></span><span class="vedit">Modifier</span></button>`;
+const vactH = (save, extra = "") => `<div class="row vact"><button class="btn small">${save}</button><button type="button" class="btn small ghost" data-pedit="">Annuler</button>${extra}</div>`;
+const birthH = p => {
+  const label = p.id === home.me.id ? "Mon anniversaire" : "Anniversaire de " + esc(p.name);
+  return pedit !== "bd:" + p.id
+    ? vrowH("bd:" + p.id, label, p.birth ? (p.birth[1] === 1 ? "1er" : p.birth[1]) + " " + MOIS[p.birth[0] - 1] : "Pas encore indiqué", !p.birth)
+    : `<form class="vform" data-form="birth" data-id="${p.id}"><b>${label}</b>
       <div class="birth"><select class="field" name="day" aria-label="Jour" data-pfocus><option value="">Jour</option>${Array.from({length:31}, (_, i) => `<option${p.birth && p.birth[1] === i + 1 ? " selected" : ""}>${i + 1}</option>`).join("")}</select>
       <select class="field" name="month" aria-label="Mois"><option value="">Mois</option>${MOIS.map((x, i) => `<option value="${i + 1}"${p.birth && p.birth[0] === i + 1 ? " selected" : ""}>${x}</option>`).join("")}</select></div>
       <p class="muted">Facultatif : la famille sera prévenue un mois avant.</p>
-      ${actions("Enregistrer", p.birth ? `<button type="button" class="link" data-nobirth="${p.id}">Effacer</button>` : "")}</form>`;
+      ${vactH("Enregistrer", p.birth ? `<button type="button" class="link" data-nobirth="${p.id}">Effacer</button>` : "")}</form>`;
+};
+function profileView(){
+  const me = home.me, has = !!faces[me.id], mode = themeMode();
+  const vrow = vrowH, actions = vactH, birth = birthH;
   const row = (attrs, title, sub) => `<button type="button" class="prow" ${attrs}>${picoOf(title)[0]}<span class="grow"><b>${picoOf(title)[1]}</b>${sub ? `<small>${sub}</small>` : ""}</span>${CHEV}</button>`;
-  const ownList = me.hasList !== false, fiche = !simpleMode && (ownList || managed().length);
-  const look = [fiche ? row('data-go="profil/fiche"', "🏠 Ma fiche sur l'accueil", "Couleur, emoji, cadre") : "",
-    ...(feat("merci") ? mineOrManaged().map(m => row(`data-go="${m.id === me.id ? "merci" : "merci/" + m.id}"`, "🎙️ Mon merci" + (m.id === me.id ? "" : " : " + esc(m.name)), m.id === me.id ? "Ta voix et un GIF pour qui t'offre" : "Pour sa liste")) : []),
-    !simpleMode && ownList ? row('data-go="style"', "🎨 Décorer ma liste", "Thèmes, stickers, couleurs") : ""].join("");
+  // Mes listes : une ligne par liste (la mienne, puis celles que je gère) → #profil/liste/<id> (anniversaire, tuile, page, merci…)
+  const listRows = [...(me.hasList !== false ? [{id:me.id, name:me.name}] : []), ...managed()].map(p => {
+    const own = p.id === me.id, sub = [own ? "" : "Anniversaire", simpleMode ? "" : "Tuile", !simpleMode && feat("personne") ? "Petit mot" : "", feat("merci") ? "Merci" : ""].filter(Boolean).join(", ");
+    return sub ? `<button type="button" class="prow" data-go="profil/liste/${p.id}">${avatar(p.id, p.name, "s")}<span class="grow"><b>${own ? "Ma liste" : "La liste de " + esc(p.name)}</b><small>${sub}</small></span>${CHEV}</button>` : "";
+  }).join("");
   const warn = [pushRow(), standalone() || !feat("ecran") ? "" : row("data-install", "📲 Sur l'écran d'accueil", "Ouvrir le site comme une appli")].join("");
-  return `<h1>Mon profil</h1>
+  const siteRows = ((simpleMode && !betaOn) || isGuest ? "" : toggleRow("data-beta", betaOn, "🧪 Bêta-testeur", "En avant-première")) + (me.admin ? row('data-go="gerer"', "🛠️ Gestion", (n => n ? `<b class="new">${n > 1 ? n + " choses à faire" : "1 chose à faire"}</b>` : "Personnes, groupes, suggestions")(gerTodo().length)) : "");
+  return `<h1>Profil</h1>
   ${errHtml()}
-  <section class="me-head">${avatar(me.id, me.name, "xl")}<b class="me-name">${esc(me.name)}</b>
+  <section class="me-head">${avatar(me.id, me.name, "xl")}<b class="me-name">${esc(me.name)}</b>${myLogin ? `<small class="muted">Identifiant : ${esc(myLogin)}</small>` : ""}
+    ${feat("personne") ? `<button type="button" class="link" data-go="personne/${me.id}">Ma page ›</button>` : ""}
     <div class="row" style="justify-content:center">${has && !opened.has("face") ? `<button type="button" class="btn small ghost" data-faceopen>Changer ma photo</button>`
       : `<label class="btn small ghost">📷 ${has ? "Choisir une autre photo" : "Mettre une photo"}<input type="file" accept="image/*" data-face hidden></label>${has ? `<button type="button" class="link danger-link" data-noface>Retirer la photo</button>` : ""}`}</div></section>
-  <h2>Mon compte</h2>
+  <h2>Moi</h2>
   <section class="card group">
-    ${feat("personne") ? row(`data-go="personne/${me.id}"`, "👤 Mon profil", "Mon petit mot, ce que j'offre") : ""}
     ${pedit !== "name" ? vrow("name", "Mon prénom, vu par la famille", esc(me.name))
       : `<form class="vform" data-form="profile">
       <label>Mon prénom, vu par la famille<input type="text" name="name" required maxlength="40" autocomplete="given-name" value="${esc(pname ?? me.name)}" data-pfocus></label>
       ${myLogin ? `<p class="muted">Pour te connecter, ton identifiant reste <b>${esc(myLogin)}</b>.</p>` : ""}
       ${actions("Enregistrer")}</form>`}
-    ${[{id:me.id, name:me.name, birth:me.birth}, ...managed()].map(birth).join("")}
+    ${birth({id:me.id, name:me.name, birth:me.birth})}
     ${row('data-go="code"', "🔒 Changer mon code", "Ton code secret à 4 chiffres")}
   </section>
-  ${look ? `<h2>Ma liste vue par la famille</h2><section class="card group">${look}</section>` : ""}
+  ${listRows ? `<h2>Mes listes</h2><section class="card group">${listRows}</section>` : ""}
   <h2>Affichage</h2>
   <section class="card group">
     ${feat("simple") ? toggleRow("data-simple", simpleMode, "👓 Mode simple", "Gros boutons, sans décorations") : ""}
-    <div style="display:flex; flex-direction:column; gap:10px"><b>Couleurs du site</b><div class="seg" role="group" aria-label="Couleurs du site">${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([k, l]) =>
+    <div style="display:flex; flex-direction:column; gap:10px"><span class="prow" style="min-height:0; pointer-events:none"><span class="pico" aria-hidden="true">🌗</span><span class="grow"><b>Couleurs du site</b></span></span><div class="seg" role="group" aria-label="Couleurs du site">${[["auto", "Auto"], ["light", "Clair"], ["dark", "Sombre"]].map(([k, l]) =>
       `<button type="button" data-theme-set="${k}" aria-pressed="${mode === k}">${l}</button>`).join("")}</div></div>
     ${toggleRow("data-size", document.documentElement.dataset.size === "big", "🔍 Texte plus grand")}
     ${feat("musique") && !simpleMode ? toggleRow("data-mus", store.get("musoff") !== "1", "🎵 Musique sur les listes", "Quand une liste en a une") : ""}
-    ${simpleMode ? "" : toggleRow("data-plain", plainOthers(), "🧹 Listes des autres sans décor", "Sans leurs couleurs ni stickers")}
+    ${simpleMode ? "" : toggleRow("data-plain", !plainOthers(), "🎨 Décor des listes des autres", "Leurs couleurs et stickers")}
   </section>
-  ${warn ? `<h2>Être prévenu</h2><section class="card group">${warn}</section>` : ""}
+  ${warn ? `<h2>Téléphone</h2><section class="card group">${warn}</section>` : ""}
   <h2>Aide et nouveautés</h2>
-  <section class="card group">${feat("aide") ? row('data-go="aide"', "❓ Besoin d'aide ?", "Les questions courantes") : ""}${row("data-news", "✨ Quoi de neuf ?", "Les dernières nouveautés")}${feat("depuis") && sinceLast() ? row("data-since", "👋 Depuis ta dernière visite", "Relire le dernier résumé") : ""}${row('data-go="idee"', "💡 Une suggestion pour le site", me.admin ? "Écrire une idée" : newReply() ? "<b class=\"new\">● Dorian t'a répondu</b>" : "Une idée, un souci ? Écris-le à Dorian")}${(simpleMode && !betaOn) || isGuest ? "" : toggleRow("data-beta", betaOn, "🧪 Bêta-testeur", "En avant-première")}</section>
-  ${me.admin ? `<h2>Administration</h2><section class="card group">${row('data-go="gerer"', "🛠️ Gestion de la famille", "Personnes, groupes, suggestions")}</section>` : ""}
+  <section class="card group">${feat("aide") ? row('data-go="aide"', "❓ Besoin d'aide ?", "Les questions courantes") : ""}${row("data-news", "✨ Quoi de neuf ?", "Les dernières nouveautés")}${feat("depuis") && sinceLast() ? row("data-since", "👋 Depuis ta dernière visite", "Relire le dernier résumé") : ""}${row('data-go="idee"', "💡 Une suggestion pour le site", me.admin ? "Écrire une idée" : newReply() ? "<b class=\"new\">● Dorian t'a répondu</b>" : "Une idée, un souci ? Écris-le à Dorian")}</section>
+  ${siteRows ? `<h2>Le site</h2><section class="card group">${siteRows}</section>` : ""}
   <button type="button" class="btn ghost" data-logout>Se déconnecter</button>`;
 }
-// Ma fiche sur l'accueil : sa propre page (elle faisait l'essentiel de la hauteur du profil)
-const ficheView = () => `${backBtn("profil", "Profil")}<h1>Ma fiche sur l'accueil</h1>${ficheHtml().replace(/^<h2>[^<]*<\/h2>/, "")}`;
+// Réglages d'une liste (#profil/liste/<id>, 14 décembre 2026) : tout ce qui concerne UNE liste, la mienne ou une que je gère, au même endroit :
+// anniversaire (listes gérées), « Ma tuile » (fiche de l'accueil), « Ma page » (petit mot, ce que j'offre), merci, invitations. Rien sur les réservations (règle 1).
+function listSettingsView(id){
+  const me = home.me, own = id === me.id, p = own ? {id, name:me.name, birth:me.birth} : managed().find(m => m.id === id);
+  if(!p || (own && me.hasList === false)) return homeView();
+  ficheFor = id;   // ficheSet enregistre pour cette liste
+  const name = esc(p.name), row = (to, title, sub) => `<button type="button" class="prow" data-go="${to}">${picoOf(title)[0]}<span class="grow"><b>${picoOf(title)[1]}</b><small>${sub}</small></span>${CHEV}</button>`;
+  const pg = !simpleMode && feat("personne") && prof && prof.member && prof.member.id === id && prof.canEdit ? `<h2>Ma page</h2>
+    <form class="card vform" data-pfbio><label>${optLbl(own ? "Un petit mot sur moi" : "Un petit mot sur " + name)}<textarea name="bio" maxlength="160" rows="2" placeholder="Ex. Fan de chocolat et de randonnée">${esc(prof.bio || "")}</textarea></label>
+      <div class="row vact"><button class="btn small">Enregistrer</button></div></form>
+    <section class="card group">${toggleRow("data-pfshow", prof.show, own ? "👀 Montrer ce que j'offre" : "👀 Montrer ce qu'il ou elle offre", "Les autres le voient, sauf ce qui est pour eux")}
+      ${row("personne/" + id, "👤 Voir ma page", "Ce que la famille en voit")}</section>` : "";
+  const links = [feat("merci") ? row(own ? "merci" : "merci/" + id, "🎙️ Mon merci", own ? "Ta voix et un GIF pour qui t'offre" : "Pour sa liste") : "",
+    !simpleMode && feat("invites") && !isGuest ? row("inviter" + (own ? "" : "/" + id), "💌 Inviter quelqu'un", "Un proche hors de la famille, sur cette liste seulement") : ""].join("");
+  return `${backFrom("profil", "Profil")}<h1>${own ? "Ma liste" : "La liste de " + name}</h1>
+  ${errHtml()}
+  ${own ? "" : `<section class="card group">${birthH(p)}</section>`}
+  ${simpleMode ? "" : ficheHtml(id)}
+  ${pg}
+  ${links ? `<section class="card group">${links}</section>` : ""}`;
+}
+// Ancienne adresse #profil/fiche : mène aux réglages de ma liste (ou de la première liste gérée)
+const ficheView = () => listSettingsView(home.me.hasList !== false ? home.me.id : (managed()[0] || {}).id);
 // Espace « Gestion » de l'administrateur : tout ce qui sert à gérer la famille et le site, au même endroit
+// « À faire » de l'administrateur (Gestion et pastille du profil) : d'après ce que la page a déjà lu (invitations, suggestions, personnes)
+function gerTodo(){
+  const L = [];
+  for(const q of greqs || []) if(q.state === "asked") L.push({k:"g", q});
+  const un = suggs ? suggs.filter(x => !x.done).length : 0;
+  if(un) L.push({k:"s", n:un});
+  if(admin && admin.members) for(const m of admin.members){ const st = statusOf(m); if(st.todo) L.push({k:"m", m, st}); }
+  return L;
+}
 function gestionView(){
   const row = (to, title, sub, cls = "") => `<button type="button" class="prow${cls}" data-go="${to}">${picoOf(title)[0]}<span class="grow"><b>${picoOf(title)[1]}</b><small>${sub}</small></span>${CHEV}</button>`;
   const inTest = FEATURES.filter(f => !featsOn.has(f.k)).length;
+  const todo = gerTodo(), shown = todo.slice(0, 6);
+  const line = t => {
+    if(t.k === "g") return `<div class="prow" style="flex-wrap:wrap">${picoOf("💌 x")[0]}<span class="grow"><b>${esc(t.q.name)} (liste de ${esc(t.q.owner)}) attend ton accord</b></span><span class="row" style="flex:1 1 100%; justify-content:flex-end"><button type="button" class="btn small" data-gaccept="${t.q.id}">Accepter</button><button type="button" class="btn small ghost" data-grefuse="${t.q.id}">Refuser</button></span></div>`;
+    if(t.k === "s") return row("idee", "💡 " + (t.n > 1 ? t.n + " suggestions à lire" : "1 suggestion à lire"), "Les lire, y répondre");
+    const n = esc(t.m.name), p = t.st.pill;
+    return row("famille/" + t.m.id, p === "Code à choisir" ? `🔑 ${n} doit choisir son code` : p === "Délai dépassé" ? `🔑 Le nouveau code de ${n} est en retard` : p === "Invité" ? `💌 ${n} n'a pas encore accepté l'invitation` : `👋 Pas encore de visite de ${n}`, "Ouvrir sa fiche");
+  };
+  const mem = admin && admin.members ? admin.members : null, guests = mem ? mem.filter(m => m.guest).length : 0;
+  const unread = suggs ? suggs.filter(x => !x.done).length : 0;
   return `${backBtn("profil", "Profil")}<h1>Gestion</h1>
+  ${errHtml()}
+  ${todo.length ? `<h2>À faire</h2><section class="card group">${shown.map(line).join("")}${todo.length > shown.length ? row("famille", "➕ Et " + (todo.length - shown.length) + (todo.length - shown.length > 1 ? " autres" : " autre"), "Voir les personnes") : ""}</section>` : ""}
   <h2>La famille</h2>
-  <section class="card group">${row("famille", "👥 Personnes", "Comptes, invitations, codes oubliés, listes gérées")}${row("famille/ajouter", "➕ Ajouter une personne", "Un compte avec code, ou un profil enfant")}${row("famille/groupes", "🏷️ Groupes", "Qui voit les listes de qui")}${row("invites", "💌 Invitations", (greqs || []).some(q => q.state === "asked") ? "Des demandes à envoyer" : "Les personnes hors de la famille")}</section>
+  <section class="card group">${row("famille", "👥 Personnes", mem ? (mem.length - guests) + " personne" + (mem.length - guests > 1 ? "s" : "") + (guests ? ", " + guests + " invité" + (guests > 1 ? "s" : "") : "") : "Comptes, codes oubliés, listes gérées")}${row("famille/groupes", "🏷️ Groupes", admin && admin.groups && admin.groups.length ? admin.groups.map(g => esc(g.name)).join(" · ") : "Qui voit les listes de qui")}${row("invites", "💌 Invités", "Hors de la famille")}</section>
   <h2>Le site</h2>
-  <section class="card group">${row("idee", "💡 Suggestions de la famille", "Les lire, y répondre")}${row("beta", "🧪 Nouveautés en test", inTest ? inTest + " en test, à valider pour toute la famille" : "Tout est validé")}${feat("createur") ? row("createur", "✨ Le sanctuaire du créateur", "Ton aura, la salle des machines, messages aux bêta-testeurs", " dvprow") : ""}</section>`;
+  <section class="card group">${row("idee", "💡 Suggestions", unread ? unread + " à lire" : "Les lire, y répondre")}${row("beta", "🧪 Nouveautés en test", inTest ? inTest + " en test, à valider pour toute la famille" : "Tout est validé")}${row("gerer/messages", "💌 Message aux bêta-testeurs", "Un petit mot pour ceux qui testent")}${row("gerer/voir", "👀 Voir le site comme…", "Mode simple, la famille, bêta-testeur")}${row("createur/stats", "🛠 Salle des machines", "Serveur, base, activité, usage")}</section>
+  ${feat("createur") ? `<h2>Pour le plaisir</h2><section class="card group">${row("createur", "✨ Le sanctuaire", "Aura, titre, entrée, fond", " dvprow")}</section>` : ""}`;
+}
+// Outils de l'administrateur sortis du sanctuaire (14 décembre 2026) : message aux bêta-testeurs et « Voir le site comme… »
+function messagesView(){
+  return `${backBtn("gerer", "Gestion")}<h1>Message aux bêta-testeurs</h1>
+  ${errHtml()}
+  ${msgSection()}`;
+}
+function voirView(){
+  return `${backBtn("gerer", "Gestion")}<h1>Voir le site comme…</h1>
+  ${errHtml()}
+  <section class="card group">${Object.entries(AS_MODES).map(([k, [e, l, sub]]) => `<button type="button" class="prow" data-asmode="${k}"><span class="grow"><b>${e} ${l}</b><small>${sub}</small></span>${CHEV}</button>`).join("")}</section>
+  <p class="muted">Avec tes propres listes : tu ne vois jamais rien de plus sur la tienne. Une barre en haut te ramène à cet écran.</p>`;
 }
 
 /* ---------- Le site sur l'écran d'accueil (#ecran) ----------
@@ -5530,44 +5612,67 @@ let ideeTxt = "";   // gardé si l'envoi échoue (l'écran est redessiné)
    Une ligne par clé de FEATURES : « Valider pour tout le monde » (noel_feature_release), ou « Remettre en test » pour une déjà validée.
    Valider ne publie rien dans « Quoi de neuf ? » : « 📣 Mettre dans Quoi de neuf ? » (clé « n-<clé> ») le fait, quand l'administrateur le choisit. */
 let betaAdm = null;   // réponse de noel_features : released {clé: date}, testers [prénoms]
+let betaQ = "";   // recherche des nouveautés (champ de #beta, sans redessiner pendant la frappe)
+const betaFlat = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function betaShort(t){                      // titre court : le texte avant « : », « ( » ou « , » (40 caractères au plus)
+  t = String(t || "");
+  const cuts = [" : ", " (", ","].map(m => t.indexOf(m)).filter(i => i > 0);
+  let out = cuts.length ? t.slice(0, Math.min(...cuts)) : t;
+  if(out.length > 40){ out = out.slice(0, 40); const sp = out.lastIndexOf(" "); out = (sp > 15 ? out.slice(0, sp) : out).replace(/[ ,;:.]+$/, "") + "…"; }
+  return out;
+}
+function betaFilter(q){
+  betaQ = q; const w = betaFlat(q).trim().split(/\s+/).filter(Boolean);
+  app.querySelectorAll("[data-bs]").forEach(r => { r.hidden = !w.every(x => r.dataset.bs.includes(x)); });
+  if(w.length) app.querySelectorAll("details[data-bk]").forEach(d => { if(d.querySelector("[data-bs]:not([hidden])")) d.open = true; });
+}
 function betaView(){
   const rel = (betaAdm && betaAdm.released) || {}, testers = (betaAdm && betaAdm.testers) || [];
   const wait = FEATURES.filter(x => !rel[x.k]), done = FEATURES.filter(x => rel[x.k]);
-  const nk = NEWS_KEYS(), unsaid = done.filter(x => nk.has(x.k) && !rel["n-" + x.k]);
+  const nk = NEWS_KEYS(), unsaid = done.filter(x => nk.has(x.k) && !rel["n-" + x.k]), rest = done.filter(x => !unsaid.includes(x));
   const said = x => !nk.has(x.k) ? "" : rel["n-" + x.k] ? `<small>📣 Dans « Quoi de neuf ? » · <button type="button" class="link" data-fnews="${esc(x.k)}" data-v="0">Retirer</button></small>`
     : `<button type="button" class="btn small ghost" data-fnews="${esc(x.k)}" data-v="1">📣 Mettre dans « Quoi de neuf ? »</button>`;
-  const row = (x, btn) => `<div class="prow"><span class="grow"><b>${esc(x.e)} ${esc(x.t)}</b>${rel[x.k] ? `<small>Pour tout le monde depuis le ${esc(new Date(rel[x.k]).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}))}</small>${said(x)}` : ""}</span>${btn}</div>`;
-  return `${backBtn(home.me.admin ? "gerer" : "profil", home.me.admin ? "Gestion" : "Profil")}<h1>🧪 Nouveautés en test</h1>
+  const hid = x => { const w = betaFlat(betaQ).trim().split(/\s+/).filter(Boolean), s = betaFlat(x.t); return w.length && !w.every(m => s.includes(m)); };
+  const row = (x, btn) => `<div class="prow bfeat" data-bs="${esc(betaFlat(x.t))}"${hid(x) ? " hidden" : ""}><span class="grow"><b>${esc(x.e)} ${esc(betaShort(x.t))}</b>${rel[x.k] ? `<small>Pour tout le monde depuis le ${esc(new Date(rel[x.k]).toLocaleDateString("fr-FR", {day:"numeric", month:"long", year:"numeric"}))}</small>${said(x)}` : ""}
+    <details class="bmore"><summary>Plus</summary><small>${esc(x.t)}</small></details></span>${btn}</div>`;
+  const fold = (k, title, list, open, inner, after = "") => `<details class="card fold" data-k="${k}" data-bk="${k}"${opened.has(k) || (open && !shut.has(k)) ? " open" : ""}><summary><span class="grow"><b>${title} · ${list.length}</b></span></summary>
+    <div class="group">${inner}</div></details>${after}`;
+  const askAll = (kind, n, ask, yes, noBtn) => n > 1 ? (confirming === kind ? `<p>${ask}&nbsp;?</p><div class="row"><button type="button" class="btn" ${yes.attr}>${yes.label}</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
+    : `<button type="button" class="btn ghost" data-confirm="${kind}">${noBtn}</button>`) : "";
+  const big = Math.max(wait.length, unsaid.length, rest.length) > 15;
+  return `${backFrom(home.me.admin ? "gerer" : "profil", home.me.admin ? "Gestion" : "Profil")}<h1>🧪 Nouveautés en test</h1>
   ${errHtml()}
   <p class="muted">Les bêta-testeurs voient tout ce qui est en test. Quand tu valides une nouveauté, toute la famille l'a, sans rien annoncer. Tu choisis ensuite quand la mettre dans « Quoi de neuf ? » (📣) : elle s'affiche à la prochaine ouverture du site.</p>
   <p>${testers.length ? `Bêta-testeurs : <b>${esc(andList(testers))}</b>` : "Personne n'est bêta-testeur pour l'instant (interrupteur « 🧪 Bêta-testeur » du profil)."}</p>
-  <h2>En test · ${wait.length}</h2>
-  ${wait.length ? `<section class="card group">${wait.map(x => row(x, `<button type="button" class="btn small" data-frelease="${esc(x.k)}" data-v="1">Valider</button>`)).join("")}</section>
-    ${wait.length > 1 ? (confirming === "allbeta" ? `<p>Valider les ${wait.length} nouveautés pour toute la famille&nbsp;?</p><div class="row"><button type="button" class="btn" data-releaseall>Oui, tout valider</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
-      : `<button type="button" class="btn ghost" data-confirm="allbeta">Tout valider</button>`) : ""}`
-    : `<p class="muted">Rien en test : tout le monde a tout.</p>`}
-  ${done.length ? `<h2>Pour tout le monde · ${done.length}</h2><section class="card group">${done.map(x => row(x, `<button type="button" class="link" data-frelease="${esc(x.k)}" data-v="0">Remettre en test</button>`)).join("")}</section>
-    ${unsaid.length > 1 ? (confirming === "allnews" ? `<p>Mettre les ${unsaid.length} nouveautés dans « Quoi de neuf ? »&nbsp;?</p><div class="row"><button type="button" class="btn" data-newsall>Oui, tout annoncer</button><button type="button" class="btn ghost" data-confirm="">Non</button></div>`
-      : `<button type="button" class="btn ghost" data-confirm="allnews">📣 Tout mettre dans « Quoi de neuf ? » (${unsaid.length})</button>`) : ""}` : ""}`;
+  ${big ? `<label class="bsearch">Chercher une nouveauté<input type="search" data-bsearch autocomplete="off" value="${esc(betaQ)}" placeholder="Un mot du titre"></label>` : ""}
+  ${wait.length ? fold("bwait", "À valider", wait, true, wait.map(x => row(x, `<button type="button" class="btn small" data-frelease="${esc(x.k)}" data-v="1">Valider</button>`)).join(""),
+      askAll("allbeta", wait.length, `Valider les ${wait.length} nouveautés pour toute la famille`, {attr:"data-releaseall", label:"Oui, tout valider"}, "Tout valider"))
+    : `<p class="muted">Rien à valider : tout le monde a tout.</p>`}
+  ${unsaid.length ? fold("bsay", "À annoncer", unsaid, true, unsaid.map(x => row(x, `<button type="button" class="link" data-frelease="${esc(x.k)}" data-v="0">Remettre en test</button>`)).join(""),
+      askAll("allnews", unsaid.length, `Mettre les ${unsaid.length} nouveautés dans « Quoi de neuf ? »`, {attr:"data-newsall", label:"Oui, tout annoncer"}, `📣 Tout mettre dans « Quoi de neuf ? » (${unsaid.length})`)) : ""}
+  ${rest.length ? fold("bdone", "Pour tout le monde", rest, false, rest.map(x => row(x, `<button type="button" class="link" data-frelease="${esc(x.k)}" data-v="0">Remettre en test</button>`)).join("")) : ""}`;
 }
 let ideeFrom = "profil";   // d'où on vient : l'accueil (pastille « Suggestion / retour ») ou le profil
-const ideeView = () => `${ideeFrom === "" ? backBtn("", "Accueil") : backBtn("profil", "Profil")}<h1>Une suggestion pour le site</h1>
-  ${errHtml()}
-  <form class="card" data-form="idee">
+const ideeView = () => {
+  const adm = home.me.admin, form = `<form class="card" data-form="idee">
     <label>Ton idée, ou ce qui ne marche pas bien<textarea class="field" name="body" rows="5" maxlength="1000" required placeholder="Par exemple : ce serait bien de pouvoir…">${esc(ideeTxt)}</textarea></label>
     <p class="muted">${home.me.admin ? "Ta note sera rangée avec les autres." : "Seul Dorian la lira, avec ton prénom."}</p>
     <button class="btn">Envoyer</button>
-  </form>
-  ${suggs ? `<h2>Reçues${suggs.some(x => !x.done) ? ` · ${suggs.filter(x => !x.done).length} à lire` : ""}</h2>
+  </form>`;
+  const recv = `${suggs ? `<h2>Reçues${suggs.some(x => !x.done) ? ` · ${suggs.filter(x => !x.done).length} à lire` : ""}</h2>
     ${suggs.length ? `<ul class="suggs">${suggs.map(x => `<li class="card${x.done ? " done" : ""}"><p class="muted"><b>${esc(x.name)}</b> · ${esc(dateFr(x.at))}</p><p class="body">${esc(x.body)}</p>
       ${feat("reponses") ? `<form class="reply" data-form="reply" data-id="${x.id}"><label>Ta réponse${x.reply ? "" : " (facultatif)"}<textarea class="field" name="reply" rows="2" maxlength="1000"${x.reply ? "" : " required"} placeholder="Seul ${esc(x.name)} la verra">${esc(x.reply || "")}</textarea></label>
         <span class="row"><button class="btn small">${x.reply ? "Changer la réponse" : "Répondre"}</button>
         <button type="button" class="btn small ghost" data-sdone="${x.id}" data-v="${x.done ? 0 : 1}">${x.done ? "Remettre à lire" : "✓ Lu"}</button></span></form>`
         : `<span class="row"><button type="button" class="btn small ghost" data-sdone="${x.id}" data-v="${x.done ? 0 : 1}">${x.done ? "Remettre à lire" : "✓ Lu"}</button></span>`}</li>`).join("")}</ul>`
-      : `<p class="muted">Rien pour l'instant.</p>`}` : ""}
+      : `<p class="muted">Rien pour l'instant.</p>`}` : ""}`;
+  return `${ideeFrom === "" ? backBtn("", "Accueil") : backFrom("profil", "Profil")}<h1>${home.me.admin ? "Suggestions" : "Une suggestion pour le site"}</h1>
+  ${errHtml()}
+  ${adm ? recv + `<details class="fold" data-k="note"${opened.has("note") ? " open" : ""}><summary><b>✏️ Écrire une note</b></summary>` + form + `</details>` : form + recv}
   ${mySuggs && mySuggs.length ? `<h2>Tes suggestions</h2>
     <ul class="suggs">${mySuggs.map(x => `<li class="card"><p class="muted">${esc(dateFr(x.at))}</p><p class="body">${esc(x.body)}</p>
       ${x.reply ? `<div class="answer"><p class="muted"><b>💬 Réponse de Dorian</b></p><p class="body">${esc(x.reply)}</p></div>` : `<p class="muted">Pas encore de réponse.</p>`}</li>`).join("")}</ul>` : ""}`;
+};
 /* ---------- « 🎵 Musique de la liste » (clé bêta « musique » ; migration 2027-01-08-noel-musique) ----------
    Chacun met sur SA liste une musique prise sur YouTube (recherche ou lien collé) et choisit la seconde où elle démarre (style.mu = {v, t, n}).
    Elle se lance toute seule, bas, quand on ouvre cette liste (si le navigateur le permet : sinon un toucher sur la pastille), boucle depuis la
@@ -6164,10 +6269,12 @@ const names = ids => ids.map(nameOf).filter(Boolean).join(" et ");
 const adults = id => admin.members.filter(o => o.id !== id && !isChild(o.id));
 const peersOf = m => admin.members.filter(o => o.id !== m.id && o.groups.some(g => m.groups.includes(g)));
 const pill = (label, attrs, on, off) => `<label class="pill"><input type="checkbox" ${attrs}${on ? " checked" : ""}${off ? " disabled" : ""}><span>${label}</span></label>`;
+// Oui / non : vraie case à cocher (adminChange) qui a l'allure d'un interrupteur
+const swRow = (attrs, on, label) => `<label class="check tgl"><input type="checkbox" ${attrs}${on ? " checked" : ""}><span class="grow">${label}</span><span class="switch" aria-hidden="true"></span></label>`;
 const navRow = (to, pic, title, sub, attention) => `<li><button type="button" class="navrow" data-go="${to}">${pic}<span class="grow"><b>${title}</b><small${attention ? ' class="todo"' : ""}>${sub}</small></span><i aria-hidden="true">›</i></button></li>`;
 function statusOf(m){
   // k : couleur de la pastille d'état (refonte v4) ; text : la même chose en clair
-  if(m.guest) return m.active ? {k:"child", pill:"Invité", text:"Hors de la famille"} : {k:"todo", pill:"Invité", text:"Invitation pas encore acceptée (voir Invitations)", todo:true};
+  if(m.guest) return m.active ? {k:"child", pill:"Invité", text:"Hors de la famille"} : {k:"todo", pill:"Invité", text:"Invitation pas encore acceptée (voir Invités)", todo:true};
   if(isChild(m.id)) return {k:"child", pill:"Profil enfant", text:"Enfant · géré par " + esc(names(managersOf(m.id)) || "personne")};
   if(m.admin) return {k:"admin", pill:"Administrateur", text:"Administrateur"};
   if(m.active) return {k:"on", pill:"Actif", text:"Connexion active"};
@@ -6190,19 +6297,23 @@ function adminView(){
   return m ? personView(m) : familyView();
 }
 function familyView(){
-  const rows = admin.members.map(m => {
+  const line = m => {
     const hid = (viewOf(m.id).hiddenFrom || []).filter(nameOf), hidden = hid.length;
     const st = statusOf(m), extra = (viewOf(m.id).hasList ? "" : "Sans liste") + (hidden ? `${viewOf(m.id).hasList ? "" : " · "}Cachée à ${hidden > 2 ? hidden + " personnes" : hid.map(i => esc(nameOf(i))).join(" et ")}` : "");
     const sub = `<span class="stpill s-${st.k}">${st.pill}</span>${st.k === "child" ? " " + esc(names(managersOf(m.id)) || "") : ""}${extra ? " · " + extra : ""}`;
     return navRow("famille/" + m.id, avatar(m.id, m.name, "s"), esc(m.name), sub);
-  }).join("");
+  };
+  // À faire d'abord, puis l'administrateur, puis par prénom ; les invités hors famille ont leur section
+  const rank = m => (statusOf(m).todo ? 0 : 1) + (m.admin ? 0 : 0.5);
+  const sorted = admin.members.slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "fr"));
+  const rows = sorted.filter(m => !m.guest).map(line).join(""), guestRows = sorted.filter(m => m.guest).map(line).join("");
   return `${backBtn("gerer", "Gestion")}<h1>La famille</h1>
   ${errHtml()}
   <button type="button" class="btn" data-go="famille/ajouter">+ Ajouter une personne</button>
-  <section class="card invite"><b>Inviter quelqu'un</b><p>Envoie-lui l'adresse <b>${esc(location.host)}</b> : il écrit son prénom, puis choisit son code.</p>
+  <section class="card invite"><b>Envoyer le lien du site</b><p>Envoie-lui l'adresse <b>${esc(location.host)}</b> : il écrit son prénom, puis choisit son code.</p>
     <button type="button" class="btn small ghost" style="align-self:flex-start" data-sharegen>${navigator.share ? "Envoyer le message" : "Copier le message"}</button></section>
-  <ul class="rows">${navRow("famille/groupes", `<i class="ava s" aria-hidden="true" style="--c:var(--soft)">👪</i>`, "Les groupes", admin.groups.map(g => esc(g.name)).join(" · ") || "aucun groupe")}</ul>
   <h2>Les personnes</h2><ul class="rows">${rows}</ul>
+  ${guestRows ? `<h2>Invités</h2><ul class="rows">${guestRows}</ul>` : ""}
   ${admin.removed && admin.removed.length ? `<details class="card" data-k="removed"${opened.has("removed") ? " open" : ""}><summary>Comptes supprimés (${admin.removed.length})</summary>
     ${admin.removed.map(m => `<div class="row"><p class="state">${esc(m.name)}</p><button type="button" class="btn ghost small" data-mrestore="${m.id}">Restaurer</button></div>`).join("")}
     <p class="muted">Après restauration, ouvre la personne pour lui renvoyer un accès.</p></details>` : ""}`;
@@ -6211,11 +6322,12 @@ function familyView(){
 /* Une personne */
 const fold = (k, title, now, body) => `<details class="card fold" data-k="${k}"${opened.has(k) ? " open" : ""}><summary><span class="grow"><b>${title}</b><small>${now}</small></span></summary>${body}</details>`;
 function personView(m){
-  const vw = viewOf(m.id), child = isChild(m.id), n = esc(m.name), st = statusOf(m);
+  const vw = viewOf(m.id), child = isChild(m.id), n = esc(m.name), st = statusOf(m), self = m.id === home.me.id || !!m.admin;
   const peers = peersOf(m), mgr = vw.managers || [], hidden = vw.hiddenFrom || [];
   // Connexion
   let access;
   if(child) access = `<p class="muted">Profil enfant : pas de connexion.</p>`;
+  else if(self) access = `<p class="muted">Ton code se change dans Profil.</p><button type="button" class="btn small ghost" data-go="code">🔒 Changer mon code</button>`;
   else{
     access = `<p>Identifiant : <b>${esc(m.login)}</b></p>` + (m.admin ? `<p class="muted">Pour changer ton code : Profil, « Changer mon code ».</p>`
       : !m.active && !m.reset ? `<p class="muted">Choisira son code à la première visite.</p>`
@@ -6235,87 +6347,106 @@ function personView(m){
   const listed = peers.filter(o => viewOf(o.id).hasList);
   // Les autres personnes avec une liste (dans un groupe) : on peut les ajouter d'un toucher
   const farL = admin.members.filter(o => o.id !== m.id && viewOf(o.id).hasList && o.groups.length && !peers.includes(o));
-  const whatSees = child ? "" : fold("sees", `Ce que ${n} voit`, vw.seesAll ? "Toutes les listes de ses groupes" : "Seulement certaines listes",
-    `<label class="check"><input type="checkbox" data-adm="seesAll" data-id="${m.id}"${vw.seesAll ? " checked" : ""}> Toutes les listes de ses groupes, nouvelles comprises</label>
+  const whatSees = child ? "" :
+    `${swRow(`data-adm="seesAll" data-id="${m.id}"`, vw.seesAll, "Toutes les listes de ses groupes, nouvelles comprises")}
      ${vw.seesAll ? "" : (listed.length ? `<div class="pills">${listed.map(o => pill(esc(o.name), `data-adm="sees" data-id="${m.id}" value="${o.id}"`, vw.sees.includes(o.id))).join("")}</div>`
        : `<p class="muted">Personne d'autre avec une liste dans ses groupes.</p>`)
        + (farL.length ? `<p class="muted">Pas dans ses groupes : cocher la lui montre, en l'ajoutant au groupe de la personne.</p>
-         <div class="pills">${farL.map(o => pill(esc(o.name), `data-adm="reach" data-id="${m.id}" value="${o.id}"`, false)).join("")}</div>` : "")}`);
+         <div class="pills">${farL.map(o => pill(esc(o.name), `data-adm="reach" data-id="${m.id}" value="${o.id}"`, false)).join("")}</div>` : "")}`;
   // Profil enfant : seulement pour un compte sans code, qui ne gère personne
   const canBeChild = !m.admin && !m.active && !m.reset && !admin.members.some(o => managersOf(o.id).includes(m.id));
   const childBox = !canBeChild ? "" : fold("mgr", "Profil enfant", child ? "Géré par " + esc(names(mgr)) : "Non",
     `<p class="muted">${child ? "Les personnes cochées remplissent sa liste et voient qui offre quoi. Décoche tout pour lui laisser sa propre connexion."
        : "Coche qui s'occupe de sa liste : le compte devient un profil enfant, sans connexion, et ne pourra plus se connecter avec son prénom."}</p>
      <div class="pills">${adults(m.id).map(o => pill(esc(o.name), `data-adm="mgr" data-id="${m.id}" value="${o.id}"`, mgr.includes(o.id))).join("")}</div>`);
-  return `${backBtn("famille", "La famille")}
+  const needInvite = !child && !m.admin && !m.guest && !m.active && (!m.reset || m.reset === "pending");
+  return `${backFrom("famille", "La famille")}
   <div class="head">${avatar(m.id, m.name)}<div><h1>${n}</h1><span class="stpill s-${st.k}">${st.pill}</span> <span class="muted">${st.k === "child" || st.k === "todo" ? st.text : ""}</span></div></div>
   ${errHtml()}
-  ${!child && !m.admin && !m.guest && !m.active && (!m.reset || m.reset === "pending") ? inviteCard(m) : ""}
-  ${vw.hasList ? `<button type="button" class="btn" data-go="liste/${m.id}">${m.id === home.me.id ? "Voir ma liste" : "Voir et remplir sa liste"}</button>` : ""}
-  <section class="card"><h2>Groupes</h2>
+  ${needInvite ? inviteCard(m) : vw.hasList ? `<button type="button" class="btn" data-go="liste/${m.id}">${m.id === home.me.id ? "Voir ma liste" : "Voir et remplir sa liste"}</button>` : ""}
+  <section class="card"><h2>Sa liste</h2>
+    ${swRow(`data-adm="hasList" data-id="${m.id}"`, vw.hasList, "A sa propre liste")}
+    ${vw.hasList ? (viewers.length ? whoSees : "") : `<p class="muted">Peut seulement offrir.</p>`}
+    ${childBox}</section>
+  <section class="card"><h2>${child ? "Groupes" : `Ce que ${n} voit`}</h2>
+    ${child ? "" : `<p><b>Groupes</b></p>`}
     <div class="pills">${admin.groups.map(g => pill(esc(g.name), `data-adm="group" data-id="${m.id}" value="${g.id}"`, m.groups.includes(g.id))).join("")}</div>
-    ${m.groups.length ? "" : `<p class="err">Sans groupe : ne voit personne, et personne ne voit sa liste.</p>`}</section>
-  ${vw.hasList ? (viewers.length ? whoSees : "") : ""}
-  ${whatSees}
-  ${childBox}
-  <section class="card"><h2>Réglages</h2>
-    <label class="check"><input type="checkbox" data-adm="hasList" data-id="${m.id}"${vw.hasList ? " checked" : ""}> A sa propre liste</label>
-    ${vw.hasList ? "" : `<p class="muted">Sans liste : peut seulement offrir.</p>`}
-    ${child ? "" : `${feat("simple") ? `<label class="check"><input type="checkbox" data-adm="simple" data-id="${m.id}"${vw.simple ? " checked" : ""}> 👓 Mode simple</label>` : ""}
-    <p class="muted">Mode simple : gros boutons bien lisibles, sans décorations. ${n} pourra le changer dans son profil.</p>`}</section>
-  ${vw.hasList && feat("occasions") && !featsOn.has("listes") ? occasionCard(m, vw) : ""}
-  <section class="card"><h2>Connexion</h2>${access}</section>
-  ${m.admin ? "" : dangerBox("mdel:" + m.id, {cls:"link danger-link", label:"Supprimer ce compte", question:`Supprimer le compte de ${n} ?`,
-      effect:`${n} ne pourra plus se connecter. Sa liste est gardée et le compte pourra être restauré. Ce que ${n} offrait redevient libre.`, hold:"Maintenir pour supprimer"})}`;
+    ${m.groups.length ? "" : `<p class="err">Sans groupe : ne voit personne, et personne ne voit sa liste.</p>`}
+    ${whatSees}</section>
+  ${child || self || !feat("simple") ? "" : `<section class="card"><h2>Confort</h2>
+    ${swRow(`data-adm="simple" data-id="${m.id}"`, vw.simple, "👓 Mode simple")}
+    <p class="muted">Gros boutons, sans décorations.</p></section>`}
+  ${vw.hasList ? occasionCard(m, vw, feat("occasions") && !featsOn.has("listes")) : ""}
+  <section class="card"><h2>Compte</h2>${access}</section>
+  ${self ? "" : dangerBox("mdel:" + m.id, {cls:"link danger-link", label:child ? "Supprimer ce profil" : "Supprimer ce compte", question:child ? `Supprimer le profil de ${n} ?` : `Supprimer le compte de ${n} ?`,
+      effect:child ? `Sa liste est gardée et le profil pourra être restauré.` : `${n} ne pourra plus se connecter. Sa liste est gardée et le compte pourra être restauré. Ce que ${n} offrait redevient libre.`, hold:"Maintenir pour supprimer"})}`;
 }
 
 // Occasions spéciales et fêtes des parents (migration 2026-12-25-noel-occasions) : réglées ici par l'administrateur seul
-function occasionCard(m, vw){
+function occasionCard(m, vw, occ){
   const n = esc(m.name), o = vw.occasion, open = o && o.open && occValid(o);
-  const par = (v, label) => `<label class="check"><input type="radio" name="parent-${m.id}" data-adm="parent" data-id="${m.id}" value="${v}"${(vw.parent || "") === v ? " checked" : ""}> ${label}</label>`;
+  const par = (v, label) => `<label><input type="radio" name="parent-${m.id}" data-adm="parent" data-id="${m.id}" value="${v}"${(vw.parent || "") === v ? " checked" : ""}> ${label}</label>`;
   const today = new Date(), iso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  return `<section class="card"><h2>Occasions et fêtes</h2>
-    ${open ? `<p><b>${esc(occLabel(o))}</b></p><p class="muted">Les idées cochées « pour l'occasion » sont en haut de sa liste, jusqu'à 15 jours après la date. Ensuite, elles redeviennent des idées ordinaires.</p>
+  return `<section class="card"><h2>${occ ? "Occasions et fêtes" : "Fêtes"}</h2>
+    ${!occ ? "" : open ? `<p><b>${esc(occLabel(o))}</b></p><p class="muted">Les idées cochées « pour l'occasion » sont en haut de sa liste, jusqu'à 15 jours après la date. Ensuite, elles redeviennent des idées ordinaires.</p>
       <button type="button" class="btn ghost small" data-occclose="${m.id}">Fermer l'occasion maintenant</button>`
-    : `<form class="occform" data-form="occasion" data-id="${m.id}">
+    : `<details class="fold" data-k="occ${m.id}"${opened.has("occ" + m.id) ? " open" : ""}><summary><b>Ouvrir une occasion</b></summary><form class="occform" data-form="occasion" data-id="${m.id}">
       <p class="muted">Ouvre une partie spéciale en haut de la liste de ${n} : mêmes boutons, même surprise. Pour une naissance, crée d'abord un profil enfant pour le bébé.</p>
       <label>Occasion<select class="field" name="k">${Object.entries(OCC).map(([k, [e, l]]) => `<option value="${k}">${e} ${l}</option>`).join("")}</select></label>
       <label>Date<input class="field" type="date" name="d" required min="${iso}"></label>
       <label>Titre (facultatif)<input type="text" name="t" maxlength="40" placeholder="Ex. : Pendaison de crémaillère"></label>
-      <button class="btn small">Ouvrir l'occasion</button></form>`}
+      <button class="btn small">Ouvrir l'occasion</button></form></details>`}
     <p><b>Fête des mères et des pères</b></p>
-    <div class="row">${par("", "Ni l'un ni l'autre")}${par("mere", "🌷 Maman")}${par("pere", "👔 Papa")}</div>
+    <div class="seg">${par("", "Aucune")}${par("mere", "Maman")}${par("pere", "Papa")}</div>
     <p class="muted">Deux semaines avant la fête, un petit bandeau propose sa liste à la famille.</p></section>`;
 }
 
 /* Ajouter une personne (la saisie est gardée si l'écran est redessiné) */
-const newPerson = () => ({child:false, name:"", login:"", groups:null, mgr:[], list:true, simple:false});
+const newPerson = () => ({child:false, name:"", login:"", groups:null, mgr:[], list:true, simple:false, step:1});
 let person = newPerson();
+// Trois étapes dans UN seul formulaire : 1 « Qui ? », 2 « Son compte », 3 « Ses groupes » (la saisie est gardée si l'écran est redessiné)
 function addPersonView(){
-  const p = person, groups = p.groups ?? (admin.groups.length === 1 ? [admin.groups[0].id] : []);
+  const p = person, groups = p.groups ?? (admin.groups.length === 1 ? [admin.groups[0].id] : []), st = p.step || 1;
   const kind = (child, title, sub) => `<label class="choice"><input type="radio" name="child" value="${child ? 1 : 0}"${p.child === child ? " checked" : ""}><span><b>${title}</b><small>${sub}</small></span></label>`;
-  return `${backBtn("famille", "La famille")}<h1>Ajouter une personne</h1>
-  <form class="card" data-form="person">
-    <label>Prénom<input type="text" name="name" required maxlength="40" autocomplete="off" value="${esc(p.name)}"></label>
+  const titles = ["Qui ?", "Son compte", "Ses groupes"];
+  const body = st === 1 ? `<label>Prénom<input type="text" name="name" required maxlength="40" autocomplete="off" value="${esc(p.name)}"></label>
     ${kind(false, "Avec sa propre connexion", "Elle choisit son code à la première visite.")}
-    ${kind(true, "Enfant", "Sans connexion : quelqu'un gère sa liste.")}
-    ${p.child ? `<p><b>Qui gère sa liste ?</b></p><div class="pills">${adults(0).map(o => pill(esc(o.name), `name="mgr" value="${o.id}"`, p.mgr.includes(o.id))).join("")}</div>` : ""}
-    ${admin.groups.length ? `<p><b>Groupes</b></p><div class="pills">${admin.groups.map(g => pill(esc(g.name), `name="g" value="${g.id}"`, groups.includes(g.id))).join("")}</div>` : ""}
-    ${p.child ? "" : `<label class="check"><input type="checkbox" name="list"${p.list ? " checked" : ""}> A sa propre liste de Noël</label>
+    ${kind(true, "Enfant", "Sans connexion : quelqu'un gère sa liste.")}`
+    : st === 2 ? (p.child ? `<p><b>Qui gère sa liste ?</b></p><div class="pills">${adults(0).map(o => pill(esc(o.name), `name="mgr" value="${o.id}"`, p.mgr.includes(o.id))).join("")}</div>`
+      : `<label class="check"><input type="checkbox" name="list"${p.list ? " checked" : ""}> A sa propre liste de Noël</label>
       ${feat("simple") ? `<label class="check"><input type="checkbox" name="simple"${p.simple ? " checked" : ""}> 👓 Mode simple (gros boutons, sans décorations)</label>` : ""}
       <details class="fold" data-k="login"${opened.has("login") || p.login ? " open" : ""}><summary>Choisir son identifiant <span class="muted">(facultatif)</span></summary>
-        <label>Identifiant (vide = le prénom)<input type="text" name="login" maxlength="30" autocapitalize="none" autocomplete="off" value="${esc(p.login)}"></label></details>`}
+        <label>Identifiant (vide = le prénom)<input type="text" name="login" maxlength="30" autocapitalize="none" autocomplete="off" value="${esc(p.login)}"></label></details>`)
+    : `${admin.groups.length ? `<div class="pills">${admin.groups.map(g => pill(esc(g.name), `name="g" value="${g.id}"`, groups.includes(g.id))).join("")}</div>` : ""}
+      <p class="muted">Sans groupe, ${p.child ? "il ou elle" : "elle"} ne voit personne.</p>`;
+  return `${backFrom("famille", "La famille")}<h1>Ajouter une personne</h1>
+  <form class="card" data-form="person">
+    <p class="muted pstep">Étape ${st} sur 3</p><h2 class="pstitle">${titles[st - 1]}</h2>
+    ${body}
     ${errHtml()}
-    <button class="btn">${p.child ? "Créer le profil" : "Créer le compte"}</button>
+    <div class="row">${st > 1 ? `<button type="button" class="btn ghost" data-pstep="-1">← Précédent</button>` : ""}${st < 3 ? `<button type="button" class="btn" data-pstep="1">Suivant</button>` : `<button class="btn">${p.child ? "Créer le profil" : "Créer le compte"}</button>`}</div>
   </form>`;
 }
 function readPerson(f){
-  const ticked = name => [...f.querySelectorAll(`input[name="${name}"]:checked`)].map(i => +i.value);
-  person.name = f.elements.name.value;
-  person.groups = ticked("g");
-  if(f.querySelector('input[name="mgr"]')) person.mgr = ticked("mgr");
-  if(f.elements.list){ person.list = f.elements.list.checked; person.login = f.elements.login.value; person.simple = f.elements.simple.checked; }
-  person.child = f.querySelector('input[name="child"]:checked').value === "1";
+  const ticked = name => [...f.querySelectorAll(`input[name="${name}"]:checked`)].map(i => +i.value), st = person.step || 1;
+  if(st === 1){ person.name = f.elements.name.value; person.child = f.querySelector('input[name="child"]:checked').value === "1"; }
+  if(st === 2){
+    if(f.querySelector('input[name="mgr"]')) person.mgr = ticked("mgr");
+    if(f.elements.list){ person.list = f.elements.list.checked; person.login = f.elements.login.value; if(f.elements.simple) person.simple = f.elements.simple.checked; }
+  }
+  if(st === 3) person.groups = ticked("g");
+}
+// Étape suivante ou précédente (le bouton « Créer » n'existe qu'à la 3e) ; Entrée dans un champ des étapes 1 et 2 passe aussi par ici
+function personStep(f, dir){
+  readPerson(f);
+  if(dir > 0){
+    if(person.step === 1){
+      if(!person.name.trim()){ f.elements.name.setCustomValidity("Écris un prénom."); f.elements.name.reportValidity(); f.elements.name.setCustomValidity(""); return; }
+      if(!f.elements.name.reportValidity()) return;
+    }
+    if(person.step === 2 && person.child && !person.mgr.length){ error = "Choisis au moins une personne qui gère sa liste."; render(); return; }
+  }
+  person.step = Math.min(3, Math.max(1, (person.step || 1) + dir)); error = ""; render(); window.scrollTo(0, 0);
 }
 async function createPerson(){
   const p = person, name = p.name.trim(), groups = p.groups || [];
@@ -6623,12 +6754,6 @@ function createurView(){
     chip("f", k, `<i class="dvbg" data-dvfond="${k}"></i><span>${l}</span>`, cur.f === k)).join("")}</section>` : ""}
   <h2>Pouvoirs en plus</h2>
   <section class="card group">${toggleRow(`data-auraset="h:${cur.h ? "" : "1"}"`, !!cur.h, "😇 Auréole", "Un anneau de lumière flotte au-dessus de ta photo.")}${hasList ? toggleRow(`data-auraset="x:${cur.x ? "" : "1"}"`, !!cur.x, "✨ Poussière d'étoiles", "Sur ta liste, des étincelles suivent le doigt de qui la regarde.") : ""}</section>
-  ${msgSection()}
-  <h2>Tes outils de créateur</h2>
-  <section class="card group"><button type="button" class="prow" data-go="createur/stats"><span class="grow"><b>🛠 Salle des machines</b><small>Qui vient, les idées, le serveur, la base</small></span>${CHEV}</button></section>
-  <h2>Voir le site comme…</h2>
-  <section class="card group">${Object.entries(AS_MODES).map(([k, [e, l, sub]]) => `<button type="button" class="prow" data-asmode="${k}"><span class="grow"><b>${e} ${l}</b><small>${sub}</small></span>${CHEV}</button>`).join("")}</section>
-  <p class="muted">Avec tes propres listes : tu ne vois jamais rien de plus sur la tienne. Une barre en haut te ramène ici.</p>
   ${cur.a || cur.t || cur.e || cur.f || cur.h || cur.x ? `<button type="button" class="btn ghost" data-auraset="off:">Tout éteindre</button>` : ""}`;
 }
 function auraSet(k, v){
@@ -6668,7 +6793,7 @@ function statsView(){
   const active = people.filter(p => p.at && +new Date(p.at) >= wk).length;
   const quiet = people.filter(p => p.active && (!p.at || Date.now() - new Date(p.at) > 30 * 864e5));
   const started = hz.started ? new Date(hz.started) : null;
-  return `${backBtn("createur", "Sanctuaire")}
+  return `${backFrom("gerer", "Gestion")}
   <section class="mhero"><div class="dvstars" aria-hidden="true"></div><h1>🛠 Salle des machines</h1><p>L'état du site, rien que pour toi. Rien sur ta propre liste : surprise gardée.</p>
     <p class="mstatus ${hz.ok ? "on" : "off"}"><i></i>${hz.ok ? `Serveur en ligne · ${hz.ms} ms` : "Serveur injoignable"}</p></section>
   ${errHtml()}
@@ -6695,11 +6820,11 @@ function statsView(){
    Rien sur ce qui est pris ou offert : la base ne le garde pas (règle 1). */
 let usage = {days:30, d:null, busy:false, err:""};
 const USG_LBL = {"accueil":"Accueil", "liste:moi":"Ma liste", "liste:geree":"Liste gérée", "liste:autre":"Liste d'un autre", "offre":"J'offre",
-  "ajouter":"Ajouter", "ajout":"Ajouter (favori)", "modifier":"Modifier un cadeau", "profil":"Profil", "profil/fiche":"Fiche de l'accueil", "code":"Changer de code",
+  "ajouter":"Ajouter", "ajout":"Ajouter (favori)", "modifier":"Modifier un cadeau", "profil":"Profil", "profil/fiche":"Réglages d'une liste", "profil/liste":"Réglages d'une liste", "code":"Changer de code",
   "idee":"Suggestion", "aide":"Besoin d'aide", "merci:moi":"Mon merci", "merci:geree":"Merci (liste gérée)", "livre:moi":"Livre des cadeaux", "livre:geree":"Livre (liste gérée)",
   "privee:moi":"Liste privée", "privee:geree":"Liste privée (gérée)", "style:moi":"Décorer", "style:geree":"Décorer (liste gérée)", "favori":"Favori", "ecran":"Écran d'accueil",
   "famille":"Gérer la famille", "famille/ajouter":"Ajouter une personne", "famille/groupes":"Groupes", "gerer":"Espace administrateur", "beta":"Nouveautés en test",
-  "createur":"Sanctuaire", "createur/stats":"Salle des machines", "createur/usage":"Usage"};
+  "gerer/messages":"Message aux bêta-testeurs", "gerer/voir":"Voir le site comme", "createur":"Sanctuaire", "createur/stats":"Salle des machines", "createur/usage":"Usage"};
 const USG_DEV = {tel:"📱 Téléphone", tablette:"📲 Tablette", pc:"💻 Ordinateur", icone:"🏠 Icône de l'écran d'accueil", navigateur:"🌐 Navigateur",
   ios:"iPhone / iPad", android:"Android", mac:"Mac", windows:"Windows", linux:"Linux", chromeos:"Chromebook", sombre:"🌙 Sombre", clair:"☀️ Clair",
   granted:"🔔 Notifications acceptées", denied:"🔕 Refusées", default:"Pas encore demandé", none:"Pas possibles ici"};
@@ -6809,7 +6934,7 @@ function invitesView(){
       <span class="muted">${r.by === r.owner ? "" : "Demandé par " + esc(r.by) + " · "}${r.state === "asked" ? "À valider" : GSTATE[r.state]}</span></p>
     ${r.state === "joined" ? `<button type="button" class="btn small ghost" data-go="famille/${r.guestId}">Voir son compte</button>`
       : `<div class="row">${r.state === "asked" ? `<button type="button" class="btn small" data-gaccept="${r.id}">Accepter</button>` : ""}<button type="button" class="btn small ghost" data-grefuse="${r.id}">${r.state === "asked" ? "Refuser" : "Annuler l'invitation"}</button></div>`}</section>`;
-  return `${backBtn("gerer", "Gestion")}<h1>Invitations</h1>${errHtml()}
+  return `${backBtn("gerer", "Gestion")}<h1>Invités</h1>${errHtml()}
   <p class="muted">Quand tu acceptes, c'est la personne qui prend le lien et l'envoie. Vérifie que c'est bien quelqu'un d'autre.</p>
   ${greqs === null ? `<p class="muted">Les invitations ne sont pas disponibles pour l'instant.</p>` : L.length ? L.map(row).join("") : `<p class="card emptyl"><span aria-hidden="true">💌</span><b>Aucune demande</b></p>`}`;
 }
@@ -6832,8 +6957,11 @@ function screen(r){
   if(r.split("/")[0] === "style" && sdraft) return styleView();
   if(r.split("/")[0] === "personne" && feat("personne")) return personPageView();
   if(r === "profil") return profileView();
-  if(r === "profil/fiche" && !simpleMode) return ficheView();
+  if(r === "profil/fiche") return ficheView();
+  if(/^profil\/liste\/\d+$/.test(r)) return listSettingsView(+r.split("/")[2]);
   if(r === "gerer" && home.me.admin) return gestionView();
+  if(r === "gerer/messages" && home.me.admin) return messagesView();
+  if(r === "gerer/voir" && home.me.admin) return voirView();
   if(r === "code") return codeView();
   if(r === "idee") return ideeView();
   if(r === "aide" && feat("aide")) return aideView();
@@ -6864,6 +6992,7 @@ async function load(){
   const wantList = page === "liste" || page === "ordre" || page === "privee" || page === "livre" || page === "modifier" || (page === "ajouter" && a1) || page === "style";
   const getList = w => page === "style" ? api("noel_list", {p_member:w}).catch(()=>null) : api("noel_list", {p_member:w});   // style : pour l'aperçu sur la vraie liste
   const guess = asked || (home && home.me.id) || 0;
+  const pid = page === "profil" && a1 === "liste" ? +a2 || 0 : 0;   // #profil/liste/<id> : « Ma page » de cette liste
   const wantFaces = !facesAt || Date.now() - facesAt > 60000;
   loading++;
   try{
@@ -6893,9 +7022,10 @@ async function load(){
   const bfP = (page === "beta" || stats || (page === "createur" && a1 === "usage")) && h.me.admin ? api("noel_features").catch(()=>null) : null;
   // Messages aux bêta-testeurs : sur les écrans de consultation (et le sanctuaire pour l'administrateur)
   const tester = f && typeof f.beta === "boolean" ? f.beta : betaOn;
-  const wantMsgs = (tester && (!r || ["liste", "offre", "profil"].includes(page))) || (page === "createur" && h.me.admin);
+  const wantMsgs = (tester && (!r || ["liste", "offre", "profil"].includes(page))) || (page === "createur" && h.me.admin) || (page === "gerer" && a1 === "messages" && h.me.admin);
+  const wantGer = h.me.admin && (page === "gerer" || page === "profil") && !a1;   // « À faire » de l'administrateur (écran Gestion et pastille du profil)
   const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv, pn, pf, gl, gr, od] = await Promise.all([
-    page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
+    (page === "idee" || wantGer) && h.me.admin ? api("noel_suggestions").then(x => x.suggestions).catch(e => { if(wantGer) return null; throw e; }) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
     // Vœux d'anniversaire : seulement le jour même (la base revérifie) ; un échec n'empêche jamais d'afficher la liste
@@ -6914,7 +7044,7 @@ async function load(){
       ]);
       return {hz, bf:await bfP, st};
     })() : null,
-    page === "famille" && h.me.admin ? Promise.all([api("noel_admin"), api("noel_admin_views")]).then(([x, v]) => { x.views = v.members; return x; }) : null,
+    (page === "famille" || wantGer) && h.me.admin ? Promise.all([api("noel_admin"), api("noel_admin_views")]).then(([x, v]) => { x.views = v.members; return x; }).catch(e => { if(wantGer) return null; throw e; }) : null,
     isList && (l.mine || l.manage || h.me.admin) ? api("noel_trash", {p_member:who}).catch(e => { if(offline) return {gifts:[]}; throw e; }).then(x => x.gifts) : [],
     // Liste ouverte : ce qui est nouveau pour moi
     isList && !l.mine ? api("noel_seen", {p_member:who}).catch(()=>null) : null,
@@ -6928,16 +7058,16 @@ async function load(){
     // Brouillon de la liste privée : seulement sur son écran
     l && page === "privee" && feat("privee") && feat("brouillon") && (l.mine || l.manage) ? api("noel_private_note", {p_member:who}).catch(()=>null) : null,
     // Profil d'une personne : un échec s'affiche sur l'écran, sans bloquer le reste
-    page === "personne" && feat("personne") && asked ? api("noel_person_offers", {p_member:asked}).catch(e => ({error:e.code || "net"})) : null,
+    (page === "personne" && asked) || (pid && !simpleMode) ? (feat("personne") ? api("noel_person_offers", {p_member:pid || asked}).catch(e => ({error:e.code || "net"})) : null) : null,
     // Invitations : les miennes (écran « Inviter »), et pour l'administrateur les demandes à envoyer
     page === "inviter" && feat("invites") ? api("noel_guests", {p_owner:who}).catch(()=>null) : null,
-    h.me.admin && (!r || page === "invites" || page === "gerer") ? api("noel_guest_requests_all").catch(()=>null) : null,
+    h.me.admin && (!r || page === "invites" || wantGer) ? api("noel_guest_requests_all").catch(()=>null) : null,
     // Ordre choisi par la personne (liste, « Ranger ma liste ») : un échec laisse l'ordre habituel
     l && (isList || page === "ordre") && feat("ordre") ? api("noel_order", {p_member:who}).catch(()=>null) : null,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
   if(page === "inviter") guests = gl && Array.isArray(gl.list) ? {owner:who, list:gl.list} : null;
-  if(h.me.admin && (!r || page === "invites" || page === "gerer")) greqs = gr && Array.isArray(gr.list) ? gr.list : null;
+  if(h.me.admin && (!r || page === "invites" || wantGer)) greqs = gr && Array.isArray(gr.list) ? gr.list : null;
   if(wantMsgs) msgs = mg && Array.isArray(mg.list) ? mg : null;
   if(seen){
     if(fresh.owner !== who) fresh = {owner:who, ids:new Set()};
@@ -6958,7 +7088,7 @@ async function load(){
   if(pn && pn.ok && !(pnote && pnote.owner === who && (pnote.dirty || pnote.sending))) pnote = {owner:who, text:String(pn.text || ""), saved:false, dirty:false, sending:false, err:""};
   else if(page === "privee" && !pn && !(pnote && pnote.owner === who)) pnote = null;
   if(pt && pt.ports){ ports = pt.ports; paidPorts = pt.paid || {}; }
-  if(page === "personne") prof = pf || null;
+  if(page === "personne" || pid) prof = pf || null;
   if(l && (isList || page === "ordre") && feat("ordre") && !ordPend) ord = od && od.ok ? {owner:who, secs:od.secs || [], gifts:od.gifts || []} : null;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
@@ -7051,7 +7181,7 @@ app.addEventListener("submit", e => { tapped = e.submitter || e.target.querySele
 let prof = null;
 const knownMember = id => { const h = home; if(!h) return null; if(h.me.id === id) return h.me; for(const g of h.groups || []){ const m = (g.members || []).find(x => x.id === id); if(m) return m; } return (h.managed || []).find(x => x.id === id) || null; };
 function personPageView(){
-  const id = +route().split("/")[1], me = home.me, back = backBtn("", "Accueil");
+  const id = +route().split("/")[1], me = home.me, back = backFrom("", "Accueil");
   if(!prof || prof.error || !prof.member || prof.member.id !== id)
     return `${back}<p class="card emptyl"><span aria-hidden="true">👤</span><b>Ce profil ne s'ouvre pas</b><span class="muted">${prof && prof.error === "net" ? "Pas de réseau pour l'instant. Réessaie dans un moment." : "Tu ne peux pas voir ce profil."}</span></p>`;
   const m = prof.member, mine = m.id === me.id, st = styleOf(m.id), kn = knownMember(m.id) || {}, name = esc(m.name);
@@ -7061,17 +7191,14 @@ function personPageView(){
   const head = `<section class="card pf"${hex ? ` style="--pf:${hex}"` : ""}>${avatar(m.id, m.name, "xl")}<h1>${vb(m.name)}${emo ? ` <span class="pfemo" aria-hidden="true">${emo}</span>` : ""}</h1>
     ${prof.bio ? `<p class="pfbio">${esc(prof.bio)}</p>` : mine || prof.canEdit ? `<p class="muted">Pas encore de petit mot.</p>` : ""}
     ${bd ? `<span class="bday">${bd}</span>` : ""}
-    ${prof.canList ? `<button type="button" class="btn" data-go="liste/${m.id}">🎁 Voir sa liste</button>` : ""}</section>`;
+    ${prof.canList ? `<button type="button" class="btn" data-go="liste/${m.id}">🎁 Voir sa liste</button>` : ""}
+    ${prof.canEdit ? `<button type="button" class="btn small ghost" data-go="profil/liste/${m.id}">✏️ Modifier</button>` : ""}</section>`;
   const rows = (prof.offers || []).map(o => `<h3 class="pfh">Pour ${esc(o.name)}</h3><section class="card group">${o.gifts.map(g => `<button type="button" class="prow pfrow" data-go="liste/${o.id}">${picture(g.image)}<span class="grow"><b>${esc(g.title)}</b><small>${[g.part ? "Participe" : "", g.price > 0 ? eur(g.price) : ""].filter(Boolean).join(" · ") || "&nbsp;"}</small></span>${CHEV}</button>`).join("")}</section>`).join("");
   const offers = `<h2>🎁 ${mine ? "Ce que j'offre" : "Ce que " + name + " offre"}</h2>` + (prof.hidden
     ? `<p class="card muted">Ce que ${name} offre n'est pas montré : c'est son choix.</p>`
     : rows || `<p class="card muted">${mine ? "Tu n'offres rien pour l'instant." : "Rien pour l'instant."}</p>`)
     + (mine ? "" : `<p class="muted">Ce qui est pour toi n'apparaît jamais ici : surprise !</p>`);
-  const edit = prof.canEdit ? `<h2>${mine ? "Mon profil" : "Son profil"}</h2><form class="card vform" data-pfbio><label>${optLbl(mine ? "Un petit mot sur moi" : "Un petit mot sur " + name)}<textarea name="bio" maxlength="160" rows="2" placeholder="Ex. Fan de chocolat et de randonnée">${esc(prof.bio || "")}</textarea></label>
-      <div class="row vact"><button class="btn small">Enregistrer</button></div></form>
-    <section class="card group">${toggleRow("data-pfshow", prof.show, mine ? "👀 Montrer ce que j'offre" : "👀 Montrer ce qu'il ou elle offre", "Les autres le voient, sauf ce qui est pour eux")}
-      ${!simpleMode ? `<button type="button" class="prow" data-go="profil/fiche">${picoOf("🎨 Couleur, emoji et cadre")[0]}<span class="grow"><b>Couleur, emoji et cadre</b><small>Sur sa fiche de l'accueil et ici</small></span>${CHEV}</button>` : ""}</section>` : "";
-  return `${back}${errHtml()}${head}${offers}${edit}`;
+  return `${back}${errHtml()}${head}${offers}`;
 }
 function profSave(bio, show){
   const id = prof.member.id;
@@ -7282,6 +7409,7 @@ app.addEventListener("submit", async e=>{
     return run(async()=>{ await api("noel_profile_save", {p_name:name}); pname = null; pedit = ""; }, "Prénom enregistré ✓");
   }
   if(kind === "person"){
+    if(person.step < 3) return personStep(f, 1);
     readPerson(f);
     if(!person.name.trim()) return;
     if(person.child && !person.mgr.length){ error = "Choisis au moins une personne qui gère sa liste."; render(); return; }
@@ -7305,6 +7433,7 @@ app.addEventListener("click", async e=>{
   }
   if("wldel" in d) return run(async()=>{ await api("noel_wishlist_remove", {p_id:+d.wldel}); location.hash = "liste/" + list.member.id; }, "Liste supprimée : ses idées sont sur la principale");
   if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit) app.querySelector(`[data-trkform="${trkEdit}"] input`)?.focus(); return; }
+  if("pstep" in d) return personStep(t.closest("form"), +d.pstep);
   if("ofilt" in d){ ofilt = +d.ofilt; return render(); }
   if("ostate" in d){ const [id, k] = d.ostate.split(":"); return run(()=>api("noel_offer_state", {p_gift:+id, p_state:k}), "Noté : " + STATES.find(x => x[0] === k)[1].toLowerCase() + " ✓"); }
   if("gaccept" in d) return run(()=>gAccept(+d.gaccept), "Invitation acceptée ✓");
@@ -7337,7 +7466,7 @@ app.addEventListener("click", async e=>{
   if("fichefor" in d){ ficheFor = +d.fichefor; return render(); }
   if("auraset" in d){ const i = d.auraset.indexOf(":"); return auraSet(d.auraset.slice(0, i), d.auraset.slice(i + 1)); }
   if("dvtry" in d) return divine(d.dvtry);
-  if("asmode" in d){ setAs(d.asmode); window.scrollTo(0, 0); return d.asmode ? go("") : go("createur"); }
+  if("asmode" in d){ setAs(d.asmode); window.scrollTo(0, 0); return d.asmode ? go("") : go("gerer/voir"); }
   if("gestion" in d) return gestionToggle();
   if("famview" in d) return famToggle();
   if("more" in d) return moreOpen();
@@ -7538,6 +7667,7 @@ app.addEventListener("input", e => {
   else if(pins.every(x => x.value.length === 4) && !busy) setTimeout(() => i.form && i.form.requestSubmit(), 120);
 });
 app.addEventListener("input", e=>{
+  if(e.target.matches && e.target.matches("[data-bsearch]")) return betaFilter(e.target.value);
   if(e.target.closest('form[data-form="profile"]')) pname = e.target.value;
   const t = e.target;
   if((t.name === "title" || t.name === "url") && t.closest('form[data-form="gift"]')) showDup();
