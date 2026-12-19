@@ -2201,6 +2201,7 @@ const MSG = {
   get locked(){ return `Trop de codes faux : ce compte est bloqué un moment. Réessaie plus tard. Si c'est long, demande à ${admT(false, "la personne qui gère le site")} de remettre ton code à zéro.`; },
   used:"Ce lien a déjà servi. Écris ton prénom pour te connecter.",
   taken:"Quelqu'un vient de prendre ce cadeau.", exists:"Ce nom ou cet identifiant existe déjà.",
+  soiree_off:"La soirée n'est pas ouverte pour le moment.", not_player:"Tu ne joues pas à cette soirée.", closed:"Trop tard : cette étape est terminée.", too_late:"Trop tard, le temps est écoulé.", limit:"Tu as atteint la limite.",
   invalid:"Vérifie les champs puis réessaie.", full:"La liste est pleine (100 cadeaux).",
   session:"Reconnecte-toi.", pin:"Écris ton code à 4 chiffres.", oldpin:"L'ancien code n'est pas le bon.",
   activated:"Ce compte a déjà son code : il ne peut pas être géré par quelqu'un d'autre.",
@@ -2244,7 +2245,8 @@ const READS = new Set([...OFF_READ, "noel_person_offers", "noel_thanks", "noel_t
   "noel_guests", "noel_guest_requests_all", "noel_guest_ask", "noel_guest_refuse", "noel_wishlists", "noel_wishlist_save", "noel_wishlist_remove", "noel_gift_wishlist", "noel_parcels", "noel_parcel_set", "noel_mail_links", "noel_mail_unlink"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
-  if(!READS.has(fn)) facesAt = 0;
+  const soiFn = fn.startsWith("noel_soiree_");   // soirée : sondée chaque seconde, ne relit rien d'autre et n'entre pas dans l'usage du site
+  if(!READS.has(fn) && !soiFn) facesAt = 0;
   const cached = OFF_READ.has(fn) && args && args.p_token;
   let d;
   try{ d = await post("/rest/v1/rpc/" + fn, args); }
@@ -2256,7 +2258,7 @@ async function rpc(fn, args){
   }
   offline = false;
   // Usage : les fonctions appelées par un geste (pas les lectures), réussies (1) ou refusées (0) ; jamais ce qui touche à offrir (USG_DENY)
-  if(!USG_READS.has(fn)) usgPush("act", fn, d.error ? 0 : 1);
+  if(!USG_READS.has(fn) && !soiFn) usgPush("act", fn, d.error ? 0 : 1);
   if(d.error) throw Object.assign(new Error(MSG[d.error] || "Ça n'a pas marché. Réessaie dans un instant."), {code:d.error});
   if(cached) store.set(offKey(fn, args), JSON.stringify(d));
   return d;
@@ -3329,6 +3331,7 @@ const dayStamp = () => { const t = new Date(); return `${t.getFullYear()}-${Stri
 const arriveSpent = () => store.get("wnday") === dayStamp();
 const arriveShow = (fn, ms) => { store.set("wnday", dayStamp()); setTimeout(fn, ms); };
 async function arriveMaybe(){
+  if(soiOn()) return;
   if(feteDue()) ptSettled = true;
   if(arrived || !token || !arriveOk() || feteDue()) return;
   arrived = true;
@@ -3566,6 +3569,7 @@ function nudgeWhat(){
   return null;
 }
 function nudgeMaybe(){
+  if(soiOn()) return;
   const r = route(), [page, id] = r.split("/");
   if(!home || offline || page !== "liste" || pre) return;
   // Sa propre liste : seulement une fois qu'elle a au moins une idée (après le premier ajout)
@@ -3633,7 +3637,7 @@ function homeView(){
   const top = next.length ? `<div class="bdnext">${next.map(m => `<button type="button" class="days bd" data-go="liste/${m.id}">🎂 ${esc(m.name)} · ${birthWhen(m.birth)}</button>`).join("")}</div>`
     : days() && !xmas ? `<span class="days">${days()}</span>` : "";
   if(here === null) hereSoon();
-  return `<div class="hello"><div><h1>${hi}</h1></div>${SCENE}</div><div class="hrow">${top}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div>
+  return `<div class="hello"><div><h1>${hi}</h1></div>${SCENE}</div><div class="hrow">${top}${soiWr ? `<button type="button" class="betapill" data-go="soiree">✨ Ton Wrapped</button>` : ""}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div>
   ${errHtml()}
   ${fete ? `<button type="button" class="jfband" data-fete><span aria-hidden="true">🎂</span><span><b>${feteIs(me) ? "Aujourd'hui, c'est ta fête !" : "C'est l'anniversaire de " + FETE.name + " !"}</b><small>Toucher pour ${store.get("fete") === FETE.day ? "revoir" : "voir"} la fête 🎉</small></span></button>` : ""}
   ${fete || feteKept() ? `<button type="button" class="jfbook" data-livredor>📖 ${feteIs(me) ? "Mon livre d'or" : "Écrire dans le livre d'or de " + FETE.name}</button>` : ""}
@@ -6094,6 +6098,7 @@ document.addEventListener("click", e => {
 });
 // À chaque dessin d'écran : la musique de la liste ouverte, s'il y en a une (aucun effet dans l'éditeur, qui a ses propres boutons)
 function musicSync(){
+  if(soiOn()) return;
   const r = route();
   if(r.startsWith("style")){ MUS.show = false; MUS.key = ""; if(MUS.playing && !MUS.edit) musPause(); musUi(); return; }
   MUS.edit = false;
@@ -6874,7 +6879,7 @@ function syncBg(){
   const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", phTone === "dark" ? "#000" : phTone === "light" ? "#fff" : bg.style.background || "#fff");
   if(ph && phTone) phLegible(ph, photo);
 }
-function toLogin(note){ if(typeof feteList === "function"){ feteList(false); feteTheme(false); } if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; isGuest = false; guests = greqs = gsend = null; pname = null; pedit = ""; paint(loginView(note)); }
+function toLogin(note){ soi = null; if(typeof soiStop === "function") soiStop(); if(typeof feteList === "function"){ feteList(false); feteTheme(false); } if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; isGuest = false; guests = greqs = gsend = null; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -6922,11 +6927,28 @@ function feteMaybe(){
   if(!feteDue() || !home || pre || typing() || document.querySelector(".wn,.jfete,.jbook") || !/^($|liste|offre|profil)/.test(route())) return;
   needFete().then(() => { if(feteDue() && home && !typing() && !document.querySelector(".wn,.jfete")) feteShow(); }).catch(()=>{});
 }
+/* ---------- Soirée du 24 (site/soiree.js, chargé à la demande) ----------
+   soi = {phase, group, player, teaser_at} (noel_faces.soiree, puis noel_soiree_state). Phase « soiree » et personne qui joue : l'application ne montre
+   QUE la soirée (aucune liste, aucun cadeau, aucune réservation : règle 1). L'administrateur pilote depuis #soiree (télécommande). */
+let soi = null, soiP = null, soiWr = false;
+const soiOn = () => !!(soi && soi.phase === "soiree" && soi.player);
+const soiShown = () => soiOn() || (!!token && !pre && /^soiree/.test(location.hash.replace(/^#\/?/, "")));
+const needSoiree = () => soiP || (soiP = new Promise((ok, ko) => {
+  const el = document.createElement("script"); el.src = "soiree.js"; el.onload = ok; el.onerror = () => { el.remove(); soiP = null; ko(new Error("soiree")); }; document.head.append(el);
+}));
+setInterval(async () => {   // la phase change sans que la page bouge : relecture toutes les 15 s tant que la soirée ne tourne pas déjà
+  if(!token || pre || document.hidden || (typeof soiLoop !== "undefined" && soiLoop)) return;
+  try{
+    const f = await api("noel_soiree_state", {p_v:null}), ph = f.phase || "off", was = soi ? soi.phase : "off";
+    if(ph !== was){ soi = ph === "off" ? null : {phase:ph, group:f.group, player:!!f.me, teaser_at:f.teaser_at}; if(home || soiOn()) render(); }
+  }catch(e){}
+}, 15000);
 let pre = null;   // écran avant connexion : {kind:"activate"|"setup", …}
 function render(){
   app.dataset.r = "entree";
   if(pre) return paint(pre.kind === "setup" ? setupView() : pre.kind === "pin" ? pinView(pre) : activateView(pre));
   if(!token) return paint(loginView());
+  if(soiShown()){ app.dataset.r = "soiree"; needSoiree().then(() => { if(soiShown()) soiRender(); }).catch(() => paint(`<section class="loading"><h1>La soirée ne s'ouvre pas</h1><p class="muted">Vérifie ta connexion, puis recharge la page.</p></section>`)); return; }
   const r = route();
   if(!home) return paint(error ? `<section class="loading"><span class="ld still" aria-hidden="true">📡</span><h1>Les listes ne s'ouvrent pas</h1>${errHtml()}<p class="muted">Tes listes ne sont pas perdues : vérifie la connexion (Wi-Fi ou réseau), puis réessaie.</p><button type="button" class="btn" data-retry>Réessayer</button></section>`
     : `<div class="skel" role="status" aria-label="Un instant, j'ouvre les listes…"><i class="sk-h"></i><i class="sk-c"></i><div class="sk-g"><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="muted">Un instant, j'ouvre les listes…</p></div>`);
@@ -7361,7 +7383,7 @@ async function load(){
   if(l && (isList || page === "ordre") && feat("ordre") && !ordPend) ord = od && od.ok ? {owner:who, secs:od.secs || [], gifts:od.gifts || []} : null;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
-  if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; { const a = Object.values(creators).find(n => n && typeof n === "string"); if(a) store.set("adm", a); } if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; isGuest = !!f.guest; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }
+  if(f){ facesAt = Date.now(); soi = f.soiree && typeof f.soiree === "object" ? f.soiree : null; soiWr = !!f.wrapped; faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; { const a = Object.values(creators).find(n => n && typeof n === "string"); if(a) store.set("adm", a); } if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; isGuest = !!f.guest; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }
   if(page === "style"){
     const sid = +a1 || h.me.id, ok = sid === h.me.id ? h.me.hasList !== false : (h.managed || []).some(x => x.id === sid);
     if(!ok) return go("profil");
@@ -7381,6 +7403,7 @@ async function load(){
 let wlOpen = false;   // « + Liste » touché depuis la liste privée : ouvrir le formulaire en arrivant
 let shown = "";    // écran précédent : « Ajouter » depuis la liste privée propose « En privé »
 async function show(){
+  if(soiOn() && token && !pre){ if(!/^soiree/.test(location.hash.replace(/^#\/?/, ""))) history.replaceState(null, "", "#soiree"); return render(); }
   const r = route(), fromPriv = shown.split("/")[0] === "privee", fromList = +(shown.match(/^liste\/\d+\/(\d+)$/) || [])[1] || 0;
   shown = r;
   if(r.split("/")[0] !== "inviter") gsend = null;
@@ -8029,6 +8052,7 @@ app.addEventListener("error", e=>{ const p = e.target.tagName === "IMG" && e.tar
 const typing = () => { const a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox"; };
 function tick(){
   const r = route();
+  if(soiOn()) return;
   if(!token || pre || busy || loading || confirming || document.hidden || typing() || !(r === "" || r === "offre" || r.startsWith("liste/"))) return;
   load().then(()=>{ if(confirming || r !== route() || typing()) return; error = ""; render(); }).catch(e=>{ if(e.code === "session") fail(e); });
 }
