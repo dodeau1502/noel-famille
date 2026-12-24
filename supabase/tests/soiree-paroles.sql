@@ -10,6 +10,7 @@ begin
   assert noel_soiree_hits('il dort labas ici', 'Il dort là-bas ici') = array[0,1,2,3,4], 'trait d''union oublié';
   assert noel_soiree_hits('non non non', 'Non non non') = array[0,1,2] and noel_soiree_hits('non', 'Non non non') in (array[0], array[2]), 'mots répétés';
   assert noel_soiree_hits('', 'elephant') = '{}', 'rien écrit';
+  assert noel_soiree_par_item('{"title":"X","file":"a.mp3","lines":[{"t":14,"text":"un deux trois"}],"hide":0,"start":4,"end":22,"cut":[14,18]}') #>> '{payload,n}' = '3', 'une seule phrase suffit';
   assert noel_soiree_par_item('{"title":"X","file":"a.mp3","lines":[{"t":"abc","text":"a b"}],"hide":0}') is null, 'temps mal écrit';
   assert noel_soiree_par_item('{"title":"X","file":"https://ailleurs.fr/a.mp3","lines":[{"t":1,"text":"a b"}],"hide":0}') is null, 'adresse refusée';
   insert into noel_members(name, login, is_admin) values ('Par Chef', 'parchef', true) returning id into boss;
