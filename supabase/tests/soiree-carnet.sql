@@ -2,7 +2,7 @@
 reset role;
 begin;
 do $$
-declare boss bigint; ms bigint[] := '{}'; m bigint; i int; k int; grp bigint; tb text; tk text[] := '{}'; r jsonb; sid bigint; pid bigint[] := '{}'; seen bigint[]; cur bigint; sc int; tot int; idx int;
+declare boss bigint; ms bigint[] := '{}'; m bigint; i int; k int; vv bigint; grp bigint; tb text; tk text[] := '{}'; r jsonb; sid bigint; pid bigint[] := '{}'; seen bigint[]; cur bigint; sc int; tot int; idx int;
 begin
   insert into noel_members(name, login, is_admin) values ('Ca Chef', 'cachef', true) returning id into boss; tb := noel_new_session(boss);
   for i in 1..5 loop insert into noel_members(name, login) values ('Ca ' || i, 'cam' || i) returning id into m; ms := ms || m; tk := tk || noel_new_session(m); end loop;
@@ -64,9 +64,22 @@ begin
   assert not (select ok from noel_soiree_notes where guesser_id = pid[3]), 'texte changé : à relire';
 
   -- Révélations : validé pendant, points à la bonne étape, annulation et correction
+  -- +30 dès « C'est fait », une seule fois, repris si on s'est trompé, gardés après « Annuler », la mission changée ou la fermeture
+  vv := (select v from noel_soirees where id = sid);
+  perform noel_soiree_mission_done(tk[4], true, null); perform noel_soiree_mission_done(tk[4], true, 'encore');
+  assert noel_soiree_score(pid[4]) = 30 and (select count(*) from noel_soiree_points where kind = 'mission') = 1, 'trente points, une fois';
+  assert (select v from noel_soirees where id = sid) > vv and (select (b->>'score')::int from jsonb_array_elements(noel_soiree_state(tk[1])->'board') b where (b->>'player')::bigint = pid[4]) = 30, 'au classement de tous';
+  assert noel_soiree_state(tk[1])::text not like '%SECRET%' and noel_soiree_state(tk[1])::text not like '%NEUVE%', 'jamais la mission';
+  perform noel_soiree_mission_done(tk[4], false, null); assert noel_soiree_score(pid[4]) = 0, 'je me suis trompé';
+  perform noel_soiree_mission_done(tk[5], true, null); perform noel_soiree_replace_mission(tb, pid[5]);
+  assert noel_soiree_score(pid[5]) = case when (select done_at is null from noel_soiree_assign where player_id = pid[5]) then 0 else 30 end, 'mission remplacée';
+  perform noel_soiree_mission_done(tk[5], false, null);
+  perform noel_soiree_control(tb, grp, 'screen', '{"screen":"classement"}');
   perform noel_soiree_mission_done(tk[4], true, null);
+  assert noel_soiree_control(tb, grp, 'undo')->>'ok' = 'true' and noel_soiree_score(pid[4]) = 30, 'annuler un écran ne reprend pas la mission';
   assert noel_soiree_mission_change(tk[4], 0)->>'error' = 'invalid', 'mission faite : on ne change plus';
   perform noel_soiree_control(tb, grp, 'reveal_begin');
+  assert noel_soiree_score(pid[4]) = 30, 'toujours trente, pas soixante';
   assert noel_soiree_note(tk[3], pid[4], 'tard')->>'error' = 'closed' and noel_soiree_mission_change(tk[3], 0)->>'error' = 'closed';
   for i in 1..20 loop
     exit when noel_soiree_state(tb)#>>'{state,reveal,player}' = pid[4]::text and noel_soiree_state(tb)#>>'{state,reveal,stage}' = 'result';

@@ -24,7 +24,7 @@ Dorian peut SAUTER n'importe quel jeu ou manche à tout moment (manque de temps,
 - 🔥 Remontée : les 3 derniers gagnent +50 % sur les points de base (pas la vitesse). Simulation (6 000 soirées) :
   le plus faible ne gagne jamais (0 %), un bon joueur qui rate ses 12 premières questions finit sur le podium
   dans 31 % des cas (13 % sans bonus). REFUSÉS : joker ×2, hold-up du dernier.
-- Missions : réussie +30, personne ne l'a démasquée +15, carnet +8 par bonne réponse, plafonné à +40
+- Missions : réussie +30 dès « C'est fait ! » (demande de Dorian, 24 décembre ; repris par « Je me suis trompé » ; les +15 et +8 restent aux révélations), personne ne l'a démasquée +15, carnet +8 par bonne réponse, plafonné à +40
   (sans plafond, un très bon enquêteur pouvait prendre +90 d'un coup et écraser les quiz).
 
 ## Missions secrètes (à la confiance)

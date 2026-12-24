@@ -171,7 +171,7 @@ begin
   assert noel_soiree_control(tb, grp, 'close_carnet')->>'ok' = 'true';
   assert noel_soiree_note(tk[1], pid[4], 'trop tard')->>'error' = 'closed', 'carnet fermé';
   for i in 2..3 loop assert noel_soiree_judge(tb, pid[1], pid[i], true)->>'ok' = 'true'; end loop;
-  assert noel_soiree_score(pid[2]) = sc, 'points de mission cachés avant les révélations';
+  assert noel_soiree_score(pid[2]) = sc, 'fermer le carnet ne change pas le score : +30 déjà là, +15 et +8 encore cachés';
   assert (select count(*) from noel_soiree_points where hidden) > 0;
   assert noel_soiree_control(tb, grp, 'reveal_begin')->>'ok' = 'true';
   assert noel_soiree_state(tk[1], null)->'state'->'reveal'->>'mission' is not null, 'la révélation montre la mission';
