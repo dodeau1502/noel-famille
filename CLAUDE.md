@@ -847,6 +847,15 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   ne peut pas écrire. Ces mots apparaissent aussi dans les commentaires sous la liste (clé bêta `commentaires`).
 - Une autre fête : changer `FETE` (date, prénom). Après le 11 décembre, rien ne s'affiche.
 
+## Soirée du 24 décembre 2026 (demande de Dorian ; plan et règles : `design/soiree/PLAN.md` ; migrations `2027-01-29-noel-soiree`, `2027-01-30-noel-wrapped`, `2027-01-31-noel-soiree-plus`, `2027-02-01-noel-wrapped-plus`)
+- Jeux sur la télé (`/tv.html`, `tv.js`, `tv-fx.js`, `tv-q.js`, `tv-w.js`) et les téléphones (`site/soiree.js`, chargé à la demande), pilotés par Dorian depuis `#soiree`
+  (accueil les 23 et 24, ou Gestion → « La soirée »). Phases : Éteinte, Bientôt, En cours, Après. Rien ne se voit tant qu'il n'a rien ouvert (pas de clé bêta).
+- « En cours » : le site de chaque joueur devient SEULEMENT la soirée, tout seul (`soiLook`, `soiEnter`) ; aucune liste ni réservation à l'écran (règle 1).
+- Contenu (réponses, missions) importé par Dorian dans la télécommande, JAMAIS dans git : le dépôt est PUBLIC (ni années de naissance, ni vraies statistiques, ni `design/wrapped/`).
+- REFUSÉS : Pictionary (retiré), joker ×2, hold-up du dernier, « bébé », « emojis », propositions affichées au blind test. Daphné : Wrapped seulement, pas joueuse.
+- Essais : `supabase/tests/soiree*.sql`, `wrapped.sql`, `node design/essai/e2e-soiree.mjs`, `node design/essai/vieux.mjs`, banc `design/essai/soiree-lan.mjs` et `design/essai/telecommande.js`.
+- `site/index.html` et `soiree.js` doivent se lire dès ES2018 (vieux téléphones) : ni `?.` ni `??` (`vieux.mjs` le contrôle).
+
 ## Structure
 - `site/index.html` : la page (HTML, CSS, JS, sans build, ~310 Ko, ~67 Ko compressée). `site/fonts/` : Fraunces et Figtree servies par notre serveur
   (woff2, licence OFL ; les polices décoratives des listes restent chargées chez Google à la demande). `site/manifest.webmanifest` : installation

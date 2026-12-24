@@ -24,11 +24,11 @@ const grp = (await db.query("insert into noel_groups(name) values ('TUC') return
 for (const id of ms) await db.query("insert into noel_group_members(group_id, member_id) values ($1,$2)", [grp, id]);
 const content = { opens_at: "2026-12-25T00:00:00+01:00",
   players: names.map((n, i) => ({ label: n, members: ["j" + i] })),
-  program: [{ key: "blind", at: "20:00" }, { key: "demi", at: "20:30" }, { key: "repas" }, { key: "stars", at: "22:15", x2: true }, { key: "picto", x2: true }, { key: "reveal", at: "23:30" }],
+  program: [{ key: "blind", at: "20:00" }, { key: "demi", at: "20:30" }, { key: "repas" }, { key: "stars", at: "22:15", x2: true }, { key: "reveal", at: "23:30" }],
   blind: [{ file: "a.mp3", start: 1, len: 20, title: "Le pénitencier", artist: "Johnny Hallyday", year: 1964, born: ["j2"], choices: ["Le pénitencier — Johnny Hallyday", "Alexandrie Alexandra — Claude François", "Je t'attends — Mylène", "Salut — Joe Dassin"] }],
   demi: [{ file: "b.mp3", title: "Alexandrie Alexandra", artist: "Claude François", aliases: ["cloclo"] }], suggest_decoys: ["Le Lac du Connemara"],
   stars: [{ name: "Une star", clues: ["Elle chante", "Elle est née un 11 décembre"], date: "12-11", date_fr: "11 décembre", for: "j5" }],
-  qdlf: ["Qui se perd avec un GPS ?"], picto: ["renne"],
+  qdlf: ["Qui se perd avec un GPS ?"],
   missions: names.map((n, i) => ({ text: "Faire dire « bûche » à {cible} (" + i + ")", public: "Faire dire « bûche » à quelqu'un (" + i + ")", level: "moyen" })).concat([{ text: "Leurre", public: "Un leurre", level: "facile", decoy: true }]) };
 await db.query("select noel_soiree_setup($1,$2,$3::jsonb)", [toks.admin, grp, JSON.stringify(content)]);
 await db.query("select noel_soiree_phase($1,$2,'soiree')", [toks.admin, grp]);

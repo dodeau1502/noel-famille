@@ -9,7 +9,9 @@ import fs from "node:fs"; import path from "node:path"; import {start, HERE, sle
 const REF = path.join(HERE, "geometrie-ref.json"), TOL = 0.5, ANC_MAX = {cv:4};
 const r1only = process.argv.includes("--regle1");   // seulement la règle de la surprise (rapide)
 const writeRef = process.argv.includes("--ref"), only = process.argv.find(a => a.startsWith("--seul="))?.slice(7);
-const C = await start({port:8891, dbg:9334});
+const [part, parts] = (process.argv.find(a => a.startsWith("--part="))?.slice(7) || "0/1").split("/").map(Number);   // --part=0/4 … 3/4 : quatre lots en même temps
+let nCas = 0;
+const C = await start({port:8891 + part * 10, dbg:9334 + part * 10});
 const fails = [];
 
 /* ---------- 1. Géométrie ---------- */
@@ -32,7 +34,7 @@ async function measure(L, w, st, essai = 1){
 }
 const res = {};
 if(!r1only) for(const L of LISTES) for(const w of ["tel", "pc"]) for(const c of cas){
-  if(only && !c.nom.includes(only)) continue;
+  if(only && !c.nom.includes(only) || nCas++ % parts !== part) continue;
   const k1 = `${L.nom}|${w}|${c.nom}|anciens`; res[k1] = await measure(L, w, c.st);
   // Variante accrochée : chaque sticker reçoit une accroche présente dans la page (couverture, sections, cartes), au plus 2 par accroche (4 sur la couverture)
   const ancs = (res[k1]?.anc || []).map(a => a[0]), used = {};

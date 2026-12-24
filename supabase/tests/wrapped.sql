@@ -30,9 +30,11 @@ begin
   me := noel_wrapped_me(ta);
   assert me->>'error' = 'soiree_off', 'pas de phase wrapped : rien';
   insert into noel_soirees(group_id, phase, state) values (grp, 'wrapped', '{}'::jsonb);
+  assert noel_wrapped_me(ta)->>'error' = 'wait', 'la carte attend que la télé ait montré la fin';
+  update noel_soirees set state = '{"cards": true}'::jsonb where group_id = grp;
   me := noel_wrapped_me(ta);
   assert me->>'ok' = 'true' and (me->>'ideas')::int = 1 and me->>'open' = 'false' and me->'gifters' = 'null'::jsonb, 'ma carte : pas de « gâté » avant l''ouverture : ' || me::text;
-  assert (me::text) !~ '120', 'jamais d''euros';
+  assert ((me - 'mine' - 'trophy')::text) !~ '120', 'jamais d''euros (sauf le total des souhaits de SA liste)';
 
   -- Ouverture passée : coulisses présentes, sans montants ni nombre par personne qui offre
   update noel_groups set opens_at = now() - interval '1 hour' where id = grp;

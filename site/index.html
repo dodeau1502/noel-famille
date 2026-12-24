@@ -2,6 +2,18 @@
 <html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<!-- Vieux téléphones (iOS 12 à 15, vieux Android) : les quelques fonctions que la page utilise et qu'ils n'ont pas. Le code de la page doit se lire dès ES2018 (design/essai/vieux.mjs). -->
+<script>(function(w){
+  function def(o,k,f){ if(o && !o[k]) try{ Object.defineProperty(o,k,{value:f,configurable:true,writable:true}); }catch(e){ o[k]=f; } }
+  if(!w.globalThis) w.globalThis=w;
+  if(!w.AbortSignal || !AbortSignal.timeout){ if(!w.AbortSignal) w.AbortSignal=function(){};
+    AbortSignal.timeout=function(ms){ if(!w.AbortController) return undefined; var c=new AbortController(); setTimeout(function(){ c.abort(); },ms); return c.signal; }; }
+  def(Array.prototype,"flat",function(d){ d=d===undefined?1:d; return this.reduce(function(a,x){ return a.concat(Array.isArray(x)&&d>1?x.flat(d-1):x); },[]); });
+  def(Array.prototype,"flatMap",function(f,t){ return this.map(f,t).reduce(function(a,x){ return a.concat(x); },[]); });
+  def(Object,"fromEntries",function(L){ var o={}; Array.from(L).forEach(function(p){ o[p[0]]=p[1]; }); return o; });
+  def(Element.prototype,"toggleAttribute",function(k,on){ if(on===undefined) on=!this.hasAttribute(k); if(on) this.setAttribute(k,""); else this.removeAttribute(k); return on; });
+  if(!w.createImageBitmap) w.createImageBitmap=function(b){ return new Promise(function(ok,ko){ if(!(b instanceof Blob)) return ko(new Error("image")); var u=URL.createObjectURL(b), i=new Image(); i.onload=function(){ URL.revokeObjectURL(u); ok(i); }; i.onerror=function(){ URL.revokeObjectURL(u); ko(new Error("image")); }; i.src=u; }); };
+})(window)</script>
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||(t!=="dark"&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.dataset.theme="light"}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
@@ -2185,7 +2197,7 @@ let pedit = "";                                    // réglage du profil ouvert 
 function peditSet(k){
   const was = pedit; pedit = k; pname = null; error = ""; render();
   const f = app.querySelector("[data-pfocus]");
-  if(f){ f.focus(); if(f.select) f.select(); } else if(was) app.querySelector(`[data-pedit="${CSS.escape(was)}"]`)?.focus();
+  if(f){ f.focus(); if(f.select) f.select(); } else if(was){ const p = app.querySelector(`[data-pedit="${CSS.escape(was)}"]`); if(p) p.focus(); }
 }
 document.addEventListener("keydown", e => { if(e.key === "Escape" && pedit && e.target.closest && e.target.closest(".vform")) peditSet(""); });
 let draft = null;                                  // cadeau en cours d'ajout ou de modification
@@ -2201,7 +2213,7 @@ const MSG = {
   get locked(){ return `Trop de codes faux : ce compte est bloqué un moment. Réessaie plus tard. Si c'est long, demande à ${admT(false, "la personne qui gère le site")} de remettre ton code à zéro.`; },
   used:"Ce lien a déjà servi. Écris ton prénom pour te connecter.",
   taken:"Quelqu'un vient de prendre ce cadeau.", exists:"Ce nom ou cet identifiant existe déjà.",
-  soiree_off:"La soirée n'est pas ouverte pour le moment.", not_player:"Tu ne joues pas à cette soirée.", closed:"Trop tard : cette étape est terminée.", too_late:"Trop tard, le temps est écoulé.", limit:"Tu as atteint la limite.",
+  nobody:"Aucun joueur du fichier n'est dans ce groupe : choisis l'autre groupe.", soiree_off:"La soirée n'est pas ouverte pour le moment.", not_player:"Tu ne joues pas à cette soirée.", closed:"Trop tard : cette étape est terminée.", too_late:"Trop tard, le temps est écoulé.", limit:"Tu as atteint la limite.",
   invalid:"Vérifie les champs puis réessaie.", full:"La liste est pleine (100 cadeaux).",
   session:"Reconnecte-toi.", pin:"Écris ton code à 4 chiffres.", oldpin:"L'ancien code n'est pas le bon.",
   activated:"Ce compte a déjà son code : il ne peut pas être géré par quelqu'un d'autre.",
@@ -2249,7 +2261,7 @@ async function rpc(fn, args){
   if(!READS.has(fn) && !soiFn) facesAt = 0;
   const cached = OFF_READ.has(fn) && args && args.p_token;
   let d;
-  try{ d = await post("/rest/v1/rpc/" + fn, args); }
+  try{ d = await post("/rest/v1/rpc/" + fn, args, soiFn ? 7000 : undefined); }   // soirée : une lecture qui traîne est abandonnée vite et refaite
   catch(e){
     const copy = e.net && cached ? store.get(offKey(fn, args)) : "";
     if(!copy) throw e;
@@ -2269,7 +2281,7 @@ const offlineHtml = () => offline === "pause" ? OFFLINE_PAUSE : offline ? OFFLIN
 window.addEventListener("online", () => { if(offline && token && !pre) show(); });
 const api = (fn, args = {}) => rpc(fn, {p_token:token, ...args});
 
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = s => String((s != null ? s : "")).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const webUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
 const imgUrl = u => /^https:\/\//i.test(u || "") ? u : "";
 const eur = n => new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",minimumFractionDigits:Number.isInteger(+n)?0:2}).format(n);
@@ -3615,14 +3627,14 @@ const SCENE = `<svg class="scene" viewBox="0 0 104 88" aria-hidden="true"><path 
 let hgroup = store.get("hg") || "";   // filtre de l'accueil : un groupe, ou "" pour tout le monde
 function homeView(){
   const me = home.me, kids = managed(), groups = home.groups.filter(g => g.members.length);
-  if(hgroup && !groups.some(g => String(g.id ?? g.name) === hgroup)) hgroup = "";
+  if(hgroup && !groups.some(g => String((g.id != null ? g.id : g.name)) === hgroup)) hgroup = "";
   // Une seule grille : les listes que je gère, puis chaque personne une seule fois, même si elle est dans plusieurs groupes
-  const seen = new Set(kids.map(m => m.id)), shown = hgroup ? groups.filter(g => String(g.id ?? g.name) === hgroup) : groups;
+  const seen = new Set(kids.map(m => m.id)), shown = hgroup ? groups.filter(g => String((g.id != null ? g.id : g.name)) === hgroup) : groups;
   const others = shown.flatMap(g => g.members).filter(m => !seen.has(m.id) && seen.add(m.id));
   // Ceux qui n'ont encore aucune idée passent en dernier (tri stable : listes gérées d'abord, puis l'ordre des groupes)
   const all = [...(hgroup ? kids.filter(k => shown.some(g => g.members.some(m => m.id === k.id))) : kids).map(m => [m, true]), ...others.map(m => [m, false])];
   const tiles = [...all.filter(([m]) => m.count), ...all.filter(([m]) => !m.count)].map(([m, kid]) => personBtn(m, kid));
-  const filters = groups.length > 1 ? `<div class="filters" role="group" aria-label="Afficher">${[["", "Tout le monde"], ...groups.map(g => [String(g.id ?? g.name), g.name])].map(([k, label]) =>
+  const filters = groups.length > 1 ? `<div class="filters" role="group" aria-label="Afficher">${[["", "Tout le monde"], ...groups.map(g => [String((g.id != null ? g.id : g.name)), g.name])].map(([k, label]) =>
     `<button type="button" data-hg="${esc(k)}" aria-pressed="${hgroup === k}">${esc(label)}</button>`).join("")}</div>` : "";
   // Mon anniversaire : un mot et quelques confettis doux, une fois par jour sur cet appareil
   const bday = feat("anniv") && birthIn(me.birth) === 0;
@@ -3639,6 +3651,7 @@ function homeView(){
   if(here === null) hereSoon();
   return `<div class="hello"><div><h1>${hi}</h1></div>${SCENE}</div><div class="hrow">${top}${soiWr ? `<button type="button" class="betapill" data-go="soiree">✨ Ton Wrapped</button>` : ""}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div>
   ${errHtml()}
+  ${soiBand()}
   ${fete ? `<button type="button" class="jfband" data-fete><span aria-hidden="true">🎂</span><span><b>${feteIs(me) ? "Aujourd'hui, c'est ta fête !" : "C'est l'anniversaire de " + FETE.name + " !"}</b><small>Toucher pour ${store.get("fete") === FETE.day ? "revoir" : "voir"} la fête 🎉</small></span></button>` : ""}
   ${fete || feteKept() ? `<button type="button" class="jfbook" data-livredor>📖 ${feteIs(me) ? "Mon livre d'or" : "Écrire dans le livre d'or de " + FETE.name}</button>` : ""}
   ${ptHtml(people)}
@@ -3890,7 +3903,7 @@ function osumV2(sum, live, solo, unknown){
 function offerView(){
   const all = home.offering, gone = o => o.removed || o.received, live = all.filter(o => !gone(o));
   // Ma part : ma participation, sinon le prix que j'ai payé, sinon le prix indicatif de la liste
-  const mine = o => o.amount != null ? Number(o.amount) : o.paid != null ? Number(o.paid) + (paidPortOf(o.id) || 0) : o.price != null ? Number(o.price) + (paidPortOf(o.id) ?? portOf(o.id) ?? 0) : null;
+  const mine = o => o.amount != null ? Number(o.amount) : o.paid != null ? Number(o.paid) + (paidPortOf(o.id) || 0) : o.price != null ? Number(o.price) + (((paidPortOf(o.id) != null ? paidPortOf(o.id) : portOf(o.id)) != null ? (paidPortOf(o.id) != null ? paidPortOf(o.id) : portOf(o.id)) : 0)) : null;
   const sum = live.reduce((n, o) => n + (mine(o) || 0), 0), unknown = live.filter(o => mine(o) == null).length;
   // À acheter par moi : ce que j'offre seul, et les cadeaux à plusieurs dont je m'occupe de l'achat
   const toBuy = o => o.amount == null || o.buyer;
@@ -3931,11 +3944,11 @@ function offerView(){
   // Filtre : tout, ou un état (ce que j'achète moi-même)
   const fOk = o => ofilt < 0 || (ofilt === 9 ? !gone(o) && !!parcelOf(o.id) && pReady(parcelOf(o.id)) : !gone(o) && toBuy(o) && stateOf(o) === ofilt);
   // Un volet par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
-  const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))].filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && fOk(o)));
+  const people = [...new Set(all.map(o => (o.ownerId != null ? o.ownerId : o.ownerName)))].filter(k => all.some(o => ((o.ownerId != null ? o.ownerId : o.ownerName)) === k && fOk(o)));
   const fewOpen = people.length <= 3 || ofilt >= 0;
   const personTail = (gifts, alert, info) => `${alert ? `<small class="warn">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${(n => n ? `<small class="late">📍 ${n > 1 ? n + " colis" : "1 colis"} à aller chercher</small>` : "")(gifts.filter(o => !gone(o) && parcelOf(o.id) && pReady(parcelOf(o.id))).length)}${feat("suivi") && gifts.some(o => !gone(o) && (["OutForDelivery"].includes((tracks[o.id] || {}).status) || (parcelOf(o.id) && parcelOf(o.id).status === "out" && pOpen(parcelOf(o.id))))) ? `<small class="late">🚚 Un colis arrive aujourd'hui</small>` : ""}`;
   const person = key => {
-    const gifts = all.filter(o => (o.ownerId ?? o.ownerName) === key), on = gifts.filter(o => !gone(o)), name = gifts[0].ownerName;
+    const gifts = all.filter(o => ((o.ownerId != null ? o.ownerId : o.ownerName)) === key), on = gifts.filter(o => !gone(o)), name = gifts[0].ownerName;
     const money = on.reduce((n, o) => n + (mine(o) || 0), 0), noPrice = on.filter(o => mine(o) == null).length;
     const alone = on.filter(toBuy), done = alone.filter(o => o.bought).length, nw = gifts.filter(wrapped).length;
     const k = "o" + key, nb = (f, one, many) => { const c = gifts.filter(f).length; return c ? (c > 1 ? c + " " + many : "1 " + one) : ""; };
@@ -3975,7 +3988,7 @@ function offerView(){
   ${colisPanel()}
   ${filt}
   ${ofilt >= 0 && !people.length ? `<p class="card emptyl"><span aria-hidden="true">✓</span><b>Rien ici</b><span class="muted">${ofilt === 9 ? "Aucun colis à aller chercher pour l'instant." : `Aucun cadeau « ${esc(STATES[ofilt][1].toLowerCase())} » pour l'instant.`}</span></p>` : ""}
-  ${all.length ? [...people.filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o))), ...people.filter(k => !all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o)))].map(person).join("")
+  ${all.length ? [...people.filter(k => all.some(o => ((o.ownerId != null ? o.ownerId : o.ownerName)) === k && lateOf(o))), ...people.filter(k => !all.some(o => ((o.ownerId != null ? o.ownerId : o.ownerName)) === k && lateOf(o)))].map(person).join("")
     : `<section class="card emptyl"><span aria-hidden="true">🎁</span><b>Tu n'offres encore rien</b><span class="muted">Ouvre la liste de quelqu'un et touche « Je l'offre » : ce que tu choisis se range ici, avec le total et ce qu'il reste à acheter.</span><button type="button" class="btn" data-go="">Voir les listes</button></section>`}
   ${reminder}`;
 }
@@ -4002,10 +4015,10 @@ function applyTheme(){
   light ? document.documentElement.dataset.theme = "light" : document.documentElement.dataset.theme = "dark";
   barColor();
 }
-matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", ()=>{ if(themeMode() === "auto"){ applyTheme(); render(); } });
+{ const mq = matchMedia("(prefers-color-scheme: light)"); if(mq.addEventListener) mq.addEventListener("change", ()=>{ if(themeMode() === "auto"){ applyTheme(); render(); } }); }
 const CHEV = `<i aria-hidden="true">›</i>`;
 // Une ligne de réglage qui commence par un emoji : l'emoji passe dans une petite pastille, à gauche (même forme pour toutes)
-const EMO_RE = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u;
+const EMO_RE = (() => { try{ return new RegExp("^(\\p{Extended_Pictographic}\\uFE0F?)\\s*", "u"); }catch(e){ return /^((?:[\u2190-\u2bff\u3030]|[\ud83c-\ud83e][\udc00-\udfff])\uFE0F?)\s*/; } })();
 const picoOf = t => { const m = String(t).match(EMO_RE); return m ? [`<span class="pico" aria-hidden="true">${m[1]}</span>`, t.slice(m[0].length)] : ["", t]; };
 const toggleRow = (attr, on, title, sub) => `<button type="button" class="prow" ${attr} aria-pressed="${on}">${picoOf(title)[0]}<span class="grow"><b>${picoOf(title)[1]}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="switch" aria-hidden="true"></span></button>`;
 // « Ma fiche sur l'accueil » : aperçu en direct, chaque choix enregistré au toucher (pour moi, ou une liste que je gère)
@@ -4080,7 +4093,7 @@ function profileView(){
   <section class="card group">
     ${pedit !== "name" ? vrow("name", "🙂 Mon prénom", esc(me.name))
       : `<form class="vform" data-form="profile">
-      <label>Mon prénom, vu par la famille<input type="text" name="name" required maxlength="40" autocomplete="given-name" value="${esc(pname ?? me.name)}" data-pfocus></label>
+      <label>Mon prénom, vu par la famille<input type="text" name="name" required maxlength="40" autocomplete="given-name" value="${esc((pname != null ? pname : me.name))}" data-pfocus></label>
       ${myLogin ? `<p class="muted">Pour te connecter, ton identifiant reste <b>${esc(myLogin)}</b>.</p>` : ""}
       ${actions("Enregistrer")}</form>`}
     ${birth({id:me.id, name:me.name, birth:me.birth})}
@@ -4150,6 +4163,8 @@ function gestionView(){
   return `${backBtn("profil", "Profil")}<h1>Gestion</h1>
   ${errHtml()}
   ${todo.length ? `<h2>À faire</h2><section class="card group">${shown.map(line).join("")}${todo.length > shown.length ? row("famille", "➕ Et " + (todo.length - shown.length) + (todo.length - shown.length > 1 ? " autres" : " autre"), "Voir les personnes") : ""}</section>` : ""}
+  <h2>Ce soir</h2>
+  <section class="card group">${row("soiree", "🎮 La soirée", "Ta télécommande : jeux, télé, Wrapped")}</section>
   <h2>La famille</h2>
   <section class="card group">${row("famille", "👥 Personnes", mem ? (mem.length - guests) + " personne" + (mem.length - guests > 1 ? "s" : "") + (guests ? ", " + guests + " invité" + (guests > 1 ? "s" : "") : "") : "Comptes, codes oubliés, listes gérées")}${row("famille/groupes", "🏷️ Groupes", admin && admin.groups && admin.groups.length ? admin.groups.map(g => esc(g.name)).join(" · ") : "Qui voit les listes de qui")}${row("invites", "💌 Invités", "Hors de la famille")}</section>
   <h2>Le site</h2>
@@ -6098,7 +6113,7 @@ document.addEventListener("click", e => {
 });
 // À chaque dessin d'écran : la musique de la liste ouverte, s'il y en a une (aucun effet dans l'éditeur, qui a ses propres boutons)
 function musicSync(){
-  if(soiOn()) return;
+  if(soiShown()){ if(MUS.show || MUS.playing){ MUS.show = false; MUS.key = ""; musPause(); musUi(); } return; }
   const r = route();
   if(r.startsWith("style")){ MUS.show = false; MUS.key = ""; if(MUS.playing && !MUS.edit) musPause(); musUi(); return; }
   MUS.edit = false;
@@ -6677,7 +6692,7 @@ const newPerson = () => ({child:false, name:"", login:"", groups:null, mgr:[], l
 let person = newPerson();
 // Trois étapes dans UN seul formulaire : 1 « Qui ? », 2 « Son compte », 3 « Ses groupes » (la saisie est gardée si l'écran est redessiné)
 function addPersonView(){
-  const p = person, groups = p.groups ?? (admin.groups.length === 1 ? [admin.groups[0].id] : []), st = p.step || 1;
+  const p = person, groups = (p.groups != null ? p.groups : admin.groups.length === 1 ? [admin.groups[0].id] : []), st = p.step || 1;
   const kind = (child, title, sub) => `<label class="choice"><input type="radio" name="child" value="${child ? 1 : 0}"${p.child === child ? " checked" : ""}><span><b>${title}</b><small>${sub}</small></span></label>`;
   const titles = ["Qui ?", "Son compte", "Ses groupes"];
   const body = st === 1 ? `<label>Prénom<input type="text" name="name" required maxlength="40" autocomplete="off" value="${esc(p.name)}"></label>
@@ -6936,19 +6951,46 @@ const soiShown = () => soiOn() || (!!token && !pre && /^soiree/.test(location.ha
 const needSoiree = () => soiP || (soiP = new Promise((ok, ko) => {
   const el = document.createElement("script"); el.src = "soiree.js"; el.onload = ok; el.onerror = () => { el.remove(); soiP = null; ko(new Error("soiree")); }; document.head.append(el);
 }));
-setInterval(async () => {   // la phase change sans que la page bouge : relecture toutes les 15 s tant que la soirée ne tourne pas déjà
+// Dorian ouvre la soirée depuis sa télécommande : le téléphone bascule tout seul, où qu'on soit dans le site. Relecture toutes les 4 s dès que
+// « Bientôt » est affiché (15 s sinon), et aussitôt qu'on rallume l'écran ou qu'on revient sur le site ; rien tant que la soirée tourne déjà.
+let soiAsked = 0;
+async function soiLook(){
   if(!token || pre || document.hidden || (typeof soiLoop !== "undefined" && soiLoop)) return;
+  soiAsked = Date.now();
   try{
     const f = await api("noel_soiree_state", {p_v:null}), ph = f.phase || "off", was = soi ? soi.phase : "off";
-    if(ph !== was){ soi = ph === "off" ? null : {phase:ph, group:f.group, player:!!f.me, teaser_at:f.teaser_at}; if(home || soiOn()) render(); }
+    if(ph !== was || (soi && soi.player !== !!f.me)){ soi = ph === "off" ? null : {phase:ph, group:f.group, player:!!f.me, teaser_at:f.teaser_at}; if(soiOn()) soiEnter(); if(home || soiOn()) render(); }
   }catch(e){}
-}, 15000);
+}
+setInterval(() => { if(Date.now() - soiAsked >= (soi ? 3500 : 14500)) soiLook(); }, 1000);
+document.addEventListener("visibilitychange", soiLook);
+window.addEventListener("pageshow", soiLook);
+window.addEventListener("online", soiLook);
+// Ce qui est ouvert par-dessus la page (fenêtre, menu, porte d'une liste) se ferme : la soirée prend tout l'écran
+function soiEnter(){
+  if(typeof pnFlush === "function") try{ pnFlush(); }catch(e){}   // un brouillon en cours est enregistré avant
+  document.querySelectorAll("body > .wn").forEach(w => { const x = w.querySelector("[data-wn-close],[data-wn-skip]"); if(x) try{ x.click(); }catch(e){} });
+  document.querySelectorAll("body > .wn, body > .ouvprev, body > .jfete, body > .jbook, body > .cropwin").forEach(w => w.remove());
+  app.inert = false; document.body.style.overflow = "";
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if(location.hash) history.replaceState(null, "", location.pathname + location.search);
+  window.scrollTo(0, 0);
+}
+// Accueil : « Bientôt » pour ceux qui jouent ; le jour J (et dès que la soirée est ouverte), la télécommande pour Dorian
+const soiEve = () => { const d = new Date(); return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() >= 23; };
+function soiBand(){
+  const line = (go, e, t, sub) => `<${go ? `button type="button" data-go="${go}"` : `div role="status"`} class="occline" style="margin:0 0 12px"><span aria-hidden="true">${e}</span><span class="grow" style="flex:1; font-size:1rem; color:inherit"><b>${t}</b><small>${sub}</small></span>${go ? CHEV : ""}</${go ? "button" : "div"}>`;
+  if(home.me.admin && (soi || soiEve())) return line("soiree", "🎮", "Ma télécommande de la soirée", !soi ? "Pas encore ouverte" : soi.phase === "teaser" ? "« Bientôt » est affiché sur les téléphones" : soi.phase === "soiree" ? "La soirée est en cours" : "Après la soirée");
+  if(soi && soi.phase === "teaser" && soi.player) return line("", "🎉", "Ce soir, on joue !", "Garde cette page ouverte : le jeu s'affichera tout seul.");
+  return "";
+}
 let pre = null;   // écran avant connexion : {kind:"activate"|"setup", …}
 function render(){
   app.dataset.r = "entree";
+  document.documentElement.classList.toggle("soi-on", !!token && !pre && soiShown());   // soirée : pas de décor de la page derrière
   if(pre) return paint(pre.kind === "setup" ? setupView() : pre.kind === "pin" ? pinView(pre) : activateView(pre));
   if(!token) return paint(loginView());
-  if(soiShown()){ app.dataset.r = "soiree"; needSoiree().then(() => { if(soiShown()) soiRender(); }).catch(() => paint(`<section class="loading"><h1>La soirée ne s'ouvre pas</h1><p class="muted">Vérifie ta connexion, puis recharge la page.</p></section>`)); return; }
+  if(soiShown()){ app.dataset.r = "soiree"; needSoiree().then(() => { if(soiShown()) soiRender(); }).catch(e => { if(typeof soiRender === "function"){ console.error(e); return; } paint(`<section class="loading"><h1>La soirée ne s'ouvre pas</h1><p class="muted">Vérifie le wifi. Je réessaie tout seul.</p></section>`); setTimeout(() => { if(soiShown()) render(); }, 3000); }); return; }
   const r = route();
   if(!home) return paint(error ? `<section class="loading"><span class="ld still" aria-hidden="true">📡</span><h1>Les listes ne s'ouvrent pas</h1>${errHtml()}<p class="muted">Tes listes ne sont pas perdues : vérifie la connexion (Wi-Fi ou réseau), puis réessaie.</p><button type="button" class="btn" data-retry>Réessayer</button></section>`
     : `<div class="skel" role="status" aria-label="Un instant, j'ouvre les listes…"><i class="sk-h"></i><i class="sk-c"></i><div class="sk-g"><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="muted">Un instant, j'ouvre les listes…</p></div>`);
@@ -7725,7 +7767,7 @@ app.addEventListener("click", async e=>{
     return go(d.go);
   }
   if("wldel" in d) return run(async()=>{ await api("noel_wishlist_remove", {p_id:+d.wldel}); location.hash = "liste/" + list.member.id; }, "Liste supprimée : ses idées sont sur la principale");
-  if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit) app.querySelector(`[data-trkform="${trkEdit}"] input`)?.focus(); return; }
+  if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit){ const i = app.querySelector(`[data-trkform="${trkEdit}"] input`); if(i) i.focus(); } return; }
   if("pstep" in d) return personStep(t.closest("form"), +d.pstep);
   if("ofilt" in d){ ofilt = +d.ofilt; return render(); }
   if("ostate" in d){ const [id, k] = d.ostate.split(":"); return run(()=>api("noel_offer_state", {p_gift:+id, p_state:k}), "Noté : " + STATES.find(x => x[0] === k)[1].toLowerCase() + " ✓"); }

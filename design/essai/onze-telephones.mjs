@@ -1,0 +1,5 @@
+// 11 téléphones qui lisent chaque seconde pendant 20 s, avec réponses : temps de réponse du banc
+const B="http://localhost:8790", T=await (await fetch(B+"/_tokens")).json(); const D=[]; let err=0, end=Date.now()+20000;
+const rpc=async(f,b)=>{const t=performance.now(); const r=await fetch(B+"/rest/v1/rpc/"+f,{method:"POST",body:JSON.stringify(b)}); const j=await r.json(); D.push(performance.now()-t); if(!r.ok) err++; return j;};
+await Promise.all(Array.from({length:11},(_,i)=>"j"+i).filter(k=>T[k]).map(async(k,i)=>{ let v=null; await new Promise(r=>setTimeout(r,i*90)); while(Date.now()<end){ const s=await rpc("noel_soiree_state",{p_token:T[k],p_v:v,p_react_after:null}); if(!s.same) v=s.v; if(Math.random()<.3) await rpc("noel_soiree_react",{p_token:T[k],p_emoji:"🔥"}); await new Promise(r=>setTimeout(r,1000)); } }));
+D.sort((a,b)=>a-b); console.log(D.length,"demandes, erreurs",err,"médiane",D[D.length>>1].toFixed(0),"ms, 95 %",D[Math.floor(D.length*.95)].toFixed(0),"ms, max",D[D.length-1].toFixed(0));
