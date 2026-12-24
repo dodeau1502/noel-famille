@@ -23,6 +23,11 @@ html[data-simple] .soi button{min-height:64px}
 .soi .tiles{display:grid;gap:10px}
 .soi .tiles button{text-align:left;font-size:1.05em;background:#21402f;border:2px solid #3a6a52;min-height:72px}
 .soi .tiles button.me{border-color:#f2c765;background:#2a5a3f}
+.soi .vote{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.soi .vote button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:112px;padding:10px 6px;background:#21402f;border:3px solid #3a6a52}
+.soi .vote button i{font-style:normal;font-size:2em;line-height:1.2}.soi .vote button span{font-weight:800;min-height:1.3em}
+.soi .vote button.on{background:#f2b531;border-color:#f2b531;color:#17131f}
+.soi .mates{text-align:center}
 .soi .people{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .soi .people button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:92px;background:#21402f;border:2px solid #3a6a52;padding:8px 4px;font-size:.85em}
 .soi .av{width:46px;height:46px;border-radius:50%;background:#2d4a3d center/cover;display:grid;place-items:center;font-weight:700}
@@ -158,7 +163,7 @@ html[data-simple] .soi button{min-height:64px}
 /* Vieux téléphones : pas d'espace automatique entre les blocs alignés (Safari avant 14.1, Chrome avant 84) */
 .nogap .soi .head>*+*,.nogap .soi .rank>*+*,.nogap .soi .row>*+*,.nogap .soi .chip>*+*{margin-left:10px}
 .nogap .soi .tiles button>*+*,.nogap .soi .found>*+*,.nogap .soi .nrow>*+*,.nogap .soi .drow>*+*,.nogap .soi .sent>*+*{margin-left:14px}
-.nogap .soi [data-soi^="cpl:"]>*+*{margin-left:10px}.nogap .soi .head>.teamchip{margin-left:0}.nogap .soi .rank>.s{margin-left:auto;padding-left:8px}.nogap .soi .people button>*+*,.nogap .soi .dcs span>*+*{margin-top:4px}
+.nogap .soi [data-soi^="cpl:"]>*+*{margin-left:10px}.nogap .soi .head>.teamchip{margin-left:0}.nogap .soi .rank>.s{margin-left:auto;padding-left:8px}.nogap .soi .vote button{margin-bottom:10px}.nogap .soi .people button>*+*,.nogap .soi .dcs span>*+*{margin-top:4px}
 .nogap .wrc .khd>*+*,.nogap .wrc .ktro>*+*,.nogap .wrc .ksr>*+*{margin-left:calc(22*var(--q))}.nogap .wrc .ksr span>*+*{margin-top:calc(8*var(--q))}
 /* Téléphone peu puissant : aplats, sans rayons ni animation */
 .lent .soi[data-g]::before{background-image:none}.lent .soi *{transition:none!important}
@@ -209,6 +214,9 @@ html[data-simple] .soi button{min-height:64px}
 .soi[data-g=rem] select{width:100%}
 .soi[data-g=rem] .off{background:#e8412c;color:#fff;border-radius:12px;font-weight:700}
 @media (prefers-reduced-motion:reduce){.soi *{transition:none!important;animation:none!important}}
+.soi[data-g] .vote button{background:#f6ecd6;color:#17131f}
+.soi[data-g] .vote button.on{background:var(--pop);outline:5px solid #fff;outline-offset:-1px}
+.soi[data-g] .vote button.on b::before{content:"✓ "}
 `;
 const soiNow = () => Date.now() + soiSkew;
 const soiPeople = () => (soiR && soiR.board || []).flatMap(p => (p.members || []).map((id, i) => ({id, name: (p.names || [])[i] || p.label, player: p.player})));
@@ -363,7 +371,7 @@ function soiHead(){
   return `<div class="head"><b>${!me.score ? "🎄" : me.rank + (me.rank === 1 ? "er" : "e")}</b><span>${me.score} pts${fl}<br><small class="muted">${gap}</small></span>${me.boost ? `<span title="Remontée">Remontée +50 %</span>` : ""}${tm}</div>`;
 }
 function soiPlayer(){
-  const g = soiR && soiR.state && soiR.state.screen === "game" && soiR.state.game, ask = soiAsking(g), k = ask ? g.item + ":" + g.step.replace(/^p\d$/, "p") : "";
+  const g = soiR && soiR.state && soiR.state.screen === "game" && soiR.state.game, ask = soiAsking(g), vt = soiR && soiR.state && soiR.state.screen === "vote" && soiR.state.vote, k = ask ? g.item + ":" + g.step.replace(/^p\d$/, "p") : vt && !vt.closed ? "vote" : "";
   if(k !== soiAskK && !(document.activeElement && document.activeElement.id === "soinote")){ soiAskK = k; if(k) soiTab = "jouer"; }   // une question arrive : on la montre, quel que soit l'onglet ouvert
   const only = ask && soiTab === "jouer", body = soiTab === "mission" ? soiMission() : soiTab === "carnet" ? soiCarnet() : soiTab === "classement" ? soiRanking() : soiPlay();
   const back = soiR && soiR.phase !== "soiree" ? `<p><button class="alt" data-soi="back">← Revenir aux listes</button></p>` : "";
@@ -377,14 +385,24 @@ function soiNext(st){
   const n = (st.program || []).find(p => st.screen === "transition" && st.next ? p.key === st.next : !p.done && !p.skipped);
   return n && !(st.screen === "attente" && /^(fin|noir)$/.test((st.wait || {}).k)) ? `<p class="muted">Ensuite : <b>${esc(n.title)}</b>${n.at ? " · " + esc(n.at) : ""}</p>` : "";
 }
+function soiVoteView(st){
+  const v = st.vote, mine = v.mine, C = v.counts || {};
+  if(v.closed){ const w = SOI_JX[v.winner] || ["🎲", v.winner]; return `<div class="wait"><div class="cap">${w[0]} ${esc(w[1])}</div><span class="tag">Le jeu choisi !</span></div>${soiReact()}`; }
+  return `<h1>On joue à quoi ?</h1><p class="muted">${mine ? "✓ C'est noté. Tu peux encore changer." : "Touche le jeu que tu veux."}</p><div class="vote">${(v.options || []).map(k => { const x = SOI_JX[k] || ["🎲", k], on = mine === k;
+    return `<button class="${on ? "on" : ""}" aria-pressed="${on}" data-soi="vote:${k}"><i>${x[0]}</i><b>${esc(x[1])}</b><span>${C[k] || ""}</span></button>`; }).join("")}</div>`;
+}
+const soiMates = () => { const t = soiR && soiR.me && soiR.me.team, T = (((soiR && soiR.state) || {}).teams || {}).list; if(!t || !T || !T[t.idx]) return "";
+  const n = (T[t.idx].players || []).filter(id => id !== soiR.me.player).map(id => ((soiR.board || []).find(p => p.player === id) || {}).label).filter(Boolean);
+  return `<p class="mates">${esc(t.emoji)} Équipe <b>${esc(t.name)}</b>${n.length ? " · avec " + esc(n.join(", ")) : ""}</p>`; };
 function soiPlay(){
   const st = (soiR && soiR.state) || {}, g = st.game;
+  if(st.screen === "vote" && st.vote) return soiVoteView(st);
   if(st.screen === "game" && g) return soiGame(g, st);
   if(st.screen === "wrapped" && st.quiz) return soiQuiz(st.quiz);
   const msg = {antenne: ["Regarde la télé", "Ça va commencer"], repas: ["Bon appétit", "Les missions continuent"], transition: ["Prépare-toi", "Épreuve suivante"],
     classement: ["Classement", "Sur la télé"], reveal: ["Révélations", "Sur la télé"], podium: ["Podium", "Sur la télé"], wrapped: ["Wrapped", "Sur la télé"],
     attente: {debut: ["Ça va commencer", "Garde ton téléphone"], pause: ["Pause", (st.wait || {}).until ? "On reprend dans " : "On revient vite"], cadeaux: ["Bientôt minuit", "Regarde la télé"], fin: ["Merci !", "Joyeux Noël"]}[(st.wait || {}).k]}[st.screen] || ["La soirée", ""];
-  return `<div class="wait"><div class="cap">${msg[0]}</div>${msg[1] ? `<span class="tag">${msg[1]}${st.screen === "attente" && st.wait.k === "pause" && st.wait.until ? `<span data-soims="${esc(st.wait.until)}"></span>` : ""}</span>` : ""}</div>${soiNext(st)}${soiReact()}`;
+  return `<div class="wait"><div class="cap">${msg[0]}</div>${msg[1] ? `<span class="tag">${msg[1]}${st.screen === "attente" && st.wait.k === "pause" && st.wait.until ? `<span data-soims="${esc(st.wait.until)}"></span>` : ""}</span>` : ""}</div>${soiMates()}${soiNext(st)}${soiReact()}`;
 }
 // Question du Wrapped : on devine avant la télé ; la bonne réponse n'arrive ici qu'à la révélation
 let soiQz = {}, soiQzKey = "";
@@ -615,7 +633,7 @@ const soiCtl = (action, args) => api("noel_soiree_control", {p_group: soiGroup()
 const SOI_JX = {blind: ["🎵", "Blind test", "Morceau suivant"], demi: ["⚡", "0,1 seconde", "Morceau suivant"], paroles: ["🎤", "Les paroles", "Chanson suivante"], proche: ["🎯", "Le plus proche", "Question suivante"], pareil: ["💬", "Tous pareil", "Question suivante"],
   stars: ["⭐", "Stars", "Star suivante"], qdlf: ["👪", "Qui dans la famille", "Question suivante"]};
 const SOI_WT = {debut: ["🎬", "Ça commence"], pause: ["⏸️", "Pause"], repas: ["🍽️", "À table"], cadeaux: ["⏰", "Compte à rebours"], antenne: ["📋", "Programme"], classement: ["📊", "Classement"], fin: ["👋", "Au revoir"], noir: ["🌙", "Écran noir"]};
-const SOI_SC = {antenne: "Programme", repas: "À table", transition: "Annonce", classement: "Classement", podium: "Podium", reveal: "Révélations", wrapped: "Wrapped"};
+const SOI_SC = {vote: "Vote du jeu", antenne: "Programme", repas: "À table", transition: "Annonce", classement: "Classement", podium: "Podium", reveal: "Révélations", wrapped: "Wrapped"};
 const soiAct = (action, args) => esc("c:" + action + (args ? ":" + JSON.stringify(args) : ""));
 const soiLeft = (a, k) => (a.items || []).filter(i => i.game === k && !i.done && !i.skipped);
 const soiKeyName = (st, k) => SOI_JX[k] ? SOI_JX[k][1] : k === "reveal" ? "les révélations" : ((st.program || []).find(p => p.key === k) || {}).title || k;
@@ -626,6 +644,15 @@ const soiGoto = k => k === "repas" ? soiAct("screen", {screen: "repas"}) : SOI_J
 function soiBig(a, st, g){
   const cur = st.last && soiLeft(a, st.last).length ? st.last : "", nx = soiSuite(a, st, cur), go = k => soiAct("open", {game: k}), O = [];
   const pass = k => k && O.push([k === "repas" ? "À table !" : "Passer à : " + soiKeyName(st, k), soiGoto(k)]);
+  const nv = (st.program || []).filter(p => !p.skipped && SOI_JX[p.key] && soiLeft(a, p.key).length).length;
+  if(st.screen === "vote" && st.vote){ const v = st.vote, w = v.winner;
+    if(!v.closed) return {b: ["Fermer le vote", "poll:close"], o: O};
+    if(SOI_JX[w] && soiLeft(a, w).length) return {b: ["Annoncer : " + SOI_JX[w][1], soiGoto(w)], o: [["Refaire le vote", "poll:open"]]}; }
+  // À chaque choix de jeu, on vote (tant qu'il en reste au moins deux) ; continuer ou passer à table reste possible à côté
+  if(nv >= 2 && !st.revealed && st.screen !== "vote" && /^(classement|antenne|repas|attente)$/.test(st.screen || "antenne") && (st.wait || {}).k !== "fin"){
+    if(cur) O.push([SOI_JX[cur][2], go(cur)]);
+    if(nx === "repas") pass(nx);
+    return {b: ["🗳️ Voter pour le prochain jeu", "poll:open"], o: O}; }
   if(st.screen === "game" && g){
     const nextA = soiAct("next", {chain: true, step: g.step, item: g.item});   // l'étape quittée part avec : deux touchers trop rapides n'avancent qu'une fois
     if(g.kind === "demi" && /^p\d$/.test(g.step)){ const i = +g.step.slice(1); if(i < 5) O.push(["Révéler la chanson", "c:reveal_song"]); return {b: [i < 5 ? `Plus long (${SOI_PAL[i + 1]} s)` : "Voir la réponse", nextA], o: O}; }
@@ -653,22 +680,22 @@ function soiOnTv(st, g){   // ce que montre la télé, en mots simples
   if(st.screen === "game" && g) return [(SOI_JX[g.kind] || ["", g.kind])[0], (SOI_JX[g.kind] || ["", g.kind])[1], ({main: "question en cours", answer: "la réponse", bonus: "question bonus", bonus_answer: "réponse du bonus"}[g.step]) || (/^p\d$/.test(g.step || "") ? "extrait de " + SOI_PAL[+g.step.slice(1)] + " s" : "")];
   if(st.screen === "attente"){ const w = SOI_WT[(st.wait || {}).k] || ["", "Attente"]; return [w[0], w[1], ""]; }
   if(st.screen === "transition") return ["📣", "Annonce : " + soiKeyName(st, st.next || ((st.program || []).find(p => !p.done && !p.skipped) || {}).key || "la suite"), ""];
-  return [(SOI_WT[st.screen] || {podium: ["🏆"], reveal: ["🕵️"], wrapped: ["🎁"]}[st.screen] || ["📺"])[0], SOI_SC[st.screen] || "—", st.screen === "reveal" && st.reveal ? `${st.reveal.idx + 1} sur ${(st.reveal.order || []).length}` : ""];
+  return [(SOI_WT[st.screen] || {vote: ["🗳️"], podium: ["🏆"], reveal: ["🕵️"], wrapped: ["🎁"]}[st.screen] || ["📺"])[0], SOI_SC[st.screen] || "—", st.screen === "reveal" && st.reveal ? `${st.reveal.idx + 1} sur ${(st.reveal.order || []).length}` : ""];
 }
 function soiRemote(){
-  const a = soiAdm || {}, st = a.state || {}, g = st.screen === "game" ? st.game : null, ready = !!(a.items || []).length, tabs = [["tele", "📺", "Télé"], ["joueurs", "👥", "Joueurs"], ["mis", "🕵️", "Missions"], ["reg", "⚙️", "Réglages"]];
+  const a = soiAdm || {}, st = Object.assign({}, a.state || {}, soiR && soiR.state && soiR.state.screen === "vote" ? {vote: soiR.state.vote} : {}), g = st.screen === "game" ? st.game : null, ready = !!(a.items || []).length, tabs = [["tele", "📺", "Télé"], ["joueurs", "👥", "Joueurs"], ["mis", "🕵️", "Missions"], ["reg", "⚙️", "Réglages"]];
   if(!tabs.some(t => t[0] === soiAT)) soiAT = "tele";
   const act = (a.players || []).filter(p => p.active), nAll = act.length, W = a.waiting || [], open = a.phase === "soiree" || a.phase === "wrapped";
   let top;
   if(soiAdm && !ready) top = `<p class="now"><b>Le contenu n'est pas encore là</b></p><button class="next" data-soi="at:reg">Préparer la soirée</button>`;
   else {
     const [ic, name, sub] = soiOnTv(st, g), B = soiBig(a, st, g), live = g && g.deadline_at && !g.closed;
-    const info = !g ? (st.screen === "wrapped" && st.quiz ? `${esc(st.quiz.text)} · ${st.quiz.closed ? "réponse donnée" : `${st.quiz.n || 0}/${st.quiz.of || "?"} ont répondu`}` : "")
+    const info = st.screen === "vote" && st.vote ? (st.vote.closed ? "Gagnant : " + esc((SOI_JX[st.vote.winner] || ["", "?"])[1]) : `${(st.vote.voted || []).length}/${nAll} ont voté`) : !g ? (st.screen === "wrapped" && st.quiz ? `${esc(st.quiz.text)} · ${st.quiz.closed ? "réponse donnée" : `${st.quiz.n || 0}/${st.quiz.of || "?"} ont répondu`}` : "")
       : g.kind === "blind" && g.step === "main" ? `${(g.finders || []).length || (a.answers || []).filter(r => r.correct).length} sur ${nAll} ont trouvé quelque chose` : /answer$/.test(g.step || "") ? "" : `${nAll - W.length}/${nAll} ont répondu${W.length && W.length <= 4 ? " · on attend " + esc(W.join(", ")) : ""}`;
     const sol = soiSong(a, g) || soiSol(a, g), halt = g && g.closed && !/answer$/.test(g.step || "") ? (g.kind === "demi" ? " · en pause" : " · réponses fermées") : "";
     top = `<div class="tv"><i>${ic}</i><span><small>À la télé${sub ? " · " + esc(sub) : ""}${halt}</small><b>${esc(name)}</b>${sol ? `<small class="sol">${sol}</small>` : ""}</span>${live ? `<span class="cd" data-soicd="${esc(g.deadline_at)}"></span>` : st.screen === "attente" && (st.wait || {}).until ? `<span class="cd" data-soims="${esc(st.wait.until)}"></span>` : ""}</div>${info ? `<p>${info}</p>` : ""}
       ${open ? `<button class="next" data-soi="${B.b[1]}">${esc(B.b[0])}</button>${B.o.length ? `<div class="row">${B.o.map(o => `<button data-soi="${o[1]}">${esc(o[0])}</button>`).join("")}</div>` : ""}` : `<button class="next" data-soi="ph:soiree">Ouvrir la soirée sur les téléphones</button>`}
-      <div class="row sm">${st.screen === "attente" && (st.wait || {}).k === "pause" ? "" : `<button data-soi="${soiAct("screen", {screen: "attente", k: "pause"})}"${g && !g.closed && !/answer$/.test(g.step || "") ? ' data-arm="1"' : ""}>⏸️ Pause</button>`}<button data-soi="c:undo">↩ Annuler</button><button data-soi="c:vol:${({muet: "doux", doux: "normal", normal: "muet"})[st.vol || "doux"]}">${({muet: "🔇 Muet", doux: "🔉 Doux", normal: "🔊 Fort"})[st.vol || "doux"]}</button></div>`;
+      <div class="row sm">${st.screen === "attente" && (st.wait || {}).k === "pause" ? "" : `<button data-soi="${soiAct("screen", {screen: "attente", k: "pause"})}"${g && !g.closed && !/answer$/.test(g.step || "") ? ' data-arm="1"' : ""}>⏸️ Pause</button>`}${st.screen === "vote" ? `<button data-soi="${soiAct("screen", {screen: "antenne"})}">✕ Sans vote</button>` : `<button data-soi="c:undo">↩ Annuler</button>`}<button data-soi="c:vol:${({muet: "doux", doux: "normal", normal: "muet"})[st.vol || "doux"]}">${({muet: "🔇 Muet", doux: "🔉 Doux", normal: "🔊 Fort"})[st.vol || "doux"]}</button></div>`;
   }
   const body = {tele: soiRTele, joueurs: soiRJoueurs, mis: soiRMis, reg: soiRReg}[soiAT](a, st, g);
   return `<div class="soi rem" data-g="rem" data-v="${soiAdm ? soiAdm.v : 0}"><div class="top">${top}</div>${soiMsg ? `<p class="card">${esc(soiMsg)}</p>` : ""}${body}<nav class="bar" aria-label="Télécommande">${tabs.map(t => `<button class="${soiAT === t[0] ? "on" : ""}" data-soi="at:${t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join("")}</nav></div>`;
@@ -775,6 +802,9 @@ async function soiClick(e){
     else if(a === "leave"){ soiStop(); location.hash = ""; render(); }
     else if(a === "qz"){ const q = soiR && soiR.state && soiR.state.quiz; if(!q || q.closed) return; const old = soiQz[q.key]; soiQz[q.key] = +p[0]; soiRender(); if(navigator.vibrate) navigator.vibrate(15);
       try{ await soiSend("noel_wrapped_vote", {p_key: q.key, p_member: +p[0]}); }catch(er){ soiQz[q.key] = old; soiErr(er); soiRender(); } }
+    else if(a === "vote"){ const v = soiR && soiR.state && soiR.state.vote; if(!v || v.closed) return; const old = v.mine; v.mine = p[0]; soiDraw.last = null; soiRender(); if(navigator.vibrate) navigator.vibrate(15);
+      try{ await soiSend("noel_soiree_pick", {p_game: p[0]}); }catch(er){ v.mine = old; if(er.code !== "closed") soiErr(er); } soiPollNow(); }
+    else if(a === "poll"){ try{ await api("noel_soiree_poll", {p_group: soiGroup(), p_action: p[0]}); }catch(er){ if(er.code === "nothing") toast("Il ne reste qu'un jeu : pas de vote."); else soiErr(er); } soiAT = "tele"; window.scrollTo(0, 0); soiPollNow(); }
     else if(a === "react"){ api("noel_soiree_react", {p_emoji: p[0]}).catch(() => {}); if(navigator.vibrate) navigator.vibrate(15); }
     else if(a === "ans" && g){ const step = p[0], v = {member: +p[1]}; soiSent[g.item + ":" + step] = (soiPeople().find(x => +x.id === +p[1]) || {}).name || true; soiRender();
       try{ await soiSend("noel_soiree_answer", {p_item: g.item, p_step: step, p_value: v}); }catch(er){ if(er.code !== "taken"){ delete soiSent[g.item + ":" + step]; soiErr(er); } soiRender(); } }

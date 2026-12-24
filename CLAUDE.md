@@ -841,6 +841,13 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Essais : `supabase/tests/soiree*.sql`, `wrapped.sql`, `node design/essai/e2e-soiree.mjs`, `node design/essai/vieux.mjs`, banc `design/essai/soiree-lan.mjs` et `design/essai/telecommande.js`.
 - `site/index.html` et `soiree.js` doivent se lire dès ES2018 (vieux téléphones) : ni `?.` ni `??` (`vieux.mjs` le contrôle).
 
+## Vote du prochain jeu et équipes (24 décembre 2026, demande de Dorian ; migration `2027-02-04-noel-soiree-vote`)
+- Entre deux jeux (classement, programme, attente), le gros bouton de la télécommande est « 🗳️ Voter pour le prochain jeu » dès qu'il reste deux jeux : la télé montre les
+  jeux et les voix, chaque joueur en touche un (peut changer). Fermé quand tous les connectés ont voté ou par « Fermer le vote » ; le plus de voix gagne, sinon au sort.
+  L'animateur lance le gagnant d'un toucher et peut toujours lancer un autre jeu par ses tuiles.
+- Équipes (onglet « Joueurs ») : tirage équilibré d'après le niveau des joueurs ; points = moyenne des joueurs.
+- Base : table fermée `noel_soiree_choices`, `noel_soiree_poll` (animateur), `noel_soiree_pick` (joueur). Essai : `supabase/tests/soiree-vote.sql`.
+
 ## Structure
 - `site/index.html` : la page (HTML, CSS, JS, sans build, ~310 Ko, ~67 Ko compressée). `site/fonts/` : Fraunces et Figtree servies par notre serveur
   (woff2, licence OFL ; les polices décoratives des listes restent chargées chez Google à la demande). `site/manifest.webmanifest` : installation

@@ -327,11 +327,12 @@ h2{font-weight:800;text-transform:uppercase;font-size:40px;letter-spacing:.04em}
 
 /* ---------- Équipes, votes, tambour, réactions en jeu ---------- */
 #reacts b.sm{font-size:64px;animation-duration:4s}
-.teams{display:flex;gap:26px;margin:26px 0 0;height:118px}
+.teams{display:flex;gap:26px;margin:26px 0 0;height:136px}
 .teams .tm{flex:1;display:flex;align-items:center;gap:20px;padding:0 30px;background:var(--paper);color:var(--ink);border:6px solid var(--ink);border-radius:22px;box-shadow:10px 10px 0 var(--ink);transform:rotate(-.6deg)}
 .teams .tm:nth-child(even){transform:rotate(.6deg)}
 .teams .tm .em{font-size:68px;line-height:1}
-.teams .tm .nm{font-weight:800;font-size:46px;flex:1;white-space:nowrap}
+.teams .tm .nm{font-weight:800;font-size:46px;flex:1;min-width:0;white-space:nowrap}
+.teams .tm .nm small{display:block;font-size:25px;font-weight:600;white-space:normal;line-height:1.1;max-height:2.2em;overflow:hidden}
 .teams .tm .sc{font-family:Fraunces,Georgia,serif;font-weight:700;font-size:76px;line-height:1}
 .teams .tm.t0{background:#ffd9cf}.teams .tm.t1{background:#cdeedb}.teams .tm.t2{background:#d3e2ff}.teams .tm.t3{background:#fff0b8}
 .teams .tm.lead{border-color:var(--ink);outline:8px solid var(--pop);outline-offset:-2px}
@@ -468,3 +469,17 @@ h2{font-weight:800;text-transform:uppercase;font-size:40px;letter-spacing:.04em}
 .par.fin .pr{opacity:1;transform:none;transition:opacity .3s var(--d),transform .45s var(--back) var(--d)}.pr.all{background:var(--pop)}
 .pr .av{width:66px;height:66px;font-size:32px}.pr b{display:block;font-weight:800;font-size:32px;line-height:1.05}.pr small{font-weight:700;font-size:24px}.pr em{font-style:normal;font-weight:800;font-size:40px}
 @media (prefers-reduced-motion:reduce){.par.gap .hole u,.ws u.on{animation:none}}
+
+/* Vote du prochain jeu */
+.tvote{position:absolute;inset:60px 80px 110px;display:flex;flex-direction:column;align-items:center;gap:34px}
+.tvote h1{margin:0}
+.tvote .opts{flex:1;width:100%;display:flex;gap:28px;justify-content:center;align-items:stretch;min-height:0}
+.tvote .opt{flex:1;max-width:340px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 14px;background:var(--paper);color:var(--ink);border:6px solid var(--ink);border-radius:24px;box-shadow:10px 10px 0 var(--ink);transition:transform .4s,opacity .4s}
+.tvote .opt .ico{width:130px;height:130px}.tvote .opt .ico svg{width:100%;height:100%}
+.tvote .opt .bar{flex:1;width:74px;min-height:0;display:flex;align-items:flex-end;background:rgba(23,19,31,.1);border-radius:16px;overflow:hidden}
+.tvote .opt .bar i{display:block;width:100%;background:var(--pop);transition:height .5s}
+.tvote .opt b{font-family:Fraunces,Georgia,serif;font-size:80px;line-height:1}
+.tvote .opt span{font-weight:800;font-size:34px;line-height:1.1;text-align:center;min-height:2.2em}
+.tvote .opt.win{transform:scale(1.07);outline:12px solid var(--pop)}
+.tvote .opt.lost{opacity:.35}
+.tvote>.tag{font-size:52px}

@@ -195,7 +195,7 @@ const tvTeamList = () => { const t = tvR && tvR.state && tvR.state.teams; return
 function tvTeams(){
   const T = tvTeamList(); if(!T) return "";
   const best = Math.min(...T.map(t => t.rank));
-  return `<div class="teams n${T.length}">${T.map((t, i) => `<div class="tm t${i}${t.rank === best && t.score ? " lead" : ""}"><span class="em">${tvEsc(t.emoji)}</span><span class="nm">${tvEsc(t.name)}</span><span class="sc">${t.score}</span></div>`).join("")}</div>`;
+  return `<div class="teams n${T.length}">${T.map((t, i) => `<div class="tm t${i}${t.rank === best && t.score ? " lead" : ""}"><span class="em">${tvEsc(t.emoji)}</span><span class="nm">${tvEsc(t.name)}<small>${tvEsc((t.players || []).map(id => (tvBoard().find(p => p.player === id) || {}).label).filter(Boolean).join(" · "))}</small></span><span class="sc">${t.score}</span></div>`).join("")}</div>`;
 }
 function tvRanking(limit, live = true){
   let b = tvBoard(); if(limit) b = b.slice(0, limit);
@@ -396,12 +396,19 @@ function tvWrapped(st){
   const c = tvWCur(st), n = tvWS.length, i = Math.min(Math.max(0, +st.wrapped_scene || 0), n - 1);
   return `${typeof c.h === "function" ? c.h(st) : c.h}<div class="wdots">${tvWS.map((_, k) => `<i class="${k === i ? "on" : k < i ? "done" : ""}"></i>`).join("")}</div>`;
 }
+function tvVote(st){
+  const v = st.vote || {}, C = v.counts || {}, O = v.options || [], B = tvBoard(), max = Math.max(1, ...O.map(k => C[k] || 0)), n = (v.voted || []).length;
+  return `<div class="tvote"><h1>${v.closed ? "Le jeu choisi" : "On joue à quoi ?"}</h1><div class="opts" style="--n:${O.length}">${O.map(k => { const G = TV_GAME[k] || {lines: [k]};
+    return `<div class="opt${v.closed ? (v.winner === k ? " win" : " lost") : ""}"><div class="ico">${TV_ICON[k] || TV_ICON.podium}</div><div class="bar"><i style="height:${Math.round(100 * (C[k] || 0) / max)}%"></i></div><b>${C[k] || 0}</b><span>${tvEsc(G.lines.join(" "))}</span></div>`; }).join("")}</div>
+    <div class="tag">${v.closed ? "Préparez-vous !" : `Votez sur vos téléphones · ${n} sur ${B.length}`}</div></div>`;
+}
 function tvViewHtml(){
   if(!tvR || tvR.phase === "off" || !tvR.state) return `<div class="center"><div class="cap" style="font-size:240px;color:var(--paper);text-shadow:10px 10px 0 var(--ink)">Bientôt</div></div>`;
   const st = tvR.state, g = st.game;
   if(st.screen === "game" && g) return tvGame(g, st);
   switch(st.screen){
     case "repas": return tvAntenne(st, true);
+    case "vote": return tvVote(st);
     case "attente": return tvWaitView(st);
     case "transition": return tvTransition(st);
     case "classement": return `<h1>Classement</h1>${tvTeams()}${tvRanking()}`;
@@ -411,7 +418,7 @@ function tvViewHtml(){
     default: return tvAntenne(st, false);
   }
 }
-let tvScene = "", tvCdMax = {};
+let tvScene = "", tvCdMax = {}, tvVoteWon = "";
 const tvWaitKey = st => !st ? "" : st.screen === "transition" ? st.next || "" : st.screen === "attente" ? st.wait.k + (st.wait.k === "cadeaux" ? +tvIsNoel() : "") + (st.wait.until || "") : "";
 function tvTheme(st, g){
   if(!st) return "";
@@ -435,7 +442,7 @@ function tvDraw(){
   const st = tvR && tvR.state, g = st && st.game;
   const stp = g && (g.kind === "demi" && /^p\d$/.test(g.step) ? "p" : g.step);   // 0,1 seconde : les paliers se suivent dans la même scène
   const key = !tvR ? "x" : [tvR.phase, st && st.screen, g && g.item, stp, g && stp !== "p" && g.closed, g && g.kind === "blind" && g.deadline_at, st && st.reveal && st.reveal.player + st.reveal.stage, tvBoard().map(p => p.score).join(","),
-    st && st.screen === "antenne" ? Math.floor(tvNow() / 15000) : "", tvWaitKey(st), st && st.screen === "attente" && st.wait.k === "debut" ? tvBoard().map(p => +!!p.online).join("") : "", (st && st.program || []).map(p => +p.done + "" + +p.skipped).join(""), g && g.solution ? 1 : 0, g && g.results ? JSON.stringify(g.results) : "", g && g.kind === "pareil" && g.step !== "main" ? JSON.stringify([g.groups, g.pts]) : "", st && st.titles ? st.titles.length : "", st && st.wrapped_scene, tvW ? 1 : 0, tvTeamList() ? tvTeamList().map(t => t.score + "." + t.players.length).join(",") : ""].join("|");
+    st && st.screen === "antenne" ? Math.floor(tvNow() / 15000) : "", tvWaitKey(st), st && st.screen === "attente" && st.wait.k === "debut" ? tvBoard().map(p => +!!p.online).join("") : "", (st && st.program || []).map(p => +p.done + "" + +p.skipped).join(""), g && g.solution ? 1 : 0, g && g.results ? JSON.stringify(g.results) : "", g && g.kind === "pareil" && g.step !== "main" ? JSON.stringify([g.groups, g.pts]) : "", st && st.titles ? st.titles.length : "", st && st.wrapped_scene, tvW ? 1 : 0, tvTeamList() ? tvTeamList().map(t => t.score + "." + t.players.join("-")).join(",") : "", st && st.screen === "vote" && st.vote ? JSON.stringify([st.vote.counts, st.vote.closed, st.vote.winner, (st.vote.voted || []).length]) : ""].join("|");
   $("stage").className = st && st.screen === "repas" ? "repas" : "";
   $("stage").dataset.g = tvTheme(st, g);
   if(key !== tvKey){
@@ -449,6 +456,7 @@ function tvDraw(){
     if(scr === "classement"){ setTimeout(() => { tvBoard().forEach((p, i) => { tvPrev[p.player] = p.score; tvPrevIdx[p.player] = i; }); }, 2600); if(fresh) tvSfx.whoosh(); }
     if(fresh && scr === "attente"){ tvFx.clear(); const k = st.wait.k, fete = k === "fin" || (k === "cadeaux" && tvIsNoel());
       if(fete){ tvSfx.fanfare(); tvFx.confetti(220); tvFx.fireworks(9, 500); } else if(k !== "noir") tvSfx.whoosh(); }
+    if(scr === "vote" && st.vote && st.vote.closed && tvVoteWon !== st.vote.winner){ tvVoteWon = st.vote.winner; tvSfx.fanfare(); tvFx.confetti(140); } else if(scr === "vote" && st.vote && !st.vote.closed){ tvVoteWon = ""; if(fresh) tvSfx.whoosh(); }
     if(fresh && scr === "transition"){ tvSfx.whoosh(); setTimeout(() => tvSfx.ding(), 700); }
     if(fresh && scr === "podium"){ tvSfx.drumroll(3.1); setTimeout(() => { tvSfx.fanfare(); tvFx.confetti(220); tvFx.fireworks(7, 420); }, 3300); }
     if(fresh && scr === "reveal" && st.reveal && st.reveal.stage !== "mission"){
