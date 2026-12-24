@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Logo du site, toute l'année (24 décembre 2026) : un cadeau, sans rien de Noël. Icônes : node design/logo.mjs -->
+  <defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a63c8"/><stop offset="1" stop-color="#22408f"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#f)"/>
+  <rect x="136" y="246" width="240" height="160" rx="22" fill="#fff"/>
+  <rect x="112" y="190" width="288" height="72" rx="20" fill="#fff"/>
+  <path d="M136 262h240v14H136z" fill="#22408f" fill-opacity=".16"/>
+  <path d="M232 190h48v216h-48z" fill="#ffc83d"/>
+  <path d="M256 188C226 108 142 100 150 150c6 34 62 38 106 38zM256 188c30-80 114-88 106-38-6 34-62 38-106 38z" fill="none" stroke="#ffc83d" stroke-width="30" stroke-linejoin="round"/>
+  <circle cx="256" cy="186" r="22" fill="#ffc83d"/>
+</svg>

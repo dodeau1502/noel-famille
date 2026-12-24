@@ -35,7 +35,9 @@ const THEMES = {
 };
 // Thème en cours : son bouton est coché dans l'éditeur (même apparence ; les stickers déplacés ou ajoutés ne comptent pas)
 const THEME_KEYS = ["c", "f", "p", "fm", "ds", "sp"], nz = v => v === "sapin" ? "" : v || "";
-const themeOn = (d, t) => !d.k && !d.d && THEME_KEYS.every(k => nz(d[k]) === nz(t[k]));
+// Hors saison, la couleur « sapin » (celle du site, sans rien d'enregistré) n'est plus verte : un thème prévu en vert garde son vert (couleur libre)
+const PINE = "#2f9e6a", thK = t => t.c === "sapin" && !NOEL ? PINE : "";
+const themeOn = (d, t) => (d.k || "") === thK(t) && !d.d && THEME_KEYS.every(k => nz(d[k]) === nz(t[k]));
 // « 🎲 Décore pour moi ! » : en un geste, une combinaison toute prête et harmonieuse. Chaque ambiance va ensemble (couleur, fond, police,
 // forme, séparateur, stickers de la même famille) ; seuls les détails sont tirés au hasard. 3 stickers posés aux coins, loin des boutons.
 const rnd = a => a[Math.floor(Math.random() * a.length)];
@@ -57,14 +59,15 @@ const NEW_F = ["printemps", "ete", "automne", "fete"], NEW_OU = ["enveloppe", "g
   NEW_TH = ["Pôle Nord", "Printemps", "Été", "Automne", "Anniversaire"], decoNew = () => feat("deco-fetes");
 let lastLook = -1;
 function randomLook(){
-  let i = Math.floor(Math.random() * AMBIANCES.length);
-  if(i === lastLook) i = (i + 1) % AMBIANCES.length;          // jamais deux fois de suite la même ambiance
+  const n0 = NOEL ? 0 : 1, nA = AMBIANCES.length - n0;         // la première ambiance est celle de Noël : en saison seulement
+  let i = n0 + Math.floor(Math.random() * nA);
+  if(i === lastLook) i = n0 + (i - n0 + 1) % nA;               // jamais deux fois de suite la même ambiance
   lastLook = i;
   const a0 = AMBIANCES[i], a = decoNew() ? a0 : {...a0, f:a0.f.filter(k => !NEW_F.includes(k)), v:[]}, col = rnd(a.c.length ? a.c : ["sapin"]);
   // Coins du haut, puis un côté plus bas : rien au milieu, où sont les cadeaux et leurs boutons
   const spots = [[9, 4, -12], [90, 5, 10], rnd([[91, 48, 8], [9, 55, -8]])];
   const pool = [...a.e.map(e => x => mk(e, ...x)), ...a.v.map(v => x => mv(v, ...x))].sort(() => Math.random() - .5);
-  return {c:col === "sapin" ? "" : col, k:"", d:"", f:rnd(a.f.length ? a.f : [""]), p:rnd(a.p.length ? a.p : [""]), fm:rnd(a.fm.length ? a.fm : [""]), ds:"",
+  return {c:col === "sapin" ? "" : col, k:col === "sapin" && !NOEL ? PINE : "", d:"", f:rnd(a.f.length ? a.f : [""]), p:rnd(a.p.length ? a.p : [""]), fm:rnd(a.fm.length ? a.fm : [""]), ds:"",
     sp:rnd(a.sp.length ? a.sp : [""]), s:spots.map(([x, y, r], n) => pool[n % pool.length]([x, y, n === 2 ? 1 : 2, r]))};
 }
 
@@ -926,7 +929,7 @@ app.addEventListener("keydown", e=>{
 // Contenu de chaque onglet du tiroir
 function panelHtml(d, person, mine){
   const nS = k => d.s.filter(x => x.k === k).length, full = d.s.length >= STK_MAX;
-  const thPart = d.tab !== "th" ? "" : `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).filter(([n]) => decoNew() || !NEW_TH.includes(n)).map(([n, t]) => { const on = themeOn(d, t), es = t.s.filter(x => x.k === "e").slice(0, 3).map(x => x.e).join("") || "🎨";
+  const thPart = d.tab !== "th" ? "" : `<h2>Thèmes</h2><div class="themes">${Object.entries(THEMES).filter(([n]) => decoNew() || !NEW_TH.includes(n)).sort(([a], [b]) => NOEL ? 0 : (a === "Pôle Nord") - (b === "Pôle Nord")).map(([n, t]) => { const on = themeOn(d, t), es = t.s.filter(x => x.k === "e").slice(0, 3).map(x => x.e).join("") || "🎨";
       // Petit aperçu : la couleur du thème en bord, fond sombre pour les thèmes de nuit, ses premiers stickers
       const hex = t.k && /^#[0-9a-f]{6}$/.test(t.k) ? t.k : (PAL[t.c] || PAL.sapin)[1];
       return `<button type="button" class="btn small thm${NIGHT(t.f) ? " thn" : ""}" style="--thc:${hex}" data-theme="${esc(n)}" aria-pressed="${on}"><span class="thm-n">${on ? "✓ " : ""}${esc(n)}</span><span class="thm-e" aria-hidden="true">${es}</span></button>`; }).join("")}${feat("decore-moi") ? `<button type="button" class="btn small" data-dice>🎲 Décore pour moi !</button>` : ""}</div>
@@ -943,7 +946,7 @@ function panelHtml(d, person, mine){
       <label class="btn small ghost">🖼️ Ma photo<input type="file" accept="image/*" data-stkphoto hidden${full || nS("i") >= STK_PHOTO ? " disabled" : ""}></label></div>
     <p class="muted">Bulle : ${STK_TXT_B} caractères. Post-it : ${STK_TXT_P}, trois au plus. Photo : trois au plus. Une bulle ou un post-it sans texte n'est pas enregistré.</p>
     <p class="muted">Les stickers</p><div class="row">${optBtn("sd", 0, "Devant", d.sd)}${optBtn("sd", 1, "Derrière", d.sd)}${optBtn("an", 0, "Immobiles", d.an)}${optBtn("an", 1, "Animés", d.an)}</div>`;
-  const coPart = d.tab !== "co" ? "" : `<h2>Couleur et fond</h2><div class="swatches" role="group" aria-label="Couleur">${Object.entries(PAL).map(([k, [label, hex]]) =>
+  const coPart = d.tab !== "co" ? "" : `<h2>Couleur et fond</h2><div class="swatches" role="group" aria-label="Couleur">${Object.entries(PAL).map(([k, [label, hex]]) => k === "sapin" && !NOEL ? [k, ["Couleur du site", "#4a70cf"]] : [k, [label, hex]]).map(([k, [label, hex]]) =>
       `<button type="button" class="sw" style="--sw:${hex}" data-sc="${k}" aria-label="${label}" aria-pressed="${!d.k && (d.c || "sapin") === k}"></button>`).join("")}</div>
     <div class="row"><label>Couleur libre<input type="color" data-sk name="k" value="${d.k || "#2f9e6a"}"></label>${d.k ? `<button type="button" class="btn small ghost" data-clr="k">Retirer</button>` : ""}
       <label>Dégradé vers<input type="color" data-sk name="d" value="${d.d || "#e0559a"}"></label>${d.d ? `<button type="button" class="btn small ghost" data-clr="d">Retirer</button>` : ""}</div>
@@ -1269,7 +1272,7 @@ app.addEventListener("click", e=>{
     if("opt" in d){ const i = d.opt.indexOf(":"), f = d.opt.slice(0, i), v = d.opt.slice(i + 1); if(["f", "p", "fm", "ds", "sp", "ou", "fr", "sd", "an", ...(feat("fond-photo") ? ["cp", "cs"] : [])].includes(f)) sdraft[f] = f === "sd" || f === "an" ? +v : v; }
     if("pickf" in d){ const i = d.pickf.indexOf(":"), f = d.pickf.slice(0, i), v = d.pickf.slice(i + 1); if(f === "sg" || f === "av") sdraft[f] = sdraft[f] === v ? "" : v; }
     if("clr" in d && ["k", "d", "cv", ...(feat("fond-photo") ? ["bg"] : [])].includes(d.clr)) sdraft[d.clr] = "";
-    if("theme" in d && THEMES[d.theme]){ const t = JSON.parse(JSON.stringify(THEMES[d.theme])); Object.assign(sdraft, {c:"", k:"", d:"", sd:0, an:0}, t, {sel:-1, conv:false, quiet:true}); }
+    if("theme" in d && THEMES[d.theme]){ const t = JSON.parse(JSON.stringify(THEMES[d.theme])); Object.assign(sdraft, {c:"", k:"", d:"", sd:0, an:0}, t, {k:thK(t), sel:-1, conv:false, quiet:true}); }
     if("dice" in d) Object.assign(sdraft, {k:"", d:""}, randomLook(), {sel:-1, conv:false, quiet:true});
     if("ss" in d && sdraft.s.length < STK_MAX){   // posé sur la partie visible de la liste ; on le glisse ensuite
       const n = sdraft.s.length; sdraft.s.push({k:"e", e:d.ss, ...spotForNew(n, "e"), z:2, r:0, fl:0}); sdraft.sel = n;

@@ -149,9 +149,10 @@ const R = {
    beta  : 1 / 0 (bêta-testeur ; par défaut oui pour Dorian seulement) · feats : all (toutes les nouveautés validées) ou rien
    date  : AAAA-MM-JJ (date de l'appareil, injectée dans la page) · err : fn:code,fn:code (réponse {error}) · delay : ms par appel
    empty : liste (ma liste vide), tout (aucun groupe, rien offert) · offer : simple (J'offre réduit) · track : 0 (suivi automatique éteint)
+   hour  : heure de l'appareil avec date (10 par défaut) · recus : 1 = après Noël, cadeaux à valider (noel_received_ask)
    Règle 1 respectée par la simulation : sur sa propre liste, noel_list ne renvoie jamais rien sur les réservations. */
 const FEATURE_KEYS = [...fs.readFileSync(path.join(ROOT, "index.html"), "utf8").split("const FEATURES = [")[1].split("];")[0].matchAll(/\{k:"([a-z0-9-]+)"/g)].map(m => m[1]);
-const SC0 = {pris:"1", who:"dorian", beta:"", feats:"", date:"", err:"", delay:"0", empty:"", offer:"", track:"1", mail:"1"};
+const SC0 = {pris:"1", who:"dorian", beta:"", feats:"", date:"", err:"", delay:"0", empty:"", offer:"", track:"1", mail:"1", hour:"10", recus:"0"};
 let SC = {...SC0};
 const PEOPLE = {
   1:{id:1, name:"Dorian", login:"dorian", admin:true, hasList:true, birth:[12,2], groups:[1, 2]},
@@ -240,6 +241,15 @@ Object.assign(R, {
     const base = id === 1 ? ORIG.noel_list({p_member:1}) : {received:[]};
     return {member:{id, name:p.name, birth:p.birth, occasion:id === 1 ? {k:"cremaillere", d:"2026-12-20", t:null} : null}, mine, manage, gifts:gl,
       received:mine || manage ? (id === 1 ? base.received : id === 7 ? [{id:79, title:"Doudou lapin", image:"", year:2025}] : []) : []}; },
+  // Après Noël (2027-01-28-noel-recus) : ce qui était pris est à valider (Dorian : sa liste et celle de Jules), et ce que j'ai offert
+  noel_received_ask: () => { if(SC.recus !== "1") return {year:2026, ask:[], done:[], wait:[], given:[]};
+    const me = meId(), own = [me, ...managedBy(me).map(x => x.id)], A = globalThis.REC ??= {};
+    const cards = own.flatMap(id => giftsOf(id).filter(g => g.taken || g.multi && (g.givers || []).length || (g.shares || []).length).slice(0, 4).map(g => ({id:g.id, title:g.title, image:g.image, price:g.price, multi:!!g.multi, details:g.color || null, owner:id, name:PEOPLE[id].name, year:2026})));
+    const giv = offering().filter(o => !o.removed && !o.received && !own.includes(o.ownerId));
+    return {year:2026, ask:cards.filter(x => !A[x.id]), done:cards.filter(x => A[x.id]).map(x => ({...x, answer:A[x.id]})),
+      wait:[...giv.filter((o, i) => i > 1 && !o.multi).map(o => ({id:o.id, owner:o.ownerId})), {id:41, owner:2}, {id:61, owner:5}],
+      given:giv.map((o, i) => ({id:o.id, title:o.title, image:o.image, owner:o.ownerId, name:o.ownerName, multi:!!o.multi, state:i === 0 ? "yes" : i === 1 ? "no" : "wait", free:i === 1}))}; },
+  noel_received_answer: a => { const A = globalThis.REC ??= {}; calls.push(["recu", a]); a.p_answer ? A[a.p_gift] = a.p_answer : delete A[a.p_gift]; return {ok:true}; },
   noel_faces: () => { const f = ORIG.noel_faces(), id = meId();
     const beta = SC.beta === "" ? id === 1 && BETA.on : SC.beta === "1";
     return {...f, styles:{...f.styles, ...STY}, login:PEOPLE[id].login, auras:id === 1 ? f.auras : f.auras, beta, feats:SC.feats === "all" ? [...FEATURE_KEYS, ...BETA.rel.keys()] : [...BETA.rel.keys()],
@@ -288,7 +298,7 @@ http.createServer((req, res) => {
   if((req.url === "/_s" || req.url.startsWith("/_s?"))){
     const q = new URL(req.url, "http://x").searchParams; SC = {...SC0};
     for(const k of Object.keys(SC0)) if(q.has(k)) SC[k] = q.get(k);
-    for(const k of ["CM", "WL", "PRIV", "ASKS", "RX", "MSG", "PT", "PP", "WISHED", "PARCELS", "MLINKS"]) delete globalThis[k];
+    for(const k of ["CM", "WL", "PRIV", "ASKS", "RX", "MSG", "PT", "PP", "WISHED", "PARCELS", "MLINKS", "REC", "THM"]) delete globalThis[k];
     STY = {};
     res.setHeader("content-type", "application/json"); return res.end(JSON.stringify(SC));
   }
@@ -346,6 +356,6 @@ http.createServer((req, res) => {
   "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; " +
   "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
   // Date simulée (scénario date=AAAA-MM-JJ) : l'horloge de la page avance normalement à partir de ce jour-là, à 10 h
-  const clock = /^\d{4}-\d{2}-\d{2}$/.test(SC.date) ? `<script>(()=>{const D=Date,o=new D("${SC.date}T10:00:00").getTime()-D.now();class F extends D{constructor(...a){a.length?super(...a):super(D.now()+o)}static now(){return D.now()+o}}window.Date=F})()</script>` : "";
+  const clock = /^\d{4}-\d{2}-\d{2}$/.test(SC.date) ? `<script>(()=>{const D=Date,o=new D("${SC.date}T${String(SC.hour).replace(/\D/g, "").padStart(2, "0")}:00:00").getTime()-D.now();class F extends D{constructor(...a){a.length?super(...a):super(D.now()+o)}static now(){return D.now()+o}}window.Date=F})()</script>` : "";
   res.end(f.endsWith('.html') ? fs.readFileSync(f, 'utf8').replaceAll('__VAPID_PUBLIC_KEY__', '').replace("<head>", "<head>" + clock) : fs.readFileSync(f));
 }).listen(+process.env.PORT || 8801);
