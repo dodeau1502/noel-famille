@@ -57,7 +57,7 @@ async function devAccessDenied(req: Request): Promise<Response | null> {
 
 const MIME: Record<string, string> = {
   html: "text/html; charset=utf-8", png: "image/png", ico: "image/x-icon", svg: "image/svg+xml",
-  json: "application/json", woff2: "font/woff2", js: "text/javascript; charset=utf-8", webmanifest: "application/manifest+json", txt: "text/plain; charset=utf-8",
+  json: "application/json", woff2: "font/woff2", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", webmanifest: "application/manifest+json", txt: "text/plain; charset=utf-8",
 };
 const SEC = {
   "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
@@ -66,7 +66,7 @@ const SEC = {
 // Page seulement (pas le service worker, qui garde en copie les polices de Google) : scripts et styles de la page (en ligne),
 // polices décoratives chez Google, photos des magasins en https, requêtes vers notre serveur seulement.
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.youtube.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; " +
+  "font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; media-src 'self' blob:; connect-src 'self' https://audio-ssl.itunes.apple.com; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; " +
   "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const withSec = (r: Response) => {
   const h = new Headers(r.headers);

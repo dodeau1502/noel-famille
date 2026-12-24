@@ -123,7 +123,7 @@ Joueurs (et télécommande) :
   devant, ma réponse à l'élément en cours, ma flamme 🔥) + `server_now`.
 - `noel_soiree_answer(p_token, p_item, p_step, p_value)` : refuse si l'étape n'est pas ouverte (`closed`), si déjà répondu, si hors délai.
   Calcule `correct` et les points EN BASE (section 9), sauf Pictionary et « Qui dans la famille » (section 8).
-- `noel_soiree_replay_vote(p_token)` (demi-seconde), `noel_soiree_draw(p_token, p_item, p_points jsonb)` (dessinateur seul),
+- `noel_soiree_catalogue(p_token)` (0,1 seconde : titres proposés en tapant), `noel_soiree_draw(p_token, p_item, p_points jsonb)` (dessinateur seul),
   `noel_soiree_draw_undo(p_token, p_item)`, `noel_soiree_strokes(p_token, p_item, p_after)` (télé et téléphones).
 - `noel_soiree_mission(p_token)` : MA mission (texte avec la cible en clair), `done_at`, `note`.
 - `noel_soiree_mission_done(p_token, p_done bool, p_note)` : marquer / démarquer « accomplie » (jusqu'à la fermeture).
@@ -193,8 +193,8 @@ Projection pour la télé : tout SAUF le mot du Pictionary (la télé est dans l
 ### 6.2 Écrans « Jouer » (suivent l'état, sans action de la personne)
 - Antenne / repas : ma place, mon écart (« 5e · à 4 points de Mathis »), ma flamme, la prochaine épreuve, les 5 boutons de réaction.
 - Transition : « Prochaine épreuve : … 📱 Prépare-toi ! ».
-- Blind test : 4 grosses tuiles (titre — artiste), une seule réponse, retour immédiat « ✓ Réponse envoyée » (jamais juste/faux avant la
-  révélation) ; bonus naissance : grille des prénoms (photos des visages), 1 choix.
+- Blind test : champ libre « Titre, artiste, ou les deux », essais illimités, badges Titre / Artiste qui s'allument aussitôt (jamais la réponse) ; bonus naissance :
+  grille des prénoms (photos des visages), 1 choix.
 - Demi-seconde : champ texte avec suggestions dès 2 lettres (liste `payload.suggest` : titres du jeu + leurres, normalisés),
   « Envoyer », « 🔁 Réécouter » (vote, une fois par palier), état du palier (« 0,25 s · réponse envoyée »).
 - Stars : grille des prénoms. « Qui dans la famille » : grille des prénoms (je peux me choisir), pas de points.
@@ -259,25 +259,17 @@ appliquée aux 3 derniers du classement AU MOMENT de l'ouverture de la question 
 Simulation de référence (PLAN.md) : le plus faible ne gagne jamais, un bon joueur parti en retard revient sur le podium 31 % du temps.
 
 ### 9.1 Blind test (`blind`)
-- Élément : `payload {choices:[4 x "Titre — Artiste"], portugais?:true}`, `secret {correct:0..3, year, born:[member ids], file, start, len}`.
-- Déroulé : `main` (extrait de 20 s par défaut, réponses ouvertes jusqu'à la fin de l'extrait) → `answer` (titre + artiste SANS
-  l'année ; le morceau continue jusqu'à « Suivant ») → si `born` non vide : `bonus` (« 🎂 Quelqu'un est né l'année de sortie de cette
-  chanson… Qui ? », grille des prénoms, 15 s) → `bonus_answer` (la ou les personnes + l'année ; « 😮 Ils sont deux ! » si deux).
-- Points : bonne réponse `BASE` + vitesse `round(SPEED_MAX × max(0, 1 − Δt / 20 s))` ; bonus naissance `BASE` sans vitesse, une bonne
-  réponse suffit s'il y a deux personnes nées cette année-là.
+- Élément : `payload {}`, `secret {title, artist, titles[], artists[], year, born:[member ids], file, start, len, art}` (`titles` / `artists` = noms acceptés).
+- Déroulé : `main` (30 s, texte libre, plusieurs essais) → `answer` (pochette, titre, artiste SANS l'année ; le morceau tourne en boucle jusqu'à « Suivant ») → si `born` non
+  vide : `bonus` (« 🎂 Quelqu'un est né l'année de sortie de cette chanson… Qui ? », 15 s) → `bonus_answer` (la ou les personnes + l'année).
+- Reconnaissance : `noel_soiree_has` (groupes de mots du texte, tolérance selon la longueur). `game.finders [{player,title,artist}]` : qui a trouvé quoi, jamais la réponse ; `game.mine`.
+- Points : titre 5 + artiste 5, vitesse 3 + 2 au plus ; bonus naissance `BASE` sans vitesse. Accepter à la main : `noel_soiree_validate(…, 'title'|'artist', joueur)`, même après la révélation.
+- `next` avec `{"chain":true}` : enchaîne sur le morceau suivant, classement tous les 5.
 - Ne jamais afficher l'année avant `bonus_answer`, ni combien d'éléments ont un bonus.
 
-### 9.2 Une demi-seconde (`demi`)
-- Paliers (durées depuis `start + startOffset`) : 0,1 / 0,25 / 0,5 / 1 / 2 / 4 / 8 / 15 s → points 10, 8, 6, 5, 4, 3, 2, 1.
-- À chaque palier : la télé joue l'extrait, les réponses sont ouvertes ~12 s (réglable), une réponse par joueur et par palier.
-  Correspondance en base : normaliser (minuscules, sans accents (`unaccent` si disponible, sinon table de remplacement), sans
-  ponctuation ni article de tête « le/la/les/l' »), puis égalité avec un alias de `secret.aliases` (titre, artiste, variantes) OU
-  distance de Levenshtein ≤ 2 pour les chaînes de 6 caractères et plus (fonction plpgsql maison, chaînes ≤ 60 car.).
-- Tous ceux qui trouvent au palier marquent les points du palier, le plus rapide +2 ; remontée sur les points du palier.
-- Réécoute : bouton par joueur ; majorité stricte des joueurs ACTIFS qui n'ont pas encore trouvé ⇒ l'extrait repart (même palier),
-  2 fois au plus par palier ; Dorian peut forcer « Réécouter » ou « Palier suivant ». Après un palier sans gagnant : palier suivant.
-- Fin : quelqu'un a trouvé (on finit le palier pour les autres puis on révèle), ou 15 s sans gagnant ⇒ révélation. « 🤯 IMPOSSIBLE »
-  en grand si trouvé à 0,1 s (retenu pour le Wrapped).
+### 9.2 0,1 seconde (`demi`)
+Règles actuelles : `PLAN.md`, « 0,1 seconde » (refait le 23 décembre 2026 : six paliers `p0` à `p5`). Ce qui suit ailleurs dans ce cahier sur les 8 paliers, le vote de
+réécoute (`noel_soiree_replay_vote`), `payload.suggest` et « Palier suivant » (`next_palier`) est dépassé.
 
 ### 9.3 « Cette star est née le même jour que… » (`stars`, après le plat ×2)
 - `payload {name, clues:[2-3 indices], date_fr:"12 mars"}` (date affichée ou non : réglage `show_date`), `secret {members:[ids]}`.
@@ -292,6 +284,12 @@ Simulation de référence (PLAN.md) : le plus faible ne gagne jamais, un bon jou
 - Les autres tapent : correspondance comme 9.2. Points : `BASE` + vitesse sur 50 s pour chaque joueur qui trouve ; le dessinateur
   gagne 4 points par joueur qui trouve, 20 au plus (avant ×2). Dorian peut valider une réponse à la main.
 - La télé n'affiche JAMAIS le mot avant la fin de la manche.
+
+### 9.6 Le plus proche (`proche`) et Tous pareil (`pareil`) (23 décembre)
+Étapes `main` → `answer` → fini. Réponse `noel_soiree_answer` : `{"n": nombre}` ou `{"text": "…"}` (40 car.), toujours `{"ok":true}` (jamais juste / faux). En `main`, l'état ne donne que `in` (qui a
+répondu), `left` et `mine`. En `answer` : `pts`, `solution` {answer, fact, rows} ou `groups` [{label, players, hide}]. Télécommande : `merge` {from, to}, `regroup`, `hide_group` {k, on} (clés `k`
+visibles dans `noel_soiree_admin_view` seulement). Télé : `site/tv-q.js`. Le téléphone attend la fin de la révélation de la télé avant de dire le résultat. Essai : `supabase/tests/soiree-nombres.sql`.
+Contenu (§12) : `"proche": [{"q","answer","unit","fact","year"}]` (`year` vrai = affiché sans espace), `"pareil": [{"q","groups":[["Libellé","synonyme",…]]}]`.
 
 ## 10. Missions, carnet, révélations
 
@@ -330,7 +328,7 @@ Période : saison en cours (depuis `noel_season_start(now())`, ou depuis le 1er 
 
 ### 11.2 Scènes (télé, pilotées par « Suivant »)
 Reprendre le moteur et le style de `design/wrapped/soiree.html` (scènes, `H()`, `countUp`, confettis). Ordre : On rembobine (3-4 scènes)
-→ Les artistes → Juke-box (frise 1941 → 2012) → Coulisses (course des lutins, premières/dernières prises) → Lutins d'Or → Merci / fin.
+→ Les artistes → Juke-box (frise des années) → Coulisses (course des lutins, premières/dernières prises) → Lutins d'Or → Merci / fin.
 ~20 minutes. Les missions et le podium ont déjà eu lieu au dessert : le Wrapped peut y faire un clin d'œil, pas les rejouer.
 Groupe Jura : même fonction, version courte (On rembobine + Artistes + Coulisses après son `opens_at`), sans jeux.
 
@@ -354,8 +352,8 @@ boutons ← →, « Garder » (capture via canvas, facultatif).
   "program": [{"key":"blind","at":"20:00"},{"key":"demi","at":"20:20"},{"key":"repas"},
               {"key":"stars","at":"22:15","x2":true},{"key":"qdlf","x2":true},{"key":"picto","x2":true},
               {"key":"reveal","at":"23:30"},{"key":"cadeaux","at":"00:00"},{"key":"wrapped"}],
-  "blind": [{"file":"02-penitencier.mp3","start":12.0,"len":20,"title":"Le pénitencier","artist":"Johnny Hallyday",
-             "year":1964,"born":["stephane","philippe"],"choices":["Le pénitencier — Johnny Hallyday","…","…","…"]}],
+  "blind": [{"file":"https://audio-ssl.itunes.apple.com/…m4a (ou un fichier local)","start":0,"len":30,"title":"Le pénitencier","artist":"Johnny Hallyday",
+             "titles":[],"artists":["johnny"],"art":"https://…mzstatic.com/…","year":1970,"born":["prenom1","prenom2"]}],
   "demi": [{"file":"d1-alexandrie.mp3","offset":null,"title":"Alexandrie Alexandra","artist":"Claude François",
             "aliases":["alexandrie alexandra","claude francois","cloclo"]}],
   "suggest_decoys": ["Le Lac du Connemara", "…"],
@@ -412,5 +410,5 @@ production → phase `teaser` quand Dorian le décide → entrée en haut de `~/
 (section « Soirée du 24 ») avec ce qui a été réellement fait.
 
 ## 18. Encore à fournir par Dorian
-Dates d'anniversaire (jour, mois) ; fichiers audio + liste finale ; chanson de naissance de Bouba (1941) ; liste des missions ;
+Dates d'anniversaire (jour, mois) ; fichiers audio + liste finale ; chanson de naissance de Bouba ; liste des missions ;
 questions de « Qui dans la famille… ? » ; mots du Pictionary ; heures prévues du programme.

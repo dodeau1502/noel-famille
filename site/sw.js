@@ -67,6 +67,9 @@ self.addEventListener("fetch", (e) => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== "GET" || u.origin !== location.origin) return;
   if (u.pathname.startsWith("/rest/") || u.pathname.startsWith("/functions/") || u.pathname === "/healthz") return;
+  // Autres pages du site (a-propos.html, confidentialite.html, gestion.html) : réseau seul. Sinon leur réponse serait gardée sous « / »
+  // et remplacerait la copie de la page (14 décembre 2026 : liens en bas de l'écran d'entrée).
+  if (req.mode === "navigate" && u.pathname !== "/" && u.pathname !== "/index.html") return;
   if (req.mode === "navigate" || u.pathname === "/" || u.pathname === "/index.html") return e.respondWith(networkFirst(req, "/", e));
   if (u.pathname.startsWith("/fonts/")) return e.respondWith(cacheFirst(req, CACHE));
   if (u.pathname.startsWith("/photo/")) return e.respondWith(cacheFirst(req, PHOTOS, PHOTOS_MAX));

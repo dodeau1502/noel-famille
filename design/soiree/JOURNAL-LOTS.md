@@ -68,3 +68,18 @@ ni le mot du Pictionary (sauf le dessinateur), ni la bonne personne des étoiles
 Trois défauts trouvés et corrigés dans la migration `2027-01-29` : (1) demi-seconde : un palier fermé SANS gagnant envoyait la solution à tous les téléphones ; (2) étoiles : la date `date_fr` partait dans le contenu public même
 sans `show_date` ; (3) une réponse mal formée (étoiles) levait une erreur serveur au lieu d'être fausse. Charge : lecture d'état 0,4 ms sur PGlite (sans réseau : à mesurer pour de vrai le 23).
 Pas fait : contrôle visuel 390 px clair/sombre de tous les écrans, vraie répétition (voir `REPETITION-23.md`).
+
+## Blind test en texte libre (23 décembre 2026)
+Plus de choix à l'écran : champ libre (`noel_soiree_has`), titre et artiste comptés à part, 97 extraits officiels Apple Music lus en direct (`design/soiree/morceaux.mjs`, liste hors git),
+volume égalisé (`tvLevel`), enchaînement avec classement tous les 5 (`chain`), réponses acceptées à la main par titre ou artiste. Migration `2027-01-29-noel-soiree` modifiée en place (appliquée nulle part).
+Essayé sur le banc PGlite (télé 1920 × 1080, téléphone et télécommande 390 px) ; jamais sur de vrais téléphones ni à l'oreille.
+
+## 0,1 seconde refait (23 décembre 2026)
+Six paliers, une tentative chacun, artiste seul = la moitié, cases de couleur (`grid`, `left`, `mine` dans l'état), enchaînement automatique par la télé (`next` avec `step` et `item` :
+jamais deux fois), `reveal_song`, « Pause », catalogue de recherche (`noel_soirees.catalogue`), révélation avec pochette et année. Vote de réécoute et `next_palier` retirés.
+Migrations `2027-01-29-noel-soiree` et `2027-01-31-noel-soiree-plus` modifiées en place (appliquées nulle part).
+
+## Le plus proche et Tous pareil (23 décembre 2026)
+Fait : base (migration `2027-01-29-noel-soiree` modifiée en place, jamais appliquée ; recopiée dans `schema.sql`), télé (`site/tv-q.js`, `tv.css`), téléphone et télécommande (`site/soiree.js`), contenu (hors git).
+Essais : `soiree-nombres.sql` et les quatre autres sur PGlite, `design/essai/e2e-soiree.mjs` (180 contrôles, aucune fuite), parties jouées à l'écran à 11 joueurs, mises en page vérifiées à 15.
+Pas fait : jamais essayé sur de vrais téléphones ; rien d'appliqué sur le dev ni en production.

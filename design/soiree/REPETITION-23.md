@@ -4,7 +4,7 @@ Tout ce qui suit demande l'accord de Dorian étape par étape (CLAUDE.md : dev d
 
 ## État au 19 décembre
 - Migrations `2027-01-29-noel-soiree.sql` puis `2027-01-30-noel-wrapped.sql` : écrites, essayées sur PGlite, **non appliquées** (ni dev, ni production).
-- Essais verts : `supabase/tests/soiree.sql`, `soiree-jeux.sql`, `soiree-picto.sql`, `wrapped.sql` (dans cet ordre, après les migrations) et `node design/essai/e2e-soiree.mjs` (10 robots, 125 contrôles, aucune fuite).
+- Essais verts : `supabase/tests/soiree.sql`, `soiree-jeux.sql`, `soiree-qdlf.sql`, `wrapped.sql` (dans cet ordre, après les migrations) et `node design/essai/e2e-soiree.mjs` (10 robots, 125 contrôles, aucune fuite).
 - Contenu du jeu (`design/soiree/contenu/*.json`, hors git) : **pas encore fourni** (voir §18 du cahier).
 
 ## 1. Dev (avant le 23)

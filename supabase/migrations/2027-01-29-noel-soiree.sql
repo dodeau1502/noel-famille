@@ -17,7 +17,8 @@ create table public.noel_soirees (
   v bigint not null default 1,
   teaser_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  catalogue jsonb not null default '[]'::jsonb   -- titres proposés pendant la frappe (0,1 seconde)
 );
 create table public.noel_soiree_players (
   id bigint generated always as identity primary key,
@@ -31,7 +32,7 @@ create table public.noel_soiree_players (
 create table public.noel_soiree_items (
   id bigint generated always as identity primary key,
   soiree_id bigint not null references public.noel_soirees(id) on delete cascade,
-  game text not null check (game in ('blind','demi','stars','qdlf','picto')),
+  game text not null check (game in ('blind','demi','stars','qdlf','picto','proche','pareil')),
   ord int not null default 0,
   payload jsonb not null default '{}'::jsonb,
   secret jsonb not null default '{}'::jsonb,
@@ -154,6 +155,29 @@ begin
   return false;
 end $$;
 
+-- Blind test en texte libre : un des noms attendus est-il DANS ce qui est tapé (« johnny le penitencier » contient le titre et l'artiste) ?
+-- On compare des groupes de mots collés, avec une tolérance qui grandit avec la longueur du nom.
+create or replace function public.noel_soiree_has(p_guess text, p_aliases jsonb)
+returns boolean language plpgsql immutable set search_path = public as $$
+declare w text[] := string_to_array(public.noel_soiree_norm(left(p_guess, 80)), ' '); nw int := cardinality(w); x jsonb; a text; c text; na int; tol int; k int; i int; z text;
+begin
+  if coalesce(nw, 0) = 0 or jsonb_typeof(p_aliases) is distinct from 'array' then return false; end if;
+  for x in select * from jsonb_array_elements(p_aliases) loop
+    a := public.noel_soiree_norm(x #>> '{}');
+    if a = '' then continue; end if;
+    c := replace(a, ' ', ''); na := cardinality(string_to_array(a, ' '));
+    tol := case when char_length(c) >= 16 then 3 when char_length(c) >= 9 then 2 when char_length(c) >= 5 then 1 else 0 end;
+    for k in greatest(1, na - 2) .. least(nw, na + 2) loop
+      for i in 1 .. nw - k + 1 loop
+        z := array_to_string(w[i : i + k - 1], '');
+        if abs(char_length(z) - char_length(c)) > tol then continue; end if;
+        if z = c or (tol > 0 and public.noel_soiree_lev(c, z) <= tol) then return true; end if;
+      end loop;
+    end loop;
+  end loop;
+  return false;
+end $$;
+
 create or replace function public.noel_soiree_touch(p_id bigint)
 returns void language sql security definer set search_path = public as $$
   update public.noel_soirees set v = v + 1, updated_at = now() where id = p_id
@@ -259,12 +283,14 @@ end $$;
 create or replace function public.noel_soiree_dur(p_game text, p_step text, p_item public.noel_soiree_items)
 returns numeric language sql immutable set search_path = public as $$
   select case
-    when p_game = 'blind' and p_step = 'main' then coalesce((p_item.secret ->> 'len')::numeric, 20)
+    when p_game = 'blind' and p_step = 'main' then greatest(coalesce((p_item.secret ->> 'len')::numeric, 30), 30)   -- un extrait raccourci tourne en boucle : toujours 30 s pour répondre
     when p_game = 'blind' then 15
-    when p_game = 'demi' then 12
+    when p_game = 'demi' then case p_step when 'p0' then 14 when 'p3' then 12 when 'p4' then 16 when 'p5' then 21 else 11 end   -- le temps d'écouter, puis d'écrire
     when p_game = 'stars' then 20
     when p_game = 'qdlf' then 15
     when p_game = 'picto' then 50
+    when p_game = 'proche' then 35
+    when p_game = 'pareil' then 30
     else 20 end
 $$;
 
@@ -287,11 +313,12 @@ begin
   select * into it from public.noel_soiree_items where id = p_item;
   pre := coalesce((s.state ->> 'preview')::boolean, false);
   if it.game = 'demi' then
-    select player_id into fastest from public.noel_soiree_answers where item_id = p_item and step = p_step and correct and not posted order by at, player_id limit 1;
+    select player_id into fastest from public.noel_soiree_answers where item_id = p_item and step = p_step and correct and not posted
+       and not exists (select 1 from public.noel_soiree_answers e where e.item_id = p_item and e.correct and e.step < p_step) order by at, player_id limit 1;
   end if;
   for a in select * from public.noel_soiree_answers where item_id = p_item and step = p_step and not posted loop
     update public.noel_soiree_answers set posted = true where item_id = a.item_id and step = a.step and player_id = a.player_id;
-    if not a.correct or pre then continue; end if;
+    if (not a.correct and a.points = 0) or pre then continue; end if;
     m := coalesce((a.detail ->> 'm')::int, 1);
     insert into public.noel_soiree_points(player_id, delta, kind, item_id, note)
       values (a.player_id, coalesce((a.detail ->> 'base')::int, 0) * m, case when it.game = 'blind' and p_step like 'bonus%' then 'bonus' else 'answer' end, p_item, p_step);
@@ -314,6 +341,85 @@ begin
 end $$;
 
 ---------------------------------------------------------------------------
+-- Le plus proche, Tous pareil : points calculés à la révélation
+---------------------------------------------------------------------------
+
+-- Mot-clé d'une réponse libre : sans petits mots ni pluriel (« des bûches » = « bûche »)
+create or replace function public.noel_soiree_key(p text)
+returns text language sql immutable set search_path = public as $$
+  select coalesce(nullif((select string_agg(case when char_length(w) > 3 then regexp_replace(w, '[sx]$', '') else w end, ' ' order by o)
+      from unnest(string_to_array(public.noel_soiree_norm(p), ' ')) with ordinality t(w, o)
+     where w <> '' and w not in ('le','la','les','l','un','une','de','du','des','d','mon','ma','mes','ton','ta','tes','son','sa','ses','au','aux','et','en','a')), ''), public.noel_soiree_norm(p))
+$$;
+
+-- Deux mots-clés disent-ils la même chose ? (identiques, une faute de frappe dans un mot assez long, ou l'un commence comme l'autre : « dinde » et « dinde aux marrons »)
+create or replace function public.noel_soiree_same(a text, b text)
+returns boolean language sql immutable set search_path = public as $$
+  select a <> '' and b <> '' and (replace(a, ' ', '') = replace(b, ' ', '')
+    or (abs(char_length(a) - char_length(b)) = 1 and least(char_length(a), char_length(b)) >= 6 and public.noel_soiree_lev(a, b) = 1)   -- une lettre oubliée (« foi gras »)
+    or (least(char_length(a), char_length(b)) >= 4 and (a like b || ' %' or b like a || ' %'))
+    -- mot par mot (« père noël » n'est pas « mère noël » : les mots courts doivent être exacts)
+    or (cardinality(string_to_array(a, ' ')) = cardinality(string_to_array(b, ' ')) and not exists (
+      select 1 from unnest(string_to_array(a, ' '), string_to_array(b, ' ')) t(x, y)
+       where x <> y and public.noel_soiree_lev(x, y) > case when least(char_length(x), char_length(y)) >= 9 then 2 when least(char_length(x), char_length(y)) >= 5 then 1 else 0 end)))
+$$;
+
+-- Les groupes de « Tous pareil » : d'abord les mots prévus avec leurs synonymes, sinon les réponses qui se ressemblent. Du plus grand au plus petit.
+create or replace function public.noel_soiree_groups(p_item bigint)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare it public.noel_soiree_items; r record; x jsonb; y jsonb; res jsonb := '[]'::jsonb; key text; i int; hit int; lb text;
+begin
+  select * into it from public.noel_soiree_items where id = p_item;
+  for r in select a.player_id, a.value ->> 'text' as txt, public.noel_soiree_key(a.value ->> 'text') as k from public.noel_soiree_answers a
+            where a.item_id = p_item and a.step = 'main' order by char_length(public.noel_soiree_key(a.value ->> 'text')), a.at, a.player_id loop
+    key := null; lb := null;
+    for x in select * from jsonb_array_elements(coalesce(it.secret -> 'groups', '[]'::jsonb)) loop     -- exactement un mot prévu
+      if exists (select 1 from jsonb_array_elements_text(x) w where replace(public.noel_soiree_key(w), ' ', '') = replace(r.k, ' ', '')) then lb := x ->> 0; exit; end if;
+    end loop;
+    if lb is null then
+      for x in select * from jsonb_array_elements(coalesce(it.secret -> 'groups', '[]'::jsonb)) loop   -- à une faute près
+        if exists (select 1 from jsonb_array_elements_text(x) w where public.noel_soiree_same(public.noel_soiree_key(w), r.k)) then lb := x ->> 0; exit; end if;
+      end loop;
+    end if;
+    key := case when lb is not null then public.noel_soiree_key(lb) else r.k end;
+    hit := null;
+    for i in 0 .. jsonb_array_length(res) - 1 loop
+      if res -> i ->> 'k' = key or (lb is null and public.noel_soiree_same(res -> i ->> 'k', key)) then hit := i; exit; end if;
+    end loop;
+    if hit is null then res := res || jsonb_build_array(jsonb_build_object('k', key, 'label', coalesce(lb, upper(left(r.txt, 1)) || substr(r.txt, 2)), 'players', jsonb_build_array(r.player_id)));
+    else res := jsonb_set(res, array[hit::text, 'players'], (res -> hit -> 'players') || to_jsonb(r.player_id)); end if;
+  end loop;
+  return coalesce((select jsonb_agg(e order by jsonb_array_length(e -> 'players') desc, o) from jsonb_array_elements(res) with ordinality t(e, o)), '[]'::jsonb);
+end $$;
+
+-- Écrit (ou réécrit, après un regroupement à la main) les points de l'élément.
+-- Le plus proche : 10, 7, 5 et 3 points pour les quatre premiers écarts, + 5 si c'est pile. Tous pareil : 2 points par personne du groupe, 12 au plus, rien si on est seul.
+create or replace function public.noel_soiree_score_late(p_sid bigint, p_item bigint)
+returns void language plpgsql security definer set search_path = public as $$
+declare s public.noel_soirees; it public.noel_soiree_items; g jsonb; r record; b int; bst int; m int; pts int[] := array[10, 7, 5, 3];
+begin
+  select * into s from public.noel_soirees where id = p_sid; g := s.state -> 'game';
+  select * into it from public.noel_soiree_items where id = p_item;
+  m := case when coalesce((s.state ->> 'x2')::boolean, false) then 2 else 1 end;
+  delete from public.noel_soiree_points where item_id = p_item and note = 'main' and kind in ('answer','remontee');
+  for r in select a.player_id, (case when it.game = 'proche' then q.rk else coalesce(gr.n, 1) end)::int as v, coalesce(q.gap, 1) = 0 as pile
+             from public.noel_soiree_answers a
+             left join (select player_id, abs((value ->> 'n')::numeric - (it.secret ->> 'answer')::numeric) as gap,
+                               rank() over (order by abs((value ->> 'n')::numeric - (it.secret ->> 'answer')::numeric)) as rk
+                          from public.noel_soiree_answers where item_id = p_item and step = 'main' and it.game = 'proche') q on q.player_id = a.player_id
+             left join (select (p #>> '{}')::bigint as player_id, jsonb_array_length(e -> 'players') as n
+                          from jsonb_array_elements(coalesce(g -> 'groups', '[]'::jsonb)) e, jsonb_array_elements(e -> 'players') p) gr on gr.player_id = a.player_id
+            where a.item_id = p_item and a.step = 'main' loop
+    if it.game = 'proche' then b := coalesce(pts[r.v], 0) + case when r.pile then 5 else 0 end;
+    else b := case when r.v > 1 then least(12, 2 * r.v) else 0 end; end if;
+    bst := case when (g -> 'boost') @> to_jsonb(r.player_id) then b / 2 else 0 end;
+    update public.noel_soiree_answers set posted = false, correct = case when it.game = 'proche' then r.v = 1 else r.v > 1 end, points = (b + bst) * m,
+        detail = jsonb_build_object('base', b, 'speed', 0, 'boost', bst, 'm', m, 'rank', r.v) where item_id = p_item and step = 'main' and player_id = r.player_id;
+  end loop;
+  perform public.noel_soiree_post(p_sid, p_item, 'main');
+end $$;
+
+---------------------------------------------------------------------------
 -- Réponses des joueurs
 ---------------------------------------------------------------------------
 
@@ -321,7 +427,7 @@ create or replace function public.noel_soiree_answer(p_token text, p_item bigint
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me public.noel_members := public.noel_auth(p_token); s public.noel_soirees; pl public.noel_soiree_players; it public.noel_soiree_items; g jsonb;
   ok boolean := false; base int := 0; spd int := 0; bst int := 0; m int := 1; dt numeric; dur numeric; x2 boolean; txt text; old public.noel_soiree_answers;
-  k int; pts int[] := array[10, 8, 6, 5, 4, 3, 2, 1];
+  k int; pts int[] := array[12, 10, 8, 6, 4, 2]; v_t boolean := false; v_a boolean := false; v_n int; o_t boolean; o_a boolean; c_t boolean := false; c_a boolean := false;
 begin
   if me.id is null then return jsonb_build_object('error', 'session'); end if;
   s := public.noel_soiree_of(me);
@@ -340,21 +446,74 @@ begin
   m := case when x2 then 2 else 1 end;
   dur := public.noel_soiree_dur(it.game, p_step, it);
   dt := greatest(0, extract(epoch from clock_timestamp() - (g ->> 'opened_at')::timestamptz));
-  select * into old from public.noel_soiree_answers where item_id = p_item and step = p_step and player_id = pl.id;
-  if old.player_id is not null and (it.game <> 'picto' or old.correct) then return jsonb_build_object('error', 'taken'); end if;
+  select * into old from public.noel_soiree_answers where item_id = p_item and step = p_step and player_id = pl.id for update;
   txt := left(coalesce(p_value #>> '{text}', ''), 80);
+  -- Morceau touché dans la liste (« Titre — Artiste ») : comparé exactement (« Belle » n'est pas « Bella »). Texte tapé à la main : les fautes sont tolérées.
+  if it.game in ('blind','demi') and txt <> '' then
+    if strpos(txt, ' — ') > 0 and coalesce(s.catalogue @> to_jsonb(txt), false) then
+      c_t := public.noel_soiree_norm(it.secret ->> 'title') = public.noel_soiree_norm(split_part(txt, ' — ', 1));
+      c_a := public.noel_soiree_has(split_part(txt, ' — ', 2), it.secret -> 'artists');
+    else c_t := public.noel_soiree_has(txt, it.secret -> 'titles'); c_a := public.noel_soiree_has(txt, it.secret -> 'artists'); end if;
+  end if;
 
+  -- Blind test : texte libre, autant d'essais qu'on veut. Titre = 5, artiste = 5, chacun avec sa part de vitesse (3 et 2) : 15 au plus, comme avant.
   if it.game = 'blind' and p_step = 'main' then
-    ok := (p_value ->> 'choice') ~ '^[0-3]$' and (p_value ->> 'choice')::int = (it.secret ->> 'correct')::int;
-    base := 10; spd := round(5 * greatest(0, 1 - dt / 20))::int;
-  elsif it.game = 'blind' and p_step = 'bonus' then
-    ok := jsonb_typeof(p_value -> 'member') = 'number' and (it.secret -> 'born') @> (p_value -> 'member');
-    base := 10;
-  elsif it.game = 'demi' and p_step ~ '^p[0-7]$' then
+    if btrim(txt) = '' then return jsonb_build_object('error', 'invalid'); end if;
+    o_t := coalesce((old.value ->> 'title')::boolean, false); o_a := coalesce((old.value ->> 'artist')::boolean, false); v_n := coalesce((old.value ->> 'n')::int, 0) + 1;
+    if o_t and o_a then return jsonb_build_object('error', 'taken'); end if;
+    if v_n > 60 then return jsonb_build_object('error', 'throttled'); end if;
+    v_t := o_t or c_t; v_a := o_a or c_a;
+    base := (case when v_t then 5 else 0 end) + (case when v_a then 5 else 0 end);
+    spd := coalesce((old.detail ->> 'speed')::int, 0) + (case when v_t and not o_t then round(3 * greatest(0, 1 - dt / dur))::int else 0 end)
+                                                     + (case when v_a and not o_a then round(2 * greatest(0, 1 - dt / dur))::int else 0 end);
+    if (g -> 'boost') @> to_jsonb(pl.id) then bst := base / 2; end if;
+    insert into public.noel_soiree_answers(item_id, step, player_id, value, correct, points, detail)
+      values (p_item, p_step, pl.id, jsonb_build_object('text', txt, 'title', v_t, 'artist', v_a, 'n', v_n), v_t or v_a, base + spd + bst, jsonb_build_object('base', base, 'speed', spd, 'boost', bst, 'm', 1))
+    on conflict (item_id, step, player_id) do update set value = excluded.value, at = clock_timestamp(), correct = excluded.correct, points = excluded.points, detail = excluded.detail;
+    update public.noel_soiree_players set last_seen = now() where id = pl.id;
+    if v_t is distinct from o_t or v_a is distinct from o_a then perform public.noel_soiree_touch(s.id); end if;   -- la télé allume son badge
+    return jsonb_build_object('ok', true, 'title', v_t, 'artist', v_a);   -- ce que J'AI trouvé (jamais la réponse elle-même)
+  end if;
+
+  -- Le plus proche (un nombre) et Tous pareil (quelques mots) : on peut changer d'avis jusqu'à la fermeture ; les points se calculent à la révélation
+  if it.game in ('proche','pareil') and p_step = 'main' then
+    if it.game = 'proche' then
+      if jsonb_typeof(p_value -> 'n') is distinct from 'number' or (p_value ->> 'n')::numeric < 0 or (p_value ->> 'n')::numeric > 1000000000000 then return jsonb_build_object('error', 'invalid'); end if;
+      p_value := jsonb_build_object('n', round((p_value ->> 'n')::numeric, 2));
+    else
+      txt := btrim(regexp_replace(left(txt, 40), '\s+', ' ', 'g'));
+      if public.noel_soiree_key(txt) = '' then return jsonb_build_object('error', 'invalid'); end if;
+      p_value := jsonb_build_object('text', txt);
+    end if;
+    insert into public.noel_soiree_answers(item_id, step, player_id, value) values (p_item, p_step, pl.id, p_value)
+      on conflict (item_id, step, player_id) do update set value = excluded.value, at = clock_timestamp();
+    update public.noel_soiree_players set last_seen = now() where id = pl.id;
+    perform public.noel_soiree_touch(s.id);   -- la télé allume son portrait, sans dire ce qui est écrit
+    return jsonb_build_object('ok', true);
+  end if;
+  if old.player_id is not null and (it.game <> 'picto' or old.correct) then return jsonb_build_object('error', 'taken'); end if;
+
+  -- 0,1 seconde : une tentative par palier (ou « je passe »), chacun continue jusqu'à trouver la chanson. Titre = les points du palier ; artiste seul = la moitié,
+  -- et le titre trouvé plus tard complète avec la moitié de SON palier.
+  if it.game = 'demi' and p_step ~ '^p[0-5]$' then
     k := substr(p_step, 2)::int;
     if exists (select 1 from public.noel_soiree_answers where item_id = p_item and player_id = pl.id and correct) then return jsonb_build_object('error', 'taken'); end if;
-    ok := public.noel_soiree_match(txt, coalesce(it.secret -> 'aliases', '[]'::jsonb));
-    base := pts[k + 1];
+    if coalesce((p_value ->> 'pass') = 'true', false) then txt := '';
+    elsif btrim(txt) = '' then return jsonb_build_object('error', 'invalid');
+    else v_t := c_t; v_a := c_a; end if;
+    o_a := exists (select 1 from public.noel_soiree_answers where item_id = p_item and player_id = pl.id and (value ->> 'artist') = 'true');
+    base := case when v_t then case when o_a then pts[k + 1] / 2 else pts[k + 1] end when v_a and not o_a then pts[k + 1] / 2 else 0 end;
+    if (g -> 'boost') @> to_jsonb(pl.id) then bst := base / 2; end if;
+    insert into public.noel_soiree_answers(item_id, step, player_id, value, correct, points, detail)
+      values (p_item, p_step, pl.id, jsonb_build_object('text', txt, 'pass', txt = '', 'title', v_t, 'artist', v_a), v_t, base + bst, jsonb_build_object('base', base, 'speed', 0, 'boost', bst, 'm', 1));
+    update public.noel_soiree_players set last_seen = now() where id = pl.id;
+    perform public.noel_soiree_touch(s.id);   -- la télé colorie sa case
+    return jsonb_build_object('ok', true, 'title', v_t, 'artist', v_a);
+  end if;
+
+  if it.game = 'blind' and p_step = 'bonus' then
+    ok := jsonb_typeof(p_value -> 'member') = 'number' and (it.secret -> 'born') @> (p_value -> 'member');
+    base := 10;
   elsif it.game = 'stars' and p_step = 'main' then
     ok := jsonb_typeof(p_value -> 'member') = 'number' and (it.secret -> 'members') @> (p_value -> 'member');
     base := 10; spd := round(5 * greatest(0, 1 - dt / 20))::int;
@@ -366,7 +525,7 @@ begin
   else return jsonb_build_object('error', 'invalid'); end if;
 
   ok := coalesce(ok, false);   -- une réponse mal formée est simplement fausse (jamais une erreur serveur)
-  if ok and it.game in ('blind','stars','picto') and (g -> 'boost') @> to_jsonb(pl.id) then bst := base / 2; end if;
+  if ok and it.game in ('stars','picto') and (g -> 'boost') @> to_jsonb(pl.id) then bst := base / 2; end if;
   if not ok then base := 0; spd := 0; bst := 0; end if;
   insert into public.noel_soiree_answers(item_id, step, player_id, value, correct, points, detail)
     values (p_item, p_step, pl.id, p_value, ok, (base + spd + bst) * m, jsonb_build_object('base', base, 'speed', spd, 'boost', bst, 'm', m))
@@ -375,31 +534,19 @@ begin
   return jsonb_build_object('ok', true);   -- jamais « juste » ou « faux » avant la révélation
 end $$;
 
--- Réécoute (demi-seconde) : majorité stricte des joueurs actifs qui n'ont pas encore trouvé ; 2 fois au plus par palier
-create or replace function public.noel_soiree_replay_vote(p_token text)
+-- Le catalogue de recherche du jeu « 0,1 seconde », lu une fois par téléphone (trop gros pour l'état relu chaque seconde) ; seulement pendant ce jeu
+create or replace function public.noel_soiree_catalogue(p_token text)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare me public.noel_members := public.noel_auth(p_token); s public.noel_soirees; pl public.noel_soiree_players; g jsonb; v_step text; v_item bigint; n int; need int; votes int; r int;
+declare me public.noel_members := public.noel_auth(p_token); s public.noel_soirees;
 begin
   if me.id is null then return jsonb_build_object('error', 'session'); end if;
   s := public.noel_soiree_of(me);
   if s.id is null or s.phase <> 'soiree' then return jsonb_build_object('error', 'soiree_off'); end if;
-  pl := public.noel_soiree_me_player(s.id, me);
-  if pl.id is null then return jsonb_build_object('error', 'not_player'); end if;
-  g := s.state -> 'game'; v_step := g ->> 'step'; v_item := (g ->> 'item')::bigint;
-  if g ->> 'kind' is distinct from 'demi' or v_step !~ '^p[0-7]$' or coalesce((g ->> 'closed')::boolean, false) then return jsonb_build_object('error', 'closed'); end if;
-  r := coalesce((g ->> 'replays')::int, 0);
-  if r >= 2 then return jsonb_build_object('error', 'limit'); end if;
-  if exists (select 1 from public.noel_soiree_answers where item_id = v_item and player_id = pl.id and correct) then return jsonb_build_object('error', 'denied'); end if;
-  insert into public.noel_soiree_answers(item_id, step, player_id, value) values (v_item, 'r' || substr(v_step, 2) || 'x' || r, pl.id, 'true'::jsonb) on conflict do nothing;
-  select count(*) into need from public.noel_soiree_players p where p.soiree_id = s.id and p.active and p.last_seen > now() - interval '90 seconds'
-     and not exists (select 1 from public.noel_soiree_answers a where a.item_id = v_item and a.player_id = p.id and a.correct);
-  select count(*) into votes from public.noel_soiree_answers where item_id = v_item and step = 'r' || substr(v_step, 2) || 'x' || r;
-  if votes * 2 > need then
-    perform public.noel_soiree_patch(s.id, '{game}', (g || jsonb_build_object('replays', r + 1, 'replay_at', clock_timestamp())));
-    return jsonb_build_object('ok', true, 'replay', true);
-  end if;
-  return jsonb_build_object('ok', true, 'votes', votes, 'need', need);
+  if (public.noel_soiree_me_player(s.id, me)).id is null then return jsonb_build_object('error', 'not_player'); end if;
+  if coalesce(s.state #>> '{game,kind}', '') not in ('demi', 'blind') then return jsonb_build_object('error', 'closed'); end if;
+  return jsonb_build_object('ok', true, 'list', s.catalogue);
 end $$;
+
 
 -- Pictionary : traits (dessinateur seul), lecture (télé et dessinateur)
 create or replace function public.noel_soiree_draw(p_token text, p_item bigint, p_points jsonb)
@@ -584,7 +731,7 @@ create or replace function public.noel_soiree_titles(p_sid bigint)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare spec jsonb := '[
     ["carnet","🕵️","Meilleur enquêteur"],["discret","🥷","Agent fantôme"],["speed","⚡","Éclair du buzzer"],["picto_drawer","🎨","Picasso de la soirée"],
-    ["zero1","🤯","Roi du 0,1 s"],["remontee","🔥","Remontée de la soirée"],["bonus","🎂","Mémoire des anniversaires"],["answers","🎯","Le plus régulier"]]';
+    ["zero1","🤯","Roi du 0,1 s"],["remontee","🔥","Remontée de la soirée"],["bonus","🎂","Mémoire des anniversaires"],["compas","📏","Compas dans l''œil"],["seul","🦄","Unique en son genre"],["answers","🎯","Le plus régulier"]]';
   generic jsonb := '[["🌟","Ambianceur"],["🎄","Esprit de Noël"],["🤝","Bon joueur"],["😄","Rayon de soleil"],["📣","Supporter n°1"],["🎁","Joyeux lutin"],["🎶","Voix de la soirée"],["🧠","Cerveau discret"],["🥳","Fête à lui tout seul"],["💚","Cœur d''or"]]';
   res jsonb := '[]'::jsonb; used bigint[] := '{}'; s jsonb; p record; champ bigint; n int := 0; k text; best bigint;
 begin
@@ -595,6 +742,8 @@ begin
     select q.id into best from (
       select p2.id, case k
         when 'zero1' then (select count(*) from public.noel_soiree_answers a where a.player_id = p2.id and a.step = 'p0' and a.correct)
+        when 'compas' then (select count(*) from public.noel_soiree_answers a join public.noel_soiree_items i on i.id = a.item_id where a.player_id = p2.id and i.game = 'proche' and a.posted and a.correct)
+        when 'seul' then (select count(*) from public.noel_soiree_answers a join public.noel_soiree_items i on i.id = a.item_id where a.player_id = p2.id and i.game = 'pareil' and a.posted and not a.correct)
         when 'answers' then (select count(*) from public.noel_soiree_answers a where a.player_id = p2.id and a.correct)
         else (select coalesce(sum(delta), 0) from public.noel_soiree_points x where x.player_id = p2.id and x.kind = k and not x.hidden) end as v
       from public.noel_soiree_players p2 where p2.soiree_id = p_sid and not (p2.id = any(used))) q
@@ -642,15 +791,14 @@ begin
     -- ce que tout le monde peut voir de l'élément (jamais le secret)
     g := g - 'boost' || jsonb_build_object('payload', it.payload);
     -- la solution seulement une fois révélée
-    if v_step in ('answer','bonus_answer','found','done') or (it.game in ('stars','picto','blind') and coalesce((g ->> 'closed')::boolean, false))
-       or (it.game = 'demi' and coalesce((g ->> 'closed')::boolean, false) and coalesce((g ->> 'found')::boolean, false)) then   -- demi : un palier fermé SANS gagnant ne révèle rien
+    if v_step in ('answer','bonus_answer','found','done') or (it.game in ('stars','picto','blind') and coalesce((g ->> 'closed')::boolean, false)) then
       sol := case it.game
-        when 'blind' then jsonb_build_object('title', it.secret -> 'title', 'artist', it.secret -> 'artist', 'correct', it.secret -> 'correct',
+        when 'blind' then jsonb_build_object('title', it.secret -> 'title', 'artist', it.secret -> 'artist', 'art', it.secret -> 'art',
               'year', case when v_step in ('bonus_answer','done') then it.secret -> 'year' else null end,
               'born', case when v_step in ('bonus_answer','done') then it.secret -> 'born' else null end)
-        when 'demi' then jsonb_build_object('title', it.secret -> 'title', 'artist', it.secret -> 'artist', 'found_step', g -> 'found_step',
-          'finders', (select coalesce(jsonb_agg(p.label order by a.at), '[]'::jsonb) from public.noel_soiree_answers a join public.noel_soiree_players p on p.id = a.player_id
-                       where a.item_id = it.id and a.step = g ->> 'found_step' and a.correct))
+        when 'demi' then jsonb_build_object('title', it.secret -> 'title', 'artist', it.secret -> 'artist', 'art', it.secret -> 'art', 'year', it.secret -> 'year',
+          'finders', (select coalesce(jsonb_agg(jsonb_build_object('player', a.player_id, 'step', a.step) order by a.step, a.at), '[]'::jsonb) from public.noel_soiree_answers a where a.item_id = it.id and a.correct),
+          'pts', (select coalesce(jsonb_object_agg(q.player_id, q.n), '{}'::jsonb) from (select x.player_id, sum(x.delta) as n from public.noel_soiree_points x where x.item_id = it.id and not x.hidden group by 1) q))
         when 'stars' then jsonb_build_object('members', it.secret -> 'members')
         when 'picto' then jsonb_build_object('word', it.secret -> 'word')
         else null end;
@@ -658,11 +806,44 @@ begin
     if it.game = 'qdlf' and (coalesce((g ->> 'closed')::boolean, false) or v_step = 'done') then
       res := coalesce((select jsonb_object_agg(k, c) from (select value ->> 'member' as k, count(*) as c from public.noel_soiree_answers where item_id = it.id and step = 'main' group by 1) z), '{}'::jsonb);
     end if;
+    -- blind test : qui a trouvé quoi (titre, artiste), sans jamais dire la réponse ; et ce que j'ai trouvé, moi
+    if it.game = 'blind' and v_step in ('main','answer') then
+      g := g || jsonb_build_object('finders', (select coalesce(jsonb_agg(jsonb_build_object('player', a.player_id, 'title', a.value -> 'title', 'artist', a.value -> 'artist') order by a.at), '[]'::jsonb)
+        from public.noel_soiree_answers a where a.item_id = it.id and a.step = 'main' and a.correct));
+      if pl.id is not null then g := g || jsonb_build_object('mine', (select a.value - 'n' from public.noel_soiree_answers a where a.item_id = it.id and a.step = 'main' and a.player_id = pl.id)); end if;
+    end if;
+    -- 0,1 seconde : la grille de cases (t = trouvé, a = bon artiste, x = raté, p = passé), sans un mot de ce qui a été tapé ; combien doivent encore jouer ce palier ; mes essais à moi
+    if it.game = 'demi' then
+      g := g || jsonb_build_object('grid', (select coalesce(jsonb_object_agg(q.player_id, q.c), '{}'::jsonb) from (select a.player_id, jsonb_object_agg(a.step,
+            case when a.correct then 't' when (a.value ->> 'artist') = 'true' then 'a' when (a.value ->> 'pass') = 'true' then 'p' else 'x' end) as c
+            from public.noel_soiree_answers a where a.item_id = it.id and a.step ~ '^p[0-5]$' group by a.player_id) q),
+        'left', (select count(*) from public.noel_soiree_players p where p.soiree_id = s.id and p.active and p.last_seen > now() - interval '90 seconds'
+            and not exists (select 1 from public.noel_soiree_answers a where a.item_id = it.id and a.player_id = p.id and (a.correct or a.step = v_step))));
+      if pl.id is not null then g := g || jsonb_build_object('mine', (select coalesce(jsonb_object_agg(a.step, a.value), '{}'::jsonb) from public.noel_soiree_answers a
+            where a.item_id = it.id and a.step ~ '^p[0-5]$' and a.player_id = pl.id)); end if;
+    end if;
+    -- Le plus proche, Tous pareil : qui a répondu (jamais quoi), combien manquent, ma réponse à moi ; à la révélation, les réponses et les points
+    if it.game in ('proche','pareil') then
+      if v_step = 'main' then
+        g := g || jsonb_build_object('in', (select coalesce(jsonb_agg(a.player_id order by a.player_id), '[]'::jsonb) from public.noel_soiree_answers a where a.item_id = it.id and a.step = 'main'),
+          'left', (select count(*) from public.noel_soiree_players p where p.soiree_id = s.id and p.active and p.last_seen > now() - interval '90 seconds'
+              and not exists (select 1 from public.noel_soiree_answers a where a.item_id = it.id and a.player_id = p.id)));
+      else
+        g := g || jsonb_build_object('pts', (select coalesce(jsonb_object_agg(q.player_id, q.n), '{}'::jsonb) from (select x.player_id, sum(x.delta) as n from public.noel_soiree_points x where x.item_id = it.id group by 1) q));
+        if it.game = 'proche' then
+          sol := jsonb_build_object('answer', it.secret -> 'answer', 'fact', it.secret -> 'fact',
+            'rows', (select coalesce(jsonb_agg(jsonb_build_object('player', a.player_id, 'n', a.value -> 'n', 'rank', a.detail -> 'rank') order by (a.value ->> 'n')::numeric, a.at), '[]'::jsonb) from public.noel_soiree_answers a where a.item_id = it.id and a.step = 'main'));
+        else   -- un mot caché par l'animateur ne part ni à la télé ni sur les téléphones
+          g := jsonb_set(g, '{groups}', coalesce((select jsonb_agg(case when (e ->> 'hide') = 'true' then e - 'k' - 'label' else e - 'k' end order by o) from jsonb_array_elements(g -> 'groups') with ordinality t(e, o)), '[]'::jsonb));
+        end if;
+      end if;
+      if pl.id is not null then g := g || jsonb_build_object('mine', (select a.value || jsonb_build_object('rank', a.detail -> 'rank') from public.noel_soiree_answers a where a.item_id = it.id and a.step = 'main' and a.player_id = pl.id)); end if;
+    end if;
     if sol is not null then g := g || jsonb_build_object('solution', sol); end if;
     if res is not null then g := g || jsonb_build_object('results', res); end if;
     -- télé et joueurs : les infos de lecture audio (jamais la réponse)
     if me.is_admin and it.game in ('blind','demi') then
-      g := g || jsonb_build_object('media', jsonb_build_object('file', it.secret -> 'file', 'start', it.secret -> 'start', 'len', it.secret -> 'len', 'offset', it.secret -> 'offset'));
+      g := g || jsonb_build_object('media', jsonb_build_object('file', it.secret -> 'file', 'start', it.secret -> 'start', 'len', it.secret -> 'len', 'offset', it.secret -> 'offset', 'bips', it.secret -> 'bips'));
     end if;
     -- le mot du Pictionary : au dessinateur seulement (ni à la télé, ni aux autres)
     if it.game = 'picto' and pl.id is not null and (g ->> 'drawer')::bigint = pl.id then g := g || jsonb_build_object('word', it.secret -> 'word'); end if;
@@ -706,15 +887,29 @@ end $$;
 -- Administrateur : contenu, phases, télécommande
 ---------------------------------------------------------------------------
 
+-- Une personne du contenu : « #12 » (son numéro), son identifiant, ou son prénom affiché s'il est seul à le porter dans le groupe
+create or replace function public.noel_soiree_who(p_group bigint, p_key text)
+returns bigint language sql stable security definer set search_path = public as $$
+  select coalesce(
+    (select m.id from public.noel_members m join public.noel_group_members gm on gm.member_id = m.id and gm.group_id = p_group where p_key ~ '^#[0-9]{1,9}$' and m.id::text = substr(p_key, 2) and m.removed_at is null),
+    (select m.id from public.noel_members m where p_key !~ '^#' and m.login = public.noel_login_key(p_key) and m.removed_at is null),
+    (select min(m.id) from public.noel_members m join public.noel_group_members gm on gm.member_id = m.id and gm.group_id = p_group
+      where p_key !~ '^#' and public.noel_login_key(m.name) = public.noel_login_key(p_key) and m.removed_at is null having count(*) = 1))
+$$;
+revoke all on function public.noel_soiree_who(bigint, text) from public, anon, authenticated;
+
 create or replace function public.noel_soiree_setup(p_token text, p_group bigint, p_content jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me public.noel_members := public.noel_auth(p_token); s public.noel_soirees; x jsonb; y jsonb; v_ids bigint[]; lg text; mid bigint; pid bigint; i int; n int;
-  problems jsonb := '[]'::jsonb; unknown jsonb := '[]'::jsonb; pgm jsonb := '[]'::jsonb; suggest jsonb := '[]'::jsonb; ch jsonb; k int; mem bigint[]; d text;
-  titles jsonb := '{"blind":"Blind test","demi":"Une demi-seconde","repas":"Le repas","stars":"Cette star est née le même jour que…","qdlf":"Qui dans la famille… ?","picto":"Pictionary","reveal":"Révélations des missions","cadeaux":"Les cadeaux","wrapped":"Le Wrapped"}';
+  problems jsonb := '[]'::jsonb; unknown jsonb := '[]'::jsonb; pgm jsonb := '[]'::jsonb; suggest jsonb := '[]'::jsonb; mem bigint[]; d text;
+  titles jsonb := '{"blind":"Blind test","demi":"0,1 seconde","repas":"Le repas","stars":"Cette star est née le même jour que…","qdlf":"Qui dans la famille… ?","proche":"Le plus proche","pareil":"Tous pareil","reveal":"Révélations des missions","cadeaux":"Les cadeaux","wrapped":"Le Wrapped"}';
 begin
   if me.id is null then return jsonb_build_object('error', 'session'); end if;
   if not me.is_admin then return jsonb_build_object('error', 'denied'); end if;
   if not exists (select 1 from public.noel_groups where id = p_group) or jsonb_typeof(p_content) is distinct from 'object' then return jsonb_build_object('error', 'invalid'); end if;
+  -- mauvais groupe choisi : aucun joueur du fichier n'y est ; rien n'est touché
+  if jsonb_array_length(coalesce(p_content -> 'players', '[]'::jsonb)) > 0 and not exists (select 1 from jsonb_array_elements(p_content -> 'players') pp, jsonb_array_elements_text(coalesce(pp -> 'members', '[]'::jsonb)) mm where public.noel_soiree_who(p_group, mm) is not null) then
+    return jsonb_build_object('error', 'nobody'); end if;
   insert into public.noel_soirees(group_id) values (p_group) on conflict (group_id) do nothing;
   select * into s from public.noel_soirees where group_id = p_group;
   if exists (select 1 from public.noel_soiree_answers a join public.noel_soiree_items i on i.id = a.item_id where i.soiree_id = s.id) and s.phase = 'soiree' then
@@ -727,7 +922,7 @@ begin
   for x in select * from jsonb_array_elements(coalesce(p_content -> 'players', '[]'::jsonb)) loop
     v_ids := '{}';
     for y in select * from jsonb_array_elements(coalesce(x -> 'members', '[]'::jsonb)) loop
-      select id into mid from public.noel_members where login = public.noel_login_key(y #>> '{}') and removed_at is null;
+      mid := public.noel_soiree_who(p_group, y #>> '{}');
       if mid is null then unknown := unknown || to_jsonb(y #>> '{}'); else v_ids := v_ids || mid; end if;
     end loop;
     if cardinality(v_ids) = 0 then continue; end if;
@@ -738,22 +933,36 @@ begin
   -- éléments
   i := 0;
   for x in select * from jsonb_array_elements(coalesce(p_content -> 'blind', '[]'::jsonb)) loop
-    i := i + 1; ch := coalesce(x -> 'choices', '[]'::jsonb);
-    k := (select min(o.i - 1) from jsonb_array_elements(ch) with ordinality o(e, i) where public.noel_soiree_norm(o.e #>> '{}') = public.noel_soiree_norm((x ->> 'title') || ' ' || (x ->> 'artist')));
-    if jsonb_array_length(ch) <> 4 or k is null then problems := problems || to_jsonb('blind ' || i || ' : 4 choix dont le bon (« titre — artiste »)'); continue; end if;
-    insert into public.noel_soiree_items(soiree_id, game, ord, payload, secret) values (s.id, 'blind', i,
-      jsonb_build_object('choices', ch, 'portugais', coalesce((x ->> 'portugais')::boolean, false)),
-      jsonb_build_object('correct', k, 'year', x -> 'year', 'born', (select coalesce(jsonb_agg(mm.id), '[]'::jsonb) from jsonb_array_elements_text(coalesce(x -> 'born', '[]'::jsonb)) b join public.noel_members mm on mm.login = public.noel_login_key(b)),
-        'file', x -> 'file', 'start', coalesce(x -> 'start', '0'::jsonb), 'len', coalesce(x -> 'len', '20'::jsonb), 'title', x -> 'title', 'artist', x -> 'artist'));
+    i := i + 1;
+    if public.noel_soiree_norm(x ->> 'title') = '' or public.noel_soiree_norm(x ->> 'artist') = '' or coalesce(x ->> 'file', '') = '' then problems := problems || to_jsonb('blind ' || i || ' : il manque le titre, l''artiste ou le morceau'); continue; end if;
+    -- un fichier de l'ordinateur de la télé, ou un extrait officiel d'Apple Music (seule adresse que la télé a le droit de lire)
+    if x ->> 'file' ~ '^[a-z]+:' and x ->> 'file' !~ '^https://audio-ssl\.itunes\.apple\.com/' then problems := problems || to_jsonb('blind ' || i || ' : adresse du morceau refusée'); continue; end if;
+    insert into public.noel_soiree_items(soiree_id, game, ord, payload, secret) values (s.id, 'blind', i, '{}'::jsonb,
+      jsonb_build_object('titles', jsonb_build_array(x -> 'title') || coalesce(x -> 'titles', '[]'::jsonb), 'artists', jsonb_build_array(x -> 'artist') || coalesce(x -> 'artists', '[]'::jsonb),
+        'art', case when x ->> 'art' ~ '^https://[a-z0-9-]+\.mzstatic\.com/' then x -> 'art' end, 'year', x -> 'year', 'born', (select coalesce(jsonb_agg(w.id), '[]'::jsonb) from (select distinct public.noel_soiree_who(p_group, b) as id from jsonb_array_elements_text(coalesce(x -> 'born', '[]'::jsonb)) b) w where w.id is not null),
+        'file', x -> 'file', 'start', coalesce(x -> 'start', '0'::jsonb), 'len', coalesce(x -> 'len', '30'::jsonb), 'title', x -> 'title', 'artist', x -> 'artist',
+        -- les moments où le titre est chanté ([[début, fin], …] en secondes) : la télé coupe le son et fait « bip » pendant l'écoute
+        'bips', case when jsonb_typeof(x -> 'bips') = 'array' then x -> 'bips' else '[]'::jsonb end));
   end loop;
-  suggest := coalesce((select jsonb_agg(distinct t) from (select e ->> 'title' as t from jsonb_array_elements(coalesce(p_content -> 'demi', '[]'::jsonb)) e
+  -- chacun a au moins une chanson de son année de naissance
+  if exists (select 1 from public.noel_soiree_items where soiree_id = s.id and game = 'blind') then
+    for d in select m.name from public.noel_soiree_players p join public.noel_members m on m.id = any(p.members) where p.soiree_id = s.id
+        and not exists (select 1 from public.noel_soiree_items b where b.soiree_id = s.id and b.game = 'blind' and (b.secret -> 'born') @> to_jsonb(m.id)) order by m.name loop
+      problems := problems || to_jsonb('blind : pas de chanson de naissance pour ' || d); end loop;
+  end if;
+  -- le grand catalogue où l'on cherche en tapant (blind test et 0,1 seconde) : tous les morceaux des deux jeux et les leurres, sans dire lesquels vont passer
+  suggest := coalesce((select jsonb_agg(distinct t) from (select (e ->> 'title') || ' — ' || (e ->> 'artist') as t from jsonb_array_elements(coalesce(p_content -> 'demi', '[]'::jsonb) || coalesce(p_content -> 'blind', '[]'::jsonb)) e
                 union select e #>> '{}' from jsonb_array_elements(coalesce(p_content -> 'suggest_decoys', '[]'::jsonb)) e) q where t is not null), '[]'::jsonb);
+  update public.noel_soirees set catalogue = suggest where id = s.id;
   i := 0;
   for x in select * from jsonb_array_elements(coalesce(p_content -> 'demi', '[]'::jsonb)) loop
     i := i + 1;
-    insert into public.noel_soiree_items(soiree_id, game, ord, payload, secret) values (s.id, 'demi', i, jsonb_build_object('suggest', suggest),
-      jsonb_build_object('file', x -> 'file', 'offset', x -> 'offset', 'start', coalesce(x -> 'start', '0'::jsonb), 'title', x -> 'title', 'artist', x -> 'artist',
-        'aliases', coalesce(x -> 'aliases', '[]'::jsonb) || jsonb_build_array(x -> 'title', x -> 'artist')));
+    if public.noel_soiree_norm(x ->> 'title') = '' or public.noel_soiree_norm(x ->> 'artist') = '' or coalesce(x ->> 'file', '') = '' then problems := problems || to_jsonb('0,1 seconde ' || i || ' : il manque le titre, l''artiste ou le morceau'); continue; end if;
+    if x ->> 'file' ~ '^[a-z]+:' and x ->> 'file' !~ '^https://audio-ssl\.itunes\.apple\.com/' then problems := problems || to_jsonb('0,1 seconde ' || i || ' : adresse du morceau refusée'); continue; end if;
+    insert into public.noel_soiree_items(soiree_id, game, ord, payload, secret) values (s.id, 'demi', i, '{}'::jsonb,
+      jsonb_build_object('file', x -> 'file', 'offset', x -> 'offset', 'start', coalesce(x -> 'start', '0'::jsonb), 'title', x -> 'title', 'artist', x -> 'artist', 'year', x -> 'year',
+        'art', case when x ->> 'art' ~ '^https://[a-z0-9-]+\.mzstatic\.com/' then x -> 'art' end,
+        'titles', jsonb_build_array(x -> 'title') || coalesce(x -> 'titles', '[]'::jsonb), 'artists', jsonb_build_array(x -> 'artist') || coalesce(x -> 'artists', '[]'::jsonb)));
   end loop;
   i := 0;
   for x in select * from jsonb_array_elements(coalesce(p_content -> 'stars', '[]'::jsonb)) loop
@@ -769,13 +978,24 @@ begin
   for x in select * from jsonb_array_elements(coalesce(p_content -> 'qdlf', '[]'::jsonb)) loop
     i := i + 1; insert into public.noel_soiree_items(soiree_id, game, ord, payload) values (s.id, 'qdlf', i, jsonb_build_object('text', x #>> '{}')); end loop;
   i := 0;
-  for x in select * from jsonb_array_elements(coalesce(p_content -> 'picto', '[]'::jsonb)) loop
-    i := i + 1; insert into public.noel_soiree_items(soiree_id, game, ord, secret) values (s.id, 'picto', i, jsonb_build_object('word', x #>> '{}')); end loop;
+  for x in select * from jsonb_array_elements(coalesce(p_content -> 'proche', '[]'::jsonb)) loop
+    i := i + 1;
+    if btrim(coalesce(x ->> 'q', '')) = '' or jsonb_typeof(x -> 'answer') is distinct from 'number' then problems := problems || to_jsonb('le plus proche ' || i || ' : il manque la question ou le nombre'); continue; end if;
+    insert into public.noel_soiree_items(soiree_id, game, ord, payload, secret) values (s.id, 'proche', i, jsonb_build_object('text', x ->> 'q', 'unit', coalesce(x ->> 'unit', ''), 'year', coalesce((x ->> 'year')::boolean, false)),
+      jsonb_build_object('answer', x -> 'answer', 'fact', x -> 'fact')); end loop;
+  i := 0;
+  for x in select * from jsonb_array_elements(coalesce(p_content -> 'pareil', '[]'::jsonb)) loop
+    i := i + 1;
+    if btrim(coalesce(x ->> 'q', '')) = '' then problems := problems || to_jsonb('tous pareil ' || i || ' : il manque la question'); continue; end if;
+    insert into public.noel_soiree_items(soiree_id, game, ord, payload, secret) values (s.id, 'pareil', i, jsonb_build_object('text', x ->> 'q',
+      'choices', coalesce((select jsonb_agg(e -> 0 order by public.noel_soiree_norm(e ->> 0)) from jsonb_array_elements(x -> 'groups') e where e ->> 0 is not null), '[]'::jsonb)),   -- à toucher, par ordre alphabétique (aucun n'est « le bon ») ; les synonymes restent secrets
+      jsonb_build_object('groups', coalesce(x -> 'groups', '[]'::jsonb))); end loop;
   for x in select * from jsonb_array_elements(coalesce(p_content -> 'missions', '[]'::jsonb)) loop
     insert into public.noel_soiree_missions(soiree_id, text, public_text, level, decoy) values (s.id, x ->> 'text', coalesce(x ->> 'public', x ->> 'text'),
       case when x ->> 'level' in ('facile','moyen','difficile') then x ->> 'level' else 'moyen' end, coalesce((x ->> 'decoy')::boolean, false));
   end loop;
   for x in select * from jsonb_array_elements(coalesce(p_content -> 'program', '[]'::jsonb)) loop
+    if x ->> 'key' = 'picto' then continue; end if;   -- Pictionary retiré (choix de Dorian, 24 décembre 2026)
     pgm := pgm || jsonb_build_array(jsonb_build_object('key', x ->> 'key', 'title', coalesce(titles ->> (x ->> 'key'), x ->> 'key'), 'at', x -> 'at', 'x2', coalesce((x ->> 'x2')::boolean, false), 'done', false, 'skipped', false));
   end loop;
   -- contrôles de préparation (cahier 7.1) : missions en nombre suffisant, par niveau, avec une cible possible
@@ -827,22 +1047,27 @@ begin
     elsif st = 'bonus' then perform public.noel_soiree_post(p_sid, it.id, 'bonus'); perform public.noel_soiree_patch(p_sid, '{game}', g || jsonb_build_object('step', 'bonus_answer', 'closed', true)); nxt := 'bonus_answer';
     else fin := true; end if;
   elsif it.game = 'demi' then
-    if st ~ '^p[0-7]$' and not coalesce((g ->> 'closed')::boolean, false) then
-      perform public.noel_soiree_post(p_sid, it.id, st);
+    -- palier suivant ; la chanson est révélée après le dernier palier, ou dès que tous ceux qui jouent ont trouvé (les points de tous les paliers sont écrits à ce moment-là)
+    if st ~ '^p[0-5]$' then
       k := substr(st, 2)::int;
-      select exists (select 1 from public.noel_soiree_answers where item_id = it.id and step = st and correct) into found;
-      perform public.noel_soiree_patch(p_sid, '{game}', g || jsonb_build_object('closed', true, 'found', found or coalesce((g ->> 'found')::boolean, false),
-        'found_step', case when found then to_jsonb(st) else g -> 'found_step' end));
-      nxt := st;
-    elsif st ~ '^p[0-7]$' then
-      k := substr(st, 2)::int;
-      if coalesce((g ->> 'found')::boolean, false) or k >= 7 then
-        perform public.noel_soiree_patch(p_sid, '{game}', g || jsonb_build_object('step', 'answer', 'closed', true)); nxt := 'answer';
-      else perform public.noel_soiree_open_step(p_sid, it, 'p' || (k + 1), jsonb_build_object('replays', 0, 'found', false)); nxt := 'p' || (k + 1); end if;
+      found := exists (select 1 from public.noel_soiree_answers where item_id = it.id and correct)
+        and not exists (select 1 from public.noel_soiree_players p where p.soiree_id = p_sid and p.active and p.last_seen > now() - interval '90 seconds'
+              and not exists (select 1 from public.noel_soiree_answers a where a.item_id = it.id and a.player_id = p.id and a.correct));
+      if found or k >= 5 or coalesce((g ->> 'reveal')::boolean, false) then
+        for k in 0 .. 5 loop perform public.noel_soiree_post(p_sid, it.id, 'p' || k); end loop;
+        perform public.noel_soiree_patch(p_sid, '{game}', (g - 'reveal') || jsonb_build_object('step', 'answer', 'closed', true)); nxt := 'answer';
+      else perform public.noel_soiree_open_step(p_sid, it, 'p' || (k + 1), jsonb_build_object('replays', 0, 'replay_at', null)); nxt := 'p' || (k + 1); end if;
     else fin := true; end if;
   elsif it.game in ('stars','qdlf') then
     if st = 'main' then
       perform public.noel_soiree_post(p_sid, it.id, 'main');
+      perform public.noel_soiree_patch(p_sid, '{game}', g || jsonb_build_object('step', 'answer', 'closed', true)); nxt := 'answer';
+    else fin := true; end if;
+  elsif it.game in ('proche','pareil') then
+    if st = 'main' then
+      if it.game = 'pareil' then perform public.noel_soiree_patch(p_sid, '{game}', g || jsonb_build_object('groups', public.noel_soiree_groups(it.id))); end if;
+      perform public.noel_soiree_score_late(p_sid, it.id);
+      select state -> 'game' into g from public.noel_soirees where id = p_sid;
       perform public.noel_soiree_patch(p_sid, '{game}', g || jsonb_build_object('step', 'answer', 'closed', true)); nxt := 'answer';
     else fin := true; end if;
   elsif it.game = 'picto' then
@@ -864,6 +1089,13 @@ begin
   return nxt;
 end $$;
 
+-- Le programme : une partie est faite, ou pas
+create or replace function public.noel_soiree_mark(p_sid bigint, p_key text, p_done boolean)
+returns void language sql security definer set search_path = public as $$
+  update public.noel_soirees set state = jsonb_set(state, '{program}', coalesce((select jsonb_agg(case when e ->> 'key' = p_key then e || jsonb_build_object('done', p_done) else e end order by o)
+    from jsonb_array_elements(state -> 'program') with ordinality t(e, o)), '[]'::jsonb)) where id = p_sid and jsonb_typeof(state -> 'program') = 'array';
+$$;
+
 create or replace function public.noel_soiree_control(p_token text, p_group bigint, p_action text, p_args jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me public.noel_members := public.noel_auth(p_token); s public.noel_soirees; it public.noel_soiree_items; g jsonb; a jsonb := coalesce(p_args, '{}'::jsonb);
@@ -880,9 +1112,18 @@ begin
   end if;
   case p_action
   when 'screen' then
-    if a ->> 'screen' not in ('antenne','repas','transition','classement','podium','wrapped') then return jsonb_build_object('error', 'invalid'); end if;
+    if coalesce(a ->> 'screen', '') not in ('antenne','repas','transition','classement','podium','wrapped','attente') then return jsonb_build_object('error', 'invalid'); end if;
+    if a ->> 'screen' = 'attente' then   -- écrans d'attente ; « mins » : compte à rebours de la pause (sans : pas de fin annoncée)
+      if coalesce(a ->> 'k', '') not in ('debut','pause','cadeaux','fin','noir') or (a ->> 'mins') is not null and (a ->> 'mins') !~ '^\d{1,3}$' then return jsonb_build_object('error', 'invalid'); end if;
+      perform public.noel_soiree_patch(sid, '{wait}', jsonb_build_object('k', a ->> 'k', 'until', case when (a ->> 'mins')::int > 0 then clock_timestamp() + make_interval(mins => (a ->> 'mins')::int) end));
+    end if;
+    if (a ->> 'key') is not null then   -- annonce d'un jeu précis (sinon : le prochain du programme)
+      if a ->> 'screen' <> 'transition' or a ->> 'key' not in ('blind','demi','stars','qdlf','proche','pareil','reveal') then return jsonb_build_object('error', 'invalid'); end if;
+      perform public.noel_soiree_patch(sid, '{next}', to_jsonb(a ->> 'key'));
+    else perform public.noel_soiree_unset(sid, 'next'); end if;
+    if a ->> 'screen' = 'repas' then perform public.noel_soiree_mark(sid, 'repas', true); end if;
     perform public.noel_soiree_patch(sid, '{screen}', to_jsonb(a ->> 'screen'));
-    if a ->> 'screen' in ('antenne','repas','classement','podium','wrapped') and g is not null then perform public.noel_soiree_unset(sid, 'game'); end if;
+    if g is not null then perform public.noel_soiree_unset(sid, 'game'); end if;   -- on quitte la question : elle n'est pas perdue, elle reviendra
   when 'vol' then
     if a ->> 'vol' not in ('muet','doux','normal') then return jsonb_build_object('error', 'invalid'); end if;
     perform public.noel_soiree_patch(sid, '{vol}', to_jsonb(a ->> 'vol'));
@@ -905,7 +1146,7 @@ begin
     else select * into it from public.noel_soiree_items where soiree_id = sid and game = a ->> 'game' and done_at is null and not skipped order by ord limit 1; end if;
     if it.id is null then return jsonb_build_object('error', 'invalid'); end if;
     v_step := case it.game when 'picto' then 'drawing' else case when it.game = 'demi' then 'p0' else 'main' end end;
-    extra := jsonb_build_object('boost', public.noel_soiree_boosted(sid), 'replays', 0, 'found', false, 'drawer', null);
+    extra := jsonb_build_object('boost', public.noel_soiree_boosted(sid), 'replays', 0, 'replay_at', null, 'found', false, 'drawer', null, 'groups', '[]'::jsonb);
     if it.game = 'picto' then
       drawer := (a ->> 'drawer')::bigint;
       if drawer is null then
@@ -918,6 +1159,12 @@ begin
       delete from public.noel_soiree_strokes where item_id = it.id;
       extra := extra || jsonb_build_object('drawer', drawer, 'drawer_label', (select label from public.noel_soiree_players where id = drawer));
     end if;
+    -- le programme suit tout seul : on commence un autre jeu, le précédent est fini (il reste jouable)
+    if (s.state ->> 'last') is distinct from it.game then
+      if (s.state ->> 'last') is not null then perform public.noel_soiree_mark(sid, s.state ->> 'last', true); end if;
+      perform public.noel_soiree_mark(sid, it.game, false); perform public.noel_soiree_patch(sid, '{last}', to_jsonb(it.game));
+    end if;
+    perform public.noel_soiree_unset(sid, 'next');
     perform public.noel_soiree_patch(sid, '{screen}', '"game"');
     perform public.noel_soiree_open_step(sid, it, v_step, extra);
     if it.game <> 'picto' and (select (e ->> 'x2')::boolean from jsonb_array_elements(s.state -> 'program') e where e ->> 'key' = it.game limit 1) is not null then
@@ -926,25 +1173,50 @@ begin
       perform public.noel_soiree_patch(sid, '{x2}', to_jsonb(coalesce((select (e ->> 'x2')::boolean from jsonb_array_elements(s.state -> 'program') e where e ->> 'key' = 'picto' limit 1), false)));
     end if;
   when 'next' then
+    perform 1 from public.noel_soirees where id = sid for update; select state -> 'game' into g from public.noel_soirees where id = sid;
+    -- la télé fait avancer « 0,1 seconde » toute seule : elle dit quel palier elle quitte, pour ne jamais avancer deux fois
+    if (a ->> 'step') is not null and ((a ->> 'step') is distinct from (g ->> 'step') or (a ->> 'item') is distinct from (g ->> 'item')) then return jsonb_build_object('error', 'closed'); end if;
     r := public.noel_soiree_advance(sid);
+    -- Blind test et 0,1 seconde : le morceau suivant s'enchaîne tout seul, avec le classement tous les 5 morceaux (« chain », envoyé par la télécommande)
+    if r = 'done' and g ->> 'kind' in ('blind','demi','proche','pareil') and coalesce((a ->> 'chain')::boolean, false)
+       and (select count(*) from public.noel_soiree_items where soiree_id = sid and game = g ->> 'kind' and done_at is not null and not skipped) % 5 <> 0 then
+      select * into it from public.noel_soiree_items where soiree_id = sid and game = g ->> 'kind' and done_at is null and not skipped order by ord limit 1;
+      if it.id is not null then
+        perform public.noel_soiree_patch(sid, '{screen}', '"game"');
+        r := case it.game when 'demi' then 'p0' else 'main' end;
+        perform public.noel_soiree_open_step(sid, it, r, jsonb_build_object('boost', public.noel_soiree_boosted(sid), 'replays', 0, 'replay_at', null, 'found', false, 'drawer', null, 'groups', '[]'::jsonb));
+      end if;
+    end if;
     return jsonb_build_object('ok', true, 'step', r);
   when 'skip_item' then
     update public.noel_soiree_items set skipped = true, done_at = coalesce(done_at, now()) where id = (a ->> 'item')::bigint and soiree_id = sid;
     if (g ->> 'item') = (a ->> 'item') then perform public.noel_soiree_unset(sid, 'game'); perform public.noel_soiree_patch(sid, '{screen}', '"antenne"'); end if;
     perform public.noel_soiree_touch(sid);
   when 'replay' then
-    if g ->> 'kind' is distinct from 'demi' then return jsonb_build_object('error', 'invalid'); end if;
-    perform public.noel_soiree_patch(sid, '{game}', g || jsonb_build_object('replays', coalesce((g ->> 'replays')::int, 0) + 1, 'replay_at', clock_timestamp()));
+    if g ->> 'kind' is null or g ->> 'kind' not in ('demi','blind') then return jsonb_build_object('error', 'invalid'); end if;
+    perform public.noel_soiree_patch(sid, '{game}', g || jsonb_build_object('replays', coalesce((g ->> 'replays')::int, 0) + 1, 'replay_at', clock_timestamp())
+      || case when g ->> 'kind' = 'demi' and g ->> 'step' ~ '^p[0-5]$' then jsonb_build_object('closed', false,   -- 0,1 seconde : tout le temps du palier repart
+           'deadline_at', clock_timestamp() + make_interval(secs => public.noel_soiree_dur('demi', g ->> 'step', null))) else '{}'::jsonb end);
   when 'timer' then
     if g is null then return jsonb_build_object('error', 'invalid'); end if;
     perform public.noel_soiree_patch(sid, '{game}', g || jsonb_build_object('deadline_at', clock_timestamp() + make_interval(secs => coalesce((a ->> 'secs')::numeric, 10)), 'closed', false));
-  when 'next_palier' then
-    -- « Palier suivant » : ferme le palier en cours (points écrits) puis ouvre le suivant, même si quelqu'un a trouvé
-    if g ->> 'kind' is distinct from 'demi' or coalesce(g ->> 'step', '') !~ '^p[0-7]$' then return jsonb_build_object('error', 'invalid'); end if;
-    select * into it from public.noel_soiree_items where id = (g ->> 'item')::bigint;
-    perform public.noel_soiree_post(sid, it.id, g ->> 'step');
-    if (g ->> 'step')::text = 'p7' then perform public.noel_soiree_patch(sid, '{game}', g || jsonb_build_object('step', 'answer', 'closed', true));
-    else perform public.noel_soiree_open_step(sid, it, 'p' || (substr(g ->> 'step', 2)::int + 1), jsonb_build_object('replays', 0)); end if;
+  when 'reveal_song' then   -- 0,1 seconde : révéler la chanson tout de suite, sans attendre les derniers paliers
+    if g ->> 'kind' is distinct from 'demi' or coalesce(g ->> 'step', '') !~ '^p[0-5]$' then return jsonb_build_object('error', 'invalid'); end if;
+    perform public.noel_soiree_patch(sid, '{game}', g || '{"reveal":true}'::jsonb);
+    return jsonb_build_object('ok', true, 'step', public.noel_soiree_advance(sid));
+  when 'merge', 'regroup', 'hide_group' then   -- Tous pareil, après la révélation : réunir deux groupes, revenir au regroupement automatique, cacher un mot
+    if g ->> 'kind' is distinct from 'pareil' or g ->> 'step' is distinct from 'answer' then return jsonb_build_object('error', 'invalid'); end if;
+    if p_action = 'regroup' then ordj := public.noel_soiree_groups((g ->> 'item')::bigint);
+    elsif p_action = 'hide_group' then
+      select jsonb_agg(case when e ->> 'k' = a ->> 'k' then e || jsonb_build_object('hide', coalesce((a ->> 'on')::boolean, true)) else e end order by o) into ordj from jsonb_array_elements(g -> 'groups') with ordinality t(e, o);
+    else
+      if a ->> 'from' is not distinct from a ->> 'to' or (select count(*) from jsonb_array_elements(g -> 'groups') e where e ->> 'k' in (a ->> 'from', a ->> 'to')) <> 2 then return jsonb_build_object('error', 'invalid'); end if;
+      select jsonb_agg(q.e order by jsonb_array_length(q.e -> 'players') desc, q.o) into ordj from (
+        select case when e ->> 'k' = a ->> 'to' then jsonb_set(e, '{players}', (e -> 'players') || (select f -> 'players' from jsonb_array_elements(g -> 'groups') f where f ->> 'k' = a ->> 'from')) else e end as e, o
+          from jsonb_array_elements(g -> 'groups') with ordinality t(e, o) where e ->> 'k' is distinct from a ->> 'from') q;
+    end if;
+    perform public.noel_soiree_patch(sid, '{game}', g || jsonb_build_object('groups', coalesce(ordj, '[]'::jsonb)));
+    if p_action <> 'hide_group' then perform public.noel_soiree_score_late(sid, (g ->> 'item')::bigint); perform public.noel_soiree_touch(sid); end if;
   when 'carnet_at' then
     perform public.noel_soiree_patch(sid, '{carnet_close_at}', case when (a ->> 'minutes') is null then 'null'::jsonb else to_jsonb(now() + make_interval(mins => (a ->> 'minutes')::int)) end);
   when 'close_game' then
@@ -955,6 +1227,9 @@ begin
     select coalesce(jsonb_agg(p.id order by public.noel_soiree_score(p.id), p.id), '[]'::jsonb) into ordj
       from public.noel_soiree_players p join public.noel_soiree_assign x on x.player_id = p.id where p.soiree_id = sid;
     if not coalesce((s.state ->> 'carnet_closed')::boolean, false) then perform public.noel_soiree_close_carnet(sid); end if;
+    perform public.noel_soiree_unset(sid, 'next'); perform public.noel_soiree_unset(sid, 'game'); perform public.noel_soiree_mark(sid, 'reveal', true);
+    if (s.state ->> 'last') is not null then perform public.noel_soiree_mark(sid, s.state ->> 'last', true); perform public.noel_soiree_unset(sid, 'last'); end if;
+    perform public.noel_soiree_patch(sid, '{revealed}', 'true');   -- la suite, c'est le podium
     perform public.noel_soiree_patch(sid, '{reveal}', jsonb_build_object('order', ordj, 'idx', 0, 'player', ordj -> 0, 'stage', 'mission'));
     perform public.noel_soiree_patch(sid, '{screen}', '"reveal"');
   when 'reveal_next' then
@@ -999,16 +1274,35 @@ end $$;
 create or replace function public.noel_soiree_validate(p_token text, p_item bigint, p_step text, p_player bigint)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare me public.noel_members := public.noel_auth(p_token); s public.noel_soirees; it public.noel_soiree_items; a public.noel_soiree_answers; base int; spd int := 0; m int := 1;
-  pts int[] := array[10, 8, 6, 5, 4, 3, 2, 1]; g jsonb;
+  pts int[] := array[12, 10, 8, 6, 4, 2]; g jsonb;
 begin
   if me.id is null then return jsonb_build_object('error', 'session'); end if;
   if not me.is_admin then return jsonb_build_object('error', 'denied'); end if;
   s := public.noel_soiree_any(me); g := s.state -> 'game';
   select * into it from public.noel_soiree_items where id = p_item and soiree_id = s.id;
+  -- Blind test : p_step = « title » ou « artist » ; accepté à la main (5 points, sans vitesse), même juste après la révélation
+  if it.game = 'blind' and p_step in ('title','artist') then
+    select * into a from public.noel_soiree_answers where item_id = p_item and step = 'main' and player_id = p_player for update;
+    if a.player_id is null or coalesce((a.value ->> p_step)::boolean, false) then return jsonb_build_object('error', 'invalid'); end if;
+    update public.noel_soiree_answers set correct = true, value = value || jsonb_build_object(p_step, true), points = points + 5,
+      detail = detail || jsonb_build_object('base', coalesce((detail ->> 'base')::int, 0) + 5) where item_id = p_item and step = 'main' and player_id = p_player;
+    if a.posted and not coalesce((s.state ->> 'preview')::boolean, false) then insert into public.noel_soiree_points(player_id, delta, kind, item_id, note) values (p_player, 5, 'answer', p_item, 'main'); end if;
+    perform public.noel_soiree_touch(s.id);
+    return jsonb_build_object('ok', true);
+  end if;
   select * into a from public.noel_soiree_answers where item_id = p_item and step = p_step and player_id = p_player;
-  if it.id is null or a.player_id is null or it.game not in ('demi','picto') or a.posted then return jsonb_build_object('error', 'invalid'); end if;
-  if it.game = 'demi' then base := pts[substr(p_step, 2)::int + 1];
-  else
+  -- 0,1 seconde : le titre tapé à ce palier est accepté (points complétés jusqu'à ceux du palier), même juste après la révélation
+  if it.game = 'demi' and p_step ~ '^p[0-5]$' then
+    if a.player_id is null or (a.value ->> 'pass') = 'true' or exists (select 1 from public.noel_soiree_answers where item_id = p_item and player_id = p_player and correct) then return jsonb_build_object('error', 'invalid'); end if;
+    base := greatest(0, pts[substr(p_step, 2)::int + 1] - (select coalesce(sum((detail ->> 'base')::int), 0) from public.noel_soiree_answers where item_id = p_item and player_id = p_player and step ~ '^p[0-5]$')::int);
+    update public.noel_soiree_answers set correct = true, value = value || '{"title":true}'::jsonb, points = points + base, detail = detail || jsonb_build_object('base', coalesce((detail ->> 'base')::int, 0) + base)
+     where item_id = p_item and step = p_step and player_id = p_player;
+    if a.posted and base > 0 and not coalesce((s.state ->> 'preview')::boolean, false) then insert into public.noel_soiree_points(player_id, delta, kind, item_id, note) values (p_player, base, 'answer', p_item, p_step); end if;
+    perform public.noel_soiree_touch(s.id);
+    return jsonb_build_object('ok', true);
+  end if;
+  if it.id is null or a.player_id is null or it.game <> 'picto' or a.posted then return jsonb_build_object('error', 'invalid'); end if;
+  if true then
     base := 10; spd := round(5 * greatest(0, 1 - extract(epoch from a.at - (g ->> 'opened_at')::timestamptz) / 50))::int;
     if coalesce((s.state ->> 'x2')::boolean, false) then m := 2; end if;
   end if;
@@ -1084,7 +1378,7 @@ begin
     'answers', case when v_item is null then '[]'::jsonb else coalesce((select jsonb_agg(jsonb_build_object('player', a.player_id, 'step', a.step, 'value', a.value, 'correct', a.correct, 'points', a.points, 'at', a.at) order by a.at)
         from public.noel_soiree_answers a where a.item_id = v_item and a.step not like 'r%'), '[]'::jsonb) end,
     'waiting', case when v_item is null then '[]'::jsonb else coalesce((select jsonb_agg(p.label order by p.label) from public.noel_soiree_players p
-        where p.soiree_id = s.id and p.active and not exists (select 1 from public.noel_soiree_answers a where a.item_id = v_item and a.step = v_step and a.player_id = p.id)), '[]'::jsonb) end,
+        where p.soiree_id = s.id and p.active and not exists (select 1 from public.noel_soiree_answers a where a.item_id = v_item and a.player_id = p.id and (a.step = v_step or (s.state #>> '{game,kind}' = 'demi' and a.correct)))), '[]'::jsonb) end,
     'missions', coalesce((select jsonb_agg(jsonb_build_object('player', a.player_id, 'label', p.label, 'text', public.noel_soiree_mission_text(a), 'done', a.done_at is not null, 'note', a.note, 'replaced', a.replaced) order by p.label)
         from public.noel_soiree_assign a join public.noel_soiree_players p on p.id = a.player_id where p.soiree_id = s.id), '[]'::jsonb),
     'points', coalesce((select jsonb_agg(jsonb_build_object('player', q.player_id, 'delta', q.delta, 'kind', q.kind, 'note', q.note, 'hidden', q.hidden, 'at', q.at) order by q.id desc)
@@ -1142,16 +1436,16 @@ end $$;
 -- Droits : tout est refusé, puis la page reçoit seulement ce qu'elle appelle (les outils internes ne sont jamais ouverts)
 ---------------------------------------------------------------------------
 revoke all on function
-  public.noel_soiree_norm(text), public.noel_soiree_lev(text, text), public.noel_soiree_match(text, jsonb), public.noel_soiree_touch(bigint),
+  public.noel_soiree_norm(text), public.noel_soiree_lev(text, text), public.noel_soiree_match(text, jsonb), public.noel_soiree_has(text, jsonb), public.noel_soiree_touch(bigint),
   public.noel_soiree_patch(bigint, text[], jsonb), public.noel_soiree_unset(bigint, text), public.noel_soiree_score(bigint), public.noel_soiree_board(bigint), public.noel_soiree_boosted(bigint),
   public.noel_soiree_flame(bigint), public.noel_soiree_of(public.noel_members), public.noel_soiree_any(public.noel_members),
   public.noel_soiree_me_player(bigint, public.noel_members), public.noel_wrapped_open(bigint), public.noel_soiree_wrapped_of(public.noel_members),
   public.noel_soiree_dur(text, text, public.noel_soiree_items), public.noel_soiree_open_step(bigint, public.noel_soiree_items, text, jsonb),
-  public.noel_soiree_post(bigint, bigint, text), public.noel_soiree_mission_text(public.noel_soiree_assign), public.noel_soiree_close_carnet(bigint),
-  public.noel_soiree_detectives(bigint), public.noel_soiree_advance(bigint), public.noel_soiree_titles(bigint)
+  public.noel_soiree_post(bigint, bigint, text), public.noel_soiree_key(text), public.noel_soiree_same(text, text), public.noel_soiree_groups(bigint), public.noel_soiree_score_late(bigint, bigint), public.noel_soiree_mission_text(public.noel_soiree_assign), public.noel_soiree_close_carnet(bigint),
+  public.noel_soiree_detectives(bigint), public.noel_soiree_advance(bigint), public.noel_soiree_mark(bigint, text, boolean), public.noel_soiree_titles(bigint)
   from public, anon, authenticated;
 revoke all on function
-  public.noel_soiree_state(text, bigint, bigint), public.noel_soiree_answer(text, bigint, text, jsonb), public.noel_soiree_replay_vote(text),
+  public.noel_soiree_state(text, bigint, bigint), public.noel_soiree_answer(text, bigint, text, jsonb), public.noel_soiree_catalogue(text),
   public.noel_soiree_draw(text, bigint, jsonb), public.noel_soiree_draw_undo(text, bigint), public.noel_soiree_strokes(text, bigint, bigint),
   public.noel_soiree_react(text, text), public.noel_soiree_mission(text), public.noel_soiree_mission_done(text, boolean, text), public.noel_soiree_carnet(text),
   public.noel_soiree_guess(text, bigint, bigint, boolean), public.noel_soiree_setup(text, bigint, jsonb), public.noel_soiree_phase(text, bigint, text),
@@ -1159,7 +1453,7 @@ revoke all on function
   public.noel_soiree_assign_missions(text, jsonb), public.noel_soiree_replace_mission(text, bigint), public.noel_soiree_admin_view(text),
   public.noel_soiree_reset(text, bigint, boolean) from public;
 grant execute on function
-  public.noel_soiree_state(text, bigint, bigint), public.noel_soiree_answer(text, bigint, text, jsonb), public.noel_soiree_replay_vote(text),
+  public.noel_soiree_state(text, bigint, bigint), public.noel_soiree_answer(text, bigint, text, jsonb), public.noel_soiree_catalogue(text),
   public.noel_soiree_draw(text, bigint, jsonb), public.noel_soiree_draw_undo(text, bigint), public.noel_soiree_strokes(text, bigint, bigint),
   public.noel_soiree_react(text, text), public.noel_soiree_mission(text), public.noel_soiree_mission_done(text, boolean, text), public.noel_soiree_carnet(text),
   public.noel_soiree_guess(text, bigint, bigint, boolean), public.noel_soiree_setup(text, bigint, jsonb), public.noel_soiree_phase(text, bigint, text),
