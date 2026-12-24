@@ -57,6 +57,9 @@ html[data-simple] .soi button{min-height:64px}
 .soi[data-g=stars]{--bg:#ff8fb1;--bg2:#f9799f;--pop:#fff0a8;--fg:#17131f;--sh:none}
 .soi[data-g=qdlf]{--bg:#ff9a2e;--bg2:#f08a1c;--pop:#fff0a8;--fg:#17131f;--sh:none}
 .soi[data-g=proche]{--bg:#0b7f7b;--bg2:#096e6a;--pop:#ffe15c}
+.soi[data-g=paroles]{--bg:#c91f63;--bg2:#b01855;--pop:#ffe15c}
+.soi[data-g] .pws{display:flex;flex-wrap:wrap;margin:10px -3px}.soi[data-g] .pws span{min-width:44px;min-height:42px;margin:3px;padding:5px 9px;background:rgba(255,255,255,.22);border:3px solid var(--ink);border-radius:10px;font-weight:800;line-height:1.25;text-align:center;overflow-wrap:anywhere}
+.soi[data-g] .pws span.on{background:var(--pop);color:var(--ink)}.soi[data-g] .pws span.more{background:var(--ink);color:var(--paper)}.soi[data-g] .card .pws span{background:#e9dcc0}.soi[data-g] .card .pws span.on{background:var(--pop)}.soi[data-g] .bef{font-size:1.15em;margin:6px 0}
 .soi[data-g=pareil]{--bg:#7b3fe4;--bg2:#6a2fd0;--pop:#ffd23f}
 .soi[data-g=reveal]{--bg:#1b1a24;--bg2:#14131b;--pop:#ff4d3d}
 .soi[data-g=w]{--bg:#7b3fe4;--bg2:#6a2fd0;--pop:#ffd23f}
@@ -353,7 +356,7 @@ function soiBar(){
 function soiHead(){
   let me = soiR && soiR.me; if(!me) return "";
   { const g = soiR.state && soiR.state.screen === "game" && soiR.state.game;   // mon score ne bouge pas avant la fin de la révélation à la télé
-    if(g && (g.kind === "proche" || g.kind === "pareil")){ if(g.step === "main") soiAskMe = me; else if(soiAskMe && soiAk.item === g.item && (!soiAk.seen || Date.now() < soiAk.seen)) me = soiAskMe; } }
+    if(g && /^(proche|pareil|paroles)$/.test(g.kind)){ if(g.step === "main") soiAskMe = me; else if(soiAskMe && soiAk.item === g.item && (!soiAk.seen || Date.now() < soiAk.seen)) me = soiAskMe; } }
   const fl = me.flame >= 2 ? ` · série ${me.flame}` : "";
   const gap = !me.score ? "Bonne chance !" : me.rank === 1 ? "Tu mènes !" : me.gap != null ? `à ${me.gap} point${me.gap > 1 ? "s" : ""} de ${esc(me.ahead)}` : "";
   const tm = me.team ? `<span class="teamchip">${esc(me.team.emoji)} ${esc(me.team.name)}</span>` : "";
@@ -365,7 +368,7 @@ function soiPlayer(){
   const only = ask && soiTab === "jouer", body = soiTab === "mission" ? soiMission() : soiTab === "carnet" ? soiCarnet() : soiTab === "classement" ? soiRanking() : soiPlay();
   const back = soiR && soiR.phase !== "soiree" ? `<p><button class="alt" data-soi="back">← Revenir aux listes</button></p>` : "";
   const st = (soiR && soiR.state) || {}, th = st.screen === "game" && st.game ? st.game.kind : st.screen === "reveal" ? "reveal" : "podium";
-  return `<div class="soi${only ? " ask" : ""}" data-g="${th}" data-v="${soiV}">${only ? "" : soiHead()}${body}${back}${soiR && soiR.phase === "soiree" && !only ? soiBar() : ""}</div>`;
+  return `<div class="soi${only ? " ask" : ""}" data-g="${th}" data-v="${soiV}">${only ? (soiHead(), "") : soiHead()}${body}${back}${soiR && soiR.phase === "soiree" && !only ? soiBar() : ""}</div>`;
 }
 let soiAskK = "";
 const soiAsking = g => !!(g && !g.closed && /^(main|bonus|p\d)$/.test(g.step));
@@ -442,6 +445,8 @@ soiSearch("Titre ou artiste"));
 soiSearch("Titre ou artiste") + `<p class="pass"><button class="alt" data-soi="dpass">Je passe</button></p>`);
     }else{ const s = g.solution || {}, F = s.finders || [], me = soiR.me && soiR.me.player, f = F.find(x => x.player === me);
       h = `<h1>C'était…</h1><div class="card"><p class="big" style="font-size:1.6em">${esc(s.title)}<br><small>${esc(s.artist)}${s.year ? " · " + esc(s.year) : ""}</small></p></div>${M.length ? soiDemiCells(g, -1) : ""}${f ? `<p class="bmsg">${f.step === "p0" ? "0,1 seconde ! Impossible ! 🤯" : `Trouvé en ${SOI_PAL[+f.step.slice(1)]} s`}</p>` : ""}${soiPts(g)}${soiReact()}`; }
+  }else if(k === "paroles"){
+    h = soiPar(g);
   }else if(k === "proche" || k === "pareil"){
     h = soiAsk(g);
   }else if(k === "stars"){
@@ -550,9 +555,25 @@ let soiAskMe = null, soiAk = {item: 0, busy: false, auto: 0, seen: 0};
 const soiNumF = (n, y) => y ? String(Math.round(n)) : Number(n).toLocaleString("fr-FR", {maximumFractionDigits: 2});
 function soiNum(t){ let s = String(t).replace(/[\s\u00a0\u202f']/g, ""); if(/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); s = s.replace(",", "."); return /^\d+(\.\d*)?$/.test(s) && +s <= 1e12 ? +s : null; }
 const soiAkText = (g, v) => g.kind === "proche" ? soiNumF(v.n, g.payload.year) + (g.payload.unit ? " " + g.payload.unit : "") : v.text;
-const soiAkVal = g => { const t = soiTxt.trim(); if(!t) return null; if(g.kind === "proche"){ const n = soiNum(t); return n == null || (g.payload.year && t.length < 4) ? null : {n}; } return soiPlain(t) ? {text: t.slice(0, 40)} : null; };
+const soiAkVal = g => { const t = soiTxt.trim(); if(!t) return null; if(g.kind === "proche"){ const n = soiNum(t); return n == null || (g.payload.year && t.length < 4) ? null : {n}; } return soiPlain(t) ? {text: t.slice(0, g.kind === "paroles" ? 200 : 40)} : null; };
 const soiAkSame = (g, v) => !!g.mine && (g.kind === "proche" ? +g.mine.n === v.n : g.mine.text === v.text);
 function soiAskNew(g){ if(soiAk.item === g.item) return; soiAk = {item: g.item, busy: false, auto: 0, seen: 0, other: false}; soiTxt = g.mine ? (g.kind === "proche" ? String(+g.mine.n).replace(".", ",") : g.mine.text || "") : ""; }
+const soiParW = t => String(t || "").trim().split(/[\s-]+/).filter(w => soiPlain(w));
+// Les paroles : une case par mot à trouver, qui se remplit pendant qu'on écrit
+function soiParZone(g){
+  const v = soiAkVal(g), W = soiParW(g.closed ? g.mine && g.mine.text : soiTxt || g.mine && g.mine.text), n = g.payload.n, more = W.length - n;
+  const box = `<div class="pws" aria-hidden="true">${Array.from({length: n}, (_, i) => `<span class="${W[i] ? "on" : ""}">${esc(W[i] || "")}</span>`).join("")}${more > 0 ? `<span class="more">+ ${more}</span>` : ""}</div>`;
+  return box + `<p class="bmsg" role="status">${g.closed ? (g.mine ? "✓ C'est envoyé !" : "C'est fini !") : g.mine && (!v || soiAkSame(g, v)) ? "✓ Envoyé ! Tu peux encore changer." : more > 0 ? "Il y a des mots en trop" : `${n} mot${n > 1 ? "s" : ""} à trouver`}</p>`;
+}
+function soiPar(g){
+  soiAskNew(g); const p = g.payload, me = g.mine;
+  if(g.step === "main") return `<h1>Écris la suite !</h1>${soiCd(g)}<p class="bef">${p.before ? `« ${esc(p.before)}… »` : esc(p.title)}</p><!--z-->${soiParZone(g)}<!--/z-->${g.closed ? "" : `<div class="nrow"><input type="text" id="soitxt" maxlength="200" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Les paroles qui manquent" placeholder="Les paroles…" style="text-align:left;font-size:1.25em" value="${esc(soiTxt)}"></div><p><button data-soi="asend">${me ? "Changer" : "Envoyer"}</button></p>`}`;
+  const s = g.solution || {};   // le téléphone attend que la chanson ait chanté la phrase à la télé
+  if(!soiAk.seen){ soiAk.seen = Date.now() + ((+s.wait || 6) + 1.8) * 1000; setTimeout(soiRender, soiAk.seen - Date.now() + 60); }
+  if(Date.now() < soiAk.seen) return `<h1>Écoute bien…</h1>${me ? `<div class="card"><p style="margin:0"><small>Toi</small><br><b>${esc(me.text)}</b></p></div>` : `<p class="muted">Tu n'as pas répondu</p>`}${soiReact()}`;
+  const H = me && me.hits || [], W = soiParW(s.text);
+  return `<h1>${!me ? "C'était…" : H.length >= W.length ? "Tout juste ! 🎤" : H.length ? `${H.length} mot${H.length > 1 ? "s" : ""} sur ${W.length}` : "Raté !"}</h1><div class="card"><div class="pws">${W.map((w, i) => `<span class="${!me || H.indexOf(i) >= 0 ? "on" : ""}">${esc(w)}</span>`).join("")}</div>${me ? `<p style="margin:8px 0 0"><small>Toi : ${esc(me.text)}</small></p>` : ""}</div>${soiPts(g)}${soiReact()}`;
+}
 function soiAskZone(g){
   const v = soiAkVal(g), pr = g.kind === "proche";
   if(g.closed) return `<p class="bmsg">C'est fini !</p>${g.mine ? soiSentBox(esc(soiAkText(g, g.mine))) : ""}`;
@@ -591,7 +612,7 @@ async function soiLoadCar(){ if(soiLoadCar.busy) return; soiLoadCar.busy = 1; tr
 const soiGroup = () => (soiAdm && soiAdm.group) || (soiR && soiR.group) || 0;
 const soiCtl = (action, args) => api("noel_soiree_control", {p_group: soiGroup(), p_action: action, p_args: args || {}}).then(r => { soiV = null; return r; }).catch(e => { if(e && /^(closed|nothing)$/.test(e.code)) return {error: e.code}; soiErr(e); });
 /* Télécommande : en haut ce que montre la télé et UN gros bouton qui dit ce qu'il va faire ; dessous, des tuiles (jeux, moments, écrans d'attente). */
-const SOI_JX = {blind: ["🎵", "Blind test", "Morceau suivant"], demi: ["⚡", "0,1 seconde", "Morceau suivant"], proche: ["🎯", "Le plus proche", "Question suivante"], pareil: ["💬", "Tous pareil", "Question suivante"],
+const SOI_JX = {blind: ["🎵", "Blind test", "Morceau suivant"], demi: ["⚡", "0,1 seconde", "Morceau suivant"], paroles: ["🎤", "Les paroles", "Chanson suivante"], proche: ["🎯", "Le plus proche", "Question suivante"], pareil: ["💬", "Tous pareil", "Question suivante"],
   stars: ["⭐", "Stars", "Star suivante"], qdlf: ["👪", "Qui dans la famille", "Question suivante"]};
 const SOI_WT = {debut: ["🎬", "Ça commence"], pause: ["⏸️", "Pause"], repas: ["🍽️", "À table"], cadeaux: ["⏰", "Compte à rebours"], antenne: ["📋", "Programme"], classement: ["📊", "Classement"], fin: ["👋", "Au revoir"], noir: ["🌙", "Écran noir"]};
 const SOI_SC = {antenne: "Programme", repas: "À table", transition: "Annonce", classement: "Classement", podium: "Podium", reveal: "Révélations", wrapped: "Wrapped"};
@@ -612,7 +633,7 @@ function soiBig(a, st, g){
     const it = (a.items || []).find(i => i.id === g.item) || {}, born = ((it.secret || {}).born || []).length;
     if(g.kind === "blind" && g.step === "answer" && born) return {b: ["Bonus : qui est né cette année-là ?", nextA], o: O};
     const n = (a.items || []).filter(i => i.game === g.kind && !i.skipped && (i.done || i.id === g.item)).length, more = soiLeft(a, g.kind).some(i => i.id !== g.item);
-    if(/^(blind|demi|proche|pareil)$/.test(g.kind) && more && n % 5){ O.push(["Classement", soiAct("screen", {screen: "classement"})]); pass(soiSuite(a, st, g.kind)); return {b: [SOI_JX[g.kind][2], nextA], o: O}; }
+    if(/^(blind|demi|proche|pareil|paroles)$/.test(g.kind) && more && n % 5){ O.push(["Classement", soiAct("screen", {screen: "classement"})]); pass(soiSuite(a, st, g.kind)); return {b: [SOI_JX[g.kind][2], nextA], o: O}; }
     return {b: ["Voir le classement", nextA], o: O};
   }
   if(st.screen === "transition"){ const k = st.next || soiSuite(a, st, "");
@@ -655,7 +676,7 @@ function soiRemote(){
 const soiFold = {};
 const soiFoldBtn = (k, open, close) => `<button class="alt fold" data-soi="fold:${k}" aria-expanded="${!!soiFold[k]}">${soiFold[k] ? close : open}</button>`;
 // Ce qui joue en ce moment (pour l'animateur seulement : utile pour accepter une réponse à la main)
-const soiSong = (a, g) => { const i = g && (g.kind === "blind" || g.kind === "demi") && (a.items || []).find(x => x.id === g.item), x = i && i.secret; return x ? `${esc(x.title)} · ${esc(x.artist)}` : ""; };
+const soiSong = (a, g) => { const i = g && /^(blind|demi|paroles)$/.test(g.kind) && (a.items || []).find(x => x.id === g.item), x = i && i.secret; return x ? `${esc(x.title)} · ${esc(x.artist)}${g.kind === "paroles" ? `<br>« ${esc(x.text)} »` : ""}` : ""; };
 // La bonne réponse du « Plus proche », pour l'animateur ; les groupes de « Tous pareil » à réunir ou à cacher
 const soiSol = (a, g) => { const i = g && g.kind === "proche" && (a.items || []).find(x => x.id === g.item); return i ? `Réponse : ${esc(soiNumF(i.secret.answer, i.payload.year))} ${esc(i.payload.unit || "")}` : ""; };
 let soiGm = "";
@@ -679,7 +700,7 @@ function soiRTele(a, st, g){
   let h = "";
   if(g){
     const B = [];
-    if(g.kind === "blind" || g.kind === "demi") B.push(["🔁 Réécouter", "c:replay"]);
+    if(/^(blind|demi|paroles)$/.test(g.kind)) B.push(["🔁 Réécouter", "c:replay"]);
     if(ask || g.kind === "demi" && /^p/.test(g.step || "") && g.closed){ B.push([g.kind === "demi" && g.closed ? "▶ Reprendre" : "+ 10 s", soiAct("timer", {secs: 10})]); if(!g.closed) B.push([g.kind === "demi" ? "⏸ Pause" : "✋ Stop", "c:close_game"]); }
     B.push([st.x2 ? "Points ×2 : oui" : "Points ×2 : non", soiAct("x2", {on: !st.x2})]);
     h += `<div class="acts">${B.map(b => `<button class="alt" data-soi="${b[1]}">${b[0]}</button>`).join("")}</div>${soiRAns(a, g)}`;
@@ -695,7 +716,7 @@ let soiLK = "";
 function soiRList(a){
   const K = Object.keys(SOI_JX).filter(k => (a.items || []).some(i => i.game === k)); if(!K.includes(soiLK)) soiLK = K[0];
   return `<div class="acts">${K.map(k => `<button class="${k === soiLK ? "gold" : "alt"}" data-soi="lk:${k}">${SOI_JX[k][0]} ${SOI_JX[k][1]}</button>`).join("")}</div>` + (a.items || []).filter(i => i.game === soiLK).map(i => {
-    const x = i.secret || {}, title = x.title || x.word || (i.payload && (i.payload.text || i.payload.name)) || "#" + i.ord, sub = soiLK === "blind" || soiLK === "demi" ? [x.artist, x.year, (x.born || []).length ? "🎂" : ""].filter(Boolean).join(" · ") : "";
+    const x = i.secret || {}, title = x.title || x.word || (i.payload && (i.payload.text || i.payload.name)) || "#" + i.ord, sub = /^(blind|demi|paroles)$/.test(soiLK) ? [x.artist, x.year, (x.born || []).length ? "🎂" : ""].filter(Boolean).join(" · ") : "";
     return `<div class="row"><span>${i.done ? "✓ " : ""}${esc(title)}${sub ? `<br><small>${esc(sub)}</small>` : ""}</span>${i.skipped ? `<small>sauté</small>` : `<button data-soi="${soiAct("open", {item: i.id})}" aria-label="Lancer ${esc(title)}">${i.done ? "Refaire" : "▶ Lancer"}</button>${i.done ? "" : `<button class="alt" data-soi="${soiAct("skip_item", {item: i.id})}">Sauter</button>`}`}</div>`; }).join("");
 }
 let soiPO = 0;   // la fiche ouverte dans « Joueurs »
@@ -759,7 +780,7 @@ async function soiClick(e){
       try{ await soiSend("noel_soiree_answer", {p_item: g.item, p_step: step, p_value: v}); }catch(er){ if(er.code !== "taken"){ delete soiSent[g.item + ":" + step]; soiErr(er); } soiRender(); } }
     else if(a === "fold"){ soiFold[p[0]] = !soiFold[p[0]]; soiRender(); }
     else if(a === "dpass"){ if(g && g.kind === "demi") await soiDemiSend(g, true); }
-    else if(a === "asend"){ if(g && (g.kind === "proche" || g.kind === "pareil")) await soiAskSend(g); }
+    else if(a === "asend"){ if(g && /^(proche|pareil|paroles)$/.test(g.kind)) await soiAskSend(g); }
     else if(a === "gsel"){ soiGm = soiGm === p[0] ? "" : p[0]; soiRender(); }
     else if(a === "gto"){ const from = soiGm; soiGm = ""; await soiCtl("merge", {from, to: p[0]}); soiPollNow(); }
     else if(a === "bok"){ await api("noel_soiree_validate", {p_item: +p[0], p_step: p[1], p_player: +p[2]}); soiPollNow(); }
@@ -794,7 +815,7 @@ async function soiClick(e){
   }catch(er){ soiErr(er); }
 }
 function soiPollNow(){ soiV = null; clearTimeout(soiLoop); soiPoll(); }
-function soiInput(e){ if(e.target.id === "soitxt"){ soiTxt = e.target.value; soiSug(); const g = soiR && soiR.state && soiR.state.game, z = document.querySelector(".soi [data-z]"); if(z && g && g.step === "main" && (g.kind === "proche" || g.kind === "pareil")) z.innerHTML = soiAskZone(g); } }
+function soiInput(e){ if(e.target.id === "soitxt"){ soiTxt = e.target.value; soiSug(); const g = soiR && soiR.state && soiR.state.game, z = document.querySelector(".soi [data-z]"); if(z && g && g.step === "main" && /^(proche|pareil|paroles)$/.test(g.kind)) z.innerHTML = g.kind === "paroles" ? soiParZone(g) : soiAskZone(g); } }
 function soiSay(t){ soiDraw.last = null; document.querySelectorAll(".soi .bmsg").forEach(p => { if(t) p.textContent = t; }); }   // « J'envoie… » tout de suite, sans attendre la réponse
 function soiSug(){ const box = document.querySelector(".soi .sug"); if(!box) return; let h = soiSugHtml(); if(!h){ const m = document.querySelector(".soi [data-z] .bmsg"); if(m && m.textContent) h = `<p class="bmsg">${m.innerHTML}</p>`; }   // clavier ouvert : le résultat du dernier essai se lit sous le champ
   if(box.innerHTML !== h) box.innerHTML = h; }

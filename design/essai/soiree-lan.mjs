@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { vieillir, vieuxJs } from "./vieux.mjs";
 import http from "node:http";
+import { execFileSync } from "node:child_process";
 import { extname, join } from "node:path";
 const base = "/Users/dodo/.npm/_npx/da5c1b6ea715e8b4/node_modules/@electric-sql/pglite/dist/";
 const { PGlite } = await import(base + "index.js");
@@ -92,6 +93,14 @@ const SAMPLE_WRAPPED = {
 // La même politique de sécurité que le vrai serveur (lue dans server/main.ts), pour que les extraits en ligne soient essayés dans les mêmes conditions
 const CSP = [...readFileSync("server/main.ts", "utf8").match(/const CSP = ([\s\S]*?);\n/)[1].matchAll(/"([^"]*)"/g)].map(m => m[1]).join("");
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".woff2": "font/woff2", ".json": "application/json", ".webmanifest": "application/json", ".svg": "image/svg+xml", ".css": "text/css; charset=utf-8" };
+const PAROLES = "design/soiree/contenu/paroles.json";
+// Les chansons prêtes rejoignent la partie en cours, sans la remettre à zéro (celles déjà jouées restent faites)
+async function parolesEnJeu() {
+  const L = JSON.parse(readFileSync(PRET, "utf8")).paroles || [], sid = (await db.query("select id from noel_soirees where group_id = $1", [grp])).rows[0].id;
+  await db.query("delete from noel_soiree_items i where soiree_id = $1 and game = 'paroles' and done_at is null and i.id is distinct from (select (state #>> '{game,item}')::bigint from noel_soirees where id = $1)", [sid]);
+  for (const [i, x] of L.entries()) await db.query("insert into noel_soiree_items(soiree_id, game, ord, payload, secret) select $1, 'paroles', $2, y -> 'payload', y -> 'secret' from noel_soiree_par_item($3::jsonb) y where y is not null and not exists (select 1 from noel_soiree_items where soiree_id = $1 and game = 'paroles' and secret ->> 'title' = $4)", [sid, i + 1, JSON.stringify(x), x.title]);
+  await db.query("update noel_soirees set v = v + 1 where id = $1", [sid]);
+}
 let panne = "";   // /_panne?m=coupe|fige|perdu|lent|1sur3 : réseau qui coupe, qui ne répond plus, réponse perdue après enregistrement, 3 s de retard, une demande sur trois ratée ; m= pour arrêter
 http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
@@ -113,6 +122,18 @@ http.createServer(async (req, res) => {
       return res.end('{"ok":true}');
     } catch { return res.end('{"error":"invalid"}'); }
   }
+  // Préparer « Les paroles » (design/essai/paroles.html) : écrit contenu/paroles.json, refait soiree-24.json (pret.py) et met la chanson dans la partie en cours
+  if (u.pathname === "/_paroles") { res.setHeader("content-type", "text/html; charset=utf-8"); return res.end(readFileSync("design/essai/paroles.html")); }
+  if (u.pathname === "/_paroles.json" && existsSync(PAROLES)) {
+    res.setHeader("content-type", "application/json"); const P = JSON.parse(readFileSync(PAROLES, "utf8")); if (req.method !== "POST") return res.end(JSON.stringify(P));
+    let t = ""; for await (const c of req) { t += c; if (t.length > 20000) break; }
+    try {
+      const b = JSON.parse(t), x = P.find(y => y.title === b.title), num = v => Number.isFinite(v) && v >= 0 && v <= 30; if (!x) return res.end('{"error":"invalid"}');
+      if (b.ok && !(Array.isArray(b.lines) && b.lines.length && b.lines.length <= 10 && b.lines.every((l, i) => typeof l.text === "string" && l.text.trim() && num(l.t) && (!i || l.t > b.lines[i - 1].t)) && Number.isInteger(b.hide) && b.lines[b.hide])) return res.end('{"error":"invalid"}');
+      x.ok = !!b.ok; x.lines = (b.lines || []).map(l => ({ t: l.t, text: String(l.text).slice(0, 140) })); x.hide = b.hide; x.mode = ["sans", "etouffe", "silence"].includes(b.mode) ? b.mode : "sans"; x.fin = num(b.fin) ? b.fin : null;
+      writeFileSync(PAROLES, JSON.stringify(P, null, 1)); execFileSync("python3", ["design/soiree/contenu/pret.py"]); await parolesEnJeu(); return res.end('{"ok":true}');
+    } catch (e) { console.log("paroles :", e.message); return res.end('{"error":"invalid"}'); }
+  }
   if (u.pathname === "/_panne") { panne = u.searchParams.get("m") || ""; return res.end("panne : " + (panne || "aucune")); }
   if (u.pathname === "/_go") {
     res.setHeader("set-cookie", "vieux=" + (u.searchParams.get("vieux") ? 1 : 0) + "; path=/"); // pose la session d'un joueur puis ouvre la page demandée
@@ -125,7 +146,7 @@ http.createServer(async (req, res) => {
     const btn = (href, t) => `<a href="${href}" style="display:block;margin:10px 0;padding:16px;background:#1f6b4a;color:#fff;border-radius:12px;text-decoration:none;font:600 18px system-ui">${t}</a>`;
     res.setHeader("content-type", "text/html; charset=utf-8");
     return res.end(`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body style="font:16px system-ui;max-width:480px;margin:20px auto;padding:0 14px"><h2>Banc d'essai de la soirée</h2>
-<p><b>Sur le PC (télé)</b> : ${btn("/_go?u=admin&to=/tv.html", "📺 Ouvrir la télé (administrateur)")}${btn("/_go?u=admin&to=/%23soiree", "🎛️ Télécommande (administrateur)")}${btn("/_ecoute", "👂 Écouter où le titre est chanté")}</p>
+<p><b>Sur le PC (télé)</b> : ${btn("/_go?u=admin&to=/tv.html", "📺 Ouvrir la télé (administrateur)")}${btn("/_go?u=admin&to=/%23soiree", "🎛️ Télécommande (administrateur)")}${btn("/_paroles", "🎤 Préparer « Les paroles »")}${btn("/_ecoute", "👂 Écouter où le titre est chanté")}</p>
 <p><b>Sur le téléphone</b> : ouvre <code>http://${host}/_start</code> puis choisis un joueur :</p>
 ${names.map((n, i) => !joue(n) ? "" : btn(`/_go?u=j${i}`, "📱 Joueur : " + n)).join("")}
 <p style="color:#666">Attention : une seule session par navigateur. Le PC peut garder la télé ET la télécommande (même administrateur) dans deux onglets.</p>`);

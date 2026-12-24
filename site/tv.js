@@ -147,7 +147,8 @@ async function tvAudioSync(r){
   }else if(g.kind === "demi"){
     if(/^p\d$/.test(g.step)){ if(g.closed) tvStop(.1); else tvSnip(g, m); }
     else { const b = await tvBuf(m.file).catch(() => null); tvPlay(m.file, m.offset != null ? start + +m.offset : b ? tvAttack(b, start) : start, null, true); tvNext(g); }   // la chanson continue après la révélation
-  }else tvStop(.2);
+  }else if(g.kind === "paroles"){ await tvParPlay(g, m); tvNext(g); }
+  else tvStop(.2);
 }
 
 /* ---------- Lecture de l'état ---------- */
@@ -266,7 +267,7 @@ function tvDemiSync(g){
 let tvAutoKey = "", tvAutoAt = 0;
 setInterval(async () => {
   const st = tvR && tvR.state, g = st && st.game;
-  const ask = g && (g.kind === "proche" || g.kind === "pareil") && g.step === "main";   // ces deux jeux aussi : la réponse tombe dès que tout le monde a répondu
+  const ask = g && /^(proche|pareil|paroles)$/.test(g.kind) && g.step === "main";   // ces jeux aussi : la réponse tombe dès que tout le monde a répondu
   if(!tvRun || !g || !(ask || (g.kind === "demi" && /^p\d$/.test(g.step) && tvSnipBad !== g.item)) || st.screen !== "game" || g.closed || !tvR.group){ tvAutoAt = 0; return; }
   const k = g.item + ":" + g.step + ":" + g.deadline_at; if(k === tvAutoKey) return;
   const all = g.left === 0 && (ask ? (g.in || []).length > 0 : Object.values(g.grid || {}).some(c => c[g.step])), over = tvNow() > Date.parse(g.deadline_at) + 1100;
@@ -304,6 +305,7 @@ function tvGame(g, st){
       ${F.length ? "" : `<div><span class="tag">Personne n'a trouvé !</span></div>`}<div class="dres${L.length > 10 ? " lots" : ""}">${L.map((p, i) => `<div class="dr in${fi(p.player) < 99 ? " got" : ""}" style="--d:${(.45 + i * .07).toFixed(2)}s">${tvAv((p.members || [])[0], p.label)}<b>${tvEsc(p.label)}</b>${tvDemiCells(G[p.player])}<em>${(s.pts || {})[p.player] ? "+" + tvEsc(s.pts[p.player]) : ""}</em></div>`).join("")}</div></div></div>${art ? `<div class="bsrc">Extrait et pochette : Apple Music</div>` : ""}`;
   }
   if(k === "proche" || k === "pareil") return g.step === "main" ? tvAsk(g) : k === "proche" ? tvProche(g) : tvPareil(g);
+  if(k === "paroles") return tvParoles(g);
   if(k === "stars"){
     const p = g.payload, s = g.solution;
     return `${tvCd(g)}<div class="stars"><div class="pn poster2 in" style="--r:-2deg"><div class="k">Né le même jour que</div><div class="nm">${tvEsc(p.name)}</div>${TV_STAR}${p.show_date && p.date_fr ? `<div class="tag" style="margin-top:14px">${tvEsc(p.date_fr)}</div>` : ""}</div><div class="strips">${(p.clues || []).map((c, i) => `<div class="strip in" style="--d:${(.3 + i * .35).toFixed(2)}s;--r:${i % 2 ? 1.2 : -1.1}deg">${tvEsc(c)}</div>`).join("")}${s ? `<div class="who" style="display:flex;gap:24px;flex-wrap:wrap">${(s.members || []).map((id, i) => tvPol(id, nameOf(id), i * .15, i ? 3 : -3)).join("")}</div>` : ""}</div></div>`;
@@ -443,7 +445,7 @@ function tvDraw(){
     if(scr === "wrapped" && tvW && !tvW.error){ const cur = tvWCur(st); if(cur) tvWPlay(cur, fresh); } else tvWStop();
     requestAnimationFrame(() => requestAnimationFrame(() => { document.querySelectorAll("[data-w]").forEach(b => b.style.width = b.dataset.w + "%"); document.querySelectorAll("[data-y]").forEach(r => r.style.setProperty("--y", r.dataset.y)); document.querySelectorAll(".col[data-d]").forEach(c => c.style.setProperty("--d", c.dataset.d)); }));
     const tick = () => tvTicker(!!st && (st.screen === "antenne" || (st.screen === "attente" && st.wait.k === "pause") || (st.screen === "game" && g)) && tvBoard().some(p => p.score));
-    if(fresh && g && g.step === "answer" && (g.kind === "proche" || g.kind === "pareil")) setTimeout(() => { if(tvKey === key) tick(); }, g.kind === "proche" ? 6200 : 3500); else tick();   // le bandeau ne dévoile pas les points avant l'image
+    if(fresh && g && g.step === "answer" && /^(proche|pareil|paroles)$/.test(g.kind)) setTimeout(() => { if(tvKey === key) tick(); }, g.kind === "proche" ? 6200 : g.kind === "paroles" ? ((+(g.solution || {}).wait || 6) + 2) * 1000 : 3500); else tick();   // le bandeau ne dévoile pas les points avant l'image
     if(scr === "classement"){ setTimeout(() => { tvBoard().forEach((p, i) => { tvPrev[p.player] = p.score; tvPrevIdx[p.player] = i; }); }, 2600); if(fresh) tvSfx.whoosh(); }
     if(fresh && scr === "attente"){ tvFx.clear(); const k = st.wait.k, fete = k === "fin" || (k === "cadeaux" && tvIsNoel());
       if(fete){ tvSfx.fanfare(); tvFx.confetti(220); tvFx.fireworks(9, 500); } else if(k !== "noir") tvSfx.whoosh(); }
@@ -459,7 +461,7 @@ function tvDraw(){
   if(g && g.kind === "blind" && g.step === "main") for(const f of g.finders || []){ const e = document.querySelector(`.scn:not(.ghost) [data-bp="${f.player}"]`); if(!e) continue;
     const [t, a] = e.querySelectorAll("i"), nw = (f.title && !t.classList.contains("on")) || (f.artist && !a.classList.contains("on")); if(!nw) continue;
     t.classList.toggle("on", !!f.title); a.classList.toggle("on", !!f.artist); e.classList.toggle("all", !!(f.title && f.artist)); e.classList.remove("bump"); void e.offsetWidth; e.classList.add("bump"); tvSfx.ding(); }
-  if(g && st.screen === "game"){ tvDemiSync(g); if(g.kind === "proche" || g.kind === "pareil") tvAskSync(g); }
+  if(g && st.screen === "game"){ tvDemiSync(g); if(/^(proche|pareil|paroles)$/.test(g.kind)) tvAskSync(g); }
   if(st && st.screen === "wrapped"){ const c = tvWCur(st), root = document.querySelector(".scn:not(.ghost) .wsc"); if(c && c.live && root) c.live(root, st); }
   tvWQuizSync(st);
   tvTick();
@@ -488,7 +490,7 @@ function tvTick(){
   document.querySelectorAll("[data-back]").forEach(e => { const s = Math.ceil((+e.dataset.back - tvNow()) / 1000); e.innerHTML = s > 0 ? `<span class="tag pop" style="font-size:72px;--r:-2deg">On reprend dans ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}</span>` : `<span class="tag pop" style="font-size:72px;--r:-2deg">On reprend !</span>`; });
   document.querySelectorAll("[data-clock]").forEach(e => { e.textContent = new Date().toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"}); });
 }
-setInterval(tvTick, 250);
+setInterval(tvTick, 250); tvParFrame();
 
 /* ---------- Connexion, préparation audio, démarrage ---------- */
 function tvLogin(msg){

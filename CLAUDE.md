@@ -832,8 +832,8 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   ne peut pas écrire. Ces mots apparaissent aussi dans les commentaires sous la liste (clé bêta `commentaires`).
 - Une autre fête : changer `FETE` (date, prénom). Après le 11 décembre, rien ne s'affiche.
 
-## Soirée du 24 décembre 2026 (demande de Dorian ; plan et règles : `design/soiree/PLAN.md` ; migrations `2027-01-29-noel-soiree`, `2027-01-30-noel-wrapped`, `2027-01-31-noel-soiree-plus`, `2027-02-01-noel-wrapped-plus`, `2027-02-02-noel-soiree-titres`)
-- Jeux sur la télé (`/tv.html`, `tv.js`, `tv-fx.js`, `tv-q.js`, `tv-w.js`) et les téléphones (`site/soiree.js`, chargé à la demande), pilotés par Dorian depuis `#soiree`
+## Soirée du 24 décembre 2026 (demande de Dorian ; plan et règles : `design/soiree/PLAN.md` ; migrations `2027-01-29-noel-soiree`, `2027-01-30-noel-wrapped`, `2027-01-31-noel-soiree-plus`, `2027-02-01-noel-wrapped-plus`, `2027-02-02-noel-soiree-titres`, `2027-02-03-noel-soiree-paroles`)
+- Jeux sur la télé (`/tv.html`, `tv.js`, `tv-fx.js`, `tv-q.js`, `tv-p.js`, `tv-w.js`) et les téléphones (`site/soiree.js`, chargé à la demande), pilotés par Dorian depuis `#soiree`
   (accueil les 23 et 24, ou Gestion → « La soirée »). Phases : Éteinte, En cours, Après. JAMAIS d'annonce aux joueurs avant l'ouverture (choix de Dorian, 24 décembre) ; qui ne joue pas garde le site normal (`soiMay`, `noel_soiree_of`).
 - « En cours » : le site de chaque joueur devient SEULEMENT la soirée, tout seul (`soiLook`, `soiEnter`) ; aucune liste ni réservation à l'écran (règle 1).
 - Contenu (réponses, missions) importé par Dorian dans la télécommande, JAMAIS dans git : le dépôt est PUBLIC (ni années de naissance, ni vraies statistiques, ni `design/wrapped/`).

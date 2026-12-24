@@ -38,11 +38,12 @@ for (const id of Object.values(mid)) await db.query("insert into noel_group_memb
 const J = names.map((_, i) => "j" + i);
 const content = {
   players: names.map((n, i) => ({ label: n, members: ["j" + i], level: ["facile", "moyen", "difficile"][i % 3] })),
-  program: [{ key: "blind" }, { key: "demi" }, { key: "proche" }, { key: "pareil" }, { key: "repas" }, { key: "stars", x2: true }, { key: "qdlf" }, { key: "reveal" }],
+  program: [{ key: "blind" }, { key: "demi" }, { key: "proche" }, { key: "pareil" }, { key: "paroles" }, { key: "repas" }, { key: "stars", x2: true }, { key: "qdlf" }, { key: "reveal" }],
   blind: [{ file: "a.mp3", start: 1, len: 20, title: "ZZBLINDTITRE", artist: "ZZBLINDARTISTE", year: 1937, born: ["j2"], bips: [[3.21, 4.56]] }],
   demi: [{ file: "b.mp3", title: "ZZDEMITITRE", artist: "ZZDEMIARTISTE", artists: ["zzdemialias"] }], suggest_decoys: ["Un autre titre", "Encore un autre", "Et un de plus"],
   stars: [{ name: "ZZSTARNOM", clues: ["Elle chante", "Elle est née un 11 décembre"], date: "12-11", date_fr: "11 décembre", for: "j5" }],
   proche: [{ q: "Combien de marches ?", answer: 76543, unit: "marches", fact: "ZZFAITSECRET" }], pareil: [{ q: "Un plat", groups: [["ZZGROUPESECRET", "zzsynonyme", "zzjamaistape"], ["Dinde"]] }],
+  paroles: [{ file: "c.mp3", title: "Une chanson", artist: "Quelqu'un", start: 1, end: 20, hide: 1, mode: "sans", lines: [{ t: 2, text: "Le hibou attend" }, { t: 6, text: "ZZPAROLEUN ZZPAROLEDEUX dort" }, { t: 11, text: "Il neige" }] }],
   qdlf: ["Qui se perd avec un GPS ?"],
   missions: names.map((n, i) => ({ text: "ZZMISSIONSECRETE" + i + " faire dire « bûche » à {cible}", public: "Faire dire bûche à quelqu'un (" + i + ")", level: ["facile", "moyen", "difficile"][i % 3] }))
     .concat([0, 1, 2, 3, 4].map(i => ({ text: "Leurre " + i, public: "Un leurre bien crédible numéro " + i, level: "moyen", decoy: true })))
@@ -128,6 +129,21 @@ ok((await st("j3")).state.game.in.length === 9, "le plus proche : qui a répondu
 await ctl("next");
 { const g = (await st("j0")).state.game; ok(Number(g.solution.answer) === 76543 && g.solution.rows.length === 9, "le plus proche : tout s'affiche à la réponse"); ok(Number(g.my_points) >= 15, "le plus proche : pile = 10 + 5, reçu " + g.my_points); ok(Object.keys(g.pts).length === 4, "le plus proche : quatre joueurs marquent"); }
 ok((await qAns("proche", "j2", { n: 76543 })).error === "closed", "le plus proche : fermé après la réponse");
+await ctl("next");
+
+// ---- Les paroles ----
+a0 = since();
+await ctl("open", { item: ids.paroles });
+for (const [i, j] of J.entries()) if (i < 9) ok(JSON.stringify(await qAns("paroles", j, { text: i ? "zzfaux" + i + " dort" : "zzbrouillon" })) === '{"ok":true}', `${j} écrit la phrase, réponse muette`);
+await qAns("paroles", "j0", { text: "zzparoleun zzparoledeux dort" });   // changer d'avis
+for (const j of J) await st(j);
+leaks(a0, ["ZZPAROLEUN", "ZZPAROLEDEUX", '"cut"', '"media"', "c.mp3"], "les paroles : ni la phrase ni le morceau avant la réponse");
+{ const t = JSON.stringify((await rpc("noel_soiree_state", { p_token: tok.admin })).state.game); ok(!t.includes("ZZPAROLE") && t.includes('"cut"'), "les paroles : la télé a les moments, pas la phrase"); }
+await ctl("next");
+for (const j of J) await st(j);
+for (const j of J) for (const s of seen.slice(a0).filter(s => s.who === j)) for (const [i, k] of J.entries()) if (i && k !== j && s.text.includes("zzfaux" + i)) ok(false, `FUITE : la phrase de ${k} vue par ${j}`);
+{ const g = (await st("j0")).state.game; ok(Number(g.my_points) >= 15 && g.solution.rows.length === 9, "les paroles : phrase juste = 10 + 5, reçu " + g.my_points); }
+ok((await qAns("paroles", "j9", { text: "dort" })).error === "closed", "les paroles : fermé après la réponse");
 await ctl("next");
 
 // ---- Tous pareil ----

@@ -177,3 +177,12 @@ Picasso de la soirée…) pour que personne ne finisse « juste dernier » ; mom
   15 s sinon, et aussitôt qu'on rallume l'écran) ; fenêtres fermées, brouillon enregistré, musique de liste coupée (`soiEnter`). « Éteinte » ou « Après » : retour aux listes.
 - Un téléphone resté ouvert sur l'ancienne page (d'avant la mise en ligne) doit être rechargé une fois. Un téléphone où le site est fermé ne s'ouvre pas tout seul : aucun site ne le peut.
 - Bandeau « En direct » et classements : pas de place affichée à 0 point (tout le monde était « 2 »).
+
+## Les paroles (24 décembre 2026, demande de Dorian ; migration `2027-02-03-noel-soiree-paroles`, à appliquer après `2027-02-02-noel-soiree-titres`)
+- Télé (`site/tv-p.js`) : la chanson joue, les phrases s'allument, la voix disparaît sur une phrase (cases vides, « À toi ! »), puis revient ; deux écoutes, 45 à 75 s. Réponse : la chanson repart de la phrase d'avant,
+  avec la voix, et les mots se remplissent ; ensuite les joueurs (« 4 mots sur 7 », jamais ce qu'ils ont écrit).
+- Voix enlevée en direct (`tvKaraoke` : gauche moins droite + graves), plus ou moins bien selon le morceau ; enregistrement presque mono (Piaf, Tino Rossi…) : musique étouffée à la place. Choix par chanson (`mode` : sans, etouffe, silence).
+- Points (`noel_soiree_score_par`) : part des mots trouvés, dans l'ordre, sur 10 ; + 5 si toute la phrase y est ; petites fautes et apostrophes oubliées acceptées (`noel_soiree_hits`) ; mots en trop : la part baisse.
+- La phrase à deviner n'est envoyée ni aux téléphones ni à la télé avant la réponse. Télécommande : elle s'affiche pour Dorian.
+- Préparation : page `/_paroles` du banc (`design/essai/paroles.html`) → `contenu/paroles.json` → `pret.py` → `soiree-24.json`. Les paroles sont mises par Dorian, JAMAIS dans git ni écrites par l'IA (droit d'auteur) ;
+  les essais utilisent un texte inventé. Sans chanson prête, le jeu n'est pas au programme.
