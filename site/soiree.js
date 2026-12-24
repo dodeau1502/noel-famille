@@ -476,7 +476,7 @@ soiSearch("Titre ou artiste") + `<p class="pass"><button class="alt" data-soi="d
   }else if(k === "stars"){
     h = `<h1>Cette star est née le même jour que…</h1>${soiCd(g)}` + (g.step === "main" && !g.closed ? (sent ? `${soiSentBox(typeof sent === "string" ? esc(sent) : "Envoyé")}` : soiPeopleGrid("ans:main")) : `<p class="muted">Regarde la télé</p>${soiReact()}`);
   }else if(k === "qdlf"){
-    h = `<h1>${esc(g.payload.text || "Qui dans la famille… ?")}</h1>${soiCd(g)}` + (g.step === "main" && !g.closed ? (sent ? `${soiSentBox(typeof sent === "string" ? esc(sent) : "Envoyé")}` : soiPeopleGrid("ans:main")) : `<p class="muted">Regarde la télé</p>${soiReact()}`);
+    h = `<h1>${esc(g.payload.text || "Qui dans la famille… ?")}</h1>${soiCd(g)}` + (g.step === "main" && !g.closed ? (sent ? `${soiSentBox(typeof sent === "string" ? esc(sent) : "Envoyé")}` : soiPeopleGrid("ans:main")) : `${g.step === "answer" ? soiPts(g) : ""}<p class="muted">Regarde la télé</p>${soiReact()}`);
   }
   return `<div>${h}</div>`;
 }

@@ -11,7 +11,7 @@ Dorian peut SAUTER n'importe quel jeu ou manche à tout moment (manque de temps,
 | Arrivée | Missions secrètes ouvertes sur les téléphones |
 | Apéro (~30 min) | Blind test, puis « 0,1 seconde » |
 | Plat | Rien (missions en cours) |
-| Après le plat (~25 min, points ×2) | « Tous pareil », « Qui dans la famille… ? » (pour rire, sans points, sautable) |
+| Après le plat (~25 min, points ×2) | « Tous pareil », « Qui dans la famille… ? » (points à ceux qui votent pareil, sautable) |
 | Dessert (~23 h 30) | Carnet d'enquête fermé, révélations des missions, classement final, champion couronné |
 | Minuit | Ouverture des cadeaux |
 | Fin | Wrapped tranquille (~20 min) |
@@ -69,7 +69,7 @@ Dorian peut SAUTER n'importe quel jeu ou manche à tout moment (manque de temps,
 
 ## Après le plat
 - Stars : une star née le même jour que chaque membre (noms et indices, pas de photo de star). Il faut les dates.
-- « Qui dans la famille… ? » : ~12 questions validées par Dorian, vote, barres animées, sans points.
+- « Qui dans la famille… ? » : ~12 questions validées par Dorian, vote, barres animées. Depuis le 24 décembre au soir (demande de Dorian, migration `2027-02-08-noel-soiree-qdlf-points`) : 2 points par personne ayant voté pareil, soi compris (12 au plus), 0 si on est seul ; 137 questions de plus (`contenu/qdlf-en-plus.json`, hors git).
 - Pictionary : **RETIRÉ** (choix de Dorian, 24 décembre 2026) : page, télé, programme et contenu ; la base ignore ce qu'il en resterait. Avec lui, le vote « plus beau dessin ».
 
 ## Wrapped (après les cadeaux)

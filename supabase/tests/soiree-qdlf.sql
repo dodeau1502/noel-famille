@@ -23,14 +23,17 @@ begin
   assert noel_soiree_control(tb, grp, 'open', '{"game":"picto"}'::jsonb)->>'error' is not null, 'rien à ouvrir';
   assert noel_soiree_control(tb, grp, 'screen', '{"screen":"transition","key":"picto"}'::jsonb)->>'error' is not null, 'pas d''annonce';
 
-  -- Qui dans la famille : on vote pour un membre, pas de points, résultat à la révélation
+  -- Qui dans la famille : on vote pour un membre, points à ceux qui sont d'accord, résultat à la révélation
   perform noel_soiree_control(tb, grp, 'open', jsonb_build_object('item', it_q));
   assert noel_soiree_answer(tk[1], it_q, 'main', jsonb_build_object('member', ms[2]))->>'ok' = 'true';
   assert noel_soiree_answer(tk[2], it_q, 'main', jsonb_build_object('member', ms[2]))->>'ok' = 'true';
   assert noel_soiree_answer(tk[3], it_q, 'main', jsonb_build_object('member', ms[4]))->>'ok' = 'true';
   assert noel_soiree_answer(tk[3], it_q, 'main', jsonb_build_object('member', 'x'))->>'error' is not null, 'vote invalide refusé';
   perform noel_soiree_control(tb, grp, 'next');
+  -- Points (24 décembre) : 2 par personne d'accord, soi compris ; seul = 0 ; pas voté = rien
+  assert (select array_agg(coalesce((select sum(x.delta) from noel_soiree_points x where x.player_id = p.id and x.item_id = it_q), 0)::int order by p.id) from noel_soiree_players p where p.soiree_id = sid) = array[4, 4, 0, 0], 'barème';
   a := noel_soiree_state(tk[1], null);
-  assert (a->'state'->'game'->'solution'::text) is not null or true;
+  assert (a #>> '{state,game,my_points}')::int = 4 or (a #>> '{game,my_points}')::int = 4, 'le téléphone dit +4 : ' || a::text;
+  assert not has_function_privilege('anon', 'public.noel_soiree_score_qdlf(bigint,bigint)', 'execute'), 'fonction fermée';
   raise notice 'soiree-qdlf.sql : tout est passé';
 end $$;

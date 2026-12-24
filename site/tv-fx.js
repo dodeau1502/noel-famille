@@ -114,7 +114,7 @@ const TV_GAME = {
   demi: {lines: ["0,1", "SECONDE"], size: 330, rule: "Un éclair de chanson. Tu la reconnais ?"},
   paroles: {lines: ["LES", "PAROLES"], size: 330, rule: "La musique s’arrête… Une minute pour écrire la suite !"},
   stars: {lines: ["NÉ LE", "MÊME JOUR"], size: 270, rule: "Quelle star a ton anniversaire ?"},
-  qdlf: {lines: ["QUI DANS", "LA FAMILLE ?"], size: 250, rule: "Vote pour quelqu'un. Pour rire !"},
+  qdlf: {lines: ["QUI DANS", "LA FAMILLE ?"], size: 250, rule: "Vote comme les autres : plus vous êtes nombreux, plus vous gagnez."},
   proche: {lines: ["LE PLUS", "PROCHE"], size: 330, rule: "Un nombre à deviner. Le plus proche gagne."},
   pareil: {lines: ["TOUS", "PAREIL"], size: 340, rule: "Réponds comme les autres : plus vous êtes nombreux, plus vous gagnez."},
   reveal: {lines: ["LES", "RÉVÉLATIONS"], size: 240, rule: "Les missions secrètes, enfin dévoilées."}
