@@ -271,6 +271,7 @@ setInterval(async () => {
   if(!tvRun || !g || !(ask || (g.kind === "demi" && /^p\d$/.test(g.step) && tvSnipBad !== g.item)) || st.screen !== "game" || g.closed || !tvR.group){ tvAutoAt = 0; return; }
   const k = g.item + ":" + g.step + ":" + g.deadline_at; if(k === tvAutoKey) return;
   const all = g.left === 0 && (ask ? (g.in || []).length > 0 : Object.values(g.grid || {}).some(c => c[g.step])), over = tvNow() > Date.parse(g.deadline_at) + 1100;
+  if(g.kind === "paroles" && tvParCut !== tvParKey(g)){ tvAutoAt = 0; return; }   // pas de réponse avant d'avoir entendu jusqu'au trou
   if(!all) tvAutoAt = 0; else if(!tvAutoAt) tvAutoAt = Date.now() + 1400;
   if(!over && !(all && Date.now() >= tvAutoAt)) return;
   tvAutoKey = k; tvAutoAt = 0;
@@ -452,7 +453,7 @@ function tvDraw(){
     if(scr === "wrapped" && tvW && !tvW.error){ const cur = tvWCur(st); if(cur) tvWPlay(cur, fresh); } else tvWStop();
     requestAnimationFrame(() => requestAnimationFrame(() => { document.querySelectorAll("[data-w]").forEach(b => b.style.width = b.dataset.w + "%"); document.querySelectorAll("[data-y]").forEach(r => r.style.setProperty("--y", r.dataset.y)); document.querySelectorAll(".col[data-d]").forEach(c => c.style.setProperty("--d", c.dataset.d)); }));
     const tick = () => tvTicker(!!st && (st.screen === "antenne" || (st.screen === "attente" && st.wait.k === "pause") || (st.screen === "game" && g)) && tvBoard().some(p => p.score));
-    if(fresh && g && g.step === "answer" && /^(proche|pareil|paroles)$/.test(g.kind)) setTimeout(() => { if(tvKey === key) tick(); }, g.kind === "proche" ? 6200 : g.kind === "paroles" ? ((+(g.solution || {}).wait || 6) + 2) * 1000 : 3500); else tick();   // le bandeau ne dévoile pas les points avant l'image
+    if(fresh && g && g.step === "answer" && /^(proche|pareil|paroles)$/.test(g.kind)) setTimeout(() => { if(tvKey === key) tick(); }, g.kind === "proche" ? 6200 : g.kind === "paroles" ? (g.media ? g.media.cut[0] - tvParBack(g.media) + 2 : 8) * 1000 : 3500); else tick();   // le bandeau ne dévoile pas les points avant l'image
     if(scr === "classement"){ setTimeout(() => { tvBoard().forEach((p, i) => { tvPrev[p.player] = p.score; tvPrevIdx[p.player] = i; }); }, 2600); if(fresh) tvSfx.whoosh(); }
     if(fresh && scr === "attente"){ tvFx.clear(); const k = st.wait.k, fete = k === "fin" || (k === "cadeaux" && tvIsNoel());
       if(fete){ tvSfx.fanfare(); tvFx.confetti(220); tvFx.fireworks(9, 500); } else if(k !== "noir") tvSfx.whoosh(); }
@@ -530,10 +531,13 @@ async function tvPrep(){
   tvAdm = adm;
   try{ const f = await tvApi("noel_faces"); tvFaces = f.faces || {}; }catch(e){}
   const have = new Set(await tvFiles().catch(() => []));
+  await tvParLoad();
+  const sansTexte = (adm.items || []).some(i => i.game === "paroles") && !have.has("paroles-texte.json");
   const need = [...new Set([...(adm.items || []).map(i => i.secret && i.secret.file).filter(Boolean), ...((adm.state && adm.state.ambiance) || [])])];
   const web = need.filter(n => TV_WEB.test(n)), local = need.filter(n => !TV_WEB.test(n)), missing = local.filter(n => !have.has(n));
   $("prep").style.display = "block";
   $("prep").innerHTML = `<h1>📺 Télé de la soirée</h1>
+    ${sansTexte ? "<p><b>Paroles complètes absentes</b> : rechoisis le dossier des morceaux.</p>" : ""}
     <p>Joueurs : <b>${(adm.players || []).length}</b> · éléments : <b>${(adm.items || []).length}</b> · phase : <b>${tvEsc(adm.phase || "—")}</b></p>
     <h2>🎵 Morceaux</h2>${web.length ? `<p id="webn">${web.length} extraits en ligne : vérification…</p>` : ""}${local.length ? `<p>${local.length - missing.length} fichiers sur ${local.length} trouvés dans ce navigateur.</p>` : ""}
     ${missing.length ? `<p class="miss">Manquants : ${tvEsc(missing.join(", "))}</p>` : ""}
@@ -541,7 +545,7 @@ async function tvPrep(){
     <br><button id="start">🔊 Tester le son et démarrer la soirée</button>
     <p class="dim" style="font-size:28px">Les morceaux restent dans ce navigateur : rien n'est envoyé au serveur.</p>`;
   if(web.length) tvWebCheck(web);
-  $("dir").onchange = async e => { let n = 0; for(const f of e.target.files){ if(!/\.(mp3|m4a|wav|ogg|aac|flac|opus)$/i.test(f.name)) continue; await tvIdb("readwrite", s => s.put(f, f.name)); n++; } tvPrep(); };
+  $("dir").onchange = async e => { let n = 0; for(const f of e.target.files){ if(f.name !== "paroles-texte.json" && !/\.(mp3|m4a|wav|ogg|aac|flac|opus)$/i.test(f.name)) continue; await tvIdb("readwrite", s => s.put(f, f.name)); n++; } tvPrep(); };
   $("start").onclick = () => { tvAudioInit(); AU.ctx.resume().then(() => { const o = AU.ctx.createOscillator(), g = AU.ctx.createGain(); o.frequency.value = 880; g.gain.value = .15; o.connect(g); g.connect(AU.ctx.destination); o.start(); o.stop(AU.ctx.currentTime + .18); }); $("prep").style.display = "none"; tvLaunch(); };
   if(missing.length) tvWarn("Morceaux manquants : " + missing.length);
 }

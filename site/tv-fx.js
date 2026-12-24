@@ -112,7 +112,7 @@ const tvSfx = (() => {
 const TV_GAME = {
   blind: {lines: ["BLIND", "TEST"], size: 330, rule: "Écoute, puis écris le titre et l'artiste."},
   demi: {lines: ["0,1", "SECONDE"], size: 330, rule: "Un éclair de chanson. Tu la reconnais ?"},
-  paroles: {lines: ["LES", "PAROLES"], size: 330, rule: "La voix disparaît… À toi d'écrire la suite !"},
+  paroles: {lines: ["LES", "PAROLES"], size: 330, rule: "La musique s’arrête… Une minute pour écrire la suite !"},
   stars: {lines: ["NÉ LE", "MÊME JOUR"], size: 270, rule: "Quelle star a ton anniversaire ?"},
   qdlf: {lines: ["QUI DANS", "LA FAMILLE ?"], size: 250, rule: "Vote pour quelqu'un. Pour rire !"},
   proche: {lines: ["LE PLUS", "PROCHE"], size: 330, rule: "Un nombre à deviner. Le plus proche gagne."},

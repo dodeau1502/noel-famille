@@ -458,6 +458,7 @@ h2{font-weight:800;text-transform:uppercase;font-size:40px;letter-spacing:.04em}
 .par{inset:148px 90px 112px;gap:30px}.par.ans{inset:90px 90px 120px}.par.lots{gap:24px}.par .ph{display:flex;align-items:center;gap:26px;flex-wrap:wrap}.par .ph .tag{font-size:50px}.par .ph [hidden]{display:none}
 .pc0{width:120px;height:120px;border:5px solid var(--ink);border-radius:14px;box-shadow:7px 7px 0 var(--ink);background-size:cover;transform:rotate(-4deg)}
 .lyr{position:relative;width:1720px;padding:26px 54px;font-weight:800;line-height:1.36;letter-spacing:-.02em}
+.lyr .roll{overflow:hidden;margin:0 -54px;padding:0 54px}.lyr .roll>div{transition:transform .45s ease}
 .lyr p{margin:0;opacity:.34;transition:opacity .25s,transform .3s var(--back);transform-origin:0 50%;white-space:nowrap}.lyr p.past{opacity:.6}.lyr p.now{opacity:1;transform:scale(1.03)}
 .lyr p.hole{opacity:1}.ws{display:inline-flex;gap:.24em;align-items:center;vertical-align:middle}
 .ws u{display:inline-block;box-sizing:border-box;height:1.22em;line-height:calc(1.22em - 14px);text-decoration:none;border:5px solid var(--ink);border-radius:.18em;background:#e9dcc0;padding:0 .14em}
