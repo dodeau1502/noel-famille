@@ -293,6 +293,16 @@ function tvWScenes(w){
     const mini = TRO.find(x => x.key === "minimal"), fast = TRO.find(x => x.key === "speed"), pm = mini && person(mini.name), pf = fast && person(fast.name), solo = [];
     if(pf && pf.mins){ solo.push(fast.id); duo(fast, String(pf.visits), pf.visits > 1 ? "visites" : "visite", tvWHm(pf.mins), "en tout", "Le temps de dire bonjour."); }
     if(pm && pm.mins >= 20){ solo.push(mini.id); duo(mini, tvWHm(pm.mins), "sur le site", "1", "idée", "Mais la bonne."); }
+    // La plus longue attente : l'idée « le lien, demain », montrée telle qu'elle est sur la liste
+    const late = TRO.find(x => x.key === "promise");
+    if(late){ solo.push(late.id); const p = person(late.name);
+      sc(null, {noShapes: true, g: late.emoji, b: late.title}, `${kick(late.emoji + " " + late.title, 1)}
+        <div class="abs" data-s="2" style="left:90px;top:235px;display:flex;align-items:center;gap:44px">${tvWAv(p, 170, "crown")}<div class="wh" style="font-size:${tvWFit(nm(p), 150, 80, 1300)}px">${E(nm(p))}</div></div>
+        <div class="abs" data-s="3" style="left:90px;top:455px;width:1150px;box-sizing:border-box;background:var(--paper);color:var(--ink);border:8px solid var(--ink);border-radius:32px;box-shadow:14px 14px 0 var(--ink);padding:30px 44px;transform:rotate(-1.2deg)">
+          <div style="font-size:36px;font-weight:700;opacity:.65">Sur sa liste, sans photo ni lien :</div><div style="font-size:70px;font-weight:800;line-height:1.05;margin-top:14px">« ${E(N(late.gift))} »</div></div>
+        <div class="abs" data-s="4" style="left:1330px;top:420px;width:500px;text-align:center"><div class="wn" style="font-size:300px">${+late.days}</div><div class="wh" style="font-size:80px;margin-top:16px">${+late.days > 1 ? "jours" : "jour"}</div></div>
+        <div class="abs" style="left:90px;top:775px">${panel(E(N("Demain, c'est toujours demain.")), 5, "y", -1)}</div>`,
+        [[0, 1, ding], [900, 2, () => tvSfx.drumroll(1.2)], [2300, 3, () => tvSfx.stamp()], [4200, 4, () => { tvSfx.tada(); tvFx.confetti(90, 1500, 600, 700, .7); }], [6000, 5, ding]]); }
     const rest = TRO.filter(x => !solo.includes(x.id)), packs = Math.max(1, Math.ceil(rest.length / 6)), size = Math.ceil(rest.length / packs);
     for(let k = 0; k < packs; k++){ const L = rest.slice(k * size, (k + 1) * size); if(!L.length) continue;
       sc(null, {noShapes: true, g: "🏆", b: "Les trophées"}, `${kick(packs > 1 ? `Les trophées, ${k + 1} sur ${packs}` : "Les trophées", 1)}

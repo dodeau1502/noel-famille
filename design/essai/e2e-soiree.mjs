@@ -239,14 +239,19 @@ ok(W.wrapped.soiree?.champion === pod[0].title ? true : typeof W.wrapped.soiree?
   await db.query("insert into noel_usage(member_id, sess, kind, name, n) values ($1,'s','screen','liste:autre',600), ($1,'s','screen','liste:moi',300), ($2,'s','screen','liste:autre',80000)", [mid.j0, adm]);
   await db.query("insert into noel_usage(member_id, sess, at, kind, info) values ($1,'n', date_trunc('day', now()) + interval '3 hours', 'visit', '{}'::jsonb), ($1,'n', date_trunc('day', now()) + interval '4 hours', 'visit', '{}'::jsonb), ($1,'n', date_trunc('day', now()) + interval '2 hours', 'visit', '{}'::jsonb)", [mid.j3]);
 
+  await db.query("insert into noel_gifts(owner_id, title, created_at) values ($1, 'UN CASQUE DONT JE DONNERAI LE LIEN DEMAIN', now() - interval '17 days')", [mid.j1]);
+  await db.query("update noel_members set created_at = now() - interval '30 days' where id = $1", [mid.j1]);
+
   const WP = (await rpc("noel_wrapped", { p_token: tok.admin, p_group: grp })).wrapped, T = WP.trophies;
   const txt = JSON.stringify(WP);
   ok(!txt.includes("Zoé") && !txt.includes("EXCLUE") && !txt.includes("999"), "exclus : ni leur prénom, ni leurs idées, ni leurs prix dans le Wrapped");
-  ok(WP.plus.ideas === 17 && WP.rewind.ideas === 17, "exclus : leurs idées ne sont pas comptées (" + WP.plus.ideas + ")");
+  ok(WP.plus.ideas === 18 && WP.rewind.ideas === 18, "exclus : leurs idées ne sont pas comptées (" + WP.plus.ideas + ")");
   ok(!WP.plus.faces.some(f => f.name === "Zoé"), "exclus : pas dans les visages");
   ok(T.length === 10 && new Set(T.map(x => x.id)).size === 10 && !T.some(x => x.id === mid.j8), "trophées : un par personne présente, aucun pour un exclu");
   ok(new Set(T.filter(x => x.key !== "honor").map(x => x.key)).size === T.filter(x => x.key !== "honor").length, "trophées : jamais deux fois le même " + JSON.stringify(T.map(x => x.key)));
   ok(T.find(x => x.id === mid.j0)?.key === "luxury", "trophée : 71 € l'idée en moyenne " + JSON.stringify(T.find(x => x.id === mid.j0)));
+  const late = T.find(x => x.id === mid.j1);
+  ok(late?.key === "promise" && late.days === 17 && late.gift.includes("CASQUE") && late.fact.includes("17 jours"), "trophée : la plus longue attente " + JSON.stringify(late));
   ok(T.find(x => x.id === mid.j2)?.key === "minimal", "trophée : une seule idée = minimaliste");
   ok((await db.query("select noel_wrapped_hm(93) a, noel_wrapped_hm(60) b, noel_wrapped_hm(119) c, noel_wrapped_hm(59) d")).rows.map(r => [r.a, r.b, r.c, r.d].join("|"))[0] === "1 h 33|1 h 00|1 h 59|59 min", "durées : 93 min = 1 h 33");
   const row = WP.table.find(x => x.id === mid.j0), rk = WP.ranks;
