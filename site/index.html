@@ -879,6 +879,7 @@
   .recacts{display:flex; gap:16px}
   .given .line{align-items:flex-start}
   .given .link{text-align:left; padding-left:0}
+  .given .opill + .btn,.given p + .btn{margin-top:8px}
   .line > .grow{flex:1; min-width:0}
   .trap{background:var(--soft); border-left:4px solid var(--gold); border-radius:12px; padding:10px 14px; overflow-wrap:anywhere}
   .suggs{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px}
@@ -4823,7 +4824,7 @@ async function recAct(d){
   if(k === "notyet"){ store.set("rqd", recToday()); return go(""); }
   if(k === "resume"){ rq.later.clear(); rq.n = 0; render(); return window.scrollTo(0, 0); }
   if(k === "later"){ rq.later.add(id); render(); return window.scrollTo(0, 0); }
-  // Celui qui offrait : « Finalement, je ne l'ai pas offert » (le cadeau redevient libre, plus rien à valider)
+  // Celui qui offrait : « Je ne l'ai pas offert » (le cadeau redevient libre, plus rien à valider)
   if(k === "back") return run(() => api("noel_release", {p_gift:id}), "C'est noté : le cadeau est de nouveau libre");
   const chg = "chg" in d, there = route() === "recus", x = [...recAsk(), ...(recs ? recs.done : [])].find(y => y.id === id);
   const undo = chg || !there ? null : async () => { await api("noel_received_answer", {p_gift:id, p_answer:null}); rq.n = Math.max(0, rq.n - 1); };
@@ -4844,7 +4845,7 @@ function givenHtml(){
   const okN = L.filter(x => x.state === "yes" || x.state === "again").length;
   const st = x => x.state === "wait" ? `<span class="opill">En attente de sa réponse</span>` : x.state === "no" ? `<span class="opill s0">Pas reçu : de nouveau sur sa liste</span>` : `<span class="opill s2">✓ Bien reçu</span>`;
   const act = x => x.state === "no" && x.free ? `<button type="button" class="btn ghost small" data-take="${x.id}" aria-label="Je l'offre quand même : ${esc(x.title)}">Je l'offre quand même</button>`
-    : x.state === "wait" && !x.multi ? `<button type="button" class="link" data-recus="back" data-id="${x.id}" aria-label="Je ne l'ai pas offert : ${esc(x.title)}">Finalement, je ne l'ai pas offert</button>` : "";
+    : x.state === "wait" && !x.multi ? `<button type="button" class="link" data-recus="back" data-id="${x.id}" aria-label="Je ne l'ai pas offert : ${esc(x.title)}">Je ne l'ai pas offert</button>` : "";
   return `<details class="card fold given" data-k="given"${opened.has("given") || (!home.offering.length && !shut.has("given")) ? " open" : ""}><summary><span class="grow"><b>🎁 Offerts à Noël · ${L.length}</b><small>${okN === L.length ? "✓ Tout est bien arrivé" : okN ? `${okN} sur ${L.length} bien reçu${okN > 1 ? "s" : ""}` : "En attente des réponses"}</small></span></summary>
     ${L.map(x => `<div class="line">${picture(x.image, "thumb")}<div class="grow"><p><b>${esc(x.title)}</b> <span class="muted">pour ${vb(x.name)}</span></p><p>${st(x)}</p>${act(x)}</div></div>`).join("")}</details>`;
 }
