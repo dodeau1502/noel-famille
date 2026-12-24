@@ -182,16 +182,19 @@ await ctl("next");
 // ---- Missions accomplies, carnet, soupçons ----
 for (const j of J.slice(0, 8)) await rpc("noel_soiree_mission_done", { p_token: tok[j], p_done: true, p_note: "fait !" }, j);
 const car = await rpc("noel_soiree_carnet", { p_token: tok.j0 }, "j0");
-ok(car.ok && car.missions.length >= 10, "le carnet propose vraies missions et leurres : " + car.missions?.length);
-ok(!car.missions.some(m => /ZZMISSIONSECRETE/.test(m.text)), "le carnet ne montre que les textes publics");
+ok(car.ok && car.players.length === 9 && !("missions" in car), "le carnet : les neuf autres, aucune mission");
 const pid = Object.fromEntries((await db.query("select id, label from noel_soiree_players where soiree_id=(select id from noel_soirees where group_id=$1)", [grp])).rows.map(r => [r.label, r.id]));
-for (const j of J) { const c = await rpc("noel_soiree_carnet", { p_token: tok[j] }, j); for (const p of c.players.slice(0, 2)) await rpc("noel_soiree_guess", { p_token: tok[j], p_target: p.id, p_mission: c.missions[0].id, p_on: true }, j); }
+for (const j of J) { const c = await rpc("noel_soiree_carnet", { p_token: tok[j] }, j); for (const p of c.players.slice(0, 2)) ok((await rpc("noel_soiree_note", { p_token: tok[j], p_target: p.id, p_text: "ZZNOTE" + j + "." }, j)).ok, "texte libre enregistré"); }
+a0 = since(); for (const j of J) { await st(j); await rpc("noel_soiree_carnet", { p_token: tok[j] }, j); }
+for (const s of seen.slice(a0)) for (const x of s.text.match(/ZZNOTE\w+/g) || []) if (x !== "ZZNOTE" + s.who) ok(false, `FUITE : ${x} lu par ${s.who}`);
+ok((await adminState()).notes.length === 20, "l'animateur lit les vingt textes");
+ok((await rpc("noel_soiree_judge", { p_token: tok.j0, p_guesser: pid["Léa"], p_target: pid.Hugo, p_found: true }, "j0")).error === "denied", "un joueur ne valide rien");
 ok((await rpc("noel_soiree_react", { p_token: tok.j1, p_emoji: "🔥" }, "j1")).ok === true, "réaction envoyée");
 
 // ---- Clôture du carnet, révélations, classement, podium ----
 await ctl("close_carnet");
 ok((await rpc("noel_soiree_mission_done", { p_token: tok.j9, p_done: true, p_note: "x" }, "j9")).error === "closed", "carnet fermé : plus de mission accomplie");
-ok((await rpc("noel_soiree_guess", { p_token: tok.j0, p_target: pid.Hugo, p_mission: car.missions[1].id, p_on: true }, "j0")).error, "carnet fermé : plus de soupçon");
+ok((await rpc("noel_soiree_note", { p_token: tok.j0, p_target: pid.Hugo, p_text: "x" }, "j0")).error === "closed", "carnet fermé : plus de texte");
 a0 = since();
 for (const j of J) await st(j);
 const hiddenPts = since();

@@ -840,6 +840,10 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - « En cours » : le site de chaque joueur devient SEULEMENT la soirée, tout seul (`soiLook`, `soiEnter`) ; aucune liste ni réservation à l'écran (règle 1).
 - Contenu (réponses, missions) importé par Dorian dans la télécommande, JAMAIS dans git : le dépôt est PUBLIC (ni années de naissance, ni vraies statistiques, ni `design/wrapped/`).
 - REFUSÉS : Pictionary (retiré), joker ×2, hold-up du dernier, « bébé », « emojis », propositions affichées au blind test. Daphné : Wrapped seulement, pas joueuse.
+- Carnet et missions (24 décembre, soirée en cours ; migration `2027-02-06-noel-soiree-carnet`) : le carnet n'envoie plus AUCUNE mission ; un texte libre par personne (`noel_soiree_note`, enregistré tout seul),
+  lu par l'animateur seul, qui touche « Trouvé ? » (`noel_soiree_judge`, onglet Missions ou pendant les révélations) ; les points du carnet se recalculent (`noel_soiree_carnet_points`).
+  Chacun change de mission 2 fois au plus (`noel_soiree_mission_change`), jamais de retour à une mission quittée (`noel_soiree_mission_past`). Un fichier qui ne contient que `missions`
+  s'ajoute sans rien effacer (`noel_soiree_missions_add`) ; l'import complet, lui, efface tout.
 - Essais : `supabase/tests/soiree*.sql`, `wrapped.sql`, `node design/essai/e2e-soiree.mjs`, `node design/essai/vieux.mjs`, banc `design/essai/soiree-lan.mjs` et `design/essai/telecommande.js`.
 - `site/index.html` et `soiree.js` doivent se lire dès ES2018 (vieux téléphones) : ni `?.` ni `??` (`vieux.mjs` le contrôle).
 

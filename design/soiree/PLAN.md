@@ -30,8 +30,8 @@ Dorian peut SAUTER n'importe quel jeu ou manche à tout moment (manque de temps,
 ## Missions secrètes (à la confiance)
 - Une par personne, niveaux 🟢 / 🟡 / 🔴 ; lues en restant appuyé. Liste à écrire avec Dorian ; il choisit ou tire au hasard.
 - « ✅ Accomplie » + petite phrase facultative. AUCUNE preuve, aucun vote (choix de Dorian : confiance).
-- Carnet d'enquête : « Tu peux cocher jusqu'à 2 soupçons par personne » (les deux comptent, résultats secrets), liste = vraies missions + ~6 leurres, cibles masquées
-  (« faire dire « bûche » à quelqu'un »). Résultats inconnus avant les révélations.
+- Carnet d'enquête (refait le 24 décembre) : un texte libre par personne, aucune mission affichée ; Dorian lit et touche « Trouvé ? ». Résultats inconnus avant les révélations.
+- Chacun peut changer de mission 2 fois, sans jamais reprendre une ancienne. Missions en réserve : `contenu/missions-en-plus.json` (hors git).
 - Jamais de mission sur les cadeaux (règle 1) ni qui pousse à boire de l'alcool. Bouba : une mission en portugais.
 
 ## Blind test (texte libre, extraits officiels Apple Music, PAS YouTube)

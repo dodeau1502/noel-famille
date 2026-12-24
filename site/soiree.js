@@ -3,7 +3,7 @@
    sauf définir ses fonctions. Tout nom global commence par « soi ». L'état vient de la base (noel_soiree_state / noel_soiree_admin_view), lu par
    sondage ; le téléphone ne décide de rien : il suit la télé. Règle 1 : aucun écran de liste ou de cadeau ici. */
 let soiR = null, soiV = null, soiAdm = null, soiTab = "jouer", soiAT = "tele", soiLoop = 0, soiBusy = false, soiOffline = false, soiOff = 0;
-let soiSent = {}, soiTxt = "", soiMis = null, soiCar = null, soiOpenP = 0, soiSkew = 0, soiGroups = null, soiMsg = "", soiPrep = null, soiReactAfter = null;
+let soiSent = {}, soiTxt = "", soiMis = null, soiCar = null, soiSkew = 0, soiGroups = null, soiMsg = "", soiPrep = null, soiReactAfter = null;
 const SOI_EMO = ["👏", "😂", "🔥", "😮", "🎄"];
 const SOI_CSS = `
 .soi-on body{background-image:none!important}.soi-on body::before,.soi-on body::after,.soi-on #app::before,.soi-on #app::after{display:none!important}
@@ -157,6 +157,9 @@ html[data-simple] .soi button{min-height:64px}
 @media (min-width:468px){.wrc .wcard{--q:.6875px}}
 .wrc .acts{margin-top:22px}
 .soi .mis{cursor:pointer}
+.soi .card label.cnl{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;margin:0 0 8px;text-align:left}.soi .cnl .av{margin-right:10px}
+.soi .card textarea{font-size:max(16px,1em);resize:vertical;line-height:1.35;padding:10px 12px}
+.soi .cns{display:block;min-height:1.3em;margin-top:4px}
 /* Question ouverte : seulement la question (ni score, ni menu) */
 .soi.ask{padding-bottom:28px}
 #soioff{position:fixed;left:0;right:0;top:0;z-index:9;background:#e8412c;color:#fff;text-align:center;font:700 16px/1.3 Figtree,system-ui,sans-serif;padding:8px 12px;pointer-events:none}
@@ -248,7 +251,8 @@ function soiStart(){
   app.addEventListener("mousedown", e => { if(e.target.closest(".soi .sug button")) e.preventDefault(); });   // le clavier reste ouvert
   app.addEventListener("focusin", e => { if(e.target.id !== "soitxt" || !document.querySelector(".soi .sug")) return; document.documentElement.classList.add("soi-typ");
     setTimeout(() => { if(document.activeElement === e.target) try{ e.target.scrollIntoView({block: "start", behavior: "smooth"}); }catch(x){ e.target.scrollIntoView(); } }, 250); });   // la liste passe au-dessus du clavier
-  app.addEventListener("focusout", () => setTimeout(soiTyp, 60));
+  app.addEventListener("focusout", e => { setTimeout(soiTyp, 60); if(e.target.dataset.soin){ soiNtSave(+e.target.dataset.soin); setTimeout(soiRender, 80); } });
+  document.addEventListener("visibilitychange", () => { if(document.hidden) soiNtFlush(); });
   // Un doigt posé : l'écran n'est pas redessiné sous lui, sinon le toucher serait perdu
   const down = () => { soiDown = Date.now(); }, up = () => { soiDown = 0; if(soiLate) setTimeout(() => { if(soiLate && !soiDown) soiRender(); }, 350); };
   ["touchstart", "mousedown"].forEach(k => app.addEventListener(k, down, {passive: true, capture: true})); ["touchend", "touchcancel", "mouseup"].forEach(k => document.addEventListener(k, up, {passive: true, capture: true}));
@@ -261,7 +265,7 @@ function soiOld(){   // ce que ce téléphone ne sait pas faire
   d.appendChild(document.createElement("div")); d.appendChild(document.createElement("div")); document.body.appendChild(d); if(d.scrollHeight !== 1) H.add("nogap"); d.remove();
   if((navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) H.add("lent");
 }
-function soiStop(){ clearTimeout(soiLoop); soiGen++; soiLoop = 0; soiR = soiAdm = soiMis = soiCar = null; soiV = null; soiOffShow(false); }
+function soiStop(){ clearTimeout(soiLoop); soiGen++; soiLoop = 0; soiR = soiAdm = soiMis = soiCar = null; soiNt = {}; soiV = null; soiOffShow(false); }
 async function soiPoll(){   // une seule lecture compte à la fois : une nouvelle rend la précédente caduque (elle peut être restée bloquée pendant la veille)
   clearTimeout(soiLoop); const gen = ++soiGen; soiAt = Date.now(); soiLoop = soiLoop || -1;
   if(!token){ soiLoop = 0; return; }
@@ -344,6 +348,8 @@ function soiDraw(){
   const html = wrapOnly ? soiWrapCard() : soiAdmin() && (soiRoute() || !(soi && soi.player)) ? soiRemote() : soiPlayer();
   // Le texte en cours de frappe ne fait pas partie de l'écran : sinon chaque relecture redessinait tout et fermait le clavier
   const flat = html.replace(/ data-v="\d+"/, "").replace(/(id="soitxt"[^>]*?) value="[^"]*"/, "$1").replace(/(<div class="sug"[^>]*>)[\s\S]*?<\/div>/, "$1</div>"), Z = /<!--z-->([\s\S]*?)<!--\/z-->/, key = flat.replace(Z, "");
+  // On écrit dans le carnet : l'écran attend (les textes s'enregistrent à part) ; une question qui arrive passe quand même devant
+  if(document.activeElement && document.activeElement.dataset.soin && html.includes(`id="${document.activeElement.id}"`)) return;
   const fld = document.getElementById("soitxt");
   if(typing() || fld){   // un champ à l'écran : on ne redessine que ce qui change
     if(soiDraw.last === flat) return;
@@ -491,21 +497,34 @@ function soiMission(){
     <p><button class="alt" data-soi="see">${soiSee ? "🙈 Cacher" : "👀 Lire ma mission"}</button></p>
     ${m.closed ? `<p class="muted">Carnet fermé : ${m.done ? "mission accomplie" : "mission non accomplie"}.</p>` :
       m.done ? `<div class="card">Mission accomplie !${m.note ? `<br><small>${esc(m.note)}</small>` : ""}</div><p><button class="alt" data-soi="undone">Je me suis trompé</button></p>`
-      : `<input type="text" id="soinote" maxlength="140" placeholder="Une petite phrase (facultatif)"><p><button data-soi="done">C'est fait !</button></p>`}`;
+      : `<input type="text" id="soinote" maxlength="140" placeholder="Une petite phrase (facultatif)"><p><button data-soi="done">C'est fait !</button></p>${m.left > 0 ? `<div class="card"><p>Elle ne te plaît pas ? Tu peux en changer <b>${m.left === 1 ? "encore une fois" : m.left + " fois"}</b>. Attention : tu ne pourras pas reprendre l'ancienne.</p><button class="alt" data-soi="swap:${m.left}" data-arm="1">🔄 Changer de mission</button></div>` : m.left === 0 ? `<p class="muted">Tu as déjà changé deux fois : c'est ta mission pour la soirée.</p>` : ""}`}`;
 }
 async function soiLoadMis(){ if(soiLoadMis.busy) return; soiLoadMis.busy = 1; try{ const m = await api("noel_soiree_mission"); soiMis = m; soiRender(); }catch(e){} finally{ soiLoadMis.busy = 0; } }
 
-/* ---------- Carnet d'enquête ---------- */
+/* ---------- Carnet d'enquête : un texte libre par personne, enregistré tout seul ---------- */
+let soiNt = {};   // ce qui est tapé ici, par personne : {text, dirty, busy, t, msg}
+const soiNtText = id => soiNt[id] ? soiNt[id].text : ((soiCar && soiCar.notes || []).find(x => x.target === id) || {}).text || "";
 function soiCarnet(){
   if(!soiCar){ soiLoadCar(); return `<h1>Carnet d'enquête</h1><p class="muted">Un instant…</p>`; }
-  const c = soiCar, mine = c.mine || [];
-  return `<h1>Carnet d'enquête</h1><p class="muted">${c.closed ? "Carnet fermé." : "Tu peux cocher jusqu'à 2 soupçons par personne. Tes soupçons restent secrets jusqu'aux révélations."}</p>` +
-    (c.players || []).map(p => {
-      const n = mine.filter(x => x.target === p.id).length, open = soiOpenP === p.id, nm = (p.members || [])[0];
-      return `<div class="card"><button class="alt" style="width:100%;display:flex;gap:10px;align-items:center" data-soi="cpl:${p.id}">${soiAv(nm, p.label)}<span style="flex:1;text-align:left">${esc(p.label)}</span><span>${n ? n : ""}</span></button>` +
-        (open ? (c.missions || []).map(m => { const on = mine.some(x => x.target === p.id && x.mission === m.id);
-          return `<div class="row"><span>${esc(m.text)}</span><button class="${on ? "gold" : "alt"}" ${c.closed ? "disabled" : ""} data-soi="gs:${p.id}:${m.id}:${on ? 0 : 1}">${on ? "Soupçon" : "Soupçonner"}</button></div>`; }).join("") : "") + `</div>`; }).join("");
+  const c = soiCar;
+  return `<h1>Carnet d'enquête</h1><p class="muted">${c.closed ? "Carnet fermé : tu ne peux plus rien changer." : "À ton avis, quelle est la mission secrète de chacun ? Écris ce que tu veux, ça s'enregistre tout seul. Les autres joueurs ne le voient pas : seul l'animateur lira tes notes, aux révélations."}</p>` +
+    (c.players || []).map(p => { const t = soiNtText(p.id), nm = (p.members || [])[0];
+      return `<div class="card"><label class="cnl" for="cn${p.id}">${soiAv(nm, p.label)}<b>${esc(p.label)}</b></label>${c.closed ? `<p>${t ? esc(t) : "Rien écrit."}</p>` :
+        `<textarea id="cn${p.id}" data-soin="${p.id}" rows="2" maxlength="500" placeholder="Je pense que…">${esc(t)}</textarea><small class="cns" role="status" data-soins="${p.id}">${esc((soiNt[p.id] || {}).msg || "")}</small>`}</div>`; }).join("");
 }
+function soiNtSay(id, msg){ if(soiNt[id]) soiNt[id].msg = msg; const e = document.querySelector(`[data-soins="${id}"]`); if(e) e.textContent = msg; }
+function soiNtIn(el){ const id = +el.dataset.soin, n = soiNt[id] || (soiNt[id] = {}); n.text = el.value; n.dirty = true; soiNtSay(id, ""); clearTimeout(n.t); n.t = setTimeout(() => soiNtSave(id), 1000); }
+async function soiNtSave(id){
+  const n = soiNt[id]; if(!n || !n.dirty || n.busy) return;
+  clearTimeout(n.t); n.busy = true; n.dirty = false; let bad = "";
+  try{ await soiSend("noel_soiree_note", {p_target: id, p_text: n.text}); if(!n.dirty) soiNtSay(id, "✓ Enregistré"); }
+  catch(er){ bad = er && er.code || "net"; }
+  n.busy = false;
+  if(bad === "closed"){ soiNt = {}; soiCar = null; soiDraw.last = null; if(document.activeElement && document.activeElement.dataset.soin) document.activeElement.blur(); toast("Trop tard : le carnet est fermé."); soiRender(); return; }
+  if(bad){ n.dirty = true; soiNtSay(id, "Pas encore enregistré, je réessaie…"); n.t = setTimeout(() => soiNtSave(id), 4000); return; }
+  if(n.dirty) soiNtSave(id);
+}
+const soiNtFlush = () => Object.keys(soiNt).forEach(id => soiNtSave(+id));
 // 0,1 seconde : une tentative par extrait, mes six cases ; le champ reste ouvert d'un extrait à l'autre (on peut taper en attendant le suivant)
 const SOI_PAL = ["0,1", "0,5", "2", "4", "8", "15"], SOI_PALP = [12, 10, 8, 6, 4, 2];
 let soiDm = {key: "", msg: "", busy: false}, soiCat = null, soiCatAsk = false;
@@ -624,7 +643,7 @@ async function soiAskSend(g, auto){
   catch(er){ if(!auto) soiErr(er); }
   soiAk.busy = false; soiRender();
 }
-async function soiLoadCar(){ if(soiLoadCar.busy) return; soiLoadCar.busy = 1; try{ soiCar = await api("noel_soiree_carnet"); soiRender(); }catch(e){} finally{ soiLoadCar.busy = 0; } }
+async function soiLoadCar(){ if(soiLoadCar.busy) return; soiLoadCar.busy = 1; try{ const c = await api("noel_soiree_carnet"); Object.keys(soiNt).forEach(id => { if(!soiNt[id].dirty && !soiNt[id].busy) delete soiNt[id]; }); soiCar = c; soiRender(); }catch(e){} finally{ soiLoadCar.busy = 0; } }
 
 /* ---------- Télécommande ---------- */
 const soiGroup = () => (soiAdm && soiAdm.group) || (soiR && soiR.group) || 0;
@@ -732,6 +751,7 @@ function soiRTele(a, st, g){
     B.push([st.x2 ? "Points ×2 : oui" : "Points ×2 : non", soiAct("x2", {on: !st.x2})]);
     h += `<div class="acts">${B.map(b => `<button class="alt" data-soi="${b[1]}">${b[0]}</button>`).join("")}</div>${soiRAns(a, g)}`;
   }
+  if(st.screen === "reveal" && st.reveal && st.reveal.player) h += `<div class="card"><h2>Qui a trouvé la mission de ${esc(soiPl(a, st.reveal.player))} ?</h2><small>${esc(((a.missions || []).find(m => m.player === st.reveal.player) || {}).text || "")}</small>${soiNotes(a, st.reveal.player)}</div>`;
   if(st.screen === "attente" && wk === "pause") h += `<h2>On reprend dans…</h2><div class="acts">${[5, 10, 15, 30].map(m => `<button class="alt" data-soi="${soiAct("screen", {screen: "attente", k: "pause", mins: m})}">${m} min</button>`).join("")}</div>`;
   const curK = g ? g.kind : st.screen === "transition" ? st.next : "";
   h += `<h2>Jeux</h2><div class="rt">${Object.keys(SOI_JX).map(k => { const all = (a.items || []).filter(i => i.game === k).length, n = soiLeft(a, k).length; return !all ? "" : n ? tile(curK === k, soiGoto(k), SOI_JX[k][0], SOI_JX[k][1], n === all ? "" : `reste ${n}`) : `<button disabled><i>${SOI_JX[k][0]}</i><b>${SOI_JX[k][1]}</b><small>terminé</small></button>`; }).join("")}<button class="wide${soiFold.list ? " on" : ""}" data-soi="fold:list" aria-expanded="${!!soiFold.list}"><i>🔎</i><b>${soiFold.list ? "Cacher la liste" : "Choisir dans la liste"}</b></button></div>${soiFold.list ? soiRList(a) : ""}
@@ -761,12 +781,19 @@ function soiRJoueurs(a, st, g){
   if(T.length) h += T.map((t, i) => `<div class="card"><b>${esc(t.emoji)} ${esc(t.name)}</b>${t.score != null ? " · " + t.score + " pts" : ""}<div class="row" style="flex-wrap:wrap">${(t.players || []).map(id => `<span class="chip">${esc(soiPl(a, id))}${T.length > 1 ? ` <button class="alt" data-soi="${soiAct("teams_move", {player: id, team: (i + 1) % T.length})}" aria-label="Passer ${esc(soiPl(a, id))} dans ${esc(T[(i + 1) % T.length].name)}">→ ${esc(T[(i + 1) % T.length].emoji)}</button>` : ""}</span>`).join("")}</div></div>`).join("");
   return h + `<h2>Derniers points</h2>` + soiFoldBtn("pts", "Voir le détail", "Cacher le détail") + (soiFold.pts ? (a.points || []).slice(0, 25).map(q => `<p class="muted">${esc(soiPl(a, q.player))} : ${q.delta > 0 ? "+" : ""}${q.delta} (${esc(q.kind)}${q.note ? " · " + esc(q.note) : ""})</p>`).join("") : "");
 }
+// Ce que les autres ont écrit sur une personne : l'animateur dit qui a trouvé (+8 pour eux ; si personne, +15 pour elle)
+function soiNotes(a, id){
+  const L = (a.notes || []).filter(n => n.target === id);
+  return L.length ? L.map(n => `<div class="row"><span><b>${esc(soiPl(a, n.guesser))}</b> : ${esc(n.text)}</span><button class="${n.found ? "gold" : "alt"}" aria-pressed="${n.found}" data-soi="jg:${n.guesser}:${n.target}:${n.found ? 0 : 1}">${n.found ? "✓ Trouvé" : "Trouvé ?"}</button></div>`).join("") : `<p class="muted">Personne n'a rien écrit.</p>`;
+}
 function soiRMis(a, st){
   const M = a.missions || [], n = M.filter(m => m.done).length;
   if(!M.length) return `<h2>Missions</h2><p>Personne n'a encore de mission.</p><button data-soi="assign">Donner une mission à chacun</button>`;
-  return `<h2>Missions</h2><p><b>${n} sur ${M.length}</b> accomplies · ${soiR ? soiR.guesses : 0} soupçon${soiR && soiR.guesses > 1 ? "s" : ""} dans les carnets</p>
-    <h2>Carnet d'enquête</h2>${st.carnet_closed ? `<p>Le carnet est fermé : plus personne ne peut soupçonner.</p>` : `<p>${st.carnet_close_at ? `Il se ferme tout seul à <b>${new Date(st.carnet_close_at).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"})}</b>.` : "Il se ferme tout seul au début des révélations."}</p><div class="acts">${[15, 30, 60].map(m => `<button class="alt" data-soi="${soiAct("carnet_at", {minutes: m})}">Dans ${m} min</button>`).join("")}${st.carnet_close_at ? `<button class="alt" data-soi="${soiAct("carnet_at", {})}">Pas d'heure</button>` : ""}<button class="red" data-soi="c:close_carnet" data-arm="1">Fermer maintenant</button></div>`}
+  return `<h2>Missions</h2><p><b>${n} sur ${M.length}</b> accomplies · ${(a.notes || []).length} note${(a.notes || []).length > 1 ? "s" : ""} dans les carnets${a.missions_left != null ? ` · ${a.missions_left} mission${a.missions_left > 1 ? "s" : ""} en réserve` : ""}</p>
+    <h2>Carnet d'enquête</h2>${st.carnet_closed ? `<p>Le carnet est fermé : plus personne ne peut écrire.</p>` : `<p>${st.carnet_close_at ? `Il se ferme tout seul à <b>${new Date(st.carnet_close_at).toLocaleTimeString("fr-FR", {hour: "2-digit", minute: "2-digit"})}</b>.` : "Il se ferme tout seul au début des révélations."}</p><div class="acts">${[15, 30, 60].map(m => `<button class="alt" data-soi="${soiAct("carnet_at", {minutes: m})}">Dans ${m} min</button>`).join("")}${st.carnet_close_at ? `<button class="alt" data-soi="${soiAct("carnet_at", {})}">Pas d'heure</button>` : ""}<button class="red" data-soi="c:close_carnet" data-arm="1">Fermer maintenant</button></div>`}
     <h2>Révélations</h2><button data-soi="${soiGoto("reveal")}">🕵️ Les annoncer à la télé</button>
+    <h2>Qui a trouvé ?</h2><p class="muted">Lis ce que chacun a écrit et touche « Trouvé ? » quand c'est juste. Tu pourras aussi le faire pendant les révélations.</p>` + soiFoldBtn("jg", "Lire les carnets", "Fermer les carnets") +
+    (soiFold.jg ? M.map(m => `<div class="card"><b>${esc(m.label)}</b><br><small>${esc(m.text)}</small>${soiNotes(a, m.player)}</div>`).join("") : "") + `
     <h2>Qui a quoi</h2><p class="muted">Attention : personne ne doit regarder ton écran.</p>` + soiFoldBtn("mis", "Voir les missions", "Cacher les missions") +
     (soiFold.mis ? M.map(m => `<div class="row"><span><b>${esc(m.label)}</b> ${m.done ? "✓" : "○"}<br><small>${esc(m.text)}${m.note ? " · « " + esc(m.note) + " »" : ""}</small></span><button class="alt" data-soi="repl:${m.player}" data-arm="1">Changer</button></div>`).join("") + `<button class="alt" data-soi="assign" data-arm="1">Tout redistribuer au hasard</button>` : "");
 }
@@ -780,7 +807,7 @@ function soiRReg(a, st){
     ${(st.program || []).length ? `<h2>Programme</h2>${(st.program || []).map(p => `<div class="row${p.skipped ? " gone" : ""}"><span>${p.done ? "✓ " : ""}<b>${esc(p.title)}</b> ${esc(p.at || "")}${p.x2 ? " · ×2" : ""}${p.skipped ? "<br><small>enlevé</small>" : ""}</span><button class="alt" data-soi="${soiAct("skip_game", {key: p.key, on: !p.skipped})}">${p.skipped ? "Remettre" : "Enlever"}</button></div>`).join("")}` : ""}
     <h2>Cartes du Wrapped</h2><p class="muted">Chacun reçoit sa carte sur son téléphone quand tu les envoies, après la soirée.</p><button class="${st.cards ? "alt" : "gold"}" data-soi="${soiAct("cards", {on: !st.cards})}">${st.cards ? "Retirer les cartes" : "📲 Envoyer les cartes"}</button>
     <h2>Options</h2><div class="acts two"><button class="alt" data-soi="${soiAct("drum", {on: st.drum === false})}">Tambour : ${st.drum === false ? "non" : "oui"}</button><button class="alt" data-soi="${soiAct("preview", {on: !st.preview})}">Essai sans points : ${st.preview ? "oui" : "non"}</button></div>
-    <h2>Préparation</h2>${empty ? "" : soiFoldBtn("prep", "Changer le contenu", "Fermer") + (soiFold.prep ? prep : "")}${soiFoldBtn("raz", "Remise à zéro", "Fermer")}${soiFold.raz ? `<p>Efface les points, les réponses et les soupçons. Pour les répétitions seulement.</p><button class="red" data-soi="reset">Tout remettre à zéro</button>` : ""}
+    <h2>Préparation</h2>${empty ? "" : soiFoldBtn("prep", "Changer le contenu", "Fermer") + (soiFold.prep ? prep : "")}${soiFoldBtn("raz", "Remise à zéro", "Fermer")}${soiFold.raz ? `<p>Efface les points, les réponses et les carnets. Pour les répétitions seulement.</p><button class="red" data-soi="reset">Tout remettre à zéro</button>` : ""}
     <p class="muted">La télé s'ouvre sur l'ordinateur branché dessus : <b>${esc(location.host)}/tv.html</b></p><button class="alt" data-soi="leave">← Revenir au site</button>`;
 }
 async function soiLoadGroups(){ if(soiLoadGroups.busy) return; soiLoadGroups.busy = 1; try{ const r = await api("noel_admin"); soiGroups = r.groups || []; soiRender(); }catch(e){ soiGroups = []; } }
@@ -824,9 +851,10 @@ async function soiClick(e){
       try{ await soiSend("noel_soiree_answer", {p_item: g.item, p_step: step, p_value: {text: t.trim()}}); }catch(er){ if(er.code !== "taken") soiErr(er); } soiRender(); }
     else if(a === "see"){ clearTimeout(soiSee); soiSee = soiSee ? 0 : setTimeout(() => { soiSee = 0; soiRender(); }, 12000); soiRender(); }
     else if(a === "done"){ await soiSend("noel_soiree_mission_done", {p_done: true, p_note: (document.getElementById("soinote") || {}).value || ""}); soiMis = null; soiRender(); }
+    else if(a === "swap"){ b.disabled = true; try{ soiMis = await soiSend("noel_soiree_mission_change", {p_left: +p[0]}); clearTimeout(soiSee); soiSee = setTimeout(() => { soiSee = 0; soiRender(); }, 12000); toast("Voici ta nouvelle mission."); }
+      catch(er){ if(er.code === "nothing") toast("Il n'y a plus d'autre mission en réserve."); else soiErr(er); if(!er.net) soiMis = null; } soiDraw.last = null; window.scrollTo(0, 0); soiRender(); }
     else if(a === "undone"){ await soiSend("noel_soiree_mission_done", {p_done: false, p_note: ""}); soiMis = null; soiRender(); }
-    else if(a === "cpl"){ soiOpenP = soiOpenP === +p[0] ? 0 : +p[0]; soiRender(); }
-    else if(a === "gs"){ try{ await soiSend("noel_soiree_guess", {p_target: +p[0], p_mission: +p[1], p_on: p[2] === "1"}); }catch(er){ soiErr(er); } soiCar = await api("noel_soiree_carnet"); soiRender(); }
+    else if(a === "jg"){ await api("noel_soiree_judge", {p_guesser: +p[0], p_target: +p[1], p_found: p[2] === "1"}); soiPollNow(); }
     else if(a === "at"){ soiAT = p[0]; soiMsg = ""; soiDraw.last = ""; window.scrollTo(0, 0); soiRender(); }
     else if(a === "lk"){ soiLK = p[0]; soiRender(); }
     else if(a === "po"){ soiPO = soiPO === +p[0] ? 0 : +p[0]; soiRender(); }
@@ -841,18 +869,20 @@ async function soiClick(e){
     else if(a === "assign"){ const r = await api("noel_soiree_assign_missions", {p_mode: "hasard"}); soiMsg = r.assigned + " missions attribuées"; soiPollNow(); }
     else if(a === "repl"){ await api("noel_soiree_replace_mission", {p_player: +p[0]}); soiMsg = "Mission remplacée"; soiPollNow(); }
     else if(a === "ph"){ if(!confirm({off: "Éteindre la soirée ? Les téléphones ne la verront plus.", soiree: "Remplacer le site par la soirée chez les joueurs ? Les autres ne voient rien.", wrapped: "Passer à l'après-soirée ? Les jeux se ferment."}[p[0]])) return; await api("noel_soiree_phase", {p_group: soiGroup(), p_phase: p[0]}); soiMsg = ""; soiPollNow(); }
-    else if(a === "reset"){ if(!confirm("Remettre la soirée à zéro ?") || !confirm("Vraiment tout effacer (points, réponses, soupçons) ?")) return; const r = await api("noel_soiree_reset", {p_group: soiGroup(), p_force: true}); soiMsg = "Remise à zéro faite"; soiPollNow(); }
+    else if(a === "reset"){ if(!confirm("Remettre la soirée à zéro ?") || !confirm("Vraiment tout effacer (points, réponses, carnets) ?")) return; const r = await api("noel_soiree_reset", {p_group: soiGroup(), p_force: true}); soiMsg = "Remise à zéro faite"; soiPollNow(); }
   }catch(er){ soiErr(er); }
 }
 function soiPollNow(){ soiV = null; clearTimeout(soiLoop); soiPoll(); }
-function soiInput(e){ if(e.target.id === "soitxt"){ soiTxt = e.target.value; soiSug(); const g = soiR && soiR.state && soiR.state.game, z = document.querySelector(".soi [data-z]"); if(z && g && g.step === "main" && /^(proche|pareil|paroles)$/.test(g.kind)) z.innerHTML = g.kind === "paroles" ? soiParZone(g) : soiAskZone(g); } }
+function soiInput(e){ if(e.target.dataset.soin) return soiNtIn(e.target); if(e.target.id === "soitxt"){ soiTxt = e.target.value; soiSug(); const g = soiR && soiR.state && soiR.state.game, z = document.querySelector(".soi [data-z]"); if(z && g && g.step === "main" && /^(proche|pareil|paroles)$/.test(g.kind)) z.innerHTML = g.kind === "paroles" ? soiParZone(g) : soiAskZone(g); } }
 function soiSay(t){ soiDraw.last = null; document.querySelectorAll(".soi .bmsg").forEach(p => { if(t) p.textContent = t; }); }   // « J'envoie… » tout de suite, sans attendre la réponse
 function soiSug(){ const box = document.querySelector(".soi .sug"); if(!box) return; let h = soiSugHtml(); if(!h){ const m = document.querySelector(".soi [data-z] .bmsg"); if(m && m.textContent) h = `<p class="bmsg">${m.innerHTML}</p>`; }   // clavier ouvert : le résultat du dernier essai se lit sous le champ
   if(box.innerHTML !== h) box.innerHTML = h; }
 document.addEventListener("change", async e => {
   if(e.target.id === "soigrp"){ soiAdm = soiAdm || {}; soiAdm.group = +e.target.value; }
   if(e.target.id !== "soifile" || !e.target.files[0]) return;
-  try{ const c = JSON.parse(await e.target.files[0].text()); const r = await api("noel_soiree_setup", {p_group: soiGroup() || +(document.getElementById("soigrp") || {}).value, p_content: c}); soiPrep = r; soiMsg = `C'est prêt : ${r.players} joueurs, ${r.items} questions et morceaux.`;
+  try{ const c = JSON.parse(await e.target.files[0].text());
+    if(c && Array.isArray(c.missions) && !c.players){ const r = await api("noel_soiree_missions_add", {p_group: soiGroup() || +(document.getElementById("soigrp") || {}).value, p_missions: c.missions}); soiMsg = r.added ? `${r.added} mission${r.added > 1 ? "s ajoutées" : " ajoutée"}, rien d'autre n'a changé.` : "Ces missions étaient déjà là."; soiPollNow(); return; }
+    const r = await api("noel_soiree_setup", {p_group: soiGroup() || +(document.getElementById("soigrp") || {}).value, p_content: c}); soiPrep = r; soiMsg = `C'est prêt : ${r.players} joueurs, ${r.items} questions et morceaux.`;
     if(r.missions) try{ await api("noel_soiree_assign_missions", {p_mode: "hasard"}); soiMsg += " Chacun a sa mission."; }catch(er){}
     soiPollNow(); }catch(er){ soiErr(er); }
 });

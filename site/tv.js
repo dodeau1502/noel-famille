@@ -223,7 +223,7 @@ function tvAntenne(st, repas){
   if(tvBoard().some(p => p.score)) cards.push(`<div class="ant"><h2 class="sticker">Classement</h2>${tvRanking(6, false)}</div>`);
   const on = tvBoard().filter(p => p.online);
   cards.push(`<div class="ant"><h2 class="sticker">${on.length} sur ${tvBoard().length} sont prêts</h2><div class="faces">${on.map((p, i) => tvPol((p.members || [])[0], p.label, i * .08, i % 2 ? 2.4 : -2.4)).join("")}</div></div>`);
-  if(tvR && tvR.missions_done != null) cards.push(`<div class="ant"><h2 class="sticker">Missions accomplies</h2><div class="bignum">${tvR.missions_done}</div><span class="tag" style="align-self:flex-start">${tvR.guesses} soupçon${tvR.guesses > 1 ? "s" : ""} dans les carnets</span></div>`);
+  if(tvR && tvR.missions_done != null) cards.push(`<div class="ant"><h2 class="sticker">Missions accomplies</h2><div class="bignum">${tvR.missions_done}</div><span class="tag" style="align-self:flex-start">${tvR.guesses} note${tvR.guesses > 1 ? "s" : ""} dans les carnets</span></div>`);
   return cards[Math.floor(tvNow() / 15000) % cards.length];
 }
 // Écrans d'attente choisis à la télécommande

@@ -161,18 +161,16 @@ begin
   assert noel_soiree_mission_done(tk[2], true, null)->>'ok' = 'true';
   assert noel_soiree_mission_done(tk[3], true, null)->>'ok' = 'true';
   c := noel_soiree_carnet(tk[1]);
-  assert jsonb_array_length(c->'players') = 5 and jsonb_array_length(c->'missions') >= 6, 'carnet : autres joueurs, vraies missions et leurres';
-  assert c->'missions' = noel_soiree_carnet(tk[1])->'missions', 'ordre stable';
-  assert noel_soiree_guess(tk[1], pid[1], (c->'missions'->0->>'id')::bigint, true)->>'error' = 'invalid', 'pas de soupçon sur soi';
-  -- soupçons justes de P1 sur P2 et P3 (leur vraie mission), plus un soupçon de trop
-  for i in 2..3 loop
-    assert noel_soiree_guess(tk[1], pid[i], (select mission_id from noel_soiree_assign where player_id = pid[i]), true)->>'ok' = 'true';
+  assert jsonb_array_length(c->'players') = 5 and c->'notes' = '[]'::jsonb and not c ? 'missions', 'carnet : les autres joueurs, aucune mission';
+  assert noel_soiree_note(tk[1], pid[1], 'moi ?')->>'error' = 'invalid', 'rien sur soi';
+  -- P1 a vu juste sur P2 et P3 (l'animateur le dira), pas sur P4
+  for i in 2..4 loop
+    assert noel_soiree_note(tk[1], pid[i], 'Je crois que c''est ça')->>'ok' = 'true';
   end loop;
-  assert noel_soiree_guess(tk[1], pid[2], (select id from noel_soiree_missions where soiree_id = sid and decoy), true)->>'ok' = 'true';
-  assert noel_soiree_guess(tk[1], pid[2], (select id from noel_soiree_missions where soiree_id = sid and not decoy and id not in (select mission_id from noel_soiree_assign where player_id = pid[2]) limit 1), true)->>'error' = 'limit', '2 soupçons par cible';
   sc := noel_soiree_score(pid[2]);
   assert noel_soiree_control(tb, grp, 'close_carnet')->>'ok' = 'true';
-  assert noel_soiree_guess(tk[1], pid[4], (select mission_id from noel_soiree_assign where player_id = pid[4]), true)->>'error' = 'closed', 'carnet fermé';
+  assert noel_soiree_note(tk[1], pid[4], 'trop tard')->>'error' = 'closed', 'carnet fermé';
+  for i in 2..3 loop assert noel_soiree_judge(tb, pid[1], pid[i], true)->>'ok' = 'true'; end loop;
   assert noel_soiree_score(pid[2]) = sc, 'points de mission cachés avant les révélations';
   assert (select count(*) from noel_soiree_points where hidden) > 0;
   assert noel_soiree_control(tb, grp, 'reveal_begin')->>'ok' = 'true';
