@@ -251,10 +251,10 @@ h2{font-weight:800;text-transform:uppercase;font-size:40px;letter-spacing:.04em}
 #stage[data-t="0"] #tick{transform:translateY(100%)}
 #tick .lb{flex:none;height:100%;padding:0 34px;background:var(--pop);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:44px;letter-spacing:.04em;position:relative;z-index:2}
 #tick .tr{display:flex;white-space:nowrap;animation:mq var(--mq,40s) linear infinite;padding-left:40px}
-#tick .tr span{font-weight:800;font-size:48px;text-transform:uppercase;margin-right:46px;display:inline-flex;align-items:center;gap:12px}
-#tick .tr em{font-style:normal;color:var(--pop);font-family:Fraunces,Georgia,serif;font-size:56px;text-transform:none}
-#tick .tr b{font-family:Fraunces,Georgia,serif;font-weight:600;color:var(--pop);font-size:48px}
-@keyframes mq{to{transform:translateX(-50%)}}
+#tick .tr span{font-weight:800;font-size:44px;text-transform:uppercase;margin-right:34px;padding-right:34px;border-right:4px solid rgba(255,255,255,.22);display:inline-flex;align-items:center;gap:16px;line-height:1}
+#tick .tr em{font-style:normal;font-weight:800;color:var(--pop);text-transform:none;font-variant-numeric:lining-nums tabular-nums}
+#tick .tr b{display:grid;place-items:center;min-width:56px;height:56px;padding:0 8px;border-radius:28px;background:var(--pop);color:var(--ink);font-weight:800;font-size:36px;font-variant-numeric:lining-nums}
+@keyframes mq{to{transform:translateX(calc(-50% + 20px))}}
 
 /* Antenne */
 .ant{position:absolute;inset:80px 90px 130px;display:flex;flex-direction:column;gap:30px}

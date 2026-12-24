@@ -401,11 +401,11 @@ function soiBlindZone(g){
   if(all) return `<div class="found"><span class="on">✓ Titre</span><span class="on">✓ Artiste</span></div>${soiSentBox("Tout trouvé !")}`;
   return `<div class="found"><span class="${m.title ? "on" : ""}">${m.title ? "✓ " : ""}Titre</span><span class="${m.artist ? "on" : ""}">${m.artist ? "✓ " : ""}Artiste</span></div><p class="bmsg" role="status">${g.closed ? "C'est fini !" : esc(msg)}</p>`;
 }
-async function soiBlindSend(g){
+async function soiBlindSend(g, pick){
   const i = document.getElementById("soitxt"), t = (i && i.value || "").trim(); if(!t || soiBl.busy) return; if(i) i.focus();
   if(soiBl.item !== g.item) soiBl = {item: g.item, msg: "", busy: false}; soiBl.busy = true; soiBl.msg = "J'envoie…"; soiSay(soiBl.msg);
   try{
-    const was = g.mine || {}, r = await soiSend("noel_soiree_answer", {p_item: g.item, p_step: "main", p_value: {text: t}}), now = soiR && soiR.state && soiR.state.game;
+    const was = g.mine || {}, r = await soiSend("noel_soiree_answer", {p_item: g.item, p_step: "main", p_value: pick ? {text: t, pick} : {text: t}}), now = soiR && soiR.state && soiR.state.game;
     const nt = r.title && !was.title, na = r.artist && !was.artist;
     soiBl.msg = nt || na ? (nt ? "Titre trouvé ! Et l'artiste ?" : "Artiste trouvé ! Et le titre ?") : `« ${t} » : non, essaie encore`;
     if(now && now.item === g.item) now.mine = {title: r.title, artist: r.artist, text: t};
@@ -455,7 +455,7 @@ function soiRanking(){
   const me = soiR.me && soiR.me.player;
   const T = (((soiR.state || {}).teams || {}).list) || [], mt = soiR.me && soiR.me.team ? soiR.me.team.idx : -1;
   const teams = T.length ? `<h2>Équipes</h2><div class="teamrank">${T.slice().map((t, i) => ({t, i})).sort((x, y) => x.t.rank - y.t.rank || x.i - y.i).map(({t, i}) => `<div class="rank${i === mt ? " me" : ""}"><span class="n">${t.rank}</span><span class="em">${esc(t.emoji)}</span><span>${esc(t.name)}</span><span class="s">${t.score}</span></div>`).join("")}</div><h2>Joueurs</h2>` : "";
-  return `<h1>Classement</h1>` + teams + (soiR.board || []).map(p => `<div class="rank${p.player === me ? " me" : ""}"><span class="n">${p.rank}</span>${soiAv((p.members || [])[0], (p.names || [])[0] || p.label)}<span>${esc(p.label)}</span><span class="s">${p.score}</span></div>`).join("");
+  return `<h1>Classement</h1>` + teams + (soiR.board || []).map(p => `<div class="rank${p.player === me ? " me" : ""}"><span class="n">${p.score > 0 ? p.rank : "–"}</span>${soiAv((p.members || [])[0], (p.names || [])[0] || p.label)}<span>${esc(p.label)}</span><span class="s">${p.score}</span></div>`).join("");
 }
 
 /* ---------- Ma mission ---------- */
@@ -524,16 +524,26 @@ function soiFind(q, L){   // L : [texte, " " + texte simplifié] ; renvoie [trou
   const E = L.filter(x => W.every(w => x[1].includes(" " + w)) || (J.length > 3 && x[1].replace(/ /g, "").includes(J)));
   return E.length ? [top(E), true] : [L.filter(x => { const M = x[1].trim().split(" "); return W.every(w => M.some(y => soiNear(w, y))); }), false];
 }
-let soiArt = null;
+// Blind test : le titre et l'artiste sont deux réponses à part (choix de Dorian) ; jamais montrés ensemble, et chercher un artiste ne donne pas ses chansons.
+let soiArt = null, soiTit = null;
 function soiSugHtml(){
   const q = soiPlain(soiTxt), g = soiR && soiR.state && soiR.state.game; if(q.length < 2 || !soiCat || !g) return "";
   const bl = g.kind === "blind", m = g.mine || {}, btn = (v, h, c) => `<button${c ? ` class="${c}"` : ""} data-soi="pick:${esc(v)}">${h}</button>`;
-  if(!soiArt) soiArt = [...new Set(soiCat.map(x => x[0].split(" — ").pop()))].sort().map(t => [t, " " + soiPlain(t)]);
-  const [S, ok] = soiFind(q, soiCat), A = bl && !m.artist ? soiFind(q, soiArt)[0].slice(0, 2) : [];
-  const T = bl && m.title ? [] : S.slice(0, 5 - A.length);
-  const ha = A.map(x => btn(x[0], `${esc(x[0])}<small>juste l'artiste</small>`, "art")).join(""), ht = T.map(x => { const k = x[0].lastIndexOf(" — "); return btn(x[0], k < 0 ? esc(x[0]) : `${esc(x[0].slice(0, k))}<small>${esc(x[0].slice(k + 3))}</small>`); }).join("");
-  return (T.some(x => x[1].startsWith(" " + q)) ? ht + ha : ha + ht) +   // ce qu'on tape commence un titre : les chansons d'abord
-    (ok || q.length < 3 ? "" : btn(soiTxt.trim(), `Envoyer « ${esc(soiTxt.trim())} »`, "raw"));
+  const raw = ok => ok || q.length < 3 ? "" : btn(soiTxt.trim(), `Envoyer « ${esc(soiTxt.trim())} »`, "raw");
+  const cut = x => { const k = x.lastIndexOf(" — "); return k < 0 ? [x, ""] : [x.slice(0, k), x.slice(k + 3)]; };
+  if(!bl){
+    const [S, ok] = soiFind(q, soiCat);
+    return S.slice(0, 5).map(x => { const [t, a] = cut(x[0]); return btn(x[0], esc(t) + (a ? `<small>${esc(a)}</small>` : "")); }).join("") + raw(ok);
+  }
+  if(!soiArt){
+    const uniq = L => { const seen = {}; return L.map(t => [t, " " + soiPlain(t)]).filter(x => x[1] !== " " && !seen[x[1]] && (seen[x[1]] = 1)).sort((a, b) => a[1] < b[1] ? -1 : 1); };
+    soiArt = uniq(soiCat.map(x => cut(x[0])[1])); soiTit = uniq(soiCat.map(x => cut(x[0])[0]));
+  }
+  const none = [[], false], [T, okT] = m.title ? none : soiFind(q, soiTit), [A, okA] = m.artist ? none : soiFind(q, soiArt), ok = okT || okA;
+  const t = okT || !okA ? T : [], a = okA || !okT ? A : [];   // une vraie trouvaille d'un côté : pas d'à-peu-près de l'autre
+  const na = Math.min(a.length, Math.max(2, 5 - t.length)), first = L => L.length && L[0][1].startsWith(" " + q);
+  const ht = t.slice(0, 5 - na).map(x => btn(x[0], `${esc(x[0])}<small>chanson</small>`, "tit")).join(""), ha = a.slice(0, na).map(x => btn(x[0], `${esc(x[0])}<small>artiste</small>`, "art")).join("");
+  return (first(t) || !first(a) ? ht + ha : ha + ht) + raw(ok);
 }
 // Le plus proche (un nombre) et Tous pareil (quelques mots) : on envoie, on peut changer d'avis ; ce qui est écrit sans être envoyé part tout seul à la fin
 let soiAskMe = null, soiAk = {item: 0, busy: false, auto: 0, seen: 0};
@@ -753,7 +763,7 @@ async function soiClick(e){
     else if(a === "gsel"){ soiGm = soiGm === p[0] ? "" : p[0]; soiRender(); }
     else if(a === "gto"){ const from = soiGm; soiGm = ""; await soiCtl("merge", {from, to: p[0]}); soiPollNow(); }
     else if(a === "bok"){ await api("noel_soiree_validate", {p_item: +p[0], p_step: p[1], p_player: +p[2]}); soiPollNow(); }
-    else if(a === "pick"){ soiTxt = b.dataset.soi.slice(5); const i = document.getElementById("soitxt"); if(i) i.value = soiTxt; if(g && g.kind === "blind") await soiBlindSend(g); else if(g && g.kind === "demi") await soiDemiSend(g); }
+    else if(a === "pick"){ soiTxt = b.dataset.soi.slice(5); const i = document.getElementById("soitxt"); if(i) i.value = soiTxt; if(g && g.kind === "blind") await soiBlindSend(g, b.classList.contains("tit") ? "title" : b.classList.contains("art") ? "artist" : ""); else if(g && g.kind === "demi") await soiDemiSend(g); }
     else if(a === "ch"){ if(g && g.kind === "pareil"){ soiAk.other = false; soiTxt = b.dataset.soi.slice(3); soiRender(); await soiAskSend(g); } }
     else if(a === "other"){ soiAk.other = true; soiTxt = ""; soiRender(); const i = document.getElementById("soitxt"); if(i) i.focus(); }
     else if(a === "chs"){ soiAk.other = false; soiTxt = g && g.mine && g.mine.text || ""; soiRender(); }

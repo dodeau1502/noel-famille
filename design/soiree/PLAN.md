@@ -147,7 +147,7 @@ Picasso de la soirée…) pour que personne ne finisse « juste dernier » ; mom
   `http://localhost:8790/_ecoute` (banc `soiree-lan.mjs`, page `design/essai/ecoute.html`), qui corrige les deux fichiers et la partie en cours. `morceaux.mjs` garde ces réglages.
 
 ## Répondre vite (24 décembre 2026, demande de Dorian : « plus simple qu'un champ libre »)
-- Blind test et 0,1 seconde : `soiSearch` / `soiSugHtml` (`soiree.js`). Deux lettres suffisent, un toucher envoie (plus de bouton « Envoyer ») ; fautes tolérées (`soiFind`, `soiNear`) ; au blind test, « juste l'artiste » aussi ;
+- Blind test et 0,1 seconde : `soiSearch` / `soiSugHtml` (`soiree.js`). Deux lettres suffisent, un toucher envoie (plus de bouton « Envoyer ») ; fautes tolérées (`soiFind`, `soiNear`) ; au blind test, titres (« chanson ») et artistes (« artiste ») proposés À PART, jamais liés (demande de Dorian ; `pick` de `noel_soiree_answer`, migration `2027-02-02-noel-soiree-titres` : ce qui est touché est comparé exactement) ; au 0,1 seconde, « titre + artiste » ensemble ;
   « Envoyer « … » » pour ce qui n'est pas dans la liste. Rien n'est proposé avant d'avoir tapé. Catalogue (`noel_soiree_catalogue`) : morceaux des deux jeux et leurres, sans dire lesquels vont passer.
   Base : un morceau touché dans la liste (« Titre — Artiste ») est comparé EXACTEMENT au titre (« Belle » n'est pas « Bella »), un texte tapé garde la tolérance aux fautes. Blind test : 30 s pour tous, même si l'extrait est raccourci.
 - Le plus proche : pavé de chiffres dans la page (`pad:`), le clavier du téléphone ne s'ouvre pas (`inputmode="none"`). Tout tient sans défiler, aussi sur 375 × 667.
@@ -176,3 +176,4 @@ Picasso de la soirée…) pour que personne ne finisse « juste dernier » ; mom
 - Aucune annonce avant l'ouverture (choix de Dorian : « je veux pas leur dire qu'il y a jeu ce soir ») : la phase « Bientôt » est retirée de la page. « En cours » : chaque téléphone où le site est ouvert passe tout seul à la soirée (`soiLook` : 4 s au plus les 23, 24 et 25 décembre,
   15 s sinon, et aussitôt qu'on rallume l'écran) ; fenêtres fermées, brouillon enregistré, musique de liste coupée (`soiEnter`). « Éteinte » ou « Après » : retour aux listes.
 - Un téléphone resté ouvert sur l'ancienne page (d'avant la mise en ligne) doit être rechargé une fois. Un téléphone où le site est fermé ne s'ouvre pas tout seul : aucun site ne le peut.
+- Bandeau « En direct » et classements : pas de place affichée à 0 point (tout le monde était « 2 »).

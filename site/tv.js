@@ -203,7 +203,7 @@ function tvRanking(limit, live = true){
   const wOf = sc => Math.round(28 + 72 * sc / top);
   const worst = new Set(b.length > 4 ? b.slice(-3).map(x => x.player) : []);
   return `<div class="rank" style="--rh:${rh}px;height:${b.length * (rh + 10)}px">${b.map((p, i) => { const prev = live ? tvPrev[p.player] : undefined, d = prev != null ? p.score - prev : 0, py = live && tvPrevIdx[p.player] != null ? tvPrevIdx[p.player] : i;
-    return `<div class="rrow${i === 0 && p.score ? " first" : ""}" data-y="${i}" style="--y:${live ? py : i}"><span class="rk">${p.rank}</span>${tvAv((p.members || [])[0], p.label)}<div class="fillbox"><div class="fill" data-w="${wOf(p.score)}" style="width:${prev != null && live ? wOf(prev) : 0}%">${tvEsc(p.label)}</div></div><span class="pts">${tvFlap(prev != null ? prev : (live ? 0 : p.score), p.score, .5)}${d > 0 ? `<span class="plus">+${d}</span>` : ""}</span></div>`; }).join("")}</div>`;
+    return `<div class="rrow${i === 0 && p.score ? " first" : ""}" data-y="${i}" style="--y:${live ? py : i}"><span class="rk">${p.score > 0 ? p.rank : "–"}</span>${tvAv((p.members || [])[0], p.label)}<div class="fillbox"><div class="fill" data-w="${wOf(p.score)}" style="width:${prev != null && live ? wOf(prev) : 0}%">${tvEsc(p.label)}</div></div><span class="pts">${tvFlap(prev != null ? prev : (live ? 0 : p.score), p.score, .5)}${d > 0 ? `<span class="plus">+${d}</span>` : ""}</span></div>`; }).join("")}</div>`;
 }
 function tvUntil(hhmm){ if(!/^\d{1,2}:\d{2}$/.test(hhmm || "")) return null; const [h, m] = hhmm.split(":").map(Number), d = new Date(); d.setHours(h, m, 0, 0); return d.getTime(); }
 const TV_NOEL = new Date(2026, 11, 25).getTime();   // minuit, le 25 : après, on ne compte plus, c'est Noël
@@ -335,11 +335,11 @@ function tvTransition(st, extra = ""){
   const k = tvNextKey(st), n = (st.program || []).find(p => p.key === k), G = TV_GAME[k] || {lines: [String(n ? n.title : "La suite").toUpperCase()], size: 240, rule: ""};
   return `<div class="poster"><div class="swipe"></div><div class="ico in" style="--d:.45s;--r:5deg">${TV_ICON[k] || TV_ICON.podium}</div><div class="big" style="font-size:${G.size}px">${G.lines.map((l, i) => `<span style="--i:${i}">${tvEsc(l)}</span>`).join("")}</div>${G.rule ? `<div class="pn rule in" style="--d:1s;--r:-1.6deg;padding:14px 34px;position:absolute">${tvEsc(G.rule)}</div>` : ""}${TV_PHONE}${extra}</div>`;
 }
-let tvTickSig = "";
+let tvTickSig = "";   // bandeau du bas : la place (seulement avec des points : à 0, tout le monde serait « 2 »), le prénom, les points
 function tvTicker(show){
   $("stage").dataset.t = show ? "1" : "0";
   const b = tvBoard(), sig = b.map(p => p.label + ":" + p.score).join("|"); if(sig === tvTickSig) return; tvTickSig = sig;
-  const one = b.map(p => `<span><b>${p.rank}</b>${tvEsc(p.label)} <em>${p.score}</em></span>`).join(""), unit = one.repeat(Math.max(1, Math.ceil(7 / Math.max(1, b.length))));
+  const one = b.map(p => `<span>${p.score > 0 ? `<b>${p.rank}</b>` : ""}${tvEsc(p.label)}<em>${p.score} pt${Math.abs(p.score) > 1 ? "s" : ""}</em></span>`).join(""), unit = one.repeat(Math.max(1, Math.ceil(7 / Math.max(1, b.length))));
   $("tickr").innerHTML = unit + unit; $("tickr").style.setProperty("--mq", Math.max(24, b.length * 6) + "s");
 }
 

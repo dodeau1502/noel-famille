@@ -50,6 +50,16 @@ begin
   update noel_soirees set catalogue = catalogue || '["Autra — Personne"]'::jsonb where id = sid;
   assert (noel_soiree_answer(tk[4], (a->'game'->>'item')::bigint, 'main', '{"text":"Autra — Personne"}')->>'title')::boolean is false, 'un titre voisin touché dans la liste ne compte pas';
   assert (noel_soiree_answer(tk[4], (a->'game'->>'item')::bigint, 'main', '{"text":"autra"}')->>'title')::boolean, 'le même texte tapé à la main : faute tolérée';
+  -- Titre et artiste touchés à part (2027-02-02) : exacts, chacun pour soi
+  delete from noel_soiree_answers where item_id = (a->'game'->>'item')::bigint;
+  r := noel_soiree_answer(tk[4], (a->'game'->>'item')::bigint, 'main', '{"text":"Autra","pick":"title"}');
+  assert not (r->>'title')::boolean and not (r->>'artist')::boolean, 'titre voisin touché : ne compte pas';
+  r := noel_soiree_answer(tk[4], (a->'game'->>'item')::bigint, 'main', '{"text":"Quelqu''un","pick":"title"}');
+  assert not (r->>'title')::boolean and not (r->>'artist')::boolean, 'un artiste envoyé comme titre ne compte pas';
+  r := noel_soiree_answer(tk[4], (a->'game'->>'item')::bigint, 'main', '{"text":"Autre","pick":"title"}');
+  assert (r->>'title')::boolean and not (r->>'artist')::boolean, 'le titre touché : le titre seulement';
+  r := noel_soiree_answer(tk[4], (a->'game'->>'item')::bigint, 'main', '{"text":"Quelqu''un","pick":"artist"}');
+  assert (r->>'title')::boolean and (r->>'artist')::boolean, 'puis l''artiste touché : les deux';
   r := noel_soiree_answer(tk[5], (a->'game'->>'item')::bigint, 'main', '{"text":"Autre — Quelqu''un"}');
   assert (r->>'title')::boolean and (r->>'artist')::boolean, 'le bon morceau touché : titre et artiste d''un coup';
   delete from noel_soiree_answers where item_id = (a->'game'->>'item')::bigint;

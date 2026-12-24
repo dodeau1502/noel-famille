@@ -47,6 +47,14 @@ const content = { opens_at: "2026-12-25T00:00:00+01:00",
   pareil: ALLC.pareil || [{ q: "Un plat de Noël", groups: [["Dinde"], ["Bûche"]] }, { q: "Un parfum de glace", groups: [["Vanille"], ["Chocolat"]] }],
   ambiance: ["t6.mp3"],
   missions: names.filter(joue).map((n, i) => ({ text: "Faire dire « bûche » à {cible} (" + i + ")", public: "Faire dire « bûche » à quelqu'un (" + i + ")", level: "moyen" })).concat([{ text: "Leurre", public: "Un leurre", level: "facile", decoy: true }]) };
+// Le vrai fichier de la soirée (celui que Dorian importe) s'il est prêt : ses « #numéro » deviennent les joueurs du banc
+const PRET = "design/soiree/contenu/soiree-24.json";
+if (REAL && existsSync(PRET)) {   // sans WRAPPED_JSON, le banc a des prénoms inventés : contenu d'essai
+  const V = JSON.parse(readFileSync(PRET, "utf8")), of = {};
+  for (const p of V.players) { const i = names.findIndex(n => plain(n) === plain(p.label)); if (i < 0) console.log("joueur absent du banc :", p.label); else of[p.members[0]] = "j" + i; }
+  Object.assign(content, V, { stars: [], players: V.players.map(p => ({ ...p, members: p.members.map(m => of[m]).filter(Boolean) })), blind: V.blind.map(m => ({ ...m, born: m.born.map(b => of[b]).filter(Boolean) })),
+    levels: Object.fromEntries(V.players.filter(p => /^bouba/i.test(p.label)).map(p => [of[p.members[0]], "facile"])) });
+}
 console.log("préparation :", JSON.stringify((await db.query("select noel_soiree_setup($1,$2,$3::jsonb) r", [toks.admin, grp, JSON.stringify(content)])).rows[0].r.problems));
 await db.query("select noel_soiree_phase($1,$2,'soiree')", [toks.admin, grp]);
 await db.query("select noel_soiree_assign_missions($1,'\"hasard\"')", [toks.admin]);
@@ -145,4 +153,4 @@ ${names.map((n, i) => !joue(n) ? "" : btn(`/_go?u=j${i}`, "📱 Joueur : " + n))
   let p = u.pathname === "/" ? "/index.html" : u.pathname;
   try { let d = readFileSync(join("site", p)); if (/vieux=1/.test(req.headers.cookie || "") && /index\.html$|soiree\.js$/.test(p)) d = Buffer.from(p.endsWith("html") ? vieillir(d.toString()) : vieuxJs(d.toString())); if (extname(p) === ".html") res.setHeader("content-security-policy", CSP); if (extname(p) === ".html") d = Buffer.from(d.toString().replaceAll("__SUPABASE_ANON_KEY__", "ANON").replaceAll("__VAPID_PUBLIC_KEY__", "")); res.setHeader("content-type", types[extname(p)] || "application/octet-stream"); res.end(d); }
   catch { res.statusCode = 404; res.end("non"); }
-}).listen(8790, "0.0.0.0", () => console.log("prêt : PC http://localhost:8790/_start · téléphone http://" + (process.env.LAN_IP || "IP-du-mac") + ":8790/_start"));
+}).listen(+process.env.PORT || 8790, "0.0.0.0", () => console.log("prêt : PC http://localhost:8790/_start · téléphone http://" + (process.env.LAN_IP || "IP-du-mac") + ":8790/_start"));
