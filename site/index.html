@@ -2,6 +2,18 @@
 <html lang="fr" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<!-- Vieux téléphones (iOS 12 à 15, vieux Android) : les quelques fonctions que la page utilise et qu'ils n'ont pas. Le code de la page doit se lire dès ES2018 (design/essai/vieux.mjs). -->
+<script>(function(w){
+  function def(o,k,f){ if(o && !o[k]) try{ Object.defineProperty(o,k,{value:f,configurable:true,writable:true}); }catch(e){ o[k]=f; } }
+  if(!w.globalThis) w.globalThis=w;
+  if(!w.AbortSignal || !AbortSignal.timeout){ if(!w.AbortSignal) w.AbortSignal=function(){};
+    AbortSignal.timeout=function(ms){ if(!w.AbortController) return undefined; var c=new AbortController(); setTimeout(function(){ c.abort(); },ms); return c.signal; }; }
+  def(Array.prototype,"flat",function(d){ d=d===undefined?1:d; return this.reduce(function(a,x){ return a.concat(Array.isArray(x)&&d>1?x.flat(d-1):x); },[]); });
+  def(Array.prototype,"flatMap",function(f,t){ return this.map(f,t).reduce(function(a,x){ return a.concat(x); },[]); });
+  def(Object,"fromEntries",function(L){ var o={}; Array.from(L).forEach(function(p){ o[p[0]]=p[1]; }); return o; });
+  def(Element.prototype,"toggleAttribute",function(k,on){ if(on===undefined) on=!this.hasAttribute(k); if(on) this.setAttribute(k,""); else this.removeAttribute(k); return on; });
+  if(!w.createImageBitmap) w.createImageBitmap=function(b){ return new Promise(function(ok,ko){ if(!(b instanceof Blob)) return ko(new Error("image")); var u=URL.createObjectURL(b), i=new Image(); i.onload=function(){ URL.revokeObjectURL(u); ok(i); }; i.onerror=function(){ URL.revokeObjectURL(u); ko(new Error("image")); }; i.src=u; }); };
+})(window)</script>
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||(t!=="dark"&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.dataset.theme="light"}catch(e){}
 /* Saison de Noël : 1er novembre au 25 décembre (même règle que seasonNow plus bas) */
 (function(d,m){m=d.getMonth();if(m===10||(m===11&&d.getDate()<=25))document.documentElement.dataset.season="noel"})(new Date())</script>
@@ -38,17 +50,17 @@
     --f-display:"Fraunces","Georgia","Times New Roman",serif;
     --f-body:"Figtree","Avenir Next","Segoe UI",system-ui,sans-serif;
   }
-  :root[data-theme="light"]{
-    --bg:#f4f6fb; --surface:#fff; --ink:#161d30; --muted:#535f7a; --line:#d9dfec;
-    --main:#2a4fa3; --main-ink:#fff; --soft:#e5ebf9; --err:#a31d2f; --gold:#8a5d00; --red:#c9472f; --snow:#2a4fa317; color-scheme:light;
-  }
-  /* Saison de Noël : sapin, rouge et or, comme avant. (:where : ne pèse pas plus lourd que les règles ci-dessus, le mode simple passe après) */
-  :root:where([data-season="noel"]){
+  /* Saison de Noël : sapin, rouge et or, comme avant (pas de :where, inconnu des vieux téléphones : l'ordre des règles compte) */
+  :root[data-season="noel"]{
     --bg:#102019; --surface:#182d24; --ink:#f6f3ea; --muted:#a9bcb0; --line:#2b4a3c;
     --main:#74d6a0; --main-ink:#06210f; --soft:#1f3d30; --gold:#f2c765; --red:#c93443;
     --nm:#74d6a0; --nmi:#06210f; --ns:#173a3a; --ok:#1d6b45;
   }
-  :root[data-theme="light"]:where([data-season="noel"]){
+  :root[data-theme="light"]{
+    --bg:#f4f6fb; --surface:#fff; --ink:#161d30; --muted:#535f7a; --line:#d9dfec;
+    --main:#2a4fa3; --main-ink:#fff; --soft:#e5ebf9; --err:#a31d2f; --gold:#8a5d00; --red:#c9472f; --snow:#2a4fa317; color-scheme:light;
+  }
+  :root[data-theme="light"][data-season="noel"]{
     --bg:#f8f4ec; --surface:#fff; --ink:#15231b; --muted:#56645b; --line:#e7ddcb;
     --main:#1d6b45; --main-ink:#fff; --soft:#e6f0e7; --gold:#8a5d00; --red:#b4232f; --snow:#1d6b4517;
   }
@@ -58,8 +70,8 @@
   /* Mode simple (noel_members.simple) : haute lisibilité, plus de gris clair, contours plus épais */
   :root[data-simple]{--muted:#d6dcea; --line:#6f83ad}
   :root[data-simple][data-theme="light"]{--muted:#2c3449; --line:#7c879f}
-  :root[data-simple]:where([data-season="noel"]){--muted:#d6e0d9; --line:#5f8a74}
-  :root[data-simple][data-theme="light"]:where([data-season="noel"]){--muted:#2f3b34; --line:#8e8577}
+  :root[data-simple][data-season="noel"]{--muted:#d6e0d9; --line:#5f8a74}
+  :root[data-simple][data-theme="light"][data-season="noel"]{--muted:#2f3b34; --line:#8e8577}
   :root[data-simple] .card,:root[data-simple] .gift,:root[data-simple] .person,:root[data-simple] .prow{border-width:2px}
   :root[data-simple] .btn{border-width:2px}
   :root[data-simple] .btn.ghost{border-color:var(--main)}
@@ -236,6 +248,32 @@
   .thumb img{padding:4px}
   .thumb svg{width:34px; height:34px}
   .line{display:flex; gap:12px; align-items:flex-start}
+  .ordhint{display:flex; gap:10px; align-items:flex-start; margin:0; padding:12px 14px; border-radius:14px; background:var(--soft); color:var(--ink); font-size:.95rem; line-height:1.4}
+  .ordhint b{color:var(--main)}
+  .ordsec{padding:12px; position:relative; border-left:4px solid var(--main)}
+  .ordsec.plain{border-left-color:var(--line)}
+  .ordsec.dragging{z-index:5; box-shadow:var(--shadow-hi); opacity:.97; scale:1.01}
+  .ordhead{display:flex; align-items:center; gap:8px}
+  .ordhead h2{margin:0; flex:1; min-width:0; overflow-wrap:anywhere}
+  .ordn{flex:none; min-width:26px; padding:2px 8px; border-radius:999px; background:var(--soft); color:var(--muted); font-weight:700; font-size:.8rem; text-align:center}
+  .ordlist{list-style:none; margin:10px 0 0; padding:0; display:grid; gap:8px}
+  .ordrow{position:relative; border:1px solid var(--line); border-radius:14px; background:var(--bg); padding:6px 8px 6px 4px; touch-action:pan-y}
+  .ordrow.sel{border-color:var(--main)}
+  .ordrow.dragging{z-index:6; box-shadow:var(--shadow-hi); border-color:var(--main); scale:1.02}
+  .ordmain{display:flex; align-items:center; gap:10px; min-height:52px}
+  .ordmain .img{width:46px; height:46px; flex:none; border-radius:10px; overflow:hidden}
+  .ordmain .img img{width:100%; height:100%; object-fit:cover}
+  .ordt{flex:1; min-width:0; font-weight:600; line-height:1.25; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+  .ordgrip{flex:none; width:44px; height:48px; display:grid; place-items:center; padding:0; border:0; background:none; color:var(--muted); cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; border-radius:10px}
+  .ordgrip svg{width:16px; height:22px}
+  .ordgrip:active,.dragging > .ordhead .ordgrip,.dragging > .ordmain .ordgrip{cursor:grabbing; color:var(--main)}
+  .ordgrip:focus-visible{outline:2px solid var(--main); outline-offset:-2px}
+  @media (hover:hover){ .ordrow:hover,.ordsec:not(.plain) .ordgrip:hover{border-color:var(--main)} .ordgrip:hover{color:var(--main)} }
+  .ordtools{display:flex; flex-wrap:wrap; gap:6px; padding:4px 4px 6px 48px}
+  .ordtools .btn{min-height:40px; padding:0 12px; font-size:.85rem}
+  .ordtools .btn:disabled{opacity:.35}
+  .ordrow.dragging,.ordsec.dragging{will-change:transform}
+  body:has(.dragging){user-select:none; -webkit-user-select:none}
   .line > div{min-width:0; overflow-wrap:anywhere}
 
   .dup{background:var(--soft); border-left:4px solid var(--gold); border-radius:12px; padding:10px 14px; overflow-wrap:anywhere}
@@ -1701,8 +1739,8 @@
      - tout ce qui se déplie a le même chevron ; champs avec un vrai état « en cours de saisie ». */
   :root{--shadow:0 1px 0 #ffffff0b inset,0 12px 26px -18px #000; --shadow-hi:0 18px 40px -18px #000; --chip-red:#ffb4bc}
   :root[data-theme="light"]{--shadow:0 1px 2px #1b2a5010,0 8px 22px -14px #1b2a5040; --shadow-hi:0 22px 44px -20px #1b2a5055; --chip-red:#9e2f1c}
-  :root[data-theme="light"]:where([data-season="noel"]){--shadow:0 1px 2px #4a36150f,0 8px 22px -14px #4a361538; --shadow-hi:0 22px 44px -20px #4a361552; --chip-red:#9e1f2b}
-  :root[data-simple]{--shadow:none}
+  :root[data-theme="light"][data-season="noel"]{--shadow:0 1px 2px #4a36150f,0 8px 22px -14px #4a361538; --shadow-hi:0 22px 44px -20px #4a361552; --chip-red:#9e1f2b}
+  :root[data-simple],:root[data-simple][data-theme="light"][data-season="noel"]{--shadow:none}
   :where(.card,.person,.navrow,.occline,.here,.welc-opt,.filters button,.ltabs button:not(.add),.who .seg,.tabs.pc){box-shadow:var(--shadow)}
   :where(main > .seg, .card .seg){box-shadow:none}
   /* Retour */
@@ -1963,7 +2001,7 @@ let pedit = "";                                    // réglage du profil ouvert 
 function peditSet(k){
   const was = pedit; pedit = k; pname = null; error = ""; render();
   const f = app.querySelector("[data-pfocus]");
-  if(f){ f.focus(); if(f.select) f.select(); } else if(was) app.querySelector(`[data-pedit="${CSS.escape(was)}"]`)?.focus();
+  if(f){ f.focus(); if(f.select) f.select(); } else if(was){ const p = app.querySelector(`[data-pedit="${CSS.escape(was)}"]`); if(p) p.focus(); }
 }
 document.addEventListener("keydown", e => { if(e.key === "Escape" && pedit && e.target.closest && e.target.closest(".vform")) peditSet(""); });
 let draft = null;                                  // cadeau en cours d'ajout ou de modification
@@ -1979,6 +2017,7 @@ const MSG = {
   locked:"Trop de codes faux : ce compte est bloqué un moment. Réessaie plus tard. Si c'est long, demande à Dorian de remettre ton code à zéro.",
   used:"Ce lien a déjà servi. Écris ton prénom pour te connecter.",
   taken:"Quelqu'un vient de prendre ce cadeau.", exists:"Ce nom ou cet identifiant existe déjà.",
+  nobody:"Aucun joueur du fichier n'est dans ce groupe : choisis l'autre groupe.", soiree_off:"La soirée n'est pas ouverte pour le moment.", not_player:"Tu ne joues pas à cette soirée.", closed:"Trop tard : cette étape est terminée.", too_late:"Trop tard, le temps est écoulé.", limit:"Tu as atteint la limite.",
   invalid:"Vérifie les champs puis réessaie.", full:"La liste est pleine (100 cadeaux).",
   session:"Reconnecte-toi.", pin:"Écris ton code à 4 chiffres.", oldpin:"L'ancien code n'est pas le bon.",
   activated:"Ce compte a déjà son code : il ne peut pas être géré par quelqu'un d'autre.",
@@ -2018,14 +2057,15 @@ const READS = new Set([...OFF_READ, "noel_person_offers", "noel_thanks", "noel_t
   "noel_gift_deco", "noel_gift_restore", "noel_gift_received", "noel_gift_keep", "noel_suggest", "noel_suggestion_reply", "noel_suggestion_done",
   "noel_style_like", "noel_souvenir_save", "noel_since_done", "noel_birthday_wish", "noel_photo_add", "noel_tracks", "noel_track_save", "noel_offer_state", "noel_here", "noel_idea_asks", "noel_ask_ideas", "noel_idea_asks_seen", "noel_price_tips", "noel_price_tip", "noel_price_tip_answer", "noel_reactions", "noel_react", "noel_ports", "noel_gift_port", "noel_paid_port", "noel_comments", "noel_comment_add", "noel_comment_reply", "noel_comment_remove",
   "noel_messages", "noel_message_send", "noel_message_remove",
-  "noel_private", "noel_private_save", "noel_private_remove", "noel_private_move", "noel_private_note", "noel_private_note_save",
+  "noel_private", "noel_private_save", "noel_private_remove", "noel_private_move", "noel_private_note", "noel_private_note_save", "noel_order", "noel_order_save",
   "noel_received_ask", "noel_received_answer", "noel_guests", "noel_guest_requests_all", "noel_guest_ask", "noel_guest_refuse", "noel_wishlists", "noel_wishlist_save", "noel_wishlist_remove", "noel_gift_wishlist", "noel_parcels", "noel_parcel_set", "noel_mail_links", "noel_mail_unlink"]);
 let facesAt = 0, loading = 0;                      // dernière lecture de noel_faces (voir load) ; chargements en cours
 async function rpc(fn, args){
-  if(!READS.has(fn)) facesAt = 0;
+  const soiFn = fn.startsWith("noel_soiree_");   // soirée : sondée chaque seconde, ne relit rien d'autre et n'entre pas dans l'usage du site
+  if(!READS.has(fn) && !soiFn) facesAt = 0;
   const cached = OFF_READ.has(fn) && args && args.p_token;
   let d;
-  try{ d = await post("/rest/v1/rpc/" + fn, args); }
+  try{ d = await post("/rest/v1/rpc/" + fn, args, soiFn ? 7000 : undefined); }   // soirée : une lecture qui traîne est abandonnée vite et refaite
   catch(e){
     const copy = e.net && cached ? store.get(offKey(fn, args)) : "";
     if(!copy) throw e;
@@ -2034,7 +2074,7 @@ async function rpc(fn, args){
   }
   offline = false;
   // Usage : les fonctions appelées par un geste (pas les lectures), réussies (1) ou refusées (0) ; jamais ce qui touche à offrir (USG_DENY)
-  if(!USG_READS.has(fn)) usgPush("act", fn, d.error ? 0 : 1);
+  if(!USG_READS.has(fn) && !soiFn) usgPush("act", fn, d.error ? 0 : 1);
   if(d.error) throw Object.assign(new Error(MSG[d.error] || "Ça n'a pas marché. Réessaie dans un instant."), {code:d.error});
   if(cached) store.set(offKey(fn, args), JSON.stringify(d));
   return d;
@@ -2045,7 +2085,7 @@ const offlineHtml = () => offline === "pause" ? OFFLINE_PAUSE : offline ? OFFLIN
 window.addEventListener("online", () => { if(offline && token && !pre) show(); });
 const api = (fn, args = {}) => rpc(fn, {p_token:token, ...args});
 
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const esc = s => String((s != null ? s : "")).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const webUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
 const imgUrl = u => /^https:\/\//i.test(u || "") ? u : "";
 const eur = n => new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR",minimumFractionDigits:Number.isInteger(+n)?0:2}).format(n);
@@ -2174,6 +2214,7 @@ const FICHE_KEYS = ["tc", "te", "av", "fr"];
    a déjà créé (sticker dessiné, ouverture…) n'est jamais caché : seul le fait de le créer l'est.
    Nouvelle nouveauté : une entrée EN HAUT de FEATURES, feat("clé") sur ses points d'entrée, entrée de NEWS avec f:"clé". */
 const FEATURES = [
+  {k:"ordre", e:"↕️", t:"Ranger sa liste : choisir l'ordre de ses idées et de ses sections (menu ⋯ de « Ma liste », à partir de 10 idées)"},
   {k:"invites", e:"💌", t:"Inviter quelqu'un hors de la famille sur sa liste (menu ⋯) : tu valides la demande, la personne envoie elle-même le lien"},
   {k:"personne", e:"👤", t:"Le profil de chaque personne : son petit mot et ce qu'elle offre aux autres (menu ⋯ d'une liste, Profil)"},
   {k:"total-tous", e:"💶", t:"Le total de chaque liste, en bas de la liste de tout le monde (pas seulement la sienne)"},
@@ -2244,7 +2285,7 @@ const USG_NAME = /^[a-z][a-z0-9:_/.-]{0,59}$/;
 // Lectures (et appels automatiques) : pas des gestes de la personne, on ne les note pas
 const USG_READS = new Set([...OFF_READ, "noel_received_ask", "noel_here", "noel_news", "noel_features", "noel_tracks", "noel_ports", "noel_thanks", "noel_thanks_mine",
   "noel_souvenirs", "noel_style_likes", "noel_birthday_wishes", "noel_reactions", "noel_comments", "noel_messages", "noel_idea_asks", "noel_wishlists",
-  "noel_private", "noel_private_note", "noel_private_note_save", "noel_trash", "noel_my_suggestions", "noel_suggestions", "noel_admin", "noel_admin_views", "noel_admin_stats", "noel_since",
+  "noel_private", "noel_private_note", "noel_private_note_save", "noel_order", "noel_order_save", "noel_trash", "noel_my_suggestions", "noel_suggestions", "noel_admin", "noel_admin_views", "noel_admin_stats", "noel_since",
   "noel_since_done", "noel_seen", "noel_usage_send", "noel_usage_stats"]);
 const USG_SAFE = new Set(["go", "more", "here", "like", "rxv", "ask", "wish", "cm", "retry", "lien", "news", "since", "hg"]);
 const USG_SKIPKEYS = new Set(["autofocus", "id", "v", "t", "n", "k", "i"]);
@@ -2559,9 +2600,12 @@ function releaseUndo(id){
    Nouveauté en bêta : f "clé" de FEATURES. Elle n'apparaît qu'une fois validée (pour tous, bêta-testeurs compris) ; vue = clé dans
    store « vuf » (pas « vu »), puisqu'elle peut être validée bien après sa mise en ligne. */
 const NEWS = [
-  {n:36, date:"Décembre 2026", items:[
+  {n:37, date:"Décembre 2026", items:[
     {e:"🎁", t:"Qu'as-tu reçu ?", d:"Après Noël, dis cadeau par cadeau ce que tu as reçu. Le reste attend sur ta liste, pour un anniversaire ou une autre fois.", go:"recus", big:1, o:["🎀", "✨", "🎂"]},
     {e:"🎈", t:"Des couleurs pour toute l'année", d:"Noël est passé : le site change de couleurs et de logo. Il reprendra ses habits de fête en novembre.", o:["🎁", "🎉", "✨"]},
+  ]},
+  {n:36, date:"Décembre 2026", items:[
+    {f:"ordre", e:"↕️", t:"Range ta liste comme tu veux", d:"Quand ta liste a au moins 10 idées, le menu ⋯ propose « Ranger ma liste » : monte ou descends tes idées et tes sections avec les flèches. Ta famille voit ton ordre.", go:"liste", who:"list", o:["⬆️", "⬇️", "🎁"]},
   ]},
   {n:35, date:"Décembre 2026", items:[
     {f:"invites", e:"💌", t:"Inviter quelqu'un", d:"Sur ta liste (menu ⋯), demande à inviter un proche. Quand Dorian est d'accord, tu prends le lien et tu l'envoies toi-même. Cette personne ne voit que ta liste.", go:"", o:["✉️", "🎁", "🤫"]},
@@ -2715,7 +2759,7 @@ const wnFor = it => (!it.f || told(it.f)) && !(simpleMode && it.deco) && (!it.wh
 // Mise en ligne sans diaporama (procédé normal, choix de Dorian, 3 décembre 2026 : à chaque mise en ligne, NEWS_QUIET = n de l'entrée du haut) :
 // les entrées sans f jusqu'à NEWS_QUIET comptent comme vues ;
 // elles restent dans l'historique du profil. Les nouveautés en bêta (f) s'afficheront à leur validation.
-const NEWS_QUIET = 36;
+const NEWS_QUIET = 37;
 const wnNew = (u, it) => it.f ? !jsonSet("vuf").has(it.f) : u.n > Math.max(+store.get("vu") || 0, NEWS_QUIET);
 const wnAny = () => !!home && NEWS.some(u => u.items.some(it => wnFor(it) && wnNew(u, it)));
 function wnSeen(){
@@ -3104,6 +3148,7 @@ async function sinceFetch(){
   return rec;
 }
 async function arriveMaybe(){
+  if(soiOn()) return;
   if(arrived || !token || !arriveOk() || feteDue()) return;
   arrived = true;
   const rec = await sinceFetch();
@@ -3319,6 +3364,7 @@ function nudgeWhat(){
   return null;
 }
 function nudgeMaybe(){
+  if(soiOn()) return;
   const r = route(), [page, id] = r.split("/");
   if(!home || offline || page !== "liste" || pre) return;
   // Sa propre liste : seulement une fois qu'elle a au moins une idée (après le premier ajout)
@@ -3364,14 +3410,14 @@ const SCENE = !NOEL ? `<svg class="scene" viewBox="0 0 104 88" aria-hidden="true
 let hgroup = store.get("hg") || "";   // filtre de l'accueil : un groupe, ou "" pour tout le monde
 function homeView(){
   const me = home.me, kids = managed(), groups = home.groups.filter(g => g.members.length);
-  if(hgroup && !groups.some(g => String(g.id ?? g.name) === hgroup)) hgroup = "";
+  if(hgroup && !groups.some(g => String((g.id != null ? g.id : g.name)) === hgroup)) hgroup = "";
   // Une seule grille : les listes que je gère, puis chaque personne une seule fois, même si elle est dans plusieurs groupes
-  const seen = new Set(kids.map(m => m.id)), shown = hgroup ? groups.filter(g => String(g.id ?? g.name) === hgroup) : groups;
+  const seen = new Set(kids.map(m => m.id)), shown = hgroup ? groups.filter(g => String((g.id != null ? g.id : g.name)) === hgroup) : groups;
   const others = shown.flatMap(g => g.members).filter(m => !seen.has(m.id) && seen.add(m.id));
   // Ceux qui n'ont encore aucune idée passent en dernier (tri stable : listes gérées d'abord, puis l'ordre des groupes)
   const all = [...(hgroup ? kids.filter(k => shown.some(g => g.members.some(m => m.id === k.id))) : kids).map(m => [m, true]), ...others.map(m => [m, false])];
   const tiles = [...all.filter(([m]) => m.count), ...all.filter(([m]) => !m.count)].map(([m, kid]) => personBtn(m, kid));
-  const filters = groups.length > 1 ? `<div class="filters" role="group" aria-label="Afficher">${[["", "Tout le monde"], ...groups.map(g => [String(g.id ?? g.name), g.name])].map(([k, label]) =>
+  const filters = groups.length > 1 ? `<div class="filters" role="group" aria-label="Afficher">${[["", "Tout le monde"], ...groups.map(g => [String((g.id != null ? g.id : g.name)), g.name])].map(([k, label]) =>
     `<button type="button" data-hg="${esc(k)}" aria-pressed="${hgroup === k}">${esc(label)}</button>`).join("")}</div>` : "";
   // Mon anniversaire : un mot et quelques confettis doux, une fois par jour sur cet appareil
   const bday = feat("anniv") && birthIn(me.birth) === 0;
@@ -3386,8 +3432,9 @@ function homeView(){
   const top = next.length ? `<div class="bdnext">${next.map(m => `<button type="button" class="days bd" data-go="liste/${m.id}">🎂 ${esc(m.name)} · ${birthWhen(m.birth)}</button>`).join("")}</div>`
     : days() && !xmas ? `<span class="days">${days()}</span>` : "";
   if(here === null) hereSoon();
-  return `<div class="hello"><div><h1>${hi}</h1></div>${SCENE}</div><div class="hrow">${top}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div>
+  return `<div class="hello"><div><h1>${hi}</h1></div>${SCENE}</div><div class="hrow">${top}${soiWr ? `<button type="button" class="betapill" data-go="soiree">✨ Ton Wrapped</button>` : ""}${hereHtml()}${betaOn && !asMode ? `<button type="button" class="betapill" data-go="idee" aria-label="Suggestion ou retour sur les nouveautés">🧪 Suggestion / retour</button>` : ""}</div>
   ${errHtml()}
+  ${soiBand()}
   ${fete ? `<button type="button" class="jfband" data-fete><span aria-hidden="true">🎂</span><span><b>${feteIs(me) ? "Aujourd'hui, c'est ta fête !" : "C'est l'anniversaire de " + FETE.name + " !"}</b><small>Toucher pour ${store.get("fete") === FETE.day ? "revoir" : "voir"} la fête 🎉</small></span></button>` : ""}
   ${fete || feteKept() ? `<button type="button" class="jfbook" data-livredor>📖 ${feteIs(me) ? "Mon livre d'or" : "Écrire dans le livre d'or de " + FETE.name}</button>` : ""}
   ${ptHtml(people)}
@@ -3639,7 +3686,7 @@ function osumV2(sum, live, solo, unknown){
 function offerView(){
   const all = home.offering, gone = o => o.removed || o.received, live = all.filter(o => !gone(o));
   // Ma part : ma participation, sinon le prix que j'ai payé, sinon le prix indicatif de la liste
-  const mine = o => o.amount != null ? Number(o.amount) : o.paid != null ? Number(o.paid) + (paidPortOf(o.id) || 0) : o.price != null ? Number(o.price) + (paidPortOf(o.id) ?? portOf(o.id) ?? 0) : null;
+  const mine = o => o.amount != null ? Number(o.amount) : o.paid != null ? Number(o.paid) + (paidPortOf(o.id) || 0) : o.price != null ? Number(o.price) + (((paidPortOf(o.id) != null ? paidPortOf(o.id) : portOf(o.id)) != null ? (paidPortOf(o.id) != null ? paidPortOf(o.id) : portOf(o.id)) : 0)) : null;
   const sum = live.reduce((n, o) => n + (mine(o) || 0), 0), unknown = live.filter(o => mine(o) == null).length;
   // À acheter par moi : ce que j'offre seul, et les cadeaux à plusieurs dont je m'occupe de l'achat
   const toBuy = o => o.amount == null || o.buyer;
@@ -3680,11 +3727,11 @@ function offerView(){
   // Filtre : tout, ou un état (ce que j'achète moi-même)
   const fOk = o => ofilt < 0 || (ofilt === 9 ? !gone(o) && !!parcelOf(o.id) && pReady(parcelOf(o.id)) : !gone(o) && toBuy(o) && stateOf(o) === ofilt);
   // Un volet par personne : nombre de cadeaux, montant, achats ; une alerte reste visible volet fermé
-  const people = [...new Set(all.map(o => o.ownerId ?? o.ownerName))].filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && fOk(o)));
+  const people = [...new Set(all.map(o => (o.ownerId != null ? o.ownerId : o.ownerName)))].filter(k => all.some(o => ((o.ownerId != null ? o.ownerId : o.ownerName)) === k && fOk(o)));
   const fewOpen = people.length <= 3 || ofilt >= 0;
   const personTail = (gifts, alert, info) => `${alert ? `<small class="err">⚠ ${alert} : à vérifier</small>` : ""}${info ? `<small class="gone">${info}</small>` : ""}${gifts.some(lateOf) ? `<small class="late">⏰ À commander bientôt</small>` : ""}${(n => n ? `<small class="late">📍 ${n > 1 ? n + " colis" : "1 colis"} à aller chercher</small>` : "")(gifts.filter(o => !gone(o) && parcelOf(o.id) && pReady(parcelOf(o.id))).length)}${feat("suivi") && gifts.some(o => !gone(o) && (["OutForDelivery"].includes((tracks[o.id] || {}).status) || (parcelOf(o.id) && parcelOf(o.id).status === "out" && pOpen(parcelOf(o.id))))) ? `<small class="late">🚚 Un colis arrive aujourd'hui</small>` : ""}`;
   const person = key => {
-    const gifts = all.filter(o => (o.ownerId ?? o.ownerName) === key), on = gifts.filter(o => !gone(o)), name = gifts[0].ownerName;
+    const gifts = all.filter(o => ((o.ownerId != null ? o.ownerId : o.ownerName)) === key), on = gifts.filter(o => !gone(o)), name = gifts[0].ownerName;
     const money = on.reduce((n, o) => n + (mine(o) || 0), 0), noPrice = on.filter(o => mine(o) == null).length;
     const alone = on.filter(toBuy), done = alone.filter(o => o.bought).length, nw = gifts.filter(wrapped).length;
     const k = "o" + key, nb = (f, one, many) => { const c = gifts.filter(f).length; return c ? (c > 1 ? c + " " + many : "1 " + one) : ""; };
@@ -3725,7 +3772,7 @@ function offerView(){
   ${colisPanel()}
   ${filt}
   ${ofilt >= 0 && !people.length ? `<p class="card emptyl"><span aria-hidden="true">✓</span><b>Rien ici</b><span class="muted">${ofilt === 9 ? "Aucun colis à aller chercher pour l'instant." : `Aucun cadeau « ${esc(STATES[ofilt][1].toLowerCase())} » pour l'instant.`}</span></p>` : ""}
-  ${all.length ? [...people.filter(k => all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o))), ...people.filter(k => !all.some(o => (o.ownerId ?? o.ownerName) === k && lateOf(o)))].map(person).join("")
+  ${all.length ? [...people.filter(k => all.some(o => ((o.ownerId != null ? o.ownerId : o.ownerName)) === k && lateOf(o))), ...people.filter(k => !all.some(o => ((o.ownerId != null ? o.ownerId : o.ownerName)) === k && lateOf(o)))].map(person).join("")
     : `<section class="card emptyl"><span aria-hidden="true">🎁</span><b>Tu n'offres encore rien</b><span class="muted">Ouvre la liste de quelqu'un et touche « Je l'offre » : ce que tu choisis se range ici, avec le total et ce qu'il reste à acheter.</span><button type="button" class="btn" data-go="">Voir les listes</button></section>`}
   ${givenHtml()}
   ${reminder}`;
@@ -3753,10 +3800,10 @@ function applyTheme(){
   light ? document.documentElement.dataset.theme = "light" : document.documentElement.dataset.theme = "dark";
   barColor();
 }
-matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", ()=>{ if(themeMode() === "auto"){ applyTheme(); render(); } });
+{ const mq = matchMedia("(prefers-color-scheme: light)"); if(mq.addEventListener) mq.addEventListener("change", ()=>{ if(themeMode() === "auto"){ applyTheme(); render(); } }); }
 const CHEV = `<i aria-hidden="true">›</i>`;
 // Une ligne de réglage qui commence par un emoji : l'emoji passe dans une petite pastille, à gauche (même forme pour toutes)
-const EMO_RE = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u;
+const EMO_RE = (() => { try{ return new RegExp("^(\\p{Extended_Pictographic}\\uFE0F?)\\s*", "u"); }catch(e){ return /^((?:[\u2190-\u2bff\u3030]|[\ud83c-\ud83e][\udc00-\udfff])\uFE0F?)\s*/; } })();
 const picoOf = t => { const m = String(t).match(EMO_RE); return m ? [`<span class="pico" aria-hidden="true">${m[1]}</span>`, t.slice(m[0].length)] : ["", t]; };
 const toggleRow = (attr, on, title, sub) => `<button type="button" class="prow" ${attr} aria-pressed="${on}">${picoOf(title)[0]}<span class="grow"><b>${picoOf(title)[1]}</b>${sub ? `<small>${sub}</small>` : ""}</span><span class="switch" aria-hidden="true"></span></button>`;
 // « Ma fiche sur l'accueil » : aperçu en direct, chaque choix enregistré au toucher (pour moi, ou une liste que je gère)
@@ -3825,7 +3872,7 @@ function profileView(){
     ${feat("personne") ? row(`data-go="personne/${me.id}"`, "👤 Mon profil", "Mon petit mot, ce que j'offre") : ""}
     ${pedit !== "name" ? vrow("name", "Mon prénom, vu par la famille", esc(me.name))
       : `<form class="vform" data-form="profile">
-      <label>Mon prénom, vu par la famille<input type="text" name="name" required maxlength="40" autocomplete="given-name" value="${esc(pname ?? me.name)}" data-pfocus></label>
+      <label>Mon prénom, vu par la famille<input type="text" name="name" required maxlength="40" autocomplete="given-name" value="${esc((pname != null ? pname : me.name))}" data-pfocus></label>
       ${myLogin ? `<p class="muted">Pour te connecter, ton identifiant reste <b>${esc(myLogin)}</b>.</p>` : ""}
       ${actions("Enregistrer")}</form>`}
     ${[{id:me.id, name:me.name, birth:me.birth}, ...managed()].map(birth).join("")}
@@ -3854,6 +3901,8 @@ function gestionView(){
   const row = (to, title, sub, cls = "") => `<button type="button" class="prow${cls}" data-go="${to}">${picoOf(title)[0]}<span class="grow"><b>${picoOf(title)[1]}</b><small>${sub}</small></span>${CHEV}</button>`;
   const inTest = FEATURES.filter(f => !featsOn.has(f.k)).length;
   return `${backBtn("profil", "Profil")}<h1>Gestion</h1>
+  <h2>Ce soir</h2>
+  <section class="card group">${row("soiree", "🎮 La soirée", "Ta télécommande : jeux, télé, Wrapped")}</section>
   <h2>La famille</h2>
   <section class="card group">${row("famille", "👥 Personnes", "Comptes, invitations, codes oubliés, listes gérées")}${row("famille/ajouter", "➕ Ajouter une personne", "Un compte avec code, ou un profil enfant")}${row("famille/groupes", "🏷️ Groupes", "Qui voit les listes de qui")}${row("invites", "💌 Invitations", (greqs || []).some(q => q.state === "asked") ? "Des demandes à envoyer" : "Les personnes hors de la famille")}</section>
   <h2>Le site</h2>
@@ -4143,7 +4192,7 @@ function listView(over, sel){
   // Éditeur : toujours l'ordre du propriétaire, sans « Déjà pris » (les stickers s'accrochent sans rien savoir des réservations)
   // Offert à Noël, en attente de la réponse de la personne : aussi en bas, sous « Déjà pris » (jamais chez elle, ni dans l'aperçu famille)
   const own = mine || edit, gone = g => !own && (g.wait || (g.taken && !g.mine && !g.multi) || funded(g));
-  const gifts = own ? all : all.filter(g => !gone(g) && !g.mine).sort((a, b) => !!b.top - !!a.top), done = own ? [] : all.filter(gone), offered = own ? [] : all.filter(g => g.mine && !g.wait);
+  const base = own ? all : all.filter(g => !gone(g) && !g.mine), gifts = ordOn(id) ? ordSortG(base, id) : own ? base : base.sort((a, b) => !!b.top - !!a.top), done = own ? [] : all.filter(gone), offered = own ? [] : all.filter(g => g.mine && !g.wait);
   const st = over ? over : legView(id, styleOf(id)), canStyle = !over && (mine || manage) && !simpleMode, au = over ? null : auraOf(id);
   trailOn = !!(au && au.x);
   if(!over && !mine && !manage && !prev && st.ou && !opened_.get("ouv" + id)){
@@ -4159,7 +4208,8 @@ function listView(over, sel){
   const occ = occOk(list.member.occasion) ? list.member.occasion : null, OK_ = "\u0001occ";
   const secs = [];
   gifts.forEach(g => { const k = occ && g.occ ? OK_ : cleanDeco(g.deco).sc; let x = secs.find(y => y.k === k); if(!x) secs.push(x = {k, items:[]}); x.items.push(g); });
-  secs.sort((a, b) => (b.k === OK_) - (a.k === OK_) || !!a.k - !!b.k);
+  const sr = ordOn(id) ? ordRank(ord.secs) : () => 0;
+  secs.sort((a, b) => (b.k === OK_) - (a.k === OK_) || !!a.k - !!b.k || sr(a.k) - sr(b.k));
   const ssel = edit ? sel : -2, ancOf = k => k === OK_ ? "so" : k ? "s:" + k : secs[0] && secs[0].k === OK_ ? "sa" : "";
   const h2 = (k, cls, inner) => { const a = ancOf(k); return `<h2 class="${cls}" data-anc="${esc(a)}">${inner}${stkAt(st, a, ssel)}</h2>${postits(st, a, ssel)}`; };
   const head = k => k === OK_ ? h2(k, "sec occhead", `${esc(occLabel(occ))}<small>${mine ? "Les idées pour l'occasion" : "Les idées de " + esc(name) + " pour l'occasion"}</small>`)
@@ -4319,6 +4369,7 @@ function moreItems(){
   if(!list || !list.member || famView) return [];
   const id = list.member.id, own = list.mine, manage = !!list.manage, cur = wlCur(), st = styleOf(id), rc = (list.received || []).length, it = [];
   const r = (act, e, t, s = "") => ({act, e, t, s});
+  if((own || manage) && feat("ordre") && ordOk()) it.push({go:"ordre" + (own ? "" : "/" + id), e:"↕️", t:own ? "Ranger ma liste" : "Ranger sa liste", s:"L'ordre des idées et des sections"});
   if(own && !simpleMode) it.push(r("famview", "👀", "Voir ma liste comme ma famille", "Sans rien de ce qui est pris : c'est la surprise"));
   if(feat("personne") && !simpleMode) it.push({go:"personne/" + id, e:"👤", t:own ? "Mon profil" : "Son profil", s:own ? "Mon petit mot, ce que j'offre" : "Son petit mot, ce qu'elle ou il offre"});
   if((own || manage) && feat("livre") && rc) it.push({go:"livre" + (own ? "" : "/" + id), e:"📖", t:"Le livre des cadeaux", s:own ? "Ce qu'on t'a offert, en album" : "Ce qu'on lui a offert, en album"});
@@ -4442,6 +4493,138 @@ app.addEventListener("toggle", e => { const d = e.target; if(d.matches && d.matc
 window.addEventListener("hashchange", () => pnFlush());
 document.addEventListener("visibilitychange", () => { if(document.hidden) pnFlush(); });
 window.addEventListener("pagehide", () => pnFlush());
+// ---------- Ranger sa liste (14 décembre 2026, demande de Dorian ; clé bêta « ordre », migration 2027-01-28) ----------
+// L'ordre est choisi par la personne (idées, sections, idées dans chaque section) et vu tel quel par ceux qui ouvrent sa liste :
+// il ne dépend jamais des réservations (règle 1). Chaque toucher est enregistré (noel_order_save).
+let ord = null, ordPend = 0;   // {owner, secs:[noms], gifts:[identifiants]} ; envois en cours
+// Seuil (choix de Dorian, 14 décembre) : un classement sur une liste courte dirait « je veux ça, dans cet ordre » et trahirait ce qu'on recevra.
+// En dessous de ORD_MIN idées, rien n'est proposé ni appliqué (la base refuse aussi : noel_order_save, erreur « few »).
+const ORD_MIN = 10;
+const ordCount = () => list && list.gifts ? list.gifts.length : 0;
+const ordOk = () => feat("ordre") && ordCount() >= ORD_MIN;
+const ordOn = id => feat("ordre") && !!ord && ord.owner === id && (ord.gifts.length > 0 || ord.secs.length > 0) && !!list && list.member.id === id && ordCount() >= ORD_MIN;
+const ordRank = a => { const m = new Map(a.map((x, i) => [x, i])); return x => m.has(x) ? m.get(x) : 1e9; };
+const ordSortG = (a, id) => { if(!ordOn(id)) return a; const r = ordRank(ord.gifts); return a.map((g, i) => [g, i]).sort((p, q) => r(p[0].id) - r(q[0].id) || p[1] - q[1]).map(x => x[0]); };
+// Sections de la liste ouverte dans l'ordre voulu : « sans section » d'abord (fixe), puis les sections nommées
+function ordGroups(){
+  const id = list.member.id, gs = ordSortG(list.gifts, id), out = [];
+  gs.forEach(g => { const k = cleanDeco(g.deco).sc || ""; let x = out.find(y => y.k === k); if(!x) out.push(x = {k, items:[]}); x.items.push(g); });
+  const sr = ordOn(id) ? ordRank(ord.secs) : () => 0;
+  return out.sort((a, b) => !!a.k - !!b.k || sr(a.k) - sr(b.k));
+}
+// Enregistrement regroupé : plusieurs déplacements de suite = un seul envoi (le dernier état), parti 0,5 s après le dernier geste, ou tout de suite en quittant l'écran
+let ordTimer = 0;
+function ordStore(groups){
+  ord = {owner:list.member.id, secs:groups.filter(x => x.k).map(x => x.k), gifts:groups.flatMap(x => x.items.map(g => g.id))};
+  if(!ordTimer) ordPend++;
+  clearTimeout(ordTimer); ordTimer = setTimeout(ordFlush, 500);
+}
+function ordFlush(){
+  if(!ordTimer) return; clearTimeout(ordTimer); ordTimer = 0;
+  const id = ord.owner, snap = {p_member:id === home.me.id ? null : id, p_secs:ord.secs, p_gifts:ord.gifts};
+  api("noel_order_save", snap).catch(e => { fail(e); }).then(() => { ordPend--; });
+}
+document.addEventListener("visibilitychange", () => { if(document.hidden) ordFlush(); });
+window.addEventListener("pagehide", () => ordFlush());
+window.addEventListener("hashchange", () => ordFlush());
+// Applique un déplacement : « s » = une section nommée (i = sa place parmi les nommées), « g » = une idée (i = la section, j = l'idée) ; to = la place voulue
+function ordApply(kind, i, j, to){
+  const gr = ordGroups();
+  if(kind === "s"){
+    const named = gr.filter(x => x.k); if(i < 0 || i >= named.length || to < 0 || to >= named.length || to === i) return false;
+    const [a] = named.splice(i, 1); named.splice(to, 0, a); ordStore([...gr.filter(x => !x.k), ...named]); return true;
+  }
+  const it = gr[i] && gr[i].items; if(!it) return false;
+  const n = it.findIndex(g => g.id === j); if(n < 0 || to < 0 || to >= it.length || to === n) return false;
+  const [g] = it.splice(n, 1); it.splice(to, 0, g); ordStore(gr); return true;
+}
+// Anime un changement de place : on note où est chaque ligne (transformations comprises), on change, et chacune glisse de son ancienne place à la nouvelle
+function ordFlip(sel, fn){
+  const pos = new Map([...app.querySelectorAll(sel)].map(e => [e.dataset.fid, e.getBoundingClientRect().top]));
+  fn();
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  app.querySelectorAll(sel).forEach(e => {
+    const o = pos.get(e.dataset.fid); if(o == null) return; const d = o - e.getBoundingClientRect().top; if(Math.abs(d) < 1) return;
+    e.style.transition = "none"; e.style.transform = `translateY(${d}px)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = "transform .24s cubic-bezier(.2,.8,.2,1)"; e.style.transform = ""; }));
+  });
+}
+let ordSel = 0;   // idée dont on voit les flèches
+function ordGo(kind, i, j, to){
+  const sel = kind === "s" ? ".ordsec[data-fid]" : ".ordrow[data-fid]";
+  ordFlip(sel, () => { if(ordApply(kind, i, j, to)) render(); });
+}
+// Glisser par la poignée : la ligne suit le doigt, les autres s'écartent, la page défile près du bord. items = les lignes qui s'échangent.
+function ordDrag(e, grip, el, items, drop){
+  if(e.button > 0 || busy) return;
+  e.preventDefault(); try{ grip.setPointerCapture(e.pointerId); }catch(_){}
+  const from = items.indexOf(el), rects = items.map(x => x.getBoundingClientRect()), me = rects[from];
+  const gap = items.length < 2 ? 0 : from < items.length - 1 ? rects[from + 1].top - me.bottom : me.top - rects[from - 1].bottom, hd = me.height + gap;
+  const y0 = e.clientY, s0 = window.scrollY, t0 = Date.now(); let y = y0, to = from, moved = false, raf = 0;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const centers = rects.map(r => r.top + r.height / 2);
+  const place = () => {
+    const dy = y - y0 + (window.scrollY - s0); if(Math.abs(dy) > 4) moved = true; if(!moved) return;
+    el.classList.add("dragging"); el.style.transition = "none"; el.style.transform = `translateY(${dy}px)`;
+    const c = centers[from] + dy; to = 0; centers.forEach((x, k) => { if(k !== from && x < c) to++; });
+    items.forEach((x, k) => { if(k === from) return; const sh = k > from && k <= to ? -hd : k < from && k >= to ? hd : 0; x.style.transition = calm ? "none" : "transform .18s ease"; x.style.transform = sh ? `translateY(${sh}px)` : ""; });
+  };
+  const loop = () => { raf = requestAnimationFrame(loop); const v = y < 90 ? -14 : y > innerHeight - 90 ? 14 : 0; if(v){ window.scrollBy(0, v); place(); } };
+  raf = requestAnimationFrame(loop);
+  const move = ev => { y = ev.clientY; place(); };
+  const end = ev => {
+    cancelAnimationFrame(raf); grip.removeEventListener("pointermove", move); grip.removeEventListener("pointerup", end); grip.removeEventListener("pointercancel", end);
+    if(!moved){ if(ev.type === "pointerup" && Date.now() - t0 < 500){ ordSel = ordSel === +el.dataset.gid ? 0 : +el.dataset.gid || 0; render(); } return; }
+    if(ev.type === "pointercancel") to = from;
+    if(to !== from && navigator.vibrate) try{ navigator.vibrate(8); }catch(_){}
+    const sel = el.classList.contains("ordsec") ? ".ordsec[data-fid]" : ".ordrow[data-fid]";
+    if(to === from){ items.forEach(x => { x.style.transition = "transform .2s ease"; x.style.transform = ""; }); setTimeout(() => el.classList.remove("dragging"), 220); return; }
+    ordFlip(sel, () => { drop(from, to); render(); });
+  };
+  grip.addEventListener("pointermove", move); grip.addEventListener("pointerup", end); grip.addEventListener("pointercancel", end);
+}
+app.addEventListener("pointerdown", e => {
+  const g = e.target.closest("[data-ordgrip]"); if(!g || !list || !ordOk() || !(list.mine || list.manage)) return;
+  if(g.dataset.ordgrip === "s"){
+    const el = g.closest(".ordsec"), items = [...app.querySelectorAll(".ordsec[data-named]")];
+    return ordDrag(e, g, el, items, (from, to) => ordApply("s", from, 0, to));
+  }
+  const el = g.closest(".ordrow"), ul = el.parentElement, gi = +ul.dataset.gi, items = [...ul.children];
+  ordDrag(e, g, el, items, (from, to) => ordApply("g", gi, +el.dataset.gid, to));
+});
+// Clavier et lecteur d'écran : la poignée prend le focus, ↑ ↓ déplacent d'un cran
+app.addEventListener("keydown", e => {
+  const g = e.target.closest && e.target.closest("[data-ordgrip]"); if(!g || !list || !ordOk() || !(list.mine || list.manage) || !["ArrowUp", "ArrowDown", "Home"].includes(e.key)) return;
+  e.preventDefault(); const d = e.key === "ArrowUp" ? -1 : 1;
+  if(g.dataset.ordgrip === "s"){ const el = g.closest(".ordsec"), items = [...app.querySelectorAll(".ordsec[data-named]")], i = items.indexOf(el); ordGo("s", i, 0, e.key === "Home" ? 0 : i + d); const n = app.querySelectorAll(".ordsec[data-named]")[e.key === "Home" ? 0 : i + d]; if(n) n.querySelector("[data-ordgrip]").focus({preventScroll:true}); return; }
+  const el = g.closest(".ordrow"), ul = el.parentElement, i = [...ul.children].indexOf(el), id = +el.dataset.gid, to = e.key === "Home" ? 0 : i + d;
+  ordGo("g", +ul.dataset.gi, id, to); const n = app.querySelector(`.ordrow[data-gid="${id}"] [data-ordgrip]`); if(n) n.focus({preventScroll:true});
+});
+app.addEventListener("click", e => {
+  const b = e.target.closest("[data-ordto],[data-ordreset]"); if(!b || !list || !ordOk() || !(list.mine || list.manage)) return;
+  if(b.dataset.ordreset != null){ if(ordTimer){ clearTimeout(ordTimer); ordTimer = 0; ordPend--; } ord = {owner:list.member.id, secs:[], gifts:[]}; ordPend++; const id = ord.owner;
+    api("noel_order_save", {p_member:id === home.me.id ? null : id, p_secs:[], p_gifts:[]}).catch(fail).then(() => ordPend--); render(); return toast("L'ordre d'origine est remis"); }
+  const row = b.closest(".ordrow"), ul = row.parentElement, i = [...ul.children].indexOf(row), t = b.dataset.ordto;
+  ordGo("g", +ul.dataset.gi, +row.dataset.gid, t === "top" ? 0 : t === "end" ? ul.children.length - 1 : i + (t === "up" ? -1 : 1));
+});
+function ordreView(){
+  const id = list.member.id, mine = list.mine, name = list.member.name, gr = ordGroups(), n = list.gifts.length, nn = gr.filter(y => y.k).length;
+  const grip = (kind, label) => `<button type="button" class="ordgrip" data-ordgrip="${kind}" aria-label="${esc(label)} : glisser, ou flèches haut et bas"><svg viewBox="0 0 16 22" aria-hidden="true"><g fill="currentColor"><circle cx="4.5" cy="4" r="1.7"/><circle cx="11.5" cy="4" r="1.7"/><circle cx="4.5" cy="11" r="1.7"/><circle cx="11.5" cy="11" r="1.7"/><circle cx="4.5" cy="18" r="1.7"/><circle cx="11.5" cy="18" r="1.7"/></g></svg></button>`;
+  let ni = -1;
+  const secs = gr.map((x, gi) => {
+    const named = !!x.k; if(named) ni++;
+    return `<section class="card ordsec${named ? "" : " plain"}"${named ? ` data-named="1" data-fid="s${esc(x.k)}"` : ""}>
+      <div class="ordhead">${named && nn > 1 ? grip("s", "Section " + x.k) : ""}<h2 class="sec">${named ? esc(x.k) : gr.length > 1 ? "Sans section" : "Mes idées"}</h2><span class="ordn">${x.items.length}</span></div>
+      <ul class="ordlist" data-gi="${gi}">${x.items.map((g, k) => `<li class="ordrow${ordSel === g.id ? " sel" : ""}" data-gid="${g.id}" data-fid="g${g.id}">
+        <div class="ordmain">${grip("g", g.title)}${picture(g.image, "thumb")}<span class="ordt">${esc(g.title)}</span></div>
+        ${ordSel === g.id ? `<div class="ordtools"><button type="button" class="btn small ghost" data-ordto="top"${k ? "" : " disabled"}>⤒ En haut</button><button type="button" class="btn small ghost" data-ordto="up"${k ? "" : " disabled"}>▲ Monter</button><button type="button" class="btn small ghost" data-ordto="down"${k < x.items.length - 1 ? "" : " disabled"}>▼ Descendre</button><button type="button" class="btn small ghost" data-ordto="end"${k < x.items.length - 1 ? "" : " disabled"}>⤓ En bas</button></div>` : ""}</li>`).join("")}</ul></section>`;
+  }).join("");
+  return `${backBtn(mine ? "liste" : "liste/" + id, mine ? "Ma liste" : "La liste de " + esc(name))}
+  <div class="head privhead">${avatar(id, name)}<div><h1>${mine ? "Ranger ma liste" : "Ranger la liste de " + esc(name)}</h1><span class="muted">${n} idée${n > 1 ? "s" : ""}${nn > 1 ? " · " + nn + " sections" : ""}</span></div></div>
+  <p class="ordhint"><span aria-hidden="true">✋</span><span>Garde le doigt sur <b>⠿</b> et glisse pour ranger. Touche <b>⠿</b> sans glisser pour voir les flèches. C'est enregistré tout seul, et ta famille voit ta liste dans cet ordre.</span></p>
+  ${n ? secs : `<p class="card emptyl"><span aria-hidden="true">🎁</span><b>Rien à ranger pour l'instant</b></p>`}
+  ${ordOn(id) ? `<button type="button" class="btn ghost" data-ordreset>↩️ Remettre l'ordre d'origine</button>` : ""}`;
+}
 function privateView(){
   const id = list.member.id, mine = list.mine, name = list.member.name, n = priv && priv.owner === id ? priv.ideas.length : 0;
   const top = `${whoSwitch(id, i => `data-go="${privRoute(i)}"`, "Quelle liste ?")}${listTabs(id, "priv")}`;
@@ -4740,7 +4923,7 @@ function wishHtml(mine, manage){
   return wishes.mine ? `<p class="bravo wish">🎉 Tu as souhaité bon anniversaire à ${name}${more ? ` (avec ${more > 1 ? more + " autres personnes" : "une autre personne"})` : ""}</p>`
     : `<button type="button" class="btn bravo wish" data-wish>🎉 Souhaiter bon anniversaire à ${name}</button>`;
 }
-/* ---------- Après Noël : « Qu'as-tu reçu ? » (#recus, migration 2027-01-28-noel-recus, 24 décembre 2026, demande de Dorian) ----------
+/* ---------- Après Noël : « Qu'as-tu reçu ? » (#recus, migration 2027-02-02-noel-recus, 24 décembre 2026, demande de Dorian) ----------
    À partir du 25 décembre à midi (Paris), chacun dit, cadeau par cadeau, ce qu'il a reçu parmi ce qui avait été pris sur sa liste. Reçu : le
    cadeau passe dans « Déjà reçus ». Pas reçu : il reste sur la liste et redevient libre. Sans réponse : il reste, et reste « pris » pour les autres.
    Règle 1 : c'est la BASE qui décide de la date et de ce qui est renvoyé (rien avant midi, jamais qui l'offrait, jamais ce qui a été pris depuis).
@@ -4755,7 +4938,7 @@ const recWait = id => !!recs && recs.wait.some(x => x.id === id);
 const recOwners = () => [...new Map(recAsk().map(x => [x.owner, {id:x.owner, name:x.name}])).values()];
 const recReady = () => !!recs && store.get("rqok") === String(recs.year);
 // La fenêtre d'arrivée : une fois par jour sur cet appareil, tant qu'il reste quelque chose à valider
-const recDue = () => recAsk().length > 0 && store.get("rqd") !== recToday();
+const recDue = () => !soiOn() && recAsk().length > 0 && store.get("rqd") !== recToday();
 // Ce que j'ai offert à Noël n'est plus « à offrir » : sorti de « J'offre » (total, pastille, alertes) et des « ✓ N » de l'accueil
 function recsApply(h){
   if(!recs || !recs.given.length) return;
@@ -5723,6 +5906,7 @@ document.addEventListener("click", e => {
 });
 // À chaque dessin d'écran : la musique de la liste ouverte, s'il y en a une (aucun effet dans l'éditeur, qui a ses propres boutons)
 function musicSync(){
+  if(soiShown()){ if(MUS.show || MUS.playing){ MUS.show = false; MUS.key = ""; musPause(); musUi(); } return; }
   const r = route();
   if(r.startsWith("style")){ MUS.show = false; MUS.key = ""; if(MUS.playing && !MUS.edit) musPause(); musUi(); return; }
   MUS.edit = false;
@@ -6233,10 +6417,14 @@ function personView(m){
        ${viewers.some(limited) ? `<p class="muted">Grisé : cette personne ne voit que certaines listes (réglage sur sa fiche).</p>` : ""}
        ${mgr.length ? `<p class="muted">${esc(names(mgr))} : voit toujours cette liste.</p>` : ""}`);
   const listed = peers.filter(o => viewOf(o.id).hasList);
+  // Les autres personnes avec une liste (dans un groupe) : on peut les ajouter d'un toucher
+  const farL = admin.members.filter(o => o.id !== m.id && viewOf(o.id).hasList && o.groups.length && !peers.includes(o));
   const whatSees = child ? "" : fold("sees", `Ce que ${n} voit`, vw.seesAll ? "Toutes les listes de ses groupes" : "Seulement certaines listes",
     `<label class="check"><input type="checkbox" data-adm="seesAll" data-id="${m.id}"${vw.seesAll ? " checked" : ""}> Toutes les listes de ses groupes, nouvelles comprises</label>
-     ${vw.seesAll ? "" : listed.length ? `<div class="pills">${listed.map(o => pill(esc(o.name), `data-adm="sees" data-id="${m.id}" value="${o.id}"`, vw.sees.includes(o.id))).join("")}</div>`
-       : `<p class="muted">Personne d'autre avec une liste dans ses groupes.</p>`}`);
+     ${vw.seesAll ? "" : (listed.length ? `<div class="pills">${listed.map(o => pill(esc(o.name), `data-adm="sees" data-id="${m.id}" value="${o.id}"`, vw.sees.includes(o.id))).join("")}</div>`
+       : `<p class="muted">Personne d'autre avec une liste dans ses groupes.</p>`)
+       + (farL.length ? `<p class="muted">Pas dans ses groupes : cocher la lui montre, en l'ajoutant au groupe de la personne.</p>
+         <div class="pills">${farL.map(o => pill(esc(o.name), `data-adm="reach" data-id="${m.id}" value="${o.id}"`, false)).join("")}</div>` : "")}`);
   // Profil enfant : seulement pour un compte sans code, qui ne gère personne
   const canBeChild = !m.admin && !m.active && !m.reset && !admin.members.some(o => managersOf(o.id).includes(m.id));
   const childBox = !canBeChild ? "" : fold("mgr", "Profil enfant", child ? "Géré par " + esc(names(mgr)) : "Non",
@@ -6288,7 +6476,7 @@ function occasionCard(m, vw){
 const newPerson = () => ({child:false, name:"", login:"", groups:null, mgr:[], list:true, simple:false});
 let person = newPerson();
 function addPersonView(){
-  const p = person, groups = p.groups ?? (admin.groups.length === 1 ? [admin.groups[0].id] : []);
+  const p = person, groups = (p.groups != null ? p.groups : admin.groups.length === 1 ? [admin.groups[0].id] : []);
   const kind = (child, title, sub) => `<label class="choice"><input type="radio" name="child" value="${child ? 1 : 0}"${p.child === child ? " checked" : ""}><span><b>${title}</b><small>${sub}</small></span></label>`;
   return `${backBtn("famille", "La famille")}<h1>Ajouter une personne</h1>
   <form class="card" data-form="person">
@@ -6349,6 +6537,13 @@ function adminChange(i){
   const toggle = (ids, v, on) => [...ids.filter(x => x !== v), ...(on ? [v] : [])];
   let call;
   if(kind === "group" || kind === "member") call = () => api("noel_admin_member_groups", {p_member:id, p_groups:toggle(m.groups, value, i.checked)});
+  else if(kind === "reach"){
+    const o = memberOf(value), g = o && o.groups[0];
+    if(!g){ i.checked = false; return; }
+    const sees = vw.seesAll ? vw.sees : [...new Set([...vw.sees, value])];
+    call = async () => { await api("noel_admin_member_groups", {p_member:id, p_groups:[...new Set([...m.groups, g])]});
+      return api("noel_admin_member_view", {p_member:id, p_has_list:vw.hasList, p_sees_all:vw.seesAll, p_sees:sees, p_hidden_from:vw.hiddenFrom || []}); };
+  }
   else if(kind === "simple") call = () => api("noel_admin_simple", {p_member:id, p_on:i.checked});
   else if(kind === "parent") call = () => api("noel_admin_parent", {p_member:id, p_parent:i.value || null});
   else if(kind === "mgr") call = () => api("noel_admin_member_managers", {p_member:id, p_managers:toggle(vw.managers || [], value, i.checked)});
@@ -6466,7 +6661,7 @@ function syncBg(){
   const ph = bg.querySelector(".bgph"); if(ph) ph.style.setProperty("--veil", phTone === "dark" ? "#000" : phTone === "light" ? "#fff" : bg.style.background || "#fff");
   if(ph && phTone) phLegible(ph, photo);
 }
-function toLogin(note){ if(typeof feteList === "function"){ feteList(false); feteTheme(false); } if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; isGuest = false; guests = greqs = gsend = null; pname = null; pedit = ""; paint(loginView(note)); }
+function toLogin(note){ soi = null; if(typeof soiStop === "function") soiStop(); if(typeof feteList === "function"){ feteList(false); feteTheme(false); } if(token && here) herePing(true); here = null; hereClose(); asks = null; ptips = null; msgs = null; msgTxt = ""; token = ""; facesAt = 0; arrived = false; sinceAt = 0; ficheFor = 0; fichePend = null; ideeTxt = ""; hgroup = ""; store.del("hg"); store.del("session"); offClear(); offline = false; home = list = admin = draft = null; faces = {}; styles = {}; auras = {}; creators = {}; sdraft = null; ddraft = null; news = {}; fresh = {owner:0, ids:new Set()}; myLogin = ""; isGuest = false; guests = greqs = gsend = null; pname = null; pedit = ""; paint(loginView(note)); }
 function fail(e){
   if(e.code === "session"){ toLogin(MSG.session); return; }
   error = e.message; render();
@@ -6514,11 +6709,55 @@ function feteMaybe(){
   if(!feteDue() || !home || pre || typing() || document.querySelector(".wn,.jfete,.jbook") || !/^($|liste|offre|profil)/.test(route())) return;
   needFete().then(() => { if(feteDue() && home && !typing() && !document.querySelector(".wn,.jfete")) feteShow(); }).catch(()=>{});
 }
+/* ---------- Soirée du 24 (site/soiree.js, chargé à la demande) ----------
+   soi = {phase, group, player, teaser_at} (noel_faces.soiree, puis noel_soiree_state). Phase « soiree » et personne qui joue : l'application ne montre
+   QUE la soirée (aucune liste, aucun cadeau, aucune réservation : règle 1). L'administrateur pilote depuis #soiree (télécommande). */
+let soi = null, soiP = null, soiWr = false;
+const soiOn = () => !!(soi && soi.phase === "soiree" && soi.player);
+// L'adresse #soiree ne s'ouvre que pour Dorian (télécommande), pour ceux qui jouent, et pour la carte du Wrapped une fois envoyée ; les autres restent sur le site
+const soiMay = () => soiOn() || soiWr || !!(soi && soi.player) || !!(home && home.me && home.me.admin);
+const soiShown = () => soiOn() || (!!token && !pre && soiMay() && /^soiree/.test(location.hash.replace(/^#\/?/, "")));
+const needSoiree = () => soiP || (soiP = new Promise((ok, ko) => {
+  const el = document.createElement("script"); el.src = "soiree.js"; el.onload = ok; el.onerror = () => { el.remove(); soiP = null; ko(new Error("soiree")); }; document.head.append(el);
+}));
+// Dorian ouvre la soirée depuis sa télécommande : le téléphone bascule tout seul, où qu'on soit dans le site. Rien ne l'annonce avant.
+// Relecture toutes les 4 s les 23, 24 et 25 décembre (15 s sinon), et aussitôt qu'on rallume l'écran ou qu'on revient sur le site ; rien tant que la soirée tourne déjà.
+let soiAsked = 0;
+async function soiLook(){
+  if(!token || pre || document.hidden || (typeof soiLoop !== "undefined" && soiLoop)) return;
+  soiAsked = Date.now();
+  try{
+    const f = await api("noel_soiree_state", {p_v:null}), ph = f.phase || "off", was = soi ? soi.phase : "off";
+    if(ph !== was || (soi && soi.player !== !!f.me)){ soi = ph === "off" ? null : {phase:ph, group:f.group, player:!!f.me, teaser_at:f.teaser_at}; if(soiOn()) soiEnter(); if(home || soiOn()) render(); }
+  }catch(e){}
+}
+setInterval(() => { if(Date.now() - soiAsked >= (soiEve() ? 3500 : 14500)) soiLook(); }, 1000);
+document.addEventListener("visibilitychange", soiLook);
+window.addEventListener("pageshow", soiLook);
+window.addEventListener("online", soiLook);
+// Ce qui est ouvert par-dessus la page (fenêtre, menu, porte d'une liste) se ferme : la soirée prend tout l'écran
+function soiEnter(){
+  if(typeof pnFlush === "function") try{ pnFlush(); }catch(e){}   // un brouillon en cours est enregistré avant
+  document.querySelectorAll("body > .wn").forEach(w => { const x = w.querySelector("[data-wn-close],[data-wn-skip]"); if(x) try{ x.click(); }catch(e){} });
+  document.querySelectorAll("body > .wn, body > .ouvprev, body > .jfete, body > .jbook, body > .cropwin").forEach(w => w.remove());
+  app.inert = false; document.body.style.overflow = "";
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if(location.hash) history.replaceState(null, "", location.pathname + location.search);
+  window.scrollTo(0, 0);
+}
+// Accueil de Dorian seulement, les 23, 24 et 25 décembre (et dès que la soirée est ouverte) : sa télécommande
+const soiEve = () => { const d = new Date(); return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() >= 23; };
+function soiBand(){
+  if(!home.me.admin || !(soi || soiEve())) return "";
+  return `<button type="button" class="occline" data-go="soiree" style="margin:0 0 12px"><span aria-hidden="true">🎮</span><span class="grow" style="flex:1; font-size:1rem; color:inherit"><b>Ma télécommande de la soirée</b><small>${!soi ? "Pas encore ouverte" : soi.phase === "soiree" ? "La soirée est en cours" : "Après la soirée"}</small></span>${CHEV}</button>`;
+}
 let pre = null;   // écran avant connexion : {kind:"activate"|"setup", …}
 function render(){
   app.dataset.r = "entree";
+  document.documentElement.classList.toggle("soi-on", !!token && !pre && soiShown());   // soirée : pas de décor de la page derrière
   if(pre) return paint(pre.kind === "setup" ? setupView() : pre.kind === "pin" ? pinView(pre) : activateView(pre));
   if(!token) return paint(loginView());
+  if(soiShown()){ app.dataset.r = "soiree"; needSoiree().then(() => { if(soiShown()) soiRender(); }).catch(e => { if(typeof soiRender === "function"){ console.error(e); return; } paint(`<section class="loading"><h1>La soirée ne s'ouvre pas</h1><p class="muted">Vérifie le wifi. Je réessaie tout seul.</p></section>`); setTimeout(() => { if(soiShown()) render(); }, 3000); }); return; }
   const r = route();
   if(!home) return paint(error ? `<section class="loading"><span class="ld still" aria-hidden="true">📡</span><h1>Les listes ne s'ouvrent pas</h1>${errHtml()}<p class="muted">Tes listes ne sont pas perdues : vérifie la connexion (Wi-Fi ou réseau), puis réessaie.</p><button type="button" class="btn" data-retry>Réessayer</button></section>`
     : `<div class="skel" role="status" aria-label="Un instant, j'ouvre les listes…"><i class="sk-h"></i><i class="sk-c"></i><div class="sk-g"><i></i><i></i><i></i><i></i><i></i><i></i></div><p class="muted">Un instant, j'ouvre les listes…</p></div>`);
@@ -6815,11 +7054,12 @@ function screen(r){
   if(r.startsWith("liste/") && list) return tri && tri.id === list.member.id ? triView() : listView();
   if(r.split("/")[0] === "livre" && list && feat("livre")) return bookView();
   if((r.startsWith("ajouter") || r.startsWith("modifier/")) && draft) return editView();
+  if(r.split("/")[0] === "ordre" && list && ordOk() && (list.mine || list.manage)) return ordreView();
   if(r.split("/")[0] === "privee" && list && feat("privee") && (list.mine || list.manage)) return privateView();
   if(r.split("/")[0] === "famille" && admin && admin.members) return adminView();
   if(r === "offre") return offerView();
   if(r.split("/")[0] === "style" && sdraft) return styleView();
-  if(r.split("/")[0] === "personne" && feat("personne")) return personView();
+  if(r.split("/")[0] === "personne" && feat("personne")) return personPageView();
   if(r === "profil") return profileView();
   if(r === "profil/fiche" && !simpleMode) return ficheView();
   if(r === "gerer" && home.me.admin) return gestionView();
@@ -6850,7 +7090,7 @@ async function load(){
   const r = route();
   const [page, a1, a2] = r.split("/"), asked = +(page === "modifier" ? a2 : a1);
   // liste/3 · ajouter/3 · modifier/12/3 : le dernier nombre est la personne ; sans lui, c'est moi
-  const wantList = page === "liste" || page === "privee" || page === "livre" || page === "modifier" || (page === "ajouter" && a1) || page === "style";
+  const wantList = page === "liste" || page === "ordre" || page === "privee" || page === "livre" || page === "modifier" || (page === "ajouter" && a1) || page === "style";
   const getList = w => page === "style" ? api("noel_list", {p_member:w}).catch(()=>null) : api("noel_list", {p_member:w});   // style : pour l'aperçu sur la vraie liste
   const guess = asked || (home && home.me.id) || 0;
   const wantFaces = !facesAt || Date.now() - facesAt > 60000;
@@ -6885,7 +7125,7 @@ async function load(){
   // Messages aux bêta-testeurs : sur les écrans de consultation (et le sanctuaire pour l'administrateur)
   const tester = f && typeof f.beta === "boolean" ? f.beta : betaOn;
   const wantMsgs = (tester && (!r || ["liste", "offre", "profil"].includes(page))) || (page === "createur" && h.me.admin);
-  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv, pn, pf, gl, gr] = await Promise.all([
+  const [sg, lk, bw, sv, ms, bf, mc, a, t, seen, cm, pt, mg, pv, pn, pf, gl, gr, od] = await Promise.all([
     page === "idee" && h.me.admin ? api("noel_suggestions").then(x => x.suggestions) : null,
     // Réactions à la déco (« Bravo pour la déco ») : un échec n'empêche jamais d'afficher la liste
     isList && (feat("reactions") || feat("bravo")) ? api(feat("reactions") ? "noel_reactions" : "noel_style_likes", {p_member:who}).catch(()=>null) : null,
@@ -6923,6 +7163,8 @@ async function load(){
     // Invitations : les miennes (écran « Inviter »), et pour l'administrateur les demandes à envoyer
     page === "inviter" && feat("invites") ? api("noel_guests", {p_owner:who}).catch(()=>null) : null,
     h.me.admin && (!r || page === "invites" || page === "gerer") ? api("noel_guest_requests_all").catch(()=>null) : null,
+    // Ordre choisi par la personne (liste, « Ranger ma liste ») : un échec laisse l'ordre habituel
+    l && (isList || page === "ordre") && feat("ordre") ? api("noel_order", {p_member:who}).catch(()=>null) : null,
   ]);
   if(!r) fresh = {owner:0, ids:new Set()};
   if(page === "inviter") guests = gl && Array.isArray(gl.list) ? {owner:who, list:gl.list} : null;
@@ -6950,9 +7192,10 @@ async function load(){
   if(page === "personne") prof = pf || null;
   if(rc && Array.isArray(rc.ask)) recs = rc;
   recsApply(h);
+  if(l && (isList || page === "ordre") && feat("ordre") && !ordPend) ord = od && od.ok ? {owner:who, secs:od.secs || [], gifts:od.gifts || []} : null;
   home = h; list = l; admin = a; trash = t; suggs = sg; mySuggs = ms; likes = lk; wishes = bw; souv = sv; betaAdm = bf; machine = mc;
   if(page === "idee" && ms) store.set("rep", lastReply(ms));   // réponses vues
-  if(f){ facesAt = Date.now(); faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; isGuest = !!f.guest; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }
+  if(f){ facesAt = Date.now(); soi = f.soiree && typeof f.soiree === "object" ? f.soiree : null; soiWr = !!f.wrapped; faces = f.faces; styles = f.styles || {}; auras = f.auras && typeof f.auras === "object" ? f.auras : {}; creators = f.creators && typeof f.creators === "object" ? f.creators : {}; if(auraPend) auras[h.me.id] = auraPend; myLogin = f.login; isGuest = !!f.guest; if(fichePend) styles[fichePend.id] = fichePend.payload; if(typeof f.beta === "boolean") setFeats(f.beta, f.feats); if(typeof f.simple === "boolean") setSimple(f.simple); if("theme" in f) themeFromAccount(f.theme); }
   if(page === "style"){
     const sid = +a1 || h.me.id, ok = sid === h.me.id ? h.me.hasList !== false : (h.managed || []).some(x => x.id === sid);
     if(!ok) return go("profil");
@@ -6972,6 +7215,7 @@ async function load(){
 let wlOpen = false;   // « + Liste » touché depuis la liste privée : ouvrir le formulaire en arrivant
 let shown = "";    // écran précédent : « Ajouter » depuis la liste privée propose « En privé »
 async function show(){
+  if(soiOn() && token && !pre){ if(!/^soiree/.test(location.hash.replace(/^#\/?/, ""))) history.replaceState(null, "", "#soiree"); return render(); }
   const r = route(), fromPriv = shown.split("/")[0] === "privee", fromList = +(shown.match(/^liste\/\d+\/(\d+)$/) || [])[1] || 0;
   shown = r;
   if(r.split("/")[0] !== "inviter") gsend = null;
@@ -7040,7 +7284,7 @@ app.addEventListener("submit", e => { tapped = e.submitter || e.target.querySele
 // et aucun nombre de ce qui est caché ; la page n'ajoute rien (pas de total, pas de « N cadeaux »).
 let prof = null;
 const knownMember = id => { const h = home; if(!h) return null; if(h.me.id === id) return h.me; for(const g of h.groups || []){ const m = (g.members || []).find(x => x.id === id); if(m) return m; } return (h.managed || []).find(x => x.id === id) || null; };
-function personView(){
+function personPageView(){
   const id = +route().split("/")[1], me = home.me, back = backBtn("", "Accueil");
   if(!prof || prof.error || !prof.member || prof.member.id !== id)
     return `${back}<p class="card emptyl"><span aria-hidden="true">👤</span><b>Ce profil ne s'ouvre pas</b><span class="muted">${prof && prof.error === "net" ? "Pas de réseau pour l'instant. Réessaie dans un moment." : "Tu ne peux pas voir ce profil."}</span></p>`;
@@ -7294,7 +7538,7 @@ app.addEventListener("click", async e=>{
     return go(d.go);
   }
   if("wldel" in d) return run(async()=>{ await api("noel_wishlist_remove", {p_id:+d.wldel}); location.hash = "liste/" + list.member.id; }, "Liste supprimée : ses idées sont sur la principale");
-  if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit) app.querySelector(`[data-trkform="${trkEdit}"] input`)?.focus(); return; }
+  if("trkedit" in d){ trkEdit = +d.trkedit; error = ""; render(); if(trkEdit){ const i = app.querySelector(`[data-trkform="${trkEdit}"] input`); if(i) i.focus(); } return; }
   if("ofilt" in d){ ofilt = +d.ofilt; return render(); }
   if("ostate" in d){ const [id, k] = d.ostate.split(":"); return run(()=>api("noel_offer_state", {p_gift:+id, p_state:k}), "Noté : " + STATES.find(x => x[0] === k)[1].toLowerCase() + " ✓"); }
   if("gaccept" in d) return run(()=>gAccept(+d.gaccept), "Invitation acceptée ✓");
@@ -7621,6 +7865,7 @@ app.addEventListener("error", e=>{ const p = e.target.tagName === "IMG" && e.tar
 const typing = () => { const a = document.activeElement; return !!a && app.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.type !== "checkbox"; };
 function tick(){
   const r = route();
+  if(soiOn()) return;
   if(!token || pre || busy || loading || confirming || document.hidden || typing() || !(r === "" || r === "offre" || r.startsWith("liste/"))) return;
   if(seasonNow() !== NOEL) return location.reload();   // site resté ouvert pendant que la saison change : tout l'habillage suit
   load().then(()=>{ if(confirming || r !== route() || typing()) return; error = ""; render(); if(recDue() && arrived && arriveOk()) recOpen(); }).catch(e=>{ if(e.code === "session") fail(e); });

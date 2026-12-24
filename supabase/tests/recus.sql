@@ -1,4 +1,4 @@
--- Essai de la migration 2027-01-28-noel-recus (« Qu'as-tu reçu ? ») sur une COPIE jetable (jamais sur la base de production).
+-- Essai de la migration 2027-02-02-noel-recus (« Qu'as-tu reçu ? ») sur une COPIE jetable (jamais sur la base de production).
 -- psql -U postgres -d noel_essai -v ON_ERROR_STOP=1 -f recus.sql
 \set ON_ERROR_STOP 1
 do $$ begin if current_database() <> 'noel_essai' then raise exception 'réservé à la copie noel_essai'; end if; end $$;

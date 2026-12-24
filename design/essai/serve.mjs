@@ -96,6 +96,8 @@ const R = {
   noel_list: a => ({member:{id:a.p_member || 1, name:a.p_member == 2 ? "Maman" : "Dorian", birth:[12,2], occasion:{k:"cremaillere", d:"2026-12-20", t:null}}, mine:(a.p_member || 1) == AS, manage:false, gifts,
     received:(a.p_member || 1) == 1 ? [{id:21, title:"Écharpe en laine rouge", image:"https://picsum.photos/seed/g11/300", year:2025}, {id:22, title:"Coffret de thés du monde", image:"", year:2025}, {id:23, title:"Vélo de ville", image:"", given:"2026-05"}] : []}),
   // Plusieurs listes simulées : Maman (2) en a une, moi aussi
+  noel_order: () => ({ok:true, ...(globalThis.ORD ??= {secs:[], gifts:[]})}),
+  noel_order_save: a => { calls.push(["order", a]); globalThis.ORD = {secs:a.p_secs, gifts:a.p_gifts}; return {ok:true}; },
   noel_wishlists: () => { const W = (globalThis.WL ??= {lists:[{id:11, owner:2, kind:"anniv", title:"Anniversaire", date:"2027-01-04"}, {id:12, owner:1, kind:"mariage", title:"Notre mariage", date:null}], gifts:{2:11, 3:12}});
     return {lists:W.lists.filter(x => !x.off).map(x => ({...x, n:Object.values(W.gifts).filter(v => v === x.id).length})), gifts:Object.fromEntries(Object.entries(W.gifts).filter(([, v]) => W.lists.some(x => x.id === v && !x.off)))}; },
   noel_wishlist_save: a => { calls.push(["wlsave", a]); R.noel_wishlists(); let x = globalThis.WL.lists.find(y => y.id === a.p_id); if(!x) globalThis.WL.lists.push(x = {id:100 + globalThis.WL.lists.length, owner:a.p_member}); Object.assign(x, {kind:a.p_kind, title:a.p_title, date:a.p_date}); return {ok:true, id:x.id}; },
@@ -241,7 +243,7 @@ Object.assign(R, {
     const base = id === 1 ? ORIG.noel_list({p_member:1}) : {received:[]};
     return {member:{id, name:p.name, birth:p.birth, occasion:id === 1 ? {k:"cremaillere", d:"2026-12-20", t:null} : null}, mine, manage, gifts:gl,
       received:mine || manage ? (id === 1 ? base.received : id === 7 ? [{id:79, title:"Doudou lapin", image:"", year:2025}] : []) : []}; },
-  // Après Noël (2027-01-28-noel-recus) : ce qui était pris est à valider (Dorian : sa liste et celle de Jules), et ce que j'ai offert
+  // Après Noël (2027-02-02-noel-recus) : ce qui était pris est à valider (Dorian : sa liste et celle de Jules), et ce que j'ai offert
   noel_received_ask: () => { if(SC.recus !== "1") return {year:2026, ask:[], done:[], wait:[], given:[]};
     const me = meId(), own = [me, ...managedBy(me).map(x => x.id)], A = globalThis.REC ??= {};
     const cards = own.flatMap(id => giftsOf(id).filter(g => g.taken || g.multi && (g.givers || []).length || (g.shares || []).length).slice(0, 4).map(g => ({id:g.id, title:g.title, image:g.image, price:g.price, multi:!!g.multi, details:g.color || null, owner:id, name:PEOPLE[id].name, year:2026})));

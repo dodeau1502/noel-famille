@@ -7,7 +7,7 @@ declare g bigint; a bigint; b bigint; c bigint; ta text; tb text; tc text;
         g1 bigint; g2 bigint; g3 bigint; g4 bigint; avant timestamptz := noel_season_start() - interval '5 days';
         an int := extract(year from noel_season_start() at time zone 'Europe/Paris')::int; r jsonb; ids jsonb;
 begin
-  -- Le 25 décembre à midi (Paris) ouvre la saison suivante (2027-01-28-noel-recus)
+  -- Le 25 décembre à midi (Paris) ouvre la saison suivante (2027-02-02-noel-recus)
   assert noel_season_start('2026-12-25 11:59:59 Europe/Paris') = '2025-12-25 12:00 Europe/Paris'::timestamptz, 'veille de la bascule';
   assert noel_season_start('2026-12-25 12:00 Europe/Paris') = '2026-12-25 12:00 Europe/Paris'::timestamptz, 'bascule';
   assert noel_season_start('2027-03-01 Europe/Paris') = '2026-12-25 12:00 Europe/Paris'::timestamptz, 'pendant l''année';
@@ -25,7 +25,7 @@ begin
   insert into noel_claims(gift_id, claimed_by, member_id, claimed_at) values (g1, 'Essai B', b, avant), (g2, 'Essai B', b, now());
   insert into noel_shares(gift_id, member_id, amount, created_at) values (g3, c, 20, avant);
 
-  -- Depuis 2027-01-28-noel-recus, plus rien d'automatique : la personne valide ce qu'elle a reçu (détail : recus.sql)
+  -- Depuis 2027-02-02-noel-recus, plus rien d'automatique : la personne valide ce qu'elle a reçu (détail : recus.sql)
   assert noel_received(g1) is null and noel_received(g3) is null, 'pas reçus tant que la personne ne l''a pas dit';
   r := noel_received_answer(ta, g1, 'yes'); assert r ? 'ok', 'validation';
   r := noel_received_answer(ta, g3, 'yes'); assert r ? 'ok', 'validation';

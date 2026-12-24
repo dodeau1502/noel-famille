@@ -115,7 +115,7 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   de Paris, `noel_birthday_today`), `noel_birthday_wishes` (la personne et qui gère : prénoms ; les autres : `mine` et le nombre). Table fermée
   `noel_birthday_wishes` (une ligne par personne, liste et année, jamais effacée).
 
-## Après Noël (24 décembre 2026, demande de Dorian ; migration `2027-01-28-noel-recus`, PAS encore appliquée ; pour tous, sans clé bêta, NEWS n° 36)
+## Après Noël (24 décembre 2026, demande de Dorian ; migration `2027-02-02-noel-recus`, PAS encore appliquée ; pour tous, sans clé bêta, NEWS n° 37)
 Remplace la règle « disparaît tout seul le 26 décembre » de la section précédente : plus rien n'est « reçu » sans réponse.
 - À partir du 25 décembre à 12 h (Paris, `noel_season_start`), ce qui était pris avant est À VALIDER, cadeau par cadeau, par la personne ou qui gère sa liste
   (l'administrateur aussi, en « Mode gestion », sur la liste d'un autre). Reçu → « Déjà reçus » (« Noël 2026 »). Pas reçu → reste sur la liste et redevient libre.
@@ -621,6 +621,17 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   Qui peut ouvrir un profil : soi, l'administrateur, qui gère la personne, un groupe commun (`noel_knows`). Nom en « offer » : `noel_usage_deny` le refuse dans l'usage du site (la page : `USG_DENY` et l'écran `personne` traité comme `liste:autre`).
 - Base : table fermée `noel_person` (journalisée, jamais effacée), `noel_person_save(token, member, bio, show)` (soi ou profil enfant géré ; pas l'administrateur). Essai : `supabase/tests/personne.sql` (passé sur PGlite ; la règle 1 vérifiée : retirer `g.owner_id <> me.id` le fait échouer).
   Migration AVANT la page. Pas encore : notification ni « Depuis ta dernière visite », photo ou bannière propre au profil, entrée depuis une tuile de l'accueil ou un « Pris par X ».
+- Piège (14 décembre) : la page se nomme `personPageView` ; elle s'appelait `personView`, déjà prise par la fiche de gestion `#famille/<id>` (la seconde écrasait la première : « Ce profil ne s'ouvre pas » partout dans la gestion). Les fonctions de la page sont globales : vérifier qu'un nom est libre (`grep -n "function nom"`).
+
+## Ranger sa liste (14 décembre 2026, demande de Dorian ; migration `2027-01-28-noel-ordre`, appliquée sur le dev et en production le 14 décembre, page `b529858` ; clé bêta `ordre`, NEWS n° 36)
+- Menu ⋯ de « Ma liste » (ou liste gérée) → `#ordre` (`ordreView`) : on GLISSE une idée ou une section par sa poignée ⠿ (`ordDrag`, pointer events : la ligne suit le doigt, les autres s'écartent,
+  défilement automatique près du bord, animation `ordFlip`) ; toucher la poignée sans glisser montre ▲ ▼ ⤒ ⤓ ; clavier : ↑ ↓ sur la poignée. Jamais de numéros ni de rang affichés (choix de Dorian).
+  Chaque déplacement est enregistré (`ordApply`, `noel_order_save`) ; « Remettre l'ordre d'origine ». Les autres ouvrent la liste dans cet ordre (`ordSortG`, `ordGroups`, `ordOn`) ;
+  quand un ordre existe, le tri « ★ très envie » ne s'applique plus. « Sans section » reste en premier, fixe.
+- Seuil (choix de Dorian : un classement sur une liste courte dirait « je veux ça, dans cet ordre » et trahirait ce qu'on recevra) : à partir de `ORD_MIN` = 10 idées seulement ;
+  en dessous, ni entrée, ni écran, ni ordre appliqué ; la base refuse aussi (`noel_order_save` → `few`, remise à zéro toujours permise). Valeur EN DOUBLE (page et migration).
+- Base : table fermée `noel_order` (une ligne par personne, journalisée, jamais effacée), `noel_order(token, member)` (qui voit la liste), `noel_order_save` (la personne ou qui gère
+  sa liste, pas l'administrateur). L'ordre ne dépend jamais des réservations (règle 1). Essai : `supabase/tests/ordre.sql` (passé sur PGlite). Migration AVANT la page.
 
 ## Inviter hors de la famille (10 décembre 2026, demande de Dorian, refait le 13 décembre ; migration `2027-01-27-noel-invites`, appliquée en production le 13 décembre, page `eedf384` (pas sur le dev) ; clé bêta `invites`, NEWS n° 35)
 - Parcours (choix de Dorian, 13 décembre : « je ne veux pas avoir à envoyer le lien, je fais confiance ») : la personne (ou qui gère sa liste) DEMANDE un prénom
@@ -842,6 +853,15 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
   répond. Ouvert depuis la fête et l'accueil le jour J ; ensuite, jusqu'au 31 décembre 2026, la personne seule le retrouve sur son accueil. Qui ne voit pas sa liste
   ne peut pas écrire. Ces mots apparaissent aussi dans les commentaires sous la liste (clé bêta `commentaires`).
 - Une autre fête : changer `FETE` (date, prénom). Après le 11 décembre, rien ne s'affiche.
+
+## Soirée du 24 décembre 2026 (demande de Dorian ; plan et règles : `design/soiree/PLAN.md` ; migrations `2027-01-29-noel-soiree`, `2027-01-30-noel-wrapped`, `2027-01-31-noel-soiree-plus`, `2027-02-01-noel-wrapped-plus`)
+- Jeux sur la télé (`/tv.html`, `tv.js`, `tv-fx.js`, `tv-q.js`, `tv-w.js`) et les téléphones (`site/soiree.js`, chargé à la demande), pilotés par Dorian depuis `#soiree`
+  (accueil les 23 et 24, ou Gestion → « La soirée »). Phases : Éteinte, En cours, Après. JAMAIS d'annonce aux joueurs avant l'ouverture (choix de Dorian, 24 décembre) ; qui ne joue pas garde le site normal (`soiMay`, `noel_soiree_of`).
+- « En cours » : le site de chaque joueur devient SEULEMENT la soirée, tout seul (`soiLook`, `soiEnter`) ; aucune liste ni réservation à l'écran (règle 1).
+- Contenu (réponses, missions) importé par Dorian dans la télécommande, JAMAIS dans git : le dépôt est PUBLIC (ni années de naissance, ni vraies statistiques, ni `design/wrapped/`).
+- REFUSÉS : Pictionary (retiré), joker ×2, hold-up du dernier, « bébé », « emojis », propositions affichées au blind test. Daphné : Wrapped seulement, pas joueuse.
+- Essais : `supabase/tests/soiree*.sql`, `wrapped.sql`, `node design/essai/e2e-soiree.mjs`, `node design/essai/vieux.mjs`, banc `design/essai/soiree-lan.mjs` et `design/essai/telecommande.js`.
+- `site/index.html` et `soiree.js` doivent se lire dès ES2018 (vieux téléphones) : ni `?.` ni `??` (`vieux.mjs` le contrôle).
 
 ## Structure
 - `site/index.html` : la page (HTML, CSS, JS, sans build, ~310 Ko, ~67 Ko compressée). `site/fonts/` : Fraunces et Figtree servies par notre serveur

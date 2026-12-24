@@ -4,3 +4,7 @@ node_modules/
 .env
 design/captures/
 design/essai/photos/
+
+# Contenu secret de la soirée du 24 (réponses, missions) : jamais dans git
+design/soiree/contenu/
+design/essai/audio-test/
