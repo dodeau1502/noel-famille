@@ -6550,12 +6550,14 @@ function feteMaybe(){
    QUE la soirée (aucune liste, aucun cadeau, aucune réservation : règle 1). L'administrateur pilote depuis #soiree (télécommande). */
 let soi = null, soiP = null, soiWr = false;
 const soiOn = () => !!(soi && soi.phase === "soiree" && soi.player);
-const soiShown = () => soiOn() || (!!token && !pre && /^soiree/.test(location.hash.replace(/^#\/?/, "")));
+// L'adresse #soiree ne s'ouvre que pour Dorian (télécommande), pour ceux qui jouent, et pour la carte du Wrapped une fois envoyée ; les autres restent sur le site
+const soiMay = () => soiOn() || soiWr || !!(soi && soi.player) || !!(home && home.me && home.me.admin);
+const soiShown = () => soiOn() || (!!token && !pre && soiMay() && /^soiree/.test(location.hash.replace(/^#\/?/, "")));
 const needSoiree = () => soiP || (soiP = new Promise((ok, ko) => {
   const el = document.createElement("script"); el.src = "soiree.js"; el.onload = ok; el.onerror = () => { el.remove(); soiP = null; ko(new Error("soiree")); }; document.head.append(el);
 }));
-// Dorian ouvre la soirée depuis sa télécommande : le téléphone bascule tout seul, où qu'on soit dans le site. Relecture toutes les 4 s dès que
-// « Bientôt » est affiché (15 s sinon), et aussitôt qu'on rallume l'écran ou qu'on revient sur le site ; rien tant que la soirée tourne déjà.
+// Dorian ouvre la soirée depuis sa télécommande : le téléphone bascule tout seul, où qu'on soit dans le site. Rien ne l'annonce avant.
+// Relecture toutes les 4 s les 23, 24 et 25 décembre (15 s sinon), et aussitôt qu'on rallume l'écran ou qu'on revient sur le site ; rien tant que la soirée tourne déjà.
 let soiAsked = 0;
 async function soiLook(){
   if(!token || pre || document.hidden || (typeof soiLoop !== "undefined" && soiLoop)) return;
@@ -6565,7 +6567,7 @@ async function soiLook(){
     if(ph !== was || (soi && soi.player !== !!f.me)){ soi = ph === "off" ? null : {phase:ph, group:f.group, player:!!f.me, teaser_at:f.teaser_at}; if(soiOn()) soiEnter(); if(home || soiOn()) render(); }
   }catch(e){}
 }
-setInterval(() => { if(Date.now() - soiAsked >= (soi ? 3500 : 14500)) soiLook(); }, 1000);
+setInterval(() => { if(Date.now() - soiAsked >= (soiEve() ? 3500 : 14500)) soiLook(); }, 1000);
 document.addEventListener("visibilitychange", soiLook);
 window.addEventListener("pageshow", soiLook);
 window.addEventListener("online", soiLook);
@@ -6579,13 +6581,11 @@ function soiEnter(){
   if(location.hash) history.replaceState(null, "", location.pathname + location.search);
   window.scrollTo(0, 0);
 }
-// Accueil : « Bientôt » pour ceux qui jouent ; le jour J (et dès que la soirée est ouverte), la télécommande pour Dorian
+// Accueil de Dorian seulement, les 23, 24 et 25 décembre (et dès que la soirée est ouverte) : sa télécommande
 const soiEve = () => { const d = new Date(); return d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() >= 23; };
 function soiBand(){
-  const line = (go, e, t, sub) => `<${go ? `button type="button" data-go="${go}"` : `div role="status"`} class="occline" style="margin:0 0 12px"><span aria-hidden="true">${e}</span><span class="grow" style="flex:1; font-size:1rem; color:inherit"><b>${t}</b><small>${sub}</small></span>${go ? CHEV : ""}</${go ? "button" : "div"}>`;
-  if(home.me.admin && (soi || soiEve())) return line("soiree", "🎮", "Ma télécommande de la soirée", !soi ? "Pas encore ouverte" : soi.phase === "teaser" ? "« Bientôt » est affiché sur les téléphones" : soi.phase === "soiree" ? "La soirée est en cours" : "Après la soirée");
-  if(soi && soi.phase === "teaser" && soi.player) return line("", "🎉", "Ce soir, on joue !", "Garde cette page ouverte : le jeu s'affichera tout seul.");
-  return "";
+  if(!home.me.admin || !(soi || soiEve())) return "";
+  return `<button type="button" class="occline" data-go="soiree" style="margin:0 0 12px"><span aria-hidden="true">🎮</span><span class="grow" style="flex:1; font-size:1rem; color:inherit"><b>Ma télécommande de la soirée</b><small>${!soi ? "Pas encore ouverte" : soi.phase === "soiree" ? "La soirée est en cours" : "Après la soirée"}</small></span>${CHEV}</button>`;
 }
 let pre = null;   // écran avant connexion : {kind:"activate"|"setup", …}
 function render(){

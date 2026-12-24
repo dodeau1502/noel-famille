@@ -834,7 +834,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 
 ## Soirée du 24 décembre 2026 (demande de Dorian ; plan et règles : `design/soiree/PLAN.md` ; migrations `2027-01-29-noel-soiree`, `2027-01-30-noel-wrapped`, `2027-01-31-noel-soiree-plus`, `2027-02-01-noel-wrapped-plus`)
 - Jeux sur la télé (`/tv.html`, `tv.js`, `tv-fx.js`, `tv-q.js`, `tv-w.js`) et les téléphones (`site/soiree.js`, chargé à la demande), pilotés par Dorian depuis `#soiree`
-  (accueil les 23 et 24, ou Gestion → « La soirée »). Phases : Éteinte, Bientôt, En cours, Après. Rien ne se voit tant qu'il n'a rien ouvert (pas de clé bêta).
+  (accueil les 23 et 24, ou Gestion → « La soirée »). Phases : Éteinte, En cours, Après. JAMAIS d'annonce aux joueurs avant l'ouverture (choix de Dorian, 24 décembre) ; qui ne joue pas garde le site normal (`soiMay`, `noel_soiree_of`).
 - « En cours » : le site de chaque joueur devient SEULEMENT la soirée, tout seul (`soiLook`, `soiEnter`) ; aucune liste ni réservation à l'écran (règle 1).
 - Contenu (réponses, missions) importé par Dorian dans la télécommande, JAMAIS dans git : le dépôt est PUBLIC (ni années de naissance, ni vraies statistiques, ni `design/wrapped/`).
 - REFUSÉS : Pictionary (retiré), joker ×2, hold-up du dernier, « bébé », « emojis », propositions affichées au blind test. Daphné : Wrapped seulement, pas joueuse.
