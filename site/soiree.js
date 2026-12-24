@@ -713,7 +713,7 @@ function soiRMis(a, st){
     (soiFold.mis ? M.map(m => `<div class="row"><span><b>${esc(m.label)}</b> ${m.done ? "✓" : "○"}<br><small>${esc(m.text)}${m.note ? " · « " + esc(m.note) + " »" : ""}</small></span><button class="alt" data-soi="repl:${m.player}" data-arm="1">Changer</button></div>`).join("") + `<button class="alt" data-soi="assign" data-arm="1">Tout redistribuer au hasard</button>` : "");
 }
 function soiRReg(a, st){
-  const gid = soiGroup(), PL = {off: "Éteinte", teaser: "Bientôt", soiree: "En cours", wrapped: "Après (Wrapped)"}, empty = !(a.items || []).length;
+  const gid = soiGroup(), PL = {off: "Éteinte", soiree: "En cours", wrapped: "Après (Wrapped)"}, empty = !(a.items || []).length;
   if(!soiGroups) soiLoadGroups();
   const best = gid || ((soiGroups || []).find(x => /tuc/i.test(x.name)) || {}).id;   // la famille qui joue, proposée d'avance
   const prep = `<h2>Contenu</h2><select id="soigrp" aria-label="Groupe">${(soiGroups || []).map(x => `<option value="${x.id}" ${x.id === best ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select><p class="muted">Choisis le groupe qui joue, puis le fichier <b>soiree-24.json</b>.</p><input type="file" id="soifile" accept="application/json,.json">
@@ -779,7 +779,7 @@ async function soiClick(e){
     else if(a === "pt"){ await api("noel_soiree_points_fix", {p_player: +p[0], p_delta: +p[1], p_note: "télécommande"}); soiPollNow(); }
     else if(a === "assign"){ const r = await api("noel_soiree_assign_missions", {p_mode: "hasard"}); soiMsg = r.assigned + " missions attribuées"; soiPollNow(); }
     else if(a === "repl"){ await api("noel_soiree_replace_mission", {p_player: +p[0]}); soiMsg = "Mission remplacée"; soiPollNow(); }
-    else if(a === "ph"){ if(!confirm({off: "Éteindre la soirée ? Les téléphones ne la verront plus.", teaser: "Montrer « Bientôt » sur les téléphones ?", soiree: "Ouvrir la soirée sur tous les téléphones ?", wrapped: "Passer à l'après-soirée ? Les jeux se ferment."}[p[0]])) return; await api("noel_soiree_phase", {p_group: soiGroup(), p_phase: p[0]}); soiMsg = ""; soiPollNow(); }
+    else if(a === "ph"){ if(!confirm({off: "Éteindre la soirée ? Les téléphones ne la verront plus.", soiree: "Remplacer le site par la soirée chez les joueurs ? Les autres ne voient rien.", wrapped: "Passer à l'après-soirée ? Les jeux se ferment."}[p[0]])) return; await api("noel_soiree_phase", {p_group: soiGroup(), p_phase: p[0]}); soiMsg = ""; soiPollNow(); }
     else if(a === "reset"){ if(!confirm("Remettre la soirée à zéro ?") || !confirm("Vraiment tout effacer (points, réponses, soupçons) ?")) return; const r = await api("noel_soiree_reset", {p_group: soiGroup(), p_force: true}); soiMsg = "Remise à zéro faite"; soiPollNow(); }
   }catch(er){ soiErr(er); }
 }

@@ -173,6 +173,6 @@ Picasso de la soirée…) pour que personne ne finisse « juste dernier » ; mom
 - Dorian : accueil (les 23 et 24 décembre) → « 🎮 Ma télécommande de la soirée », ou Profil → Gestion → « 🎮 La soirée ». Télé : `/tv.html` sur l'ordinateur branché, même compte.
 - Une fois : télécommande → Réglages → Contenu, choisir le groupe puis `design/soiree/contenu/soiree-24.json` (hors git ; refait par `python3 design/soiree/contenu/pret.py`).
   Les missions sont données aussitôt. Une personne du fichier = « #numéro », identifiant ou prénom unique du groupe (`noel_soiree_who`). Mauvais groupe : refusé, rien n'est touché (`nobody`).
-- « Bientôt » : bandeau « Ce soir, on joue ! » sur l'accueil des joueurs. « En cours » : chaque téléphone où le site est ouvert passe tout seul à la soirée (`soiLook` : 4 s au plus après « Bientôt »,
+- Aucune annonce avant l'ouverture (choix de Dorian : « je veux pas leur dire qu'il y a jeu ce soir ») : la phase « Bientôt » est retirée de la page. « En cours » : chaque téléphone où le site est ouvert passe tout seul à la soirée (`soiLook` : 4 s au plus les 23, 24 et 25 décembre,
   15 s sinon, et aussitôt qu'on rallume l'écran) ; fenêtres fermées, brouillon enregistré, musique de liste coupée (`soiEnter`). « Éteinte » ou « Après » : retour aux listes.
 - Un téléphone resté ouvert sur l'ancienne page (d'avant la mise en ligne) doit être rechargé une fois. Un téléphone où le site est fermé ne s'ouvre pas tout seul : aucun site ne le peut.
