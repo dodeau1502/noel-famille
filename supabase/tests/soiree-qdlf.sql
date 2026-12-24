@@ -25,6 +25,12 @@ begin
 
   -- Qui dans la famille : on vote pour un membre, points à ceux qui sont d'accord, résultat à la révélation
   perform noel_soiree_control(tb, grp, 'open', jsonb_build_object('item', it_q));
+  -- Sans limite de temps, et l'animateur (qui ne joue pas) est proposé
+  a := noel_soiree_state(tk[1], null) #> '{state,game}';
+  assert a ->> 'deadline_at' is null and a ->> 'closed' = 'false' and a ->> 'step' = 'main', 'pas de compte à rebours : ' || a::text;
+  assert a -> 'extra' @> jsonb_build_array(jsonb_build_object('id', boss, 'name', 'Pi Chef')) and not a -> 'extra' @> jsonb_build_array(jsonb_build_object('id', ms[1])), 'l''animateur est proposé';
+  update noel_soirees set state = jsonb_set(state, '{game,opened_at}', to_jsonb(now() - interval '1 hour')) where id = sid;
+  assert noel_soiree_answer(tk[4], it_q, 'main', jsonb_build_object('member', boss))->>'ok' = 'true', 'une heure après, on vote encore, et pour l''animateur';
   assert noel_soiree_answer(tk[1], it_q, 'main', jsonb_build_object('member', ms[2]))->>'ok' = 'true';
   assert noel_soiree_answer(tk[2], it_q, 'main', jsonb_build_object('member', ms[2]))->>'ok' = 'true';
   assert noel_soiree_answer(tk[3], it_q, 'main', jsonb_build_object('member', ms[4]))->>'ok' = 'true';

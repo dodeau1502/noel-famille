@@ -222,7 +222,7 @@ html[data-simple] .soi button{min-height:64px}
 .soi[data-g] .vote button.on b::before{content:"✓ "}
 `;
 const soiNow = () => Date.now() + soiSkew;
-const soiPeople = () => (soiR && soiR.board || []).flatMap(p => (p.members || []).map((id, i) => ({id, name: (p.names || [])[i] || p.label, player: p.player})));
+const soiPeople = () => (soiR && soiR.board || []).flatMap(p => (p.members || []).map((id, i) => ({id, name: (p.names || [])[i] || p.label, player: p.player}))).concat(((soiR && soiR.state || {}).game || {}).extra || []);   // extra : l'animateur, à « Qui dans la famille »
 const soiAv = (id, name) => { const u = faces && faces[String(id)]; return `<span class="av"${u && /^(https:|data:image\/)/.test(u) ? ` style="background-image:url('${esc(u)}')"` : ""}>${u ? "" : esc((name || "?").slice(0, 1))}</span>`; };
 // Envoyer sans jamais perdre un toucher : si le réseau coupe, on recommence tout seul (la base ignore une réponse déjà reçue)
 const soiWait = ms => new Promise(ok => setTimeout(ok, ms));
@@ -747,7 +747,7 @@ function soiRTele(a, st, g){
   if(g){
     const B = [];
     if(/^(blind|demi|paroles)$/.test(g.kind)) B.push(["🔁 Réécouter", "c:replay"]);
-    if(ask || g.kind === "demi" && /^p/.test(g.step || "") && g.closed){ B.push([g.kind === "demi" && g.closed ? "▶ Reprendre" : "+ 10 s", soiAct("timer", {secs: 10})]); if(!g.closed) B.push([g.kind === "demi" ? "⏸ Pause" : "✋ Stop", "c:close_game"]); }
+    if(ask || g.kind === "demi" && /^p/.test(g.step || "") && g.closed){ if(g.kind !== "qdlf") B.push([g.kind === "demi" && g.closed ? "▶ Reprendre" : "+ 10 s", soiAct("timer", {secs: 10})]); if(!g.closed) B.push([g.kind === "demi" ? "⏸ Pause" : "✋ Stop", "c:close_game"]); }
     B.push([st.x2 ? "Points ×2 : oui" : "Points ×2 : non", soiAct("x2", {on: !st.x2})]);
     h += `<div class="acts">${B.map(b => `<button class="alt" data-soi="${b[1]}">${b[0]}</button>`).join("")}</div>${soiRAns(a, g)}`;
   }

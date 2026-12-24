@@ -278,7 +278,7 @@ setInterval(async () => {
   try{ await tvApi("noel_soiree_control", {p_group: tvR.group, p_action: "next", p_args: {step: g.step, item: g.item}}); }catch(e){ setTimeout(() => { if(tvAutoKey === k) tvAutoKey = ""; }, 1500); }
 }, 250);
 function tvGame(g, st){
-  const k = g.kind, people = tvBoard().flatMap(p => (p.members || []).map((id, i) => ({id, name: (p.names || [])[i] || p.label})));
+  const k = g.kind, people = tvBoard().flatMap(p => (p.members || []).map((id, i) => ({id, name: (p.names || [])[i] || p.label}))).concat(g.extra || []);
   const nameOf = id => (people.find(p => p.id === id) || {}).name || "?";
   const found = p => (g.finders || []).find(f => f.player === p.player) || {};
   if(k === "blind"){
