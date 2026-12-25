@@ -1,13 +1,13 @@
 {
-  "name": "Listes de Noël",
-  "short_name": "Noël",
+  "name": "Listes de la famille",
+  "short_name": "Listes",
   "description": "Les listes de cadeaux de la famille",
   "lang": "fr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#102019",
-  "theme_color": "#102019",
+  "background_color": "#121a2c",
+  "theme_color": "#121a2c",
   "icons": [
     {
       "src": "icon-192.png",

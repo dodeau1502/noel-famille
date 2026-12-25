@@ -10,15 +10,16 @@ balayage Google, extension de navigateur) est supprimée : elle reste dans l'his
 
 ## Règles à ne jamais enfreindre
 1. **La surprise.** Sur SA propre liste, aucune donnée de réservation ni de participation : ni champ, ni compteur, ni ordre, ni réponse différente
-   (`noel_take` répond pareil pour un cadeau libre ou pris). Seules exceptions, voulues par Dorian : une fois le 26 décembre passé, ce qui avait été pris
-   AVANT disparaît de la liste et passe dans « Déjà reçus » (voir « Liste toute l'année »). « Je l'ai déjà reçu » est fait par la personne elle-même
+   (`noel_take` répond pareil pour un cadeau libre ou pris). Seules exceptions, voulues par Dorian : à partir du 25 décembre à
+   midi (Paris), la personne valide elle-même ce qu'elle a reçu parmi ce qui avait été pris AVANT (`#recus`, voir « Après Noël ») : les titres lui sont alors
+   montrés, jamais qui l'offrait, jamais ce qui a été pris depuis. « Je l'ai déjà reçu » est fait par la personne elle-même
    (ou qui gère sa liste), jamais par ceux qui offrent, et répond pareil pour un cadeau libre ou pris. Rien d'autre sur la saison en cours.
 2. **Ne jamais perdre une liste.** Jamais de `delete` sur `noel_gifts` ni `noel_members` (des déclencheurs le refusent) ; retirer = `removed_at`
    (corbeille dans la page), supprimer un compte = `removed_at` (restaurable). `noel_journal` garde l'état d'avant (jamais exposé : règle 1).
    Toute nouvelle table de données de liste doit être journalisée. Sauvegarde : `--column-inserts` obligatoire. Procédures : `deploy/RESTAURER.md`.
 3. **Base fermée.** Toute table : RLS, aucune policy, `revoke all` pour `anon` et `authenticated`. Toute fonction : `revoke` de `public`, puis `grant`
    explicite si la page l'appelle. Le serveur ne relaie que `POST /rest/v1/rpc/noel_*` (`/rest/v1/<table>` → 403) et refuse `noel_photo_get`, `noel_push_due`,
-   `noel_push_due_on`, `noel_push_result`, `noel_track_due`, `noel_track_result` (clé de service seulement).
+   `noel_push_due_on`, `noel_push_result`, `noel_received_push`, `noel_track_due`, `noel_track_result` (clé de service seulement).
 4. **Secrets.** Aucun code, jeton, clé ni mot de passe dans le dépôt, un commit, une issue ou un message. Les secrets (`GEMINI_API_KEY`,
    `SERPAPI_KEY`, JWT…) se posent dans Coolify par Dorian. La clé « anon » est injectée dans la page par le serveur (publique par conception).
 5. **Texte et liens.** Échapper tout texte venant de la base (`esc()`) ; liens `http(s)` seulement, images `https` seulement.
@@ -114,6 +115,29 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   de Paris, `noel_birthday_today`), `noel_birthday_wishes` (la personne et qui gère : prénoms ; les autres : `mine` et le nombre). Table fermée
   `noel_birthday_wishes` (une ligne par personne, liste et année, jamais effacée).
 
+## Après Noël (24 décembre 2026, demande de Dorian ; migration `2027-02-10-noel-recus` ; pour tous, sans clé bêta, NEWS n° 37)
+Remplace la règle « disparaît tout seul le 26 décembre » de la section précédente : plus rien n'est « reçu » sans réponse.
+- À partir du 25 décembre à 12 h (Paris, `noel_season_start`), ce qui était pris avant est À VALIDER, cadeau par cadeau, par la personne ou qui gère sa liste
+  (l'administrateur aussi, en « Mode gestion », sur la liste d'un autre). Reçu → « Déjà reçus » (« Noël 2026 »). Pas reçu → reste sur la liste et redevient libre.
+  Sans réponse → reste sur la liste, « Offert à Noël par X · en attente de sa réponse » pour les autres. « Plusieurs fois » : aussi « Oui, et j'en veux bien encore ».
+- Page : `recs` (`noel_received_ask`, lu par `load()`), fenêtre d'arrivée une fois par jour (`recOpen`, avant toutes les autres), ligne dans « Pour toi », `recBar`
+  au-dessus de sa liste, écran `#recus` (`recusView`, `recAct`). Rien n'est nommé avant « Tout est ouvert » (`store rqok`) : on ne gâche pas la surprise de qui
+  ouvre ses cadeaux plus tard. « Annuler » dans le message, « Pas reçu » / « Reçu » pour corriger pendant 60 jours. Les autres restent libres de prendre les
+  autres idées. `recsApply` retire de « J'offre » (total, pastille, alertes) ce qui a été offert à Noël ; volet « 🎁 Offerts à Noël » (`givenHtml`) : en attente,
+  bien reçu, pas reçu (« Je l'offre quand même »). « Rien encore pris pour… » : seulement si une date approche (`soonFor`, 45 jours).
+- Base : table fermée `noel_received_answers` (cadeau × année, journalisée), `noel_received_ask`, `noel_received_answer(p_token, p_gift, p_answer)` (`yes`, `no`, `again`,
+  null = annuler, 10 min), `noel_pending(gift)`. « Non » libère les prises (gardées dans `was`). Un « non » corrigé après une nouvelle prise répond pareil (règle 1).
+  Notification « 🎁 As-tu reçu tes cadeaux ? » (`noel_received_push`, ajoutée par `noel_push_due`, un seul rappel 3 jours après). Essai : `supabase/tests/recus.sql`
+  (passé sur PGlite ; échoue sans la migration), `annee.sql` mis à jour. Banc : `GET /_s?recus=1&date=2026-12-27` (et `hour=13`).
+  Appliquée après le 25 : rien n'est perdu (tout est calculé), les cadeaux redeviennent « à valider ».
+- Limite acceptée : la question ne s'affiche que s'il y avait des cadeaux pris sur la liste.
+- **Famille par famille** (25 décembre 2026, demande de Dorian : « TOUTES les personnes de la deuxième famille n'ont pas à le faire tant que je n'ai pas activé » ;
+  migration `2027-02-11-noel-recus-famille`) : Gestion → « 🎁 Cadeaux reçus » (`#famille/recus`, `recusFamView`, `noel_admin_recus`, administrateur seul). Famille en attente =
+  `noel_groups.recus_held_at` ; une seule famille en attente suffit pour que la personne n'ait RIEN à valider, même pour ses autres familles : pour elle Noël n'est pas passé
+  (`noel_season_of(personne)`) : cadeaux toujours « pris », toujours dans « J'offre » (offres « plusieurs fois » comprises : `noel_multi_open(date, cadeau)`), pas de notification,
+  coulisses du Wrapped fermées. Activer (`recus_at`) : tout ce qui a été pris jusque-là est à valider. Toute nouvelle fonction qui dépend de la saison d'une liste :
+  `noel_season_of(owner_id)`, jamais `noel_season_start()` seul. Essai : `supabase/tests/recus-famille.sql`.
+
 ## Ajouter un cadeau
 - Lien collé : `noel-link` lit la page (nom, photo, prix, options ; `noel-link/page.js`, partie commune `supabase/functions/shared/` : `net.ts`
   (lecture protégée contre les adresses internes, SSRF), `parse.js`, `shopify.js` (catalogue officiel des boutiques Shopify, qui répondent 429 aux pages)).
@@ -139,7 +163,7 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
 - Photo choisie : « Galerie », « Coller » (image ou adresse https ; Ctrl+V), « Lien ». Photos envoyées (`noel_photos`) : JPEG ≤ 300 Ko dans la base,
   `noel_photo_add` (40 par heure), jamais effacées, servies à `/photo/<id>.jpg` (adresse absolue `https://<site>/photo/…` : un changement de domaine
   les casserait).
-- Favori « 🎁 Ma liste de Noël » (`#favori`, ordinateur seulement : jamais proposé sur écran tactile) : `site/favori.txt` s'exécute sur la page du
+- Favori « 🎁 Ma liste » (`#favori`, ordinateur seulement : jamais proposé sur écran tactile) : `site/favori.txt` s'exécute sur la page du
   magasin déjà affichée et ouvre `/#ajout=<JSON>` ; `fromPage` filtre (https, prix 0 à 100 000, texte échappé). Notre serveur ne lit rien.
 - Attente : étapes cochées et barre (`STEPS`, `progStart`), au temps écoulé (« même si c'est un peu faux », accepté).
 - Idée proche (ajout seulement) : bandeau « Tu as déjà une idée proche… » si le lien nettoyé (`normUrl` : sans `#`, sans paramètres de suivi,
@@ -213,9 +237,13 @@ Après Noël, les listes restent ouvertes toute l'année (anniversaires…) : ch
   Limite acceptée : une réaction montre au propriétaire que la personne a ouvert sa liste. Essai : `supabase/tests/bravo.sql`.
 
 ## Habillage
-Festif mais DISCRET (une version chargée a été refusée « trop ») : vert sapin = action principale, rouge et or en décor, guirlande immobile, flocons
+**Toute l'année (24 décembre 2026, demande de Dorian : « la DA ne doit plus du tout être Noël ») :** couleurs par défaut de `:root` = bleu encre (action principale),
+mimosa et corail en décor ; `BG_L` / `BG_D` (JS) suivent ; « Commandé » (`--blue`) en turquoise hors saison ; petite scène paquets et ballons (`SCENE`). Logo permanent
+sans rien de Noël : `design/logo.svg` → `node design/logo.mjs` ; manifeste « Listes de la famille » / « Listes ». Les décors choisis par chacun ne changent pas : la personne
+voit « 🎨 Ta liste est encore habillée pour Noël » (`xdecoBar`). Hors saison, un thème « sapin » pose sa couleur verte en couleur libre (`thK`, `editeur.js`).
+**En saison :** Festif mais DISCRET (une version chargée a été refusée « trop ») : vert sapin = action principale, rouge et or en décor, guirlande immobile, flocons
 discrets, liseré sucre d'orge sur la barre du bas, sapins avec cadeaux. `--err` réservé aux erreurs et suppressions.
-Saison : ce décor (et le titre « Listes de Noël », « Noël dans N jours ») seulement du 1er novembre au 5 janvier, date de l'appareil (`NOEL`,
+Saison : ce décor (et le titre « Listes de Noël », « Noël dans N jours ») seulement du 1er novembre au 25 décembre inclus, date de l'appareil (`seasonNow`, `NOEL`, même règle dans le script de tête ;
 `data-season="noel"` sur `<html>`, règles CSS préfixées) ; le reste de l'année page sobre, « Listes de la famille ». Les styles des listes ne changent pas. Thème sombre, clair ou
 automatique, texte agrandi. Gros boutons, téléphone d'abord.
 
@@ -694,7 +722,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Corrections : « J'offre » (cadeau reçu ou retiré : ni « C'est acheté » ni « Prix payé », bouton « Retirer de ma liste », volet « 1 cadeau déjà reçu »
   au lieu d'une alerte ; vrai changement = « ⚠ 1 cadeau modifié »), `[hidden]{display:none !important}`, « Annuler » → « Je ne l'offre plus »,
   textes de l'éditeur (limites réelles, « Encore une fois » après le premier dé, « ← Retour »), bulle vidable (vide = pas enregistrée, `toPayload`),
-  zones à toucher ≥ 44 px, barre du bas 13 px (13,5 en mode simple), « ✓ N » toujours vert sapin, « Pas encore d'idée » d'abord sur la tuile,
+  zones à toucher ≥ 44 px, barre du bas 13 px (13,5 en mode simple), « ✓ N » toujours de la même couleur (`--ok`), « Pas encore d'idée » d'abord sur la tuile,
   `app.inert` derrière toute fenêtre (`.wn`, `.ouvprev`), `prefers-reduced-motion` global, pas de confettis en mode simple, œillet d'étiquette,
   « Couleurs du site » (profil), phrase d'accueil sur « Ton prénom », « Je l'ai déjà reçu » en haut de `#modifier/<id>`, « Section » hors du repli.
 - Écrans : accueil compact (tuiles 112 px, avatar 50 px, filtres sur une ligne qui défile, occasion en une ligne `.occline`, tuile sans idée en
@@ -777,7 +805,7 @@ automatique, texte agrandi. Gros boutons, téléphone d'abord.
 - Retour : `backBtn` = pastille en haut à gauche (`.back`, icône `ICONS.back`), même place sur chaque écran secondaire (plus de lien souligné « ← »).
 - Accueil : « Bonjour X » + sapin sur une ligne (`.hello`), pastilles (compte à rebours, en ligne, retour bêta) dessous sur toute la largeur (`.hrow`).
   Compte à rebours : pastille rouge tendre (`--chip-red`), plus de rouge plein.
-- Entrée (prénom, code, premier code) : `.entry`, `entryHero` (sapin en saison, 🎁 sinon), carte centrée ; « Ensuite, ton code secret à 4 chiffres. »
+- Entrée (prénom, code, premier code) : `.entry`, `entryHero` (petite scène de la saison), carte centrée ; « Ensuite, ton code secret à 4 chiffres. »
 - Fiche d'une personne (`#famille/<id>`) : groupes, puis « Qui voit sa liste ? », « Ce que X voit », profil enfant, puis « Réglages » (sa liste + mode simple
   réunis), occasions, connexion.
 - « J'offre » : « Prix payé » et « Port payé » côte à côte (`.paidrow`, signe € dans le champ comme partout) ; « Rien encore pris pour… » en titre.
