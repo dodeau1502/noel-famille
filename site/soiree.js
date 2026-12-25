@@ -94,6 +94,10 @@ html[data-simple] .soi button{min-height:64px}
 .soi[data-g] .card>button.alt{box-shadow:none;border-width:3px}
 .soi[data-g] .rank{font-size:1.2em;font-weight:800}
 .soi[data-g] .rank.me{background:var(--pop)}
+.soi .cens{display:inline-block;height:1em;border-radius:4px;background:currentColor;vertical-align:middle}.soi .hid .av{background:var(--ink,#111);color:var(--paper,#fff)}
+.soi .hid .rank{animation:soihid 4.8s ease-in-out infinite}.soi .hid .rank:nth-child(2n){animation-name:soihid2}.soi .hid .rank:nth-child(4n+3),.soi .hid .rank:nth-child(4n+4){animation-delay:-1.7s}.soi .hid .rank:last-child:nth-child(odd){animation:none}
+@keyframes soihid{0%,30%,100%{transform:none}50%,80%{transform:translateY(calc(100% + 10px))}}@keyframes soihid2{0%,30%,100%{transform:none}50%,80%{transform:translateY(calc(-100% - 10px))}}
+@media (prefers-reduced-motion:reduce){.soi .hid .rank{animation:none!important}}
 .soi[data-g] .rank .n{color:var(--ink);font-family:Fraunces,Georgia,serif;font-size:1.3em}
 .soi[data-g] .bar{background:var(--ink);border-top:0;padding-top:8px}
 .soi[data-g] .bar button{background:none;border:0;box-shadow:none;color:var(--paper);font-size:.9em;min-height:56px;padding:4px 2px;justify-content:center}@media (max-width:400px){.soi[data-g] .bar button{font-size:14px;letter-spacing:-.02em}}
@@ -373,8 +377,17 @@ function soiBar(){
   const t = (k, l) => `<button class="${soiTab === k ? "on" : ""}" data-soi="tab:${k}">${l}</button>`;
   return `<nav class="bar" aria-label="Soirée">${t("jouer", "Jouer")}${t("mission", "Mission")}${t("carnet", "Carnet")}${t("classement", "Classement")}</nav>`;
 }
+// Classement censuré par l'animateur : la base n'envoie plus aucun vrai score. Au podium, le téléphone attend que la télé ait montré les gagnants.
+let soiHidWas = false, soiHidT = 0;
+function soiHid(){
+  const st = (soiR && soiR.state) || {};
+  if(st.hide && st.screen !== "podium"){ soiHidWas = true; return true; }
+  if(soiHidWas){ soiHidWas = false; if(st.screen === "podium"){ soiHidT = Date.now() + 7000; setTimeout(soiRender, 7060); } }
+  return Date.now() < soiHidT;
+}
 function soiHead(){
   let me = soiR && soiR.me; if(!me) return "";
+  if(soiHid()) return `<div class="head"><b>🤫</b><span>Score secret<br><small class="muted">Rendez-vous au podium</small></span>${me.team ? `<span class="teamchip">${esc(me.team.emoji)} ${esc(me.team.name)}</span>` : ""}</div>`;
   { const g = soiR.state && soiR.state.screen === "game" && soiR.state.game;   // mon score ne bouge pas avant la fin de la révélation à la télé
     if(g && /^(proche|pareil|paroles)$/.test(g.kind)){ if(g.step === "main") soiAskMe = me; else if(soiAskMe && soiAk.item === g.item && (!soiAk.seen || Date.now() < soiAk.seen)) me = soiAskMe; } }
   const fl = me.flame >= 2 ? ` · série ${me.flame}` : "";
@@ -487,6 +500,7 @@ soiSearch("Titre ou artiste") + `<p class="pass"><button class="alt" data-soi="d
   return `<div>${h}</div>`;
 }
 function soiRanking(){
+  if(soiHid()) return `<h1>Classement</h1><p class="muted">🤫 Censuré jusqu'au podium. Tes points comptent toujours !</p><div class="hid" aria-hidden="true">${(soiR.board || []).map((p, i) => `<div class="rank"><span class="n">?</span><span class="av">?</span><i class="cens" style="width:${[38, 26, 44, 31, 22][i % 5]}%"></i><span class="s"><i class="cens" style="width:2.4em"></i></span></div>`).join("")}</div>`;
   const me = soiR.me && soiR.me.player;
   const T = (((soiR.state || {}).teams || {}).list) || [], mt = soiR.me && soiR.me.team ? soiR.me.team.idx : -1;
   const teams = T.length ? `<h2>Équipes</h2><div class="teamrank">${T.slice().map((t, i) => ({t, i})).sort((x, y) => x.t.rank - y.t.rank || x.i - y.i).map(({t, i}) => `<div class="rank${i === mt ? " me" : ""}"><span class="n">${t.rank}</span><span class="em">${esc(t.emoji)}</span><span>${esc(t.name)}</span><span class="s">${t.score}</span></div>`).join("")}</div><h2>Joueurs</h2>` : "";
@@ -760,9 +774,10 @@ function soiRTele(a, st, g){
   if(st.screen === "reveal" && st.reveal && st.reveal.player) h += `<div class="card"><h2>Qui a trouvé la mission de ${esc(soiPl(a, st.reveal.player))} ?</h2><small>${esc(((a.missions || []).find(m => m.player === st.reveal.player) || {}).text || "")}</small>${soiNotes(a, st.reveal.player)}</div>`;
   if(st.screen === "attente" && wk === "pause") h += `<h2>On reprend dans…</h2><div class="acts">${[5, 10, 15, 30].map(m => `<button class="alt" data-soi="${soiAct("screen", {screen: "attente", k: "pause", mins: m})}">${m} min</button>`).join("")}</div>`;
   const curK = g ? g.kind : st.screen === "transition" ? st.next : "";
+  h += st.screen === "podium" || st.screen === "wrapped" ? "" : `<div class="card"><p>${st.hide ? "🤫 <b>Classement censuré</b> : personne ne voit les scores, ni à la télé ni sur les téléphones. Toi, tu les as dans Joueurs. Le podium montrera tout." : "👀 Tout le monde voit le classement."}</p><button class="${st.hide ? "alt" : "gold"}" data-soi="${soiAct("hide_board", {on: !st.hide})}"${st.hide ? ' data-arm="1"' : ""}>${st.hide ? "Le montrer de nouveau" : "🤫 Censurer le classement"}</button></div>`;
   h += `<h2>Jeux</h2><div class="rt">${Object.keys(SOI_JX).map(k => { const all = (a.items || []).filter(i => i.game === k).length, n = soiLeft(a, k).length; return !all ? "" : n ? tile(curK === k, soiGoto(k), SOI_JX[k][0], SOI_JX[k][1], n === all ? "" : `reste ${n}`) : `<button disabled><i>${SOI_JX[k][0]}</i><b>${SOI_JX[k][1]}</b><small>terminé</small></button>`; }).join("")}<button class="wide${soiFold.list ? " on" : ""}" data-soi="fold:list" aria-expanded="${!!soiFold.list}"><i>🔎</i><b>${soiFold.list ? "Cacher la liste" : "Choisir dans la liste"}</b></button></div>${soiFold.list ? soiRList(a) : ""}
     <h2>Écrans d'attente</h2><div class="rt">${Object.keys(SOI_WT).map(k => tile(wk === k, /^(repas|antenne|classement)$/.test(k) ? soiAct("screen", {screen: k}) : soiAct("screen", {screen: "attente", k}), SOI_WT[k][0], SOI_WT[k][1], k === "cadeaux" ? "jusqu'à minuit" : "")).join("")}</div>
-    <h2>Grands moments</h2><div class="rt">${(a.missions || []).length ? tile(st.screen === "reveal" || curK === "reveal", soiGoto("reveal"), "🕵️", "Révélations") : ""}${tile(st.screen === "podium", soiGoto("podium"), "🏆", "Podium")}${tile(st.screen === "wrapped", soiGoto("wrapped"), "🎁", "Wrapped")}</div>`;
+    <h2>Grands moments</h2><div class="rt">${(a.missions || []).length ? tile(st.screen === "reveal" || curK === "reveal", soiGoto("reveal"), "🕵️", "Révélations") : ""}${tile(st.screen === "podium", soiGoto("podium"), "🏆", "Podium", st.hide ? "montre les scores" : "")}${tile(st.screen === "wrapped", soiGoto("wrapped"), "🎁", "Wrapped")}</div>`;
   return h;
 }
 let soiLK = "";

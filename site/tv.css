@@ -204,6 +204,12 @@ h2{font-weight:800;text-transform:uppercase;font-size:40px;letter-spacing:.04em}
 .rrow .fillbox{flex:1;height:100%;position:relative}
 .rrow .fill{position:absolute;left:0;top:0;bottom:0;width:0;min-width:300px;border:5px solid var(--ink);border-radius:16px;box-shadow:6px 6px 0 var(--ink);background:var(--paper);display:flex;align-items:center;padding:0 26px;font-weight:800;font-size:calc(var(--rh) * .56);text-transform:uppercase;letter-spacing:-.01em;color:var(--ink);white-space:nowrap;transition:width 1.4s var(--back)}
 .rrow.first .fill{background:var(--pop)}
+/* Classement censuré */
+.cens{display:inline-block;height:.78em;border-radius:6px;background:var(--ink);vertical-align:middle;transition:width .5s;max-width:100%}
+.rank.hid .av{background:var(--ink);color:var(--paper)}.rank.hid .fill{transition:width 1.3s var(--back)}
+.hidst{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%) rotate(-8deg);animation:hidst .5s var(--back) .3s both;background:rgba(20,16,28,.86);font-size:180px;z-index:4;white-space:nowrap}
+@keyframes hidst{from{opacity:0;transform:translate(-50%,-50%) rotate(-8deg) scale(2.4)}to{opacity:1;transform:translate(-50%,-50%) rotate(-8deg)}}
+.ant .hidst{font-size:120px}.hidtag{font-family:Figtree,sans-serif;font-size:46px;vertical-align:middle;margin-left:24px}
 .rrow .flame{position:absolute;right:20px;font-size:34px}
 .rrow .pts{width:230px;text-align:right;flex:none;font-size:calc(var(--rh) * .78);position:relative}
 .rrow .plus{position:absolute;left:-90px;top:-26px;font-weight:800;font-size:40px;color:var(--ink);background:#7be0a8;border:4px solid var(--ink);border-radius:14px;padding:0 12px;animation:plus 2.6s var(--back) .5s both;opacity:0}

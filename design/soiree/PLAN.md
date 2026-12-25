@@ -186,3 +186,9 @@ Picasso de la soirée…) pour que personne ne finisse « juste dernier » ; mom
 - La phrase à deviner n'est envoyée ni aux téléphones ni à la télé avant la réponse. Télécommande : elle s'affiche pour Dorian.
 - Préparation : page `/_paroles` du banc (`design/essai/paroles.html`) → `contenu/paroles.json` → `pret.py` → `soiree-24.json`. Les paroles sont mises par Dorian, JAMAIS dans git ni écrites par l'IA (droit d'auteur) ;
   les essais utilisent un texte inventé. Sans chanson prête, le jeu n'est pas au programme.
+
+## Classement censuré (25 décembre 2026, demande de Dorian ; migration `2027-02-12-noel-soiree-censure`)
+- Télécommande → Télé : « 🤫 Censurer le classement » (`hide_board`, `state.hide`). Plus personne ne voit places ni scores, à la télé comme sur les téléphones
+  (en-tête, onglet Classement, équipes, bandeau du bas) ; à la télé, des lignes sans nom échangent leurs places au hasard. Le podium montre tout.
+- Caché dans la base (`noel_soiree_censor`, dans `noel_soiree_state`) : aucun vrai score n'est envoyé, joueurs dans un ordre fixe. La télécommande garde les vrais (Joueurs).
+- Les points gagnés à une question restent affichés à la révélation. « Annuler » ne lève pas la censure. Essai : `supabase/tests/soiree-censure.sql`.

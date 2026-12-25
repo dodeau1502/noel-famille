@@ -200,12 +200,27 @@ function tvFlap(from, to, delay = .35){
 let tvPrevIdx = {};
 // Classement : chaque ligne est elle-même la barre (sa longueur dit le score) ; les lignes glissent quand l'ordre change.
 const tvTeamList = () => { const t = tvR && tvR.state && tvR.state.teams; return t && t.list && t.list.length ? t.list : null; };
+// Classement censuré : la base n'envoie plus aucun vrai score. Des lignes sans nom échangent leurs places au hasard (tvHidStep) : rien à deviner.
+const tvHid = () => { const st = tvR && tvR.state; return !!(st && st.hide && st.screen !== "podium"); };
+function tvHidRanking(limit){
+  const n = Math.min(limit || 99, tvBoard().length), rh = Math.max(54, Math.min(limit ? 84 : 112, Math.floor(((tvTeamList() && !limit ? 640 : 780) - 10 * n) / Math.max(1, n))));
+  return `<div class="rank hid" style="--rh:${rh}px;height:${n * (rh + 10)}px">${Array.from({length: n}, (x, i) => `<div class="rrow${i ? "" : " first"}" data-hy="${i}" style="--y:${i}"><span class="rk">?</span><span class="av">?</span><div class="fillbox"><div class="fill" style="width:${tvHidW(i, n)}%"><i class="cens" style="width:${tvHidN()}px"></i></div></div><span class="pts">${tvFlap(0, 100 + Math.floor(Math.random() * 900), .1)}</span></div>`).join("")}<span class="stampbox ko hidst">Censuré</span></div>`;
+}
+const tvHidW = (y, n) => Math.round(96 - 52 * y / Math.max(1, n - 1) + Math.random() * 6 - 3), tvHidN = () => 130 + Math.round(Math.random() * 190);
+function tvHidStep(){
+  const R = [...document.querySelectorAll(".scn:not(.ghost) .rank.hid .rrow")], n = R.length; if(n < 2) return;
+  for(let k = 0; k < (n > 5 ? 2 : 1); k++){ const a = Math.floor(Math.random() * n), d = 1 + Math.floor(Math.random() * Math.min(3, n - 1)), b = a + d < n ? a + d : a - d; if(b < 0) continue; const t = R[a].dataset.hy; R[a].dataset.hy = R[b].dataset.hy; R[b].dataset.hy = t; }
+  R.forEach(r => { const y = +r.dataset.hy; r.style.setProperty("--y", y); r.classList.toggle("first", !y); r.querySelector(".fill").style.width = tvHidW(y, n) + "%"; r.querySelector(".cens").style.width = tvHidN() + "px";
+    r.querySelectorAll(".col").forEach(c => c.style.setProperty("--d", Math.floor(Math.random() * 10))); });
+}
+setInterval(tvHidStep, 1700);
 function tvTeams(){
   const T = tvTeamList(); if(!T) return "";
   const best = Math.min(...T.map(t => t.rank));
-  return `<div class="teams n${T.length}">${T.map((t, i) => `<div class="tm t${i}${t.rank === best && t.score ? " lead" : ""}"><span class="em">${tvEsc(t.emoji)}</span><span class="nm">${tvEsc(t.name)}<small>${tvEsc((t.players || []).map(id => (tvBoard().find(p => p.player === id) || {}).label).filter(Boolean).join(" · "))}</small></span><span class="sc">${t.score}</span></div>`).join("")}</div>`;
+  return `<div class="teams n${T.length}">${T.map((t, i) => `<div class="tm t${i}${t.rank === best && t.score ? " lead" : ""}"><span class="em">${tvEsc(t.emoji)}</span><span class="nm">${tvEsc(t.name)}<small>${tvEsc((t.players || []).map(id => (tvBoard().find(p => p.player === id) || {}).label).filter(Boolean).join(" · "))}</small></span><span class="sc">${tvHid() ? "?" : t.score}</span></div>`).join("")}</div>`;
 }
 function tvRanking(limit, live = true){
+  if(tvHid()) return tvHidRanking(limit);
   let b = tvBoard(); if(limit) b = b.slice(0, limit);
   const room = tvTeamList() && !limit ? 640 : 780;
   const top = Math.max(1, ...b.map(x => x.score)), rh = Math.max(54, Math.min(limit ? 84 : 112, Math.floor((room - 10 * b.length) / Math.max(1, b.length))));
@@ -228,7 +243,7 @@ function tvAntenne(st, repas){
   if(next) cards.push(tvTransition(st, tvUntil(next.at) > Date.now() && tvUntil(next.at) - Date.now() < 108e5 ? `<span class="tag pop in" style="position:absolute;right:90px;top:70px;font-size:56px;--r:2deg;--d:.7s;z-index:7">dans <span data-until="${tvUntil(next.at) || 0}"></span></span>` : ""));
   if(!tvIsNoel()) cards.push(`<div class="ant" style="justify-content:center"><h2 class="sticker">Les cadeaux dans</h2><div class="until" data-until="${tvMidnight()}"></div></div>`);
   cards.push(`<div class="ant"><h2 class="sticker">Plus tard</h2><div class="locks">${["Les révélations des missions", "Le podium", "Le Wrapped"].map((t, i) => `<span class="tag in" style="--d:${i * .15}s;--r:${i % 2 ? 1.6 : -1.6}deg">${TV_LOCK}${t}</span>`).join("")}</div></div>`);
-  if(tvBoard().some(p => p.score)) cards.push(`<div class="ant"><h2 class="sticker">Classement</h2>${tvRanking(6, false)}</div>`);
+  if(tvHid() || tvBoard().some(p => p.score)) cards.push(`<div class="ant"><h2 class="sticker">Classement</h2>${tvRanking(6, false)}</div>`);
   const on = tvBoard().filter(p => p.online);
   cards.push(`<div class="ant"><h2 class="sticker">${on.length} sur ${tvBoard().length} sont prêts</h2><div class="faces">${on.map((p, i) => tvPol((p.members || [])[0], p.label, i * .08, i % 2 ? 2.4 : -2.4)).join("")}</div></div>`);
   if(tvR && tvR.missions_done != null) cards.push(`<div class="ant"><h2 class="sticker">Missions accomplies</h2><div class="bignum">${tvR.missions_done}</div><span class="tag" style="align-self:flex-start">${tvR.guesses} note${tvR.guesses > 1 ? "s" : ""} dans les carnets</span></div>`);
@@ -348,9 +363,9 @@ function tvTransition(st, extra = ""){
 }
 let tvTickSig = "";   // bandeau du bas : la place (seulement avec des points : à 0, tout le monde serait « 2 »), le prénom, les points
 function tvTicker(show){
-  $("stage").dataset.t = show ? "1" : "0";
-  const b = tvBoard(), sig = b.map(p => p.label + ":" + p.score).join("|"); if(sig === tvTickSig) return; tvTickSig = sig;
-  const one = b.map(p => `<span>${p.score > 0 ? `<b>${p.rank}</b>` : ""}${tvEsc(p.label)}<em>${p.score} pt${Math.abs(p.score) > 1 ? "s" : ""}</em></span>`).join(""), unit = one.repeat(Math.max(1, Math.ceil(7 / Math.max(1, b.length))));
+  $("stage").dataset.t = show ? "1" : "0"; if(!show) return;   // caché : on ne le réécrit pas (au podium, il montrerait les gagnants en sortant)
+  const hid = tvHid(), b = tvBoard(), sig = hid ? "caché" : b.map(p => p.label + ":" + p.score).join("|"); if(sig === tvTickSig) return; tvTickSig = sig;
+  const one = hid ? `<span><b>?</b>Classement secret<em>jusqu'au podium</em></span>` + [170, 110, 210].map(w => `<span><b>?</b><i class="cens" style="width:${w}px"></i><em>??? pts</em></span>`).join("") : b.map(p => `<span>${p.score > 0 ? `<b>${p.rank}</b>` : ""}${tvEsc(p.label)}<em>${p.score} pt${Math.abs(p.score) > 1 ? "s" : ""}</em></span>`).join(""), unit = one.repeat(Math.max(1, Math.ceil(7 / Math.max(1, hid ? 4 : b.length))));
   $("tickr").innerHTML = unit + unit; $("tickr").style.setProperty("--mq", Math.max(24, b.length * 6) + "s");
 }
 
@@ -420,7 +435,7 @@ function tvViewHtml(){
     case "vote": return tvVote(st);
     case "attente": return tvWaitView(st);
     case "transition": return tvTransition(st);
-    case "classement": return `<h1>Classement</h1>${tvTeams()}${tvRanking()}`;
+    case "classement": return `<h1>Classement${tvHid() ? ` <span class="tag pop hidtag">Secret jusqu'au podium</span>` : ""}</h1>${tvTeams()}${tvRanking()}`;
     case "reveal": return tvReveal(st);
     case "podium": return tvPodium(st);
     case "wrapped": return tvWrapped(st);
@@ -450,7 +465,7 @@ function tvSwap(html, id){
 function tvDraw(){
   const st = tvR && tvR.state, g = st && st.game;
   const stp = g && (g.kind === "demi" && /^p\d$/.test(g.step) ? "p" : g.step);   // 0,1 seconde : les paliers se suivent dans la même scène
-  const key = !tvR ? "x" : [tvR.phase, st && st.screen, g && g.item, stp, g && stp !== "p" && g.closed, g && g.kind === "blind" && g.deadline_at, st && st.reveal && st.reveal.player + st.reveal.stage, tvBoard().map(p => p.score).join(","),
+  const key = !tvR ? "x" : [tvR.phase, st && st.screen, g && g.item, stp, g && stp !== "p" && g.closed, g && g.kind === "blind" && g.deadline_at, st && st.reveal && st.reveal.player + st.reveal.stage, tvHid() ? "caché" : tvBoard().map(p => p.score).join(","),
     st && st.screen === "antenne" ? Math.floor(tvNow() / 15000) : "", tvWaitKey(st), st && st.screen === "attente" && st.wait.k === "debut" ? tvBoard().map(p => +!!p.online).join("") : "", (st && st.program || []).map(p => +p.done + "" + +p.skipped).join(""), g && g.solution ? 1 : 0, g && g.results ? JSON.stringify(g.results) : "", g && g.kind === "pareil" && g.step !== "main" ? JSON.stringify([g.groups, g.pts]) : "", st && st.titles ? st.titles.length : "", st && st.wrapped_scene, tvW ? 1 : 0, tvTeamList() ? tvTeamList().map(t => t.score + "." + t.players.join("-")).join(",") : "", st && st.screen === "vote" && st.vote ? JSON.stringify([st.vote.counts, st.vote.closed, st.vote.winner, (st.vote.voted || []).length]) : ""].join("|");
   $("stage").className = st && st.screen === "repas" ? "repas" : "";
   $("stage").dataset.g = tvTheme(st, g);
@@ -460,9 +475,10 @@ function tvDraw(){
     const fresh = tvSwap(tvViewHtml(), id), scr = st && st.screen;
     if(scr === "wrapped" && tvW && !tvW.error){ const cur = tvWCur(st); if(cur) tvWPlay(cur, fresh); } else tvWStop();
     requestAnimationFrame(() => requestAnimationFrame(() => { document.querySelectorAll("[data-w]").forEach(b => b.style.width = b.dataset.w + "%"); document.querySelectorAll("[data-y]").forEach(r => r.style.setProperty("--y", r.dataset.y)); document.querySelectorAll(".col[data-d]").forEach(c => c.style.setProperty("--d", c.dataset.d)); }));
-    const tick = () => tvTicker(!!st && (st.screen === "antenne" || (st.screen === "attente" && st.wait.k === "pause") || (st.screen === "game" && g)) && tvBoard().some(p => p.score));
+    const tick = () => tvTicker(!!st && (st.screen === "antenne" || (st.screen === "attente" && st.wait.k === "pause") || (st.screen === "game" && g)) && (tvHid() || tvBoard().some(p => p.score)));
     if(fresh && g && g.step === "answer" && /^(proche|pareil|paroles)$/.test(g.kind)) setTimeout(() => { if(tvKey === key) tick(); }, g.kind === "proche" ? 6200 : g.kind === "paroles" ? (g.media ? g.media.cut[0] - tvParBack(g.media) + 2 : 8) * 1000 : 3500); else tick();   // le bandeau ne dévoile pas les points avant l'image
-    if(scr === "classement"){ setTimeout(() => { tvBoard().forEach((p, i) => { tvPrev[p.player] = p.score; tvPrevIdx[p.player] = i; }); }, 2600); if(fresh) tvSfx.whoosh(); }
+    if(scr === "classement" && tvHid()) setTimeout(() => tvSfx.stamp(), 300);
+    else if(scr === "classement"){ setTimeout(() => { tvBoard().forEach((p, i) => { tvPrev[p.player] = p.score; tvPrevIdx[p.player] = i; }); }, 2600); if(fresh) tvSfx.whoosh(); }
     if(fresh && scr === "attente"){ tvFx.clear(); const k = st.wait.k, fete = k === "fin" || (k === "cadeaux" && tvIsNoel());
       if(fete){ tvSfx.fanfare(); tvFx.confetti(220); tvFx.fireworks(9, 500); } else if(k !== "noir") tvSfx.whoosh(); }
     if(scr === "vote" && st.vote && st.vote.closed && tvVoteWon !== st.vote.winner){ tvVoteWon = st.vote.winner; tvSfx.fanfare(); tvFx.confetti(140); } else if(scr === "vote" && st.vote && !st.vote.closed){ tvVoteWon = ""; if(fresh) tvSfx.whoosh(); }
