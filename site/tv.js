@@ -153,9 +153,17 @@ async function tvAudioSync(r){
 
 /* ---------- Lecture de l'état ---------- */
 const tvNow = () => Date.now() + tvSkew;
-const tvAv = (id, name, big) => { const u = tvFaces[String(id)]; return `<span class="av"${u && /^(https:|data:image\/)/.test(u) ? ` style="background-image:url('${tvEsc(u)}')"` : ""}${big ? ` style="width:${big}px;height:${big}px"` : ""}>${u ? "" : tvEsc((name || "?").slice(0, 1))}</span>`; };
+// Photo de profil : noel_faces donne le numéro de la photo (servie à /photo/<numéro>.jpg) ; sans photo, l'initiale
+const tvPic = id => { const u = String(tvFaces[String(id)] || ""); return /^[a-f0-9]{24}$/.test(u) ? `/photo/${u}.jpg` : ""; };
+const tvAv = (id, name, big) => { const u = tvPic(id), st = (u ? `background-image:url('${u}');` : "") + (big ? `width:${big}px;height:${big}px` : ""); return `<span class="av"${st ? ` style="${st}"` : ""}>${u ? "" : tvEsc((name || "?").slice(0, 1))}</span>`; };
+const tvPics = {};   // images déjà demandées : elles sont prêtes quand l'écran s'affiche
+async function tvFacesLoad(){   // relu chaque minute : une photo ajoutée pendant la soirée arrive à l'écran suivant
+  tvFacesLoad.at = Date.now();
+  try{ const f = await tvApi("noel_faces"); if(!f.faces) return; tvFaces = f.faces; Object.keys(tvFaces).forEach(id => { const u = tvPic(id); if(u && !tvPics[u]){ tvPics[u] = new Image(); tvPics[u].src = u; } }); }catch(e){}
+}
 async function tvPoll(){
   if(!tvRun) return;
+  if(Date.now() - (tvFacesLoad.at || 0) > 60000) tvFacesLoad();
   try{
     const w = tvR && tvR.state && tvR.state.screen === "attente" && tvR.state.wait.k === "debut" && Date.now() - (tvPoll.at || 0) > 2500; if(w) tvPoll.at = Date.now();   // « Ça va commencer » : qui vient d'arriver
     const r = await tvApi("noel_soiree_state", {p_v: w ? null : tvV, p_react_after: tvReactAfter});
@@ -529,7 +537,7 @@ async function tvPrep(){
   let adm; try{ adm = await tvApi("noel_soiree_admin_view"); }catch(e){ return tvLogin("Le site ne répond pas. Réessaie."); }
   if(adm.error){ return tvLogin(adm.error === "denied" ? "Ce compte n'est pas administrateur." : "Reconnecte-toi."); }
   tvAdm = adm;
-  try{ const f = await tvApi("noel_faces"); tvFaces = f.faces || {}; }catch(e){}
+  await tvFacesLoad();
   const have = new Set(await tvFiles().catch(() => []));
   await tvParLoad();
   const sansTexte = (adm.items || []).some(i => i.game === "paroles") && !have.has("paroles-texte.json");

@@ -223,7 +223,13 @@ html[data-simple] .soi button{min-height:64px}
 `;
 const soiNow = () => Date.now() + soiSkew;
 const soiPeople = () => (soiR && soiR.board || []).flatMap(p => (p.members || []).map((id, i) => ({id, name: (p.names || [])[i] || p.label, player: p.player}))).concat(((soiR && soiR.state || {}).game || {}).extra || []);   // extra : l'animateur, à « Qui dans la famille »
-const soiAv = (id, name) => { const u = faces && faces[String(id)]; return `<span class="av"${u && /^(https:|data:image\/)/.test(u) ? ` style="background-image:url('${esc(u)}')"` : ""}>${u ? "" : esc((name || "?").slice(0, 1))}</span>`; };
+// Photo de profil : « faces » donne le numéro de la photo (servie à /photo/<numéro>.jpg) ; sans photo, l'initiale
+const soiAv = (id, name) => { const u = String((faces && faces[String(id)]) || ""), ok = /^[a-f0-9]{24}$/.test(u); return `<span class="av"${ok ? ` style="background-image:url('/photo/${u}.jpg')"` : ""}>${ok ? "" : esc((name || "?").slice(0, 1))}</span>`; };
+let soiFaAt = Date.now();
+function soiFaces(){   // relu chaque minute : une photo ajoutée pendant la soirée apparaît chez tous
+  if(Date.now() - soiFaAt < 60000 || document.hidden) return; soiFaAt = Date.now();
+  api("noel_faces").then(f => { if(f && f.faces) faces = f.faces; }).catch(() => {});
+}
 // Envoyer sans jamais perdre un toucher : si le réseau coupe, on recommence tout seul (la base ignore une réponse déjà reçue)
 const soiWait = ms => new Promise(ok => setTimeout(ok, ms));
 async function soiSend(fn, args){
@@ -281,7 +287,7 @@ async function soiPoll(){   // une seule lecture compte à la fois : une nouvell
       const ph = soiR && soiR.phase;
       if(!soi && ph && ph !== "off") soi = {phase: ph, group: soiR.group, player: !!soiR.me, teaser_at: soiR.teaser_at};
       if(soi && ph && ph !== soi.phase){ soi.phase = ph; if(!(soi.player && ph === "soiree") && !soiRoute()){ soiLoop = 0; render(); return; } }
-      soiRender();
+      soiRender(); soiFaces();
     }
   }catch(e){
     if(gen !== soiGen) return;
